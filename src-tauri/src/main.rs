@@ -342,11 +342,15 @@ fn main() {
                     }
                     let scan = elsewhere::scan();
                     let kits = dvr_kits::adopt_from(&scan.kit_roots);
-                    let mut app = state.app.lock().unwrap();
-                    if app.adopt_elsewhere(&scan, kits) {
-                        state.persist(&app);
-                        app.ctx.request_repaint();
-                    }
+                    let places = {
+                        let mut app = state.app.lock().unwrap();
+                        if app.adopt_elsewhere(&scan, kits) {
+                            state.persist(&app);
+                            app.ctx.request_repaint();
+                        }
+                        app.story_places("")
+                    };
+                    launcher::keep_stories(places);
                     break;
                 }
             });

@@ -1896,7 +1896,8 @@ impl App {
             }
             Action::SaveTransferScan { repo, folder } => {
                 let p = self.project(&repo)?;
-                save_import::transfer_scan(&p.repo, folder.as_deref().map(Path::new))?
+                let extra = self.story_places(&p.repo);
+                save_import::transfer_scan(&p.repo, folder.as_deref().map(Path::new), extra)?
             }
             Action::SaveTransferImport { repo, path, at } => {
                 let p = self.project(&repo)?;

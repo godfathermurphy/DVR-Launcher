@@ -216,6 +216,7 @@ pub struct Places {
     pub larp_data_dir: Option<PathBuf>,
     pub darner_data_dir: Option<PathBuf>,
     pub darner_home: Option<PathBuf>,
+    pub extra: Vec<(String, PathBuf)>,
 }
 
 impl Places {
@@ -233,6 +234,7 @@ impl Places {
             darner_data_dir: var("DARNER_DATA_DIR"),
             darner_home: var("DARNER_HOME")
                 .filter(|_| std::env::var_os("DARNER_HOME_PICKED").is_none_or(|v| v != "1")),
+            extra: Vec::new(),
         }
     }
 
@@ -283,7 +285,11 @@ fn source_at(kind: Kind, name: String, title: PathBuf) -> Option<Source> {
 }
 
 pub fn find(places: &Places, own: &[PathBuf]) -> Vec<Source> {
-    let mut candidates: Vec<(Kind, String, PathBuf)> = Vec::new();
+    let mut candidates: Vec<(Kind, String, PathBuf)> = places
+        .extra
+        .iter()
+        .map(|(name, data)| (Kind::Folder, name.clone(), data.clone()))
+        .collect();
     if let Some(local) = &places.local {
         candidates.push((Kind::Larp, String::new(), local.join("larp").join("data")));
     }
@@ -315,7 +321,11 @@ pub fn find(places: &Places, own: &[PathBuf]) -> Vec<Source> {
     let mut seen = HashSet::new();
     let mut found = Vec::new();
     for (kind, name, data) in candidates {
-        let title = data.join(TITLE);
+        let title = if data.file_name().is_some_and(|n| n.eq_ignore_ascii_case(TITLE)) {
+            data.clone()
+        } else {
+            data.join(TITLE)
+        };
         let key = title
             .canonicalize()
             .unwrap_or_else(|_| title.clone())
@@ -327,6 +337,27 @@ pub fn find(places: &Places, own: &[PathBuf]) -> Vec<Source> {
         found.extend(source_at(kind, name, title));
     }
     found
+}
+
+pub fn copy_tree(from: &Path, to: &Path) -> io::Result<u64> {
+    let mut copied = 0;
+    fs::create_dir_all(to)?;
+    for entry in fs::read_dir(from)? {
+        let entry = entry?;
+        let kind = entry.file_type()?;
+        let target = to.join(entry.file_name());
+        if kind.is_dir() {
+            copied += copy_tree(&entry.path(), &target)?;
+        } else if kind.is_file() {
+            fs::copy(entry.path(), &target)?;
+            copied += 1;
+        }
+    }
+    Ok(copied)
+}
+
+pub fn newest(slots: &[Slot]) -> Option<u64> {
+    slots.iter().filter_map(|s| s.modified).max()
 }
 
 pub fn in_folder(folder: &Path) -> Option<Source> {
@@ -909,6 +940,31 @@ mod tests {
             ..Places::default()
         };
         assert_eq!(set.darner(), [t.0.join("elsewhere")]);
+    }
+
+    #[test]
+    fn finds_stories_in_other_launchers_and_other_ports() {
+        let t = Temp::new("extra");
+        let americas = t.0.join("CNF-Larp-Community").join("data");
+        put_slot(&americas.join(TITLE), "u", "A", "Chapter 1", 5, &[b"a"]);
+        let port = t.0.join("ws").join("data").join("vodka");
+        put_slot(&port.join(TITLE), "u", "B", "Chapter 2", 9, &[b"b"]);
+        let places = Places {
+            extra: vec![
+                ("LarpCity · Americas Launcher".into(), americas.clone()),
+                ("Vodka".into(), port.join(TITLE)),
+                ("Empty".into(), t.0.join("nothing")),
+            ],
+            ..Places::default()
+        };
+        let found = find(&places, &[]);
+        let names: Vec<&str> = found.iter().map(|s| s.name.as_str()).collect();
+        assert_eq!(names, ["LarpCity · Americas Launcher", "Vodka"]);
+        assert!(newest(&found[1].slots).is_some());
+        let copy = t.0.join("copy");
+        assert!(copy_tree(&found[0].title.join("saves"), &copy).unwrap() >= 1);
+        assert_eq!(slots(&copy).len(), 1);
+        assert!(find(&places, &[t.0.join("ws")]).iter().all(|s| s.name != "Vodka"));
     }
 
     #[test]

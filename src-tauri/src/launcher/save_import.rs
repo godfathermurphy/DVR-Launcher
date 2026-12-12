@@ -88,16 +88,70 @@ fn title_folder(repo: &str) -> Result<PathBuf, String> {
         .ok_or_else(|| msg!("The active save profile is missing"))
 }
 
-fn own_folders() -> Vec<PathBuf> {
-    let mut own = vec![workspace()];
+fn own_folders(repo: &str) -> Vec<PathBuf> {
+    let mut own = vec![project_data(repo), workspace().join("save-backups")];
     own.extend(shared_saves());
     own
 }
 
-fn is_own(path: &Path) -> bool {
+fn is_own(repo: &str, path: &Path) -> bool {
     let real = |p: &Path| p.canonicalize().unwrap_or_else(|_| p.to_path_buf());
     let path = real(path);
-    own_folders().iter().any(|dir| path.starts_with(real(dir)))
+    own_folders(repo).iter().any(|dir| path.starts_with(real(dir)))
+}
+
+pub(crate) fn kept_root() -> PathBuf {
+    workspace().join("kept-stories")
+}
+
+pub(crate) fn keep_stories(places: Vec<(String, PathBuf)>) -> Vec<String> {
+    let mut kept = Vec::new();
+    let mut found = save_transfer::Places::from_env();
+    found.extra = places;
+    for source in save_transfer::find(&found, &[workspace()]) {
+        let label = if source.name.is_empty() {
+            source.kind.code().to_owned()
+        } else {
+            source.name.clone()
+        };
+        let dest = kept_root()
+            .join(slug(&label))
+            .join("data")
+            .join(save_transfer::TITLE);
+        let saves = dest.join("saves");
+        let have = save_transfer::newest(&save_transfer::slots(&saves));
+        let theirs = save_transfer::newest(&source.slots);
+        if have.is_some() && have >= theirs {
+            continue;
+        }
+        let staged = dest.with_extension("new");
+        let _ = std::fs::remove_dir_all(&staged);
+        if save_transfer::copy_tree(&source.title.join("saves"), &staged.join("saves")).is_ok() {
+            let _ = std::fs::remove_dir_all(&saves);
+            let _ = std::fs::create_dir_all(&dest);
+            if std::fs::rename(staged.join("saves"), &saves).is_ok() {
+                let _ = std::fs::write(dest.join("from.txt"), source.title.display().to_string());
+                kept.push(label);
+            }
+        }
+        let _ = std::fs::remove_dir_all(&staged);
+    }
+    kept
+}
+
+pub(crate) fn kept_places() -> Vec<(String, PathBuf)> {
+    std::fs::read_dir(kept_root())
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter(|e| e.path().join("data").join(save_transfer::TITLE).is_dir())
+        .map(|e| {
+            (
+                format!("{} (DVR copy)", e.file_name().to_string_lossy()),
+                e.path().join("data"),
+            )
+        })
+        .collect()
 }
 
 fn source_json(source: &Source, saves: &Path) -> Value {
@@ -117,14 +171,23 @@ fn source_json(source: &Source, saves: &Path) -> Value {
     })
 }
 
-pub(super) fn transfer_scan(repo: &str, folder: Option<&Path>) -> Result<Value, String> {
+pub(super) fn transfer_scan(
+    repo: &str,
+    folder: Option<&Path>,
+    extra: Vec<(String, PathBuf)>,
+) -> Result<Value, String> {
     let saves = title_folder(repo)?.join("saves");
     let sources = match folder {
-        None => save_transfer::find(&save_transfer::Places::from_env(), &own_folders()),
+        None => {
+            let mut places = save_transfer::Places::from_env();
+            places.extra = extra;
+            places.extra.extend(kept_places());
+            save_transfer::find(&places, &own_folders(repo))
+        }
         Some(folder) => {
             let source = save_transfer::in_folder(folder)
                 .ok_or_else(|| msg!("No saves were found in that folder."))?;
-            if is_own(&source.title) {
+            if is_own(repo, &source.title) {
                 return Err(msg!("Those are this build's own saves."));
             }
             vec![source]
@@ -139,7 +202,7 @@ pub(super) fn transfer_import(repo: &str, path: &Path, at: Option<u64>) -> Resul
     let source = save_transfer::in_folder(path)
         .filter(|source| source.title == path)
         .ok_or_else(|| msg!("No saves were found in that folder."))?;
-    if is_own(&source.title) {
+    if is_own(repo, &source.title) {
         return Err(msg!("Those are this build's own saves."));
     }
     let project = project_data(repo);

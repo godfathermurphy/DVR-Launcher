@@ -94,6 +94,25 @@ impl App {
         changed
     }
 
+    pub(crate) fn story_places(&self, except: &str) -> Vec<(String, PathBuf)> {
+        let mut out: Vec<(String, PathBuf)> = self
+            .saved
+            .found_elsewhere
+            .iter()
+            .filter_map(|s| {
+                let dir = Path::new(&s.program).parent()?;
+                Some((format!("{} · {}", s.label, s.launcher), found_data_dir(dir)))
+            })
+            .collect();
+        for p in self.all_projects() {
+            if project_key(&p.repo) == project_key(except) || !self.installed_on_disk(&p) {
+                continue;
+            }
+            out.push((p.name.clone(), project_data(&p.repo)));
+        }
+        out
+    }
+
     fn remember_spot(&mut self, spot: Spot) -> bool {
         match self
             .saved

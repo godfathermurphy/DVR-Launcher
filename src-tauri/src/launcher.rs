@@ -23,6 +23,7 @@ mod presets;
 mod reported;
 mod reshade_actions;
 mod save_import;
+pub(crate) use save_import::keep_stories;
 mod start_fixes;
 mod version_pick;
 mod vicemods_actions;

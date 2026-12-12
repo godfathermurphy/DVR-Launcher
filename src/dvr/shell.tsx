@@ -27,6 +27,7 @@ import { DvrProgress } from "./progress"
 import { DvrRuntime, RuntimeGate } from "./runtimes"
 import { DvrSettings } from "./settings"
 import { UpdateBell, UpdateWatch, WhatsNewSheet } from "./updates"
+import { StoryGuard } from "./story"
 import { Welcome } from "./welcome"
 
 export type DvrScreen = "home" | "ports" | "pc" | "runtime" | "mods" | "progress" | "settings"
@@ -156,6 +157,7 @@ export function DvrApp() {
         <WhatsNewSheet />
         <UpdateWatch />
         <Welcome />
+        <StoryGuard />
         <Toaster position="bottom-right" theme="dark" containerAriaLabel={t("shell.notifications")} toastOptions={{ className: "!rounded-xl !border-white/10 !bg-[#1b1226] !text-fg !text-[13px]" }} />
       </TooltipProvider>
     </Direction.Provider>
