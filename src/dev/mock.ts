@@ -302,7 +302,7 @@ function project(s: (typeof SAMPLE)[number], index: number): Project {
 const system: Snapshot["system"] =
   platform === "macos"
     ? { gpus: [{ name: "Apple M3 (Unified Memory)", vendor: "Apple", vram_gb: 12 }], ram_gb: 16, cpu: "Apple M3", cpu_cores: 8, translated: false }
-    : { gpus: [{ name: "NVIDIA GeForce RTX 4060", vendor: "NVIDIA", vram_gb: 8 }], ram_gb: 16, cpu: "AMD Ryzen 7 5800X 8-Core Processor", cpu_cores: 16, translated: false, commit_limit_gb: 34, commit_used_gb: 14, graphics: { mesh_shaders: true, upload_heaps: false, shader_model: "6.8", windows_build: 22631 } }
+    : { gpus: [{ name: "NVIDIA GeForce RTX 4060", vendor: "NVIDIA", vram_gb: 8 }], ram_gb: 16, cpu: "AMD Ryzen 7 5800X 8-Core Processor", cpu_cores: 16, translated: false, commit_limit_gb: 34, commit_used_gb: 14, graphics: { mesh_shaders: true, upload_heaps: false, shader_model: "6.8", windows_build: 22631 }, hardware: { memory: { kind: "DDR4", speed_mhz: 2400, configured_mhz: 2400, rated_mhz: 3200, sticks: 4, channels: 2, mixed: true, makers: ["TeamGroup"], parts: ["TEAMGROUP-UD4-3600", "TEAMGROUP-UD4-3200"] }, cpu_physical: 8, cpu_mhz: 3800, disks: [{ name: "KINGSTON SNVS1000G", kind: "NVMe SSD", size_gb: 1000 }, { name: "KINGSTON SA400S37960G", kind: "SSD", size_gb: 960 }], screen: { width: 2560, height: 1440, hz: 165 }, board: "MSI MPG Z690 EDGE WIFI DDR4" } }
 
 function snapshot(): Snapshot {
   const locale = state.language ?? systemLocale(state.systemLanguages)
@@ -310,6 +310,8 @@ function snapshot(): Snapshot {
     version: "0.1.0",
     locale,
     notice_accepted: state.notice,
+    found_elsewhere: [{ launcher: "Americas Launcher", repo: "larpcity/larp", label: "LarpCity v1.3.0 - Windows NVIDIA (UPDATE)", folder: "C:\\Users\\you\\AppData\\Local\\CNF-Larp-Community", program: "C:\\Users\\you\\AppData\\Local\\CNF-Larp-Community\\bin\\larp.exe", version: "v1.3.0" }],
+    kits_elsewhere: [{ id: "dlss", from: "C:\\Users\\you\\AppData\\Local\\CNF-Larp-Community\\bin\\dlss\\nvngx_dlss.dll" }],
     brand: { name: "DVR Launcher", team: "DVR (Drunk Vibes)", site: "https://github.com/godfathermurphy/DVR-Launcher", site_label: "github.com/drunkvibes", support: "https://github.com/godfathermurphy/DVR-Launcher", support_label: "github.com", source: "https://github.com/godfathermurphy/DVR-Launcher", platform, discord: params.get("discord") === "1" },
     list: { status: "ready", error: null, items: SAMPLE.map(project) },
     custom: [],
@@ -680,6 +682,15 @@ async function act(a: Action): Promise<unknown> {
     }
     case "bench_save_log":
       return platform === "macos" ? "/Users/you/Library/Application Support/DVR Launcher/logs/share/session.log" : "C:\Users\you\AppData\Local\DVR Launcher\logs\share\session.log"
+    case "leaderboard": {
+      const list = snapshot().list.items.filter((p) => !p.listing.nuked)
+      const rows = (vendor: string) => list.map((p, i) => {
+        const fits = p.gpu.length === 0 || p.gpu.some((g) => g.toLowerCase().includes(vendor.toLowerCase()))
+        const base = Math.max(5, 100 - i * 9) * (fits ? 1 : 0.3)
+        return { repo: p.repo, name: p.name, percent: 0, score: base, pcs: Math.max(0, 180 - i * 23), hours: Math.max(0, 44 - i * 6), fps: i < 4 ? 72 - i * 9 : null, fps_yours: i < 2 ? 70 - i * 8 : null, crashes_per_hour: i < 5 ? [0.3, 0.8, 1.1, 2.4, 0.5][i] : null, verified: i % 3 === 0, stars: p.listing.stars, downloads: i < 6 ? 1400000 - i * 210000 : null, story: i < 3 ? 80 - i * 20 : null, taken_down: i === 4, made_for: p.gpu, fits, installed: p.installed, notes: [!fits ? "other_card" : null, i >= 6 ? "no_reports" : null, i === 3 ? "crashes" : null, i < 2 ? "tested_on_yours" : null, i % 3 === 0 ? "verified" : null, i === 4 ? "taken_down" : null].filter(Boolean) }
+      }).sort((a, b) => b.score - a.score).map((r, _, all) => ({ ...r, percent: Math.round((r.score / all[0].score) * 100) }))
+      return { yours: { vendor: "NVIDIA", rows: rows("NVIDIA") }, boards: ["NVIDIA", "AMD", "Intel"].map((v) => ({ vendor: v, rows: rows(v) })), tier: "RTX 4060 / 2080 tier", card: "NVIDIA GeForce RTX 4060", generated: "2026-12-12", fetching: false }
+    }
     case "bench_community": {
       const index = SAMPLE.findIndex((s) => s.repo === a.repo)
       return mockCommunity(index, system?.gpus[0]?.name ?? null, state.installed.has(a.repo) ? BUILD_NOW : null)

@@ -229,12 +229,16 @@ fn record(kit: &Kit) -> PathBuf {
     root().join(format!("{}.verified", kit.id))
 }
 
+fn needed(file: &KitFile) -> bool {
+    !file.name.to_ascii_lowercase().ends_with(".txt")
+}
+
 pub(crate) fn found(kit: &Kit) -> bool {
     let Ok(text) = fs::read_to_string(record(kit)) else {
         return false;
     };
     let dir = root().join(kit.folder);
-    kit.files.iter().all(|file| {
+    kit.files.iter().filter(|file| needed(file)).all(|file| {
         let size = fs::metadata(dir.join(file.name)).map(|m| m.len()).ok();
         text.lines().any(|line| {
             let mut parts = line.split('\t');
@@ -349,6 +353,100 @@ pub(crate) fn install(kit: &Kit) -> Result<(), String> {
         }
     }
     fs::write(record(kit), lines.join("\n")).map_err(|e| e.to_string())
+}
+
+fn look_for(roots: &[PathBuf], name: &str, sha: &str) -> Option<(PathBuf, Vec<u8>)> {
+    let wanted = Path::new(name)
+        .file_name()?
+        .to_string_lossy()
+        .to_ascii_lowercase();
+    let mut hit = None;
+    for root in roots {
+        walk(root, 0, &mut |path| {
+            let matches = path
+                .file_name()
+                .is_some_and(|n| n.to_string_lossy().to_ascii_lowercase() == wanted);
+            if !matches {
+                return false;
+            }
+            let Ok(bytes) = fs::read(path) else {
+                return false;
+            };
+            if bytes.len() as u64 > MAX_FILE || sha256(&bytes) != sha {
+                return false;
+            }
+            hit = Some((path.to_path_buf(), bytes));
+            true
+        });
+        if hit.is_some() {
+            break;
+        }
+    }
+    hit
+}
+
+fn walk(dir: &Path, depth: usize, on_file: &mut dyn FnMut(&Path) -> bool) -> bool {
+    if depth > 5 {
+        return false;
+    }
+    let Ok(entries) = fs::read_dir(dir) else {
+        return false;
+    };
+    for entry in entries.flatten() {
+        let Ok(kind) = entry.file_type() else {
+            continue;
+        };
+        let path = entry.path();
+        if kind.is_dir() {
+            let name = entry.file_name().to_string_lossy().to_ascii_lowercase();
+            if [".git", "target", "node_modules", "cache", "logs", "saves"].contains(&name.as_str())
+            {
+                continue;
+            }
+            if walk(&path, depth + 1, on_file) {
+                return true;
+            }
+        } else if kind.is_file() && on_file(&path) {
+            return true;
+        }
+    }
+    false
+}
+
+pub(crate) fn adopt_from(roots: &[PathBuf]) -> Vec<(&'static str, String)> {
+    let mut out = Vec::new();
+    for kit in KITS {
+        if found(kit) || !safe(kit.folder) {
+            continue;
+        }
+        let mut picked: Vec<(&KitFile, PathBuf, Vec<u8>)> = Vec::new();
+        for file in kit.files.iter().filter(|f| needed(f)) {
+            match look_for(roots, file.name, file.sha256) {
+                Some((path, bytes)) => picked.push((file, path, bytes)),
+                None => break,
+            }
+        }
+        if picked.len() != kit.files.iter().filter(|f| needed(f)).count() {
+            continue;
+        }
+        let dir = root().join(kit.folder);
+        if fs::create_dir_all(&dir).is_err() {
+            continue;
+        }
+        let mut lines = Vec::new();
+        let mut ok = true;
+        for (file, _, bytes) in &picked {
+            if put(&dir, file, bytes).is_err() {
+                ok = false;
+                break;
+            }
+            lines.push(format!("{}\t{}\t{}", file.name, file.sha256, bytes.len()));
+        }
+        if ok && fs::write(record(kit), lines.join("\n")).is_ok() {
+            out.push((kit.id, picked[0].1.display().to_string()));
+        }
+    }
+    out
 }
 
 #[cfg(test)]

@@ -8,6 +8,8 @@ pub(crate) struct Snapshot {
     version: &'static str,
     locale: &'static str,
     notice_accepted: bool,
+    found_elsewhere: Vec<crate::elsewhere::Spot>,
+    kits_elsewhere: Vec<crate::elsewhere::KitFrom>,
     brand: BrandView,
     list: ListView,
     custom: Vec<ProjectView>,
@@ -660,6 +662,8 @@ impl App {
             version: env!("CARGO_PKG_VERSION"),
             locale: crate::i18n::current().tag(),
             notice_accepted: self.saved.notice_accepted >= NOTICE_VERSION,
+            found_elsewhere: self.saved.found_elsewhere.clone(),
+            kits_elsewhere: self.saved.kits_elsewhere.clone(),
             brand: BrandView {
                 name: brand::NAME,
                 team: localize(brand::TEAM),

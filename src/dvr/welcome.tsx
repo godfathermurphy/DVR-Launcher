@@ -2,7 +2,7 @@ import { useState } from "react"
 import { create } from "zustand"
 import { useShallow } from "zustand/react/shallow"
 import { AnimatePresence, motion } from "motion/react"
-import { ArrowLeft, ArrowRight, Check, CheckCircle2, Cpu, Download, FolderOpen, Loader2, MemoryStick, Monitor, Search, AlertTriangle } from "lucide-react"
+import { ArrowLeft, ArrowRight, Check, CheckCircle2, Cpu, Download, FolderOpen, Gpu, Loader2, MemoryStick, Search, AlertTriangle } from "lucide-react"
 import { BorderBeam } from "@/components/dvr/border-beam"
 import { isRtl, useLocale, useT } from "@/i18n"
 import { pickFolder } from "@/lib/api"
@@ -65,7 +65,7 @@ function Pc() {
   const strong = sys ? (sys.ram_gb ?? 0) >= 15 && (gpu?.vram_gb ?? 0) >= 5.5 : null
   const rows: [typeof Cpu, string, string | null, Brand | null][] = [
     [Cpu, t("dvr.pc.cpu"), shortChip(sys?.cpu), brandOf(sys?.cpu, true)],
-    [Monitor, t("dvr.pc.gpu"), gpu ? `${shortChip(gpu.name)}${gpu.vram_gb ? ` · ${Math.round(gpu.vram_gb)} GB` : ""}` : null, brandOf(gpu?.name ?? gpu?.vendor)],
+    [Gpu, t("dvr.pc.gpu"), gpu ? `${shortChip(gpu.name)}${gpu.vram_gb ? ` · ${Math.round(gpu.vram_gb)} GB` : ""}` : null, brandOf(gpu?.name ?? gpu?.vendor)],
     [MemoryStick, t("dvr.pc.ram"), sys?.ram_gb ? `${Math.round(sys.ram_gb)} GB` : null, null],
   ]
   return (
@@ -199,9 +199,10 @@ export function Welcome() {
   const rtl = isRtl(useLocale())
   const open = useWelcome((s) => s.open)
   const ready = useStore((s) => s.snap !== null)
+  const accepted = useStore((s) => s.snap?.notice_accepted === true)
   const [at, setAt] = useState(0)
   const [dir, setDir] = useState(1)
-  if (!open || !ready) return null
+  if (!open || !ready || !accepted) return null
   const step = STEPS[at]
   const last = at === STEPS.length - 1
   const go = (d: number) => { setDir(d); setAt((a) => Math.min(STEPS.length - 1, Math.max(0, a + d))) }

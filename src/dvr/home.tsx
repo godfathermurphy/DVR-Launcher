@@ -1,4 +1,5 @@
 import { useShallow } from "zustand/react/shallow"
+import { useBoardPercent, useTopForYou } from "./leaderboard"
 import { motion } from "motion/react"
 import { Layers, Puzzle, Sparkles, Star } from "lucide-react"
 import { useT } from "@/i18n"
@@ -134,13 +135,16 @@ function Details() {
 
 function TopPorts({ onScreen }: { onScreen: (s: DvrScreen) => void }) {
   const t = useT()
-  const items = useStore(useShallow((s) => (s.snap ? allProjects(s.snap) : []).filter((p) => !p.listing.nuked).slice().sort((a, b) => (b.listing.stars ?? 0) - (a.listing.stars ?? 0)).slice(0, 5)))
+  const best = useTopForYou(5)
+  const percent = useBoardPercent()
+  const all = useStore(useShallow((s) => (s.snap ? allProjects(s.snap) : []).filter((p) => !p.listing.nuked)))
+  const items = best.length > 0 ? best.map((repo) => all.find((p) => p.repo === repo)).filter((p): p is NonNullable<typeof p> => !!p) : all.slice().sort((a, b) => (b.listing.stars ?? 0) - (a.listing.stars ?? 0)).slice(0, 5)
   const selected = useStore((s) => s.snap?.selected ?? null)
   if (items.length === 0) return null
   return (
     <section className="px-10 pb-10">
       <div className="mb-3 flex items-baseline justify-between">
-        <h2 className="text-[13px] font-semibold uppercase tracking-[0.14em] text-fg-3">{t("dvr.race.title")}</h2>
+        <h2 className="text-[13px] font-semibold uppercase tracking-[0.14em] text-fg-3">{best.length > 0 ? t("dvr.board.sortBest") : t("dvr.race.title")}</h2>
         <button type="button" onClick={() => onScreen("ports")} className="text-[13px] text-fg-3 hover:text-fg">{t("dvr.home.all")}</button>
       </div>
       <div className="grid grid-cols-5 gap-3">
@@ -150,7 +154,11 @@ function TopPorts({ onScreen }: { onScreen: (s: DvrScreen) => void }) {
             <span className="absolute start-2.5 top-2 font-display text-[13px] font-bold text-white/70">{String(i + 1).padStart(2, "0")}</span>
             <div className="absolute inset-x-3 bottom-2.5 flex items-end justify-between gap-2">
               <span className="truncate text-[14px] font-semibold"><bdi>{p.name}</bdi></span>
-              <span className="inline-flex shrink-0 items-center gap-1 text-[12px] text-fg-2" dir="ltr"><Star className="size-3" />{p.listing.stars ?? 0}</span>
+              {percent.has(p.repo) ? (
+                <span className="shrink-0 rounded-md bg-black/50 px-1.5 py-0.5 font-display text-[12.5px] font-bold text-white" dir="ltr">{percent.get(p.repo)}%</span>
+              ) : (
+                <span className="inline-flex shrink-0 items-center gap-1 text-[12px] text-fg-2" dir="ltr"><Star className="size-3" />{p.listing.stars ?? 0}</span>
+              )}
             </div>
           </button>
         ))}

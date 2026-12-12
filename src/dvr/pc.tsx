@@ -2,16 +2,17 @@ import type { ReactNode } from "react"
 import { useEffect, useMemo, useState } from "react"
 import { useShallow } from "zustand/react/shallow"
 import { motion } from "motion/react"
-import { CheckCircle2, CircleHelp, Cpu, HardDrive, MemoryStick, Monitor, ShieldAlert, TriangleAlert } from "lucide-react"
+import { CheckCircle2, CircleHelp, CircuitBoard, Cpu, FolderSearch, Gpu, HardDrive, Lightbulb, MemoryStick, Monitor, MonitorCog, ShieldAlert, TriangleAlert } from "lucide-react"
 import { useT } from "@/i18n"
 import { assess, type Level } from "@/lib/compat"
 import { UPLOAD_HEAPS_BUILD } from "@/lib/hardware"
 import { act } from "@/lib/api"
 import { allProjects, useStore } from "@/lib/store"
-import type { PcCheck } from "@/lib/types"
+import type { Hardware, PcCheck, SystemInfo } from "@/lib/types"
 import { BrandMark, brandOf, shortChip, type Brand } from "./brands"
 import { cn } from "@/lib/utils"
 import { Card } from "./parts"
+import { useRuntimes } from "./runtimes"
 
 const LEVEL_ORDER: Record<Level, number> = { good: 0, close: 1, concern: 2, unknown: 3 }
 
@@ -68,6 +69,72 @@ function SetupChecks() {
   )
 }
 
+type Tip = { key: string; text: string }
+
+export function pcTips(sys: SystemInfo | null, t: ReturnType<typeof useT>): Tip[] {
+  const hw = sys?.hardware
+  const m = hw?.memory
+  const out: Tip[] = []
+  const now = m?.configured_mhz ?? m?.speed_mhz ?? null
+  if (m && now && m.rated_mhz && m.rated_mhz >= now + 200) out.push({ key: "xmp", text: t("dvr.myPc.tipXmp", { now, rated: m.rated_mhz }) })
+  if (m && m.channels === 1) out.push({ key: "single", text: t("dvr.myPc.tipSingle") })
+  if (m && m.mixed) out.push({ key: "mixed", text: t("dvr.myPc.tipMixed", { parts: m.parts.join(" + ") }) })
+  const fixed = (hw?.disks ?? []).filter((d) => d.kind !== "USB")
+  if (fixed.length > 0 && !fixed.some((d) => d.kind.includes("SSD"))) out.push({ key: "ssd", text: t("dvr.myPc.tipNoSsd") })
+  return out
+}
+
+function memoryLine(hw: Hardware | undefined, t: ReturnType<typeof useT>) {
+  const m = hw?.memory
+  if (!m) return null
+  const channels = m.channels === 1 ? t("dvr.myPc.channelsOne") : m.channels === 2 ? t("dvr.myPc.channelsTwo") : m.channels ? t("dvr.myPc.channelsMany", { n: m.channels }) : null
+  return [t("dvr.myPc.memorySub", { sticks: m.sticks, channels: channels ?? "" }).replace(/ · $/, ""), m.makers.join(", ")].filter(Boolean).join(" · ")
+}
+
+function FoundElsewhere() {
+  const t = useT()
+  const spots = useStore((s) => s.snap?.found_elsewhere ?? [])
+  const kits = useStore((s) => s.snap?.kits_elsewhere ?? [])
+  const runtimes = useRuntimes().data?.runtimes ?? []
+  if (spots.length === 0 && kits.length === 0) return null
+  const kitName = (id: string) => runtimes.find((r) => r.id === id)?.name ?? id
+  return (
+    <Card title={t("dvr.myPc.found")} icon={FolderSearch}>
+      <p className="mb-3 text-[12px] text-fg-3">{t("dvr.myPc.foundHint")}</p>
+      <div className="space-y-2">
+        {spots.map((s) => (
+          <div key={s.folder} className="rounded-xl border border-white/[0.06] bg-white/[0.02] px-3 py-2.5">
+            <div className="flex items-center gap-2 text-[13px] font-semibold"><CheckCircle2 className="size-4 shrink-0 text-[#7ee6bf]" /><bdi dir="ltr">{s.label}</bdi>{s.version && <span className="rounded-md bg-white/[0.06] px-1.5 py-0.5 text-[11px] text-fg-2" dir="ltr">{s.version}</span>}</div>
+            <div className="mt-1 truncate text-[11.5px] text-fg-3" dir="ltr" title={s.folder}>{s.launcher} · {s.folder}</div>
+          </div>
+        ))}
+        {kits.map((k) => (
+          <div key={k.id} className="flex items-center gap-2 text-[12.5px] text-fg-2"><CheckCircle2 className="size-4 shrink-0 text-[#7ee6bf]" />{t("dvr.myPc.foundKit", { name: kitName(k.id), from: k.from })}</div>
+        ))}
+      </div>
+    </Card>
+  )
+}
+
+function Tips({ sys }: { sys: SystemInfo | null }) {
+  const t = useT()
+  if (!sys?.hardware) return null
+  const tips = pcTips(sys, t)
+  return (
+    <Card title={t("dvr.myPc.tips")} icon={Lightbulb}>
+      {tips.length === 0 ? (
+        <div className="flex items-center gap-2 text-[13px] text-[#7ee6bf]"><CheckCircle2 className="size-4" />{t("dvr.myPc.tipNone")}</div>
+      ) : (
+        <div className="space-y-2.5">
+          {tips.map((tip) => (
+            <div key={tip.key} className="flex items-start gap-2.5 text-[13px] leading-relaxed text-fg-2"><TriangleAlert className="mt-0.5 size-4 shrink-0 text-[#f6cf7f]" /><span>{tip.text}</span></div>
+          ))}
+        </div>
+      )}
+    </Card>
+  )
+}
+
 export function DvrPc() {
   const t = useT()
   const sys = useStore((s) => s.snap?.system ?? null)
@@ -77,6 +144,8 @@ export function DvrPc() {
     [items, sys],
   )
   const gpu = sys?.gpus[0] ?? null
+  const hw = sys?.hardware
+  const mem = hw?.memory ?? null
   const gb = (n: number | null | undefined) => (n ? t("dvr.pc.gb", { n: Math.round(n) }) : t("dvr.pc.unknown"))
   const g = sys?.graphics ?? null
   const build = g?.windows_build ?? null
@@ -85,11 +154,18 @@ export function DvrPc() {
     <div className="space-y-5 p-8 pt-4">
       <h1 className="font-display text-[34px] font-extrabold leading-none">{t("dvr.nav.pc")}</h1>
       <div className="grid grid-cols-4 gap-3">
-        <Spec icon={Cpu} label={t("dvr.pc.cpu")} value={<bdi dir="ltr" title={sys?.cpu ?? undefined}>{shortChip(sys?.cpu) ?? t("dvr.pc.unknown")}</bdi>} sub={sys?.cpu_cores ? t("dvr.myPc.cores", { n: sys.cpu_cores }) : null} maker={brandOf(sys?.cpu, true)} />
-        <Spec icon={Monitor} label={t("dvr.pc.gpu")} value={<bdi dir="ltr" title={gpu?.name ?? undefined}>{shortChip(gpu?.name) ?? t("dvr.pc.unknown")}</bdi>} sub={gpu?.vram_gb ? t("dvr.myPc.vram", { size: gb(gpu.vram_gb) }) : null} maker={brandOf(gpu?.name ?? gpu?.vendor)} />
-        <Spec icon={MemoryStick} label={t("dvr.pc.ram")} value={gb(sys?.ram_gb)} sub={sys?.commit_limit_gb ? t("dvr.myPc.commit", { size: gb(sys.commit_limit_gb) }) : null} />
-        <Spec icon={HardDrive} label={t("dvr.myPc.system")} value={<bdi dir="ltr">{sys?.os_version ?? t("dvr.pc.unknown")}</bdi>} sub={build ? t("dvr.myPc.build", { n: build }) : null} />
+        <Spec icon={Cpu} label={t("dvr.pc.cpu")} value={<bdi dir="ltr" title={sys?.cpu ?? undefined}>{shortChip(sys?.cpu) ?? t("dvr.pc.unknown")}</bdi>} sub={hw?.cpu_physical && sys?.cpu_cores ? [t("dvr.myPc.coresThreads", { n: hw.cpu_physical, threads: sys.cpu_cores }), hw.cpu_mhz ? t("dvr.myPc.upTo", { n: (hw.cpu_mhz / 1000).toFixed(1) }) : null].filter(Boolean).join(" · ") : sys?.cpu_cores ? t("dvr.myPc.cores", { n: sys.cpu_cores }) : null} maker={brandOf(sys?.cpu, true)} />
+        <Spec icon={Gpu} label={t("dvr.pc.gpu")} value={<bdi dir="ltr" title={gpu?.name ?? undefined}>{shortChip(gpu?.name) ?? t("dvr.pc.unknown")}</bdi>} sub={gpu?.vram_gb ? t("dvr.myPc.vram", { size: gb(gpu.vram_gb) }) : null} maker={brandOf(gpu?.name ?? gpu?.vendor)} />
+        <Spec icon={MemoryStick} label={t("dvr.pc.ram")} value={<bdi dir="ltr">{[gb(sys?.ram_gb), mem?.kind, (mem?.configured_mhz ?? mem?.speed_mhz) ? `${mem?.configured_mhz ?? mem?.speed_mhz} MHz` : null].filter(Boolean).join(" · ")}</bdi>} sub={memoryLine(hw, t) ?? (sys?.commit_limit_gb ? t("dvr.myPc.commit", { size: gb(sys.commit_limit_gb) }) : null)} />
+        <Spec icon={MonitorCog} label={t("dvr.myPc.system")} value={<bdi dir="ltr">{sys?.os_version ?? t("dvr.pc.unknown")}</bdi>} sub={build ? t("dvr.myPc.build", { n: build }) : null} />
       </div>
+      {hw && (
+        <div className="grid grid-cols-3 gap-3">
+          <Spec icon={HardDrive} label={t("dvr.myPc.storage")} value={<bdi dir="ltr">{hw.disks.filter((d) => d.kind !== "USB").map((d) => d.kind).filter((k, i, a) => a.indexOf(k) === i).join(" + ") || t("dvr.pc.unknown")}</bdi>} sub={<bdi dir="ltr">{hw.disks.filter((d) => d.kind !== "USB").map((d) => d.name).join(" · ")}</bdi>} />
+          <Spec icon={Monitor} label={t("dvr.myPc.screen")} value={<bdi dir="ltr">{hw.screen ? `${hw.screen.width} × ${hw.screen.height}${hw.screen.hz ? ` · ${hw.screen.hz} Hz` : ""}` : t("dvr.pc.unknown")}</bdi>} />
+          <Spec icon={CircuitBoard} label={t("dvr.myPc.board")} value={<bdi dir="ltr" title={hw.board ?? undefined}>{hw.board ?? t("dvr.pc.unknown")}</bdi>} />
+        </div>
+      )}
       <div className="grid grid-cols-[1fr_2fr] gap-4">
         <div className="space-y-4">
           <Card title={t("dvr.myPc.features")} icon={Monitor}>
@@ -98,7 +174,9 @@ export function DvrPc() {
             <Feature ok={build === null ? null : build >= UPLOAD_HEAPS_BUILD} label={t("dvr.myPc.windows24h2")} />
             <div className="mt-3 text-[12px] text-fg-3">{g?.shader_model ? t("dvr.myPc.shaderModel", { sm: g.shader_model }) : null}</div>
           </Card>
+          <Tips sys={sys} />
           <SetupChecks />
+          <FoundElsewhere />
         </div>
         <Card
           title={t("dvr.myPc.verdicts")}

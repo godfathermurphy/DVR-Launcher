@@ -20,6 +20,270 @@ pub(crate) struct SystemInfo {
     pub os_version: Option<String>,
     #[serde(default)]
     pub graphics: Option<crate::platform::GraphicsFeatures>,
+    #[serde(default)]
+    pub hardware: Hardware,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+pub(crate) struct Hardware {
+    pub memory: Option<Memory>,
+    pub cpu_physical: Option<u32>,
+    pub cpu_mhz: Option<u32>,
+    pub disks: Vec<Disk>,
+    pub screen: Option<Screen>,
+    pub board: Option<String>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize)]
+pub(crate) struct Memory {
+    pub kind: Option<String>,
+    pub speed_mhz: Option<u32>,
+    pub configured_mhz: Option<u32>,
+    pub rated_mhz: Option<u32>,
+    pub sticks: u32,
+    pub channels: Option<u32>,
+    pub mixed: bool,
+    pub makers: Vec<String>,
+    pub parts: Vec<String>,
+}
+
+pub(crate) fn rated_speed(part: &str) -> Option<u32> {
+    let digits: Vec<char> = part.chars().collect();
+    let mut best = None;
+    let mut i = 0;
+    while i < digits.len() {
+        if digits[i].is_ascii_digit() {
+            let start = i;
+            while i < digits.len() && digits[i].is_ascii_digit() {
+                i += 1;
+            }
+            if i - start == 4 {
+                let n: u32 = digits[start..i]
+                    .iter()
+                    .collect::<String>()
+                    .parse()
+                    .unwrap_or(0);
+                if (2133..=9600).contains(&n) && n % 100 != 1 {
+                    best = Some(best.map_or(n, |b: u32| b.max(n)));
+                }
+            }
+        } else {
+            i += 1;
+        }
+    }
+    best
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub(crate) struct Disk {
+    pub name: String,
+    pub kind: String,
+    pub size_gb: Option<f64>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub(crate) struct Screen {
+    pub width: u32,
+    pub height: u32,
+    pub hz: Option<u32>,
+}
+
+pub(crate) fn memory_kind(code: u32) -> Option<&'static str> {
+    match code {
+        20 => Some("DDR"),
+        21 => Some("DDR2"),
+        24 => Some("DDR3"),
+        26 => Some("DDR4"),
+        27 | 28 => Some("LPDDR"),
+        29 => Some("LPDDR3"),
+        30 => Some("LPDDR4"),
+        34 => Some("DDR5"),
+        35 => Some("LPDDR5"),
+        _ => None,
+    }
+}
+
+pub(crate) fn memory_maker(raw: &str) -> Option<String> {
+    let raw = raw.trim();
+    if raw.is_empty() || raw.eq_ignore_ascii_case("unknown") || raw.chars().all(|c| c == '0') {
+        return None;
+    }
+    let code = raw.to_ascii_uppercase();
+    let known = [
+        ("CE00", "Samsung"),
+        ("80CE", "Samsung"),
+        ("AD00", "SK hynix"),
+        ("80AD", "SK hynix"),
+        ("2C00", "Micron"),
+        ("802C", "Micron"),
+        ("859B", "Crucial"),
+        ("029E", "Corsair"),
+        ("04CD", "G.Skill"),
+        ("0198", "Kingston"),
+        ("04CB", "ADATA"),
+        ("8551", "Qimonda"),
+        ("0783", "Transcend"),
+        ("01F4", "Transcend"),
+        ("0B2A", "TeamGroup"),
+        ("04EF", "TeamGroup"),
+        ("0A9A", "Patriot"),
+        ("0502", "Patriot"),
+    ];
+    if let Some((_, name)) = known.iter().find(|(c, _)| code.starts_with(c)) {
+        return Some((*name).to_owned());
+    }
+    Some(raw.to_owned())
+}
+
+fn channels_of(slots: &[String], sticks: u32) -> Option<u32> {
+    let mut seen: Vec<String> = Vec::new();
+    let mut add = |key: String| {
+        if !seen.contains(&key) {
+            seen.push(key);
+        }
+    };
+    for slot in slots {
+        let upper = slot.to_ascii_uppercase();
+        if let Some(at) = upper.find("CHANNEL") {
+            let rest = upper[at + 7..].trim_start_matches(['-', '_', ' ']);
+            if let Some(letter) = rest.chars().next() {
+                add(format!("C{letter}"));
+                continue;
+            }
+        }
+        if let Some(at) = upper.find("CONTROLLER") {
+            if let Some(n) = upper[at + 10..].chars().next().filter(char::is_ascii_digit) {
+                add(format!("K{n}"));
+                continue;
+            }
+        }
+        if let Some(at) = upper.find("DIMM") {
+            let rest = upper[at + 4..].trim_start_matches(['-', '_', ' ']);
+            if let Some(letter) = rest.chars().next().filter(char::is_ascii_alphabetic) {
+                add(format!("D{letter}"));
+            }
+        }
+    }
+    match (seen.len(), sticks) {
+        (n, _) if n > 0 => Some(n as u32),
+        (_, 1) => Some(1),
+        _ => None,
+    }
+}
+
+fn disk_kind(media: &str, bus: &str) -> String {
+    let bus = bus.trim();
+    let media = media.trim();
+    if bus.eq_ignore_ascii_case("NVMe") {
+        "NVMe SSD".into()
+    } else if media.eq_ignore_ascii_case("SSD") {
+        "SSD".into()
+    } else if media.eq_ignore_ascii_case("HDD") {
+        "HDD".into()
+    } else if bus.eq_ignore_ascii_case("USB") {
+        "USB".into()
+    } else {
+        "Unknown".into()
+    }
+}
+
+pub(crate) fn parse_hardware(v: &serde_json::Value) -> Hardware {
+    let list = |v: &serde_json::Value| -> Vec<serde_json::Value> {
+        match v {
+            serde_json::Value::Array(items) => items.clone(),
+            serde_json::Value::Null => Vec::new(),
+            other => vec![other.clone()],
+        }
+    };
+    let number = |v: &serde_json::Value| {
+        v.as_f64()
+            .or_else(|| v.as_str().and_then(|s| s.trim().parse().ok()))
+    };
+    let whole = |v: &serde_json::Value| number(v).filter(|n| *n > 0.0).map(|n| n.round() as u32);
+    let sticks = list(&v["mem"]);
+    let memory = (!sticks.is_empty()).then(|| {
+        let mut makers: Vec<String> = Vec::new();
+        let mut parts: Vec<String> = Vec::new();
+        let mut slots: Vec<String> = Vec::new();
+        for stick in &sticks {
+            if let Some(m) = stick["maker"].as_str().and_then(memory_maker) {
+                if !makers.contains(&m) {
+                    makers.push(m);
+                }
+            }
+            if let Some(p) = stick["part"]
+                .as_str()
+                .map(str::trim)
+                .filter(|p| !p.is_empty())
+            {
+                if !parts.iter().any(|x| x == p) {
+                    parts.push(p.to_owned());
+                }
+            }
+            if let Some(slot) = stick["slot"].as_str() {
+                slots.push(slot.to_owned());
+            }
+        }
+        let kind = sticks
+            .iter()
+            .filter_map(|s| whole(&s["kind"]))
+            .find_map(memory_kind)
+            .map(str::to_owned);
+        let speed_mhz = sticks.iter().filter_map(|s| whole(&s["speed"])).min();
+        let configured_mhz = sticks.iter().filter_map(|s| whole(&s["clock"])).min();
+        let count = sticks.len() as u32;
+        let rated: Vec<u32> = parts.iter().filter_map(|p| rated_speed(p)).collect();
+        Memory {
+            kind,
+            speed_mhz,
+            configured_mhz,
+            rated_mhz: rated.iter().copied().min(),
+            mixed: parts.len() > 1,
+            sticks: count,
+            channels: channels_of(&slots, count),
+            makers,
+            parts,
+        }
+    });
+    let disks = list(&v["disks"])
+        .iter()
+        .filter_map(|d| {
+            let name = d["name"].as_str()?.trim();
+            (!name.is_empty()).then(|| Disk {
+                name: name.to_owned(),
+                kind: disk_kind(
+                    d["media"].as_str().unwrap_or(""),
+                    d["bus"].as_str().unwrap_or(""),
+                ),
+                size_gb: number(&d["size"])
+                    .filter(|b| *b > 0.0)
+                    .map(|b| (b / 1e9).round()),
+            })
+        })
+        .collect();
+    let screen = match (whole(&v["screen"]["w"]), whole(&v["screen"]["h"])) {
+        (Some(width), Some(height)) => Some(Screen {
+            width,
+            height,
+            hz: whole(&v["screen"]["hz"]),
+        }),
+        _ => None,
+    };
+    Hardware {
+        memory,
+        cpu_physical: whole(&v["physical"]),
+        cpu_mhz: whole(&v["mhz"]),
+        disks,
+        screen,
+        board: v["board"]
+            .as_str()
+            .map(str::trim)
+            .filter(|s| {
+                !s.is_empty()
+                    && !s.eq_ignore_ascii_case("to be filled by o.e.m. to be filled by o.e.m.")
+            })
+            .map(str::to_owned),
+    }
 }
 
 impl SystemInfo {
@@ -278,6 +542,7 @@ fn detect_inner() -> SystemInfo {
         drivers,
         os_version: read("/proc/sys/kernel/osrelease"),
         graphics: None,
+        hardware: Hardware::default(),
     }
 }
 
@@ -450,6 +715,7 @@ fn parse_report(json: &str) -> Option<SystemInfo> {
             .filter(|s| !s.is_empty())
             .map(str::to_owned),
         graphics: None,
+        hardware: parse_hardware(&v),
     })
 }
 
@@ -485,10 +751,17 @@ $cores = [int]((Get-CimInstance Win32_Processor | Measure-Object -Property Numbe
 $os = Get-CimInstance Win32_OperatingSystem
 $build = [string]$os.BuildNumber
 $drivers = @(Get-CimInstance Win32_VideoController | ForEach-Object { [pscustomobject]@{ name = [string]$_.Name; version = [string]$_.DriverVersion } })
-[pscustomobject]@{ gpus = $gpus; adapters = $adapters; ram = $ram; installed = $installed; cpu = $cpuName; cpu_cores = $cores; build = $build; version = [string]$os.Version; drivers = $drivers } | ConvertTo-Json -Compress -Depth 4
+$mem = @(Get-CimInstance Win32_PhysicalMemory | ForEach-Object { [pscustomobject]@{ maker = [string]$_.Manufacturer; part = [string]$_.PartNumber; speed = [int]$_.Speed; clock = [int]$_.ConfiguredClockSpeed; kind = [int]$_.SMBIOSMemoryType; slot = [string]$_.DeviceLocator } })
+$proc = Get-CimInstance Win32_Processor | Select-Object -First 1
+$disks = @(Get-PhysicalDisk | ForEach-Object { [pscustomobject]@{ name = [string]$_.FriendlyName; media = [string]$_.MediaType; bus = [string]$_.BusType; size = [double]$_.Size } })
+$vc = Get-CimInstance Win32_VideoController | Where-Object { $_.CurrentHorizontalResolution } | Select-Object -First 1
+$screen = if ($vc) { [pscustomobject]@{ w = [int]$vc.CurrentHorizontalResolution; h = [int]$vc.CurrentVerticalResolution; hz = [int]$vc.CurrentRefreshRate } } else { $null }
+$bb = Get-CimInstance Win32_BaseBoard | Select-Object -First 1
+$board = ("{0} {1}" -f $bb.Manufacturer, $bb.Product).Trim()
+[pscustomobject]@{ gpus = $gpus; adapters = $adapters; ram = $ram; installed = $installed; cpu = $cpuName; cpu_cores = $cores; build = $build; version = [string]$os.Version; drivers = $drivers; mem = $mem; physical = [int]$proc.NumberOfCores; mhz = [int]$proc.MaxClockSpeed; disks = $disks; screen = $screen; board = $board } | ConvertTo-Json -Compress -Depth 4
 "#;
 
-    const TIMEOUT: Duration = Duration::from_secs(8);
+    const TIMEOUT: Duration = Duration::from_secs(14);
 
     pub(super) fn detect() -> SystemInfo {
         run().and_then(|out| parse_report(&out)).unwrap_or_default()
@@ -726,6 +999,7 @@ mod macos {
             drivers: Vec::new(),
             os_version: sysctl("kern.osproductversion"),
             graphics: None,
+            hardware: Hardware::default(),
         }
     }
 
@@ -1041,11 +1315,82 @@ mod tests {
                 shader_model: Some("6.6".into()),
                 windows_build: Some(22631),
             }),
+            hardware: Hardware::default(),
         };
         assert_eq!(
             serde_json::to_string(&info).unwrap(),
-            r#"{"gpus":[{"name":"X","vendor":"NVIDIA","vram_gb":null}],"ram_gb":16.0,"cpu":"Y","cpu_cores":8,"translated":false,"commit_limit_gb":null,"commit_used_gb":null,"os_version":null,"graphics":{"mesh_shaders":true,"upload_heaps":null,"shader_model":"6.6","windows_build":22631}}"#
+            r#"{"gpus":[{"name":"X","vendor":"NVIDIA","vram_gb":null}],"ram_gb":16.0,"cpu":"Y","cpu_cores":8,"translated":false,"commit_limit_gb":null,"commit_used_gb":null,"os_version":null,"graphics":{"mesh_shaders":true,"upload_heaps":null,"shader_model":"6.6","windows_build":22631},"hardware":{"memory":null,"cpu_physical":null,"cpu_mhz":null,"disks":[],"screen":null,"board":null}}"#
         );
+    }
+
+    #[test]
+    fn reads_memory_disks_and_screen() {
+        let v: serde_json::Value = serde_json::from_str(
+            r#"{"mem":[{"maker":"Kingston","part":"KF560C40-16 ","speed":6000,"clock":5600,"kind":34,"slot":"Controller0-ChannelA-DIMM1"},{"maker":"Kingston","part":"KF560C40-16","speed":6000,"clock":5600,"kind":34,"slot":"Controller0-ChannelB-DIMM1"}],"physical":12,"mhz":3600,"disks":[{"name":"Samsung SSD 990","media":"SSD","bus":"NVMe","size":2000398934016},{"name":"WD Blue","media":"HDD","bus":"SATA","size":1000204886016}],"screen":{"w":2560,"h":1440,"hz":165},"board":"ASUSTeK COMPUTER INC. PRIME Z690-P"}"#,
+        )
+        .unwrap();
+        let h = parse_hardware(&v);
+        let m = h.memory.unwrap();
+        assert_eq!(m.kind.as_deref(), Some("DDR5"));
+        assert_eq!(
+            (m.speed_mhz, m.configured_mhz, m.sticks, m.channels),
+            (Some(6000), Some(5600), 2, Some(2))
+        );
+        assert_eq!((m.rated_mhz, m.mixed), (None, false));
+        assert_eq!(m.makers, vec!["Kingston".to_string()]);
+        assert_eq!(m.parts, vec!["KF560C40-16".to_string()]);
+        assert_eq!((h.cpu_physical, h.cpu_mhz), (Some(12), Some(3600)));
+        assert_eq!(h.disks[0].kind, "NVMe SSD");
+        assert_eq!(h.disks[1].kind, "HDD");
+        assert_eq!(h.disks[0].size_gb, Some(2000.0));
+        assert_eq!(
+            h.screen,
+            Some(Screen {
+                width: 2560,
+                height: 1440,
+                hz: Some(165)
+            })
+        );
+        assert_eq!(
+            h.board.as_deref(),
+            Some("ASUSTeK COMPUTER INC. PRIME Z690-P")
+        );
+    }
+
+    #[test]
+    fn names_memory_makers_from_jedec_codes() {
+        assert_eq!(memory_maker("CE00000000000000").as_deref(), Some("Samsung"));
+        assert_eq!(memory_maker("859B").as_deref(), Some("Crucial"));
+        assert_eq!(memory_maker("0000"), None);
+        assert_eq!(
+            memory_maker("G Skill Intl").as_deref(),
+            Some("G Skill Intl")
+        );
+        assert_eq!(channels_of(&["DIMM_A1".into()], 1), Some(1));
+        assert_eq!(
+            channels_of(&["DIMM_A1".into(), "DIMM_B1".into()], 2),
+            Some(2)
+        );
+        let msi: Vec<String> = [
+            "Controller0-DIMMA1",
+            "Controller0-DIMMA2",
+            "Controller1-DIMMB1",
+            "Controller1-DIMMB2",
+        ]
+        .map(String::from)
+        .to_vec();
+        assert_eq!(channels_of(&msi, 4), Some(2));
+        assert_eq!(
+            channels_of(
+                &["Controller0-DIMMA1".into(), "Controller0-DIMMA2".into()],
+                2
+            ),
+            Some(1)
+        );
+        assert_eq!(rated_speed("TEAMGROUP-UD4-3600"), Some(3600));
+        assert_eq!(rated_speed("KF560C40-16"), None);
+        assert_eq!(rated_speed("CMK32GX4M2E3200C16"), Some(3200));
+        assert_eq!(rated_speed("F4-3600C16-8GVKC"), Some(3600));
     }
 
     #[test]

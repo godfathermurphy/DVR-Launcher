@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react"
+import { Leaderboard, useBoardPercent } from "./leaderboard"
 import { useShallow } from "zustand/react/shallow"
 import { AnimatePresence, motion } from "motion/react"
 import { Plus, AlertTriangle, CheckCircle2, ExternalLink, Gauge, Search, Sparkles, Star, X } from "lucide-react"
@@ -15,7 +16,7 @@ import { allParts, PartState, partsFor, useRuntimes } from "./runtimes"
 import { openWhatsNew } from "./updates"
 
 type Filter = "all" | "fits" | "installed" | "updates"
-type Sort = "stars" | "fps" | "name"
+type Sort = "best" | "stars" | "fps" | "name"
 
 function Fit({ p }: { p: Project }) {
   const t = useT()
@@ -153,7 +154,8 @@ export function DvrPorts() {
   const t = useT()
   const [query, setQuery] = useState("")
   const [filter, setFilter] = useState<Filter>("all")
-  const [sort, setSort] = useState<Sort>("stars")
+  const [sort, setSort] = useState<Sort>("best")
+  const percent = useBoardPercent()
   const [open, setOpen] = useState<string | null>(null)
   const items = useStore(useShallow((s) => (s.snap ? allProjects(s.snap) : [])))
   const system = useStore((s) => s.snap?.system ?? null)
@@ -164,8 +166,8 @@ export function DvrPorts() {
       .filter((p) => !q || p.name.toLowerCase().includes(q) || p.repo.toLowerCase().includes(q))
       .filter((p) => (filter === "fits" ? matchesCard(p, system) === true : filter === "installed" ? p.installed : filter === "updates" ? !!p.update : true))
       .slice()
-      .sort((a, b) => (Number(!!a.listing.nuked) - Number(!!b.listing.nuked)) || (sort === "name" ? a.name.localeCompare(b.name) : sort === "fps" ? (b.fps ?? -1) - (a.fps ?? -1) : (b.listing.stars ?? -1) - (a.listing.stars ?? -1)))
-  }, [items, query, filter, sort, system])
+      .sort((a, b) => (Number(!!a.listing.nuked) - Number(!!b.listing.nuked)) || (sort === "name" ? a.name.localeCompare(b.name) : sort === "fps" ? (b.fps ?? -1) - (a.fps ?? -1) : sort === "best" && percent.size > 0 ? (percent.get(b.repo) ?? -1) - (percent.get(a.repo) ?? -1) : (b.listing.stars ?? -1) - (a.listing.stars ?? -1)))
+  }, [items, query, filter, sort, system, percent])
   const detail = items.find((p) => p.repo === open) ?? null
   const chip = (on: boolean) => cn("h-9 rounded-lg px-3 text-[13px] transition", on ? "bg-white/[0.12] text-fg" : "text-fg-3 hover:text-fg")
   return (
@@ -180,9 +182,14 @@ export function DvrPorts() {
         ))}
         <button type="button" onClick={() => useStore.getState().open({ kind: "import" })} className="flex h-9 items-center gap-1.5 rounded-lg bg-white/[0.08] px-3 text-[13px] text-fg transition hover:bg-white/[0.14]"><Plus className="size-4" />{t("dvr.ports.add")}</button>
         <Select value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label={t("dvr.ports.sortLabel")} className="min-w-[150px]">
-          {(["stars", "fps", "name"] as Sort[]).map((s) => <option key={s} value={s}>{t(`dvr.ports.sort.${s}`)}</option>)}
+          {(["best", "stars", "fps", "name"] as Sort[]).map((s) => <option key={s} value={s}>{s === "best" ? t("dvr.board.sortBest") : t(`dvr.ports.sort.${s}`)}</option>)}
         </Select>
       </div>
+      {!query && filter === "all" && !detail && (
+        <div className="mb-5">
+          <Leaderboard limit={8} onOpen={(repo) => setOpen(repo)} />
+        </div>
+      )}
       <div className={cn("grid gap-4", detail ? "grid-cols-[1fr_360px]" : "grid-cols-1")}>
         <div className={cn("grid content-start gap-3", detail ? "grid-cols-2" : "grid-cols-3")}>
           {shown.length === 0 ? (

@@ -73,11 +73,18 @@ impl App {
     }
 
     pub(super) fn forget_found_program(&mut self, repo: &str) -> bool {
-        let forgotten = self
-            .saved
-            .found_programs
-            .remove(&project_key(repo))
-            .is_some();
+        let key = project_key(repo);
+        let forgotten = self.saved.found_programs.remove(&key).is_some();
+        if forgotten
+            && self
+                .saved
+                .found_elsewhere
+                .iter()
+                .any(|s| project_key(&s.repo) == key)
+            && !self.saved.elsewhere_ignored.contains(&key)
+        {
+            self.saved.elsewhere_ignored.push(key);
+        }
         self.installed_cache.lock().unwrap().remove(repo);
         forgotten && !repo_dir(repo).exists()
     }

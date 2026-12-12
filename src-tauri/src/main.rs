@@ -18,10 +18,12 @@ mod dev_tools;
 mod diagnose;
 mod discord;
 mod download;
+mod downloads;
 mod dvr_kits;
 mod dvr_mod_install;
 mod dvr_mods;
 mod dvr_runtimes;
+mod elsewhere;
 mod env_preset;
 mod find_builds;
 mod found_update;
@@ -36,6 +38,7 @@ mod larp_schema;
 mod larp_settings;
 mod launch_profile;
 mod launcher;
+mod leaderboard;
 mod mods;
 mod notify;
 mod own_launcher;
@@ -44,6 +47,7 @@ mod patches;
 mod pc_checks;
 mod platform;
 mod play_stats;
+mod portwatch;
 mod previous;
 mod progress;
 mod proton;
@@ -327,6 +331,24 @@ fn main() {
             std::thread::spawn(move || loop {
                 std::thread::sleep(std::time::Duration::from_secs(2));
                 handle.state::<Shared>().app.lock().unwrap().advance_bulk();
+            });
+            let handle = tauri_app.handle().clone();
+            std::thread::spawn(move || {
+                for _ in 0..150 {
+                    std::thread::sleep(std::time::Duration::from_secs(2));
+                    let state = handle.state::<Shared>();
+                    if !state.app.lock().unwrap().has_projects() {
+                        continue;
+                    }
+                    let scan = elsewhere::scan();
+                    let kits = dvr_kits::adopt_from(&scan.kit_roots);
+                    let mut app = state.app.lock().unwrap();
+                    if app.adopt_elsewhere(&scan, kits) {
+                        state.persist(&app);
+                        app.ctx.request_repaint();
+                    }
+                    break;
+                }
             });
             let handle = tauri_app.handle().clone();
             std::thread::spawn(move || loop {

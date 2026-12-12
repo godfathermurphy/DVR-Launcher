@@ -15,6 +15,7 @@ pub(crate) use autoplay::plain_start;
 mod bulk;
 #[cfg(all(test, windows))]
 mod bulk_tests;
+mod elsewhere_actions;
 mod find_actions;
 #[cfg(all(test, windows))]
 mod parallel_install_tests;
@@ -223,6 +224,12 @@ pub(crate) struct Saved {
     vicemods_presets: std::collections::BTreeMap<String, String>,
     #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
     found_programs: std::collections::BTreeMap<String, String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) found_elsewhere: Vec<crate::elsewhere::Spot>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    elsewhere_ignored: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) kits_elsewhere: Vec<crate::elsewhere::KitFrom>,
     acknowledged: Vec<String>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     trusted: Vec<String>,
@@ -2092,6 +2099,24 @@ fn project_data(repo: &str) -> PathBuf {
         .unwrap_or_else(|| project_state(repo))
 }
 
+pub(crate) fn found_data_dir(program_dir: &Path) -> PathBuf {
+    let beside = program_dir.join("data");
+    if beside.is_dir() {
+        return beside;
+    }
+    match program_dir.parent().map(|up| up.join("data")) {
+        Some(above)
+            if above.is_dir()
+                && program_dir
+                    .file_name()
+                    .is_some_and(|n| n.eq_ignore_ascii_case("bin")) =>
+        {
+            above
+        }
+        _ => beside,
+    }
+}
+
 fn project_state(repo: &str) -> PathBuf {
     workspace().join("data").join(slug(repo))
 }
@@ -3090,7 +3115,7 @@ impl App {
                 if !repo_dir(&p.repo).exists() {
                     p.local_exe = Some(exe.clone());
                     if let Some(dir) = Path::new(exe).parent() {
-                        data.insert(key, dir.join("data"));
+                        data.insert(key, found_data_dir(dir));
                     }
                 }
             }

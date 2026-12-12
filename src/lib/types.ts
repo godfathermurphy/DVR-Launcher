@@ -166,6 +166,35 @@ export interface SystemInfo {
   commit_used_gb?: number | null
   os_version?: string | null
   graphics?: { mesh_shaders: boolean | null; upload_heaps: boolean | null; shader_model: string | null; windows_build: number | null } | null
+  hardware?: Hardware
+}
+
+export interface Hardware {
+  memory: {
+    kind: string | null
+    speed_mhz: number | null
+    configured_mhz: number | null
+    rated_mhz: number | null
+    sticks: number
+    channels: number | null
+    mixed: boolean
+    makers: string[]
+    parts: string[]
+  } | null
+  cpu_physical: number | null
+  cpu_mhz: number | null
+  disks: { name: string; kind: string; size_gb: number | null }[]
+  screen: { width: number; height: number; hz: number | null } | null
+  board: string | null
+}
+
+export interface FoundSpot {
+  launcher: string
+  repo: string
+  label: string
+  folder: string
+  program: string
+  version: string | null
 }
 
 export interface SessionRecord {
@@ -329,6 +358,8 @@ export interface Snapshot {
   version: string
   locale: string
   notice_accepted: boolean
+  found_elsewhere?: FoundSpot[]
+  kits_elsewhere?: { id: string; from: string }[]
   brand: { name: string; team: string; site: string; site_label: string;  support: string; support_label: string; source: string; platform: "windows" | "macos" | string;  discord: boolean }
   list: { status: "loading" | "error" | "ready"; error: string | null; items: Project[] }
   custom: Project[]
@@ -920,6 +951,7 @@ export type Action =
   | { type: "bench_share"; repo: string; at: number; log: boolean }
   | { type: "bench_save_log"; repo: string; at: number }
   | { type: "bench_community"; repo: string }
+  | { type: "leaderboard" }
   | { type: "set_never_ask_share"; value: boolean }
   | { type: "set_discord_presence"; value: boolean }
 
@@ -1055,4 +1087,36 @@ export interface FoundBuild {
 export interface AdoptedBuild {
   repo: string
   error: string | null
+}
+
+export type BoardNote = "other_card" | "no_reports" | "crashes" | "tested_on_yours" | "verified" | "taken_down"
+
+export interface BoardRow {
+  repo: string
+  name: string
+  percent: number
+  score: number
+  pcs: number
+  hours: number
+  fps: number | null
+  fps_yours: number | null
+  crashes_per_hour: number | null
+  verified: boolean
+  stars: number | null
+  downloads: number | null
+  story: number | null
+  taken_down: boolean
+  made_for: string[]
+  fits: boolean
+  installed: boolean
+  notes: BoardNote[]
+}
+
+export interface Leaderboard {
+  yours: { vendor: string; rows: BoardRow[] }
+  boards: { vendor: string; rows: BoardRow[] }[]
+  tier: string | null
+  card: string | null
+  generated: string | null
+  fetching: boolean
 }

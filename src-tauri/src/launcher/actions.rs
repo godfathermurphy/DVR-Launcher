@@ -216,6 +216,7 @@ pub(crate) enum Action {
     BenchCommunity {
         repo: String,
     },
+    Leaderboard,
     SetDiscordPresence {
         value: bool,
     },
@@ -1164,6 +1165,88 @@ impl App {
                 );
                 view.fetching = fetching;
                 serde_json::to_value(view).map_err(|error| error.to_string())?
+            }
+            Action::Leaderboard => {
+                let gpu = self
+                    .system
+                    .lock()
+                    .unwrap()
+                    .as_ref()
+                    .and_then(|s| crate::system::main_gpu(&s.gpus).cloned());
+                let ctx = self.ctx.clone();
+                let (aggregate, fetching) =
+                    crate::bench::aggregate(&workspace().join("bench"), move || {
+                        ctx.request_repaint()
+                    });
+                let projects: Vec<Project> = self
+                    .all_projects()
+                    .into_iter()
+                    .filter(|p| p.listing.nuked.is_none() && !p.custom)
+                    .collect();
+                let installed: Vec<bool> =
+                    projects.iter().map(|p| self.installed_on_disk(p)).collect();
+                let counts_dir = workspace().join("bench");
+                let counts = crate::downloads::load(&counts_dir);
+                let assessed = crate::portwatch::load(&counts_dir);
+                let ctx2 = self.ctx.clone();
+                crate::portwatch::refresh(counts_dir.clone(), move || ctx2.request_repaint());
+                let ctx = self.ctx.clone();
+                crate::downloads::refresh(
+                    counts_dir,
+                    projects.iter().map(|p| p.repo.clone()).collect(),
+                    move || ctx.request_repaint(),
+                );
+                let entries: Vec<crate::leaderboard::Entry> = projects
+                    .iter()
+                    .zip(installed.iter())
+                    .map(|(p, installed)| crate::leaderboard::Entry {
+                        repo: &p.repo,
+                        name: &p.name,
+                        key: crate::bench::project_key(&p.repo, true),
+                        made_for: &p.gpu,
+                        listed_fps: p.fps,
+                        verified: p.verified,
+                        stars: p.listing.stars,
+                        commits7d: p.listing.commits7d,
+                        downloads: crate::downloads::github_repo(&p.repo)
+                            .and_then(|r| counts.get(&r).map(|c| c.total)),
+                        assessed: assessed.get(&crate::portwatch::key(&p.repo)).cloned(),
+                        installed: *installed,
+                    })
+                    .collect();
+                let model = gpu.as_ref().map(|g| crate::bench::gpu_model(&g.name));
+                let tier = model
+                    .as_deref()
+                    .and_then(|m| aggregate.as_deref().and_then(|a| a.tiers.get(m).cloned()));
+                let mut yours: Vec<String> = Vec::new();
+                if let Some(t) = &tier {
+                    yours.push(t.clone());
+                }
+                if let Some(m) = &model {
+                    yours.push(crate::bench::gpu_class(m));
+                }
+                let vendor = gpu
+                    .as_ref()
+                    .map(|g| g.vendor)
+                    .unwrap_or(crate::system::Vendor::Nvidia);
+                let agg = aggregate.as_deref();
+                let mine = crate::leaderboard::board(&entries, agg, vendor, &yours);
+                let boards: Vec<crate::leaderboard::Board> = [
+                    crate::system::Vendor::Nvidia,
+                    crate::system::Vendor::Amd,
+                    crate::system::Vendor::Intel,
+                ]
+                .into_iter()
+                .map(|v| crate::leaderboard::board(&entries, agg, v, &[]))
+                .collect();
+                serde_json::json!({
+                    "yours": mine,
+                    "boards": boards,
+                    "tier": tier,
+                    "card": gpu.map(|g| g.name),
+                    "generated": agg.and_then(|a| a.generated.clone()),
+                    "fetching": fetching,
+                })
             }
             Action::SetDiscordPresence { value } => {
                 self.saved.discord_presence = value;
