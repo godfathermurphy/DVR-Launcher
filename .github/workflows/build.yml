@@ -369,7 +369,7 @@ jobs:
         run: |
           out="$GITHUB_WORKSPACE/src-tauri/target/macos-release"
           mkdir -p "$out"
-          tar -czf "$out/DVR-Launcher-macos.app.tar.gz" -C macos DVR Launcher.app
+          tar -czf "$out/DVR-Launcher-macos.app.tar.gz" -C macos "DVR Launcher.app"
           cp dmg/*.dmg "$out/"
 
       - name: Print the SHA-256 digests
@@ -418,6 +418,13 @@ jobs:
         with:
           name: DVR-Launcher-macos
           path: release/macos
+
+      - name: Name the downloads without spaces
+        run: |
+          find release -type f -name "* *" | while IFS= read -r f; do
+            mv "$f" "$(dirname "$f")/$(basename "$f" | tr ' ' '-')"
+          done
+          find release -type f | sort
 
       - name: Write latest.json for the in-app updater
         run: |
