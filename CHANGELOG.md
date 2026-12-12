@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.1.2
+
+### Fixed
+- The first start no longer ignores every click: the welcome now waits for the notice you accept first, which was hidden under it.
+
+### Your other launchers
+- Ports you already have from Americas Launcher, VILauncher and Mandyhub are found and used where they are, with their version, your saves and your settings. LarpCity from Americas Launcher is found with its build notes.
+- The game folder is taken from those launchers when DVR has none.
+- DLSS, FSR, XeSS and SDL3 files already on your PC are reused when their SHA-256 matches the pinned version, so nothing is downloaded twice.
+
+### Your story
+- When the port you play has no saves but your story is elsewhere, in another port or another launcher, a card offers to bring it here with one press, after a backup.
+- A copy of every story found in another launcher is kept, so it survives that launcher.
+- Ready saves for every chapter, shared by the Americas Launcher community, are added as starting points.
+
+### Leaderboard
+- A leaderboard for your PC and for NVIDIA, AMD and Intel cards, led by PortWatch Lab reports from thousands of players, with each card maker's frame rate, crashes per hour and how many PCs a port works on, plus GitHub downloads across every launcher.
+- The ports list is fetched from both trackers, merged, and refreshed every twenty minutes, and sorts by the best for your PC.
+
+### Your PC
+- Memory type, maker, running and rated speed and channels, disks, screen and motherboard are read, with tips such as turning on XMP when memory runs below its rating.
+- A graphics card icon for the card.
+
+### Mods
+- SumoNoir Achievements installs into LarpCity and Vodka.
+
+### Installer
+- The installer shows DVR art and speaks your system language among twelve.
+
 ## 0.1.1
 
 - The app icon has rounded corners with clean edges at every size, like the other launchers.
