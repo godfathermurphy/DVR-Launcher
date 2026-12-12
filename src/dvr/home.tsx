@@ -9,7 +9,7 @@ import { BrandChip } from "./brands"
 import { cn } from "@/lib/utils"
 import type { DvrScreen } from "./shell"
 import type { Project } from "@/lib/types"
-import { MainButton, usePlayed } from "./parts"
+import { MainButton, ShaderNote, usePlayed } from "./parts"
 import { PortArt } from "./art"
 import { openWhatsNew } from "./updates"
 import { Kebab } from "@/features/library/library-view"
@@ -64,11 +64,12 @@ function Hero({ onScreen }: { onScreen: (s: DvrScreen) => void }) {
           <Stat value={version ?? "—"} label={t("dvr.home.version")} />
         </div>
         <div className="mt-8 flex items-center gap-2.5">
-          <div className="flex w-[240px]"><MainButton p={p} /></div>
+          <div className="flex w-[320px]"><MainButton p={p} /></div>
           <button type="button" onClick={() => onScreen("ports")} aria-label={t("dvr.ready.change")} title={t("dvr.ready.change")} className="grid size-14 place-items-center rounded-[14px] bg-white/[0.08] text-fg backdrop-blur transition hover:bg-white/[0.14]"><Layers className="size-5" /></button>
           <button type="button" onClick={() => onScreen("mods")} aria-label={t("dvr.nav.mods")} title={t("dvr.nav.mods")} className="grid size-14 place-items-center rounded-[14px] bg-white/[0.08] text-fg backdrop-blur transition hover:bg-white/[0.14]"><Puzzle className="size-5" /></button>
           <Kebab project={p} />
         </div>
+        <ShaderNote p={p} />
       </motion.div>
     </section>
   )
