@@ -17,7 +17,7 @@ import { isRtl, useLocale, useT } from "@/i18n"
 import { act, getBackend, platformName } from "@/lib/api"
 import { allProjects, run, scheduleRefresh, useStore } from "@/lib/store"
 import { cn } from "@/lib/utils"
-import { PortArt } from "./art"
+import { loadPortImages, PortArt } from "./art"
 import { DvrHome } from "./home"
 import { DvrPorts } from "./ports"
 import { DvrPc } from "./pc"
@@ -102,6 +102,8 @@ export function DvrApp() {
   const [screen, setScreen] = useState<DvrScreen>(startScreen)
   useSharePrompt()
   useAutoplay()
+  const repos = useStore(useShallow((s) => (s.snap?.list.status === "ready" ? allProjects(s.snap).map((p) => p.repo) : [])))
+  useEffect(() => void loadPortImages(repos), [repos])
   useEffect(() => {
     let off: (() => void) | undefined
     void getBackend().then(async (b) => {

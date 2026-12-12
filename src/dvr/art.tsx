@@ -1,5 +1,7 @@
 import { useState } from "react"
+import { create } from "zustand"
 import { useT } from "@/i18n"
+import { inTauri } from "@/lib/api"
 import type { Project } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
@@ -20,42 +22,91 @@ export function artFor(repo: string, big = false) {
   return big ? `/gta6/art/${name}.webp` : `/gta6/art/thumbs/${name}.webp`
 }
 
-export function avatarFor(p: Project) {
+function ownerOf(p: Project) {
   const owner = p.owner ?? p.repo.split("/")[0]
-  const onGithub = !p.custom && (!p.web_url || p.web_url.startsWith("https://github.com/"))
-  return onGithub && owner && /^[\w.-]+$/.test(owner) ? `https://github.com/${owner}.png?size=96` : null
+  const onGithub = !p.custom && (!p.web_url || p.web_url.startsWith("https://github.com/")) && /^[\w.-]+\/[\w.-]+$/.test(p.repo)
+  return onGithub && owner && /^[\w.-]+$/.test(owner) ? owner : null
+}
+
+export function avatarFor(p: Project, size = 96) {
+  const owner = ownerOf(p)
+  return owner ? `https://avatars.githubusercontent.com/${owner}?s=${size}` : null
+}
+
+interface PortImage { repo: string; banner: string | null; avatar: string | null }
+
+const useImages = create<{ banners: Record<string, string>; asked: boolean }>(() => ({ banners: {}, asked: false }))
+
+export async function loadPortImages(repos: string[]) {
+  if (useImages.getState().asked || repos.length === 0) return
+  useImages.setState({ asked: true })
+  if (!inTauri) return
+  try {
+    const { invoke } = await import("@tauri-apps/api/core")
+    const list = await invoke<PortImage[]>("dvr_port_images", { repos })
+    const banners: Record<string, string> = {}
+    for (const i of list) if (i.banner) banners[i.repo.toLowerCase()] = i.banner
+    useImages.setState({ banners })
+  } catch {
+    useImages.setState({ banners: {} })
+  }
+}
+
+function isIdenticon(img: HTMLImageElement) {
+  try {
+    const c = document.createElement("canvas")
+    c.width = 20
+    c.height = 20
+    const g = c.getContext("2d", { willReadFrequently: true })
+    if (!g) return false
+    g.imageSmoothingEnabled = false
+    g.drawImage(img, 0, 0, 20, 20)
+    const d = g.getImageData(0, 0, 20, 20).data
+    const colors = new Set<string>()
+    let light = 0
+    for (let i = 0; i < d.length; i += 4) {
+      const [r, gg, b] = [d[i] >> 4, d[i + 1] >> 4, d[i + 2] >> 4]
+      colors.add(`${r}-${gg}-${b}`)
+      if (d[i] > 232 && d[i + 1] > 232 && d[i + 2] > 232) light++
+    }
+    return colors.size <= 3 && light > 60
+  } catch {
+    return false
+  }
+}
+
+function Overlay() {
+  return (
+    <>
+      <div className="absolute inset-0 bg-[linear-gradient(180deg,rgb(18_10_25/0.05)_0%,rgb(18_10_25/0.55)_60%,rgb(18_10_25/0.95)_100%)]" />
+      <div className="absolute inset-0 bg-[radial-gradient(120%_80%_at_100%_0%,rgb(var(--dvr-accent-rgb)/0.22),transparent_60%)] mix-blend-screen" />
+    </>
+  )
 }
 
 export function PortArt({ p, big = false, className, avatar = true }: { p: Project; big?: boolean; className?: string; avatar?: boolean }) {
   const t = useT()
-  const [broken, setBroken] = useState(false)
-  const [noFace, setNoFace] = useState(false)
+  const banner = useImages((s) => s.banners[p.repo.toLowerCase()] ?? null)
+  const [bannerBroken, setBannerBroken] = useState(false)
+  const [faceBroken, setFaceBroken] = useState(false)
   const [faceIn, setFaceIn] = useState(false)
-  const face = avatar ? avatarFor(p) : null
+  const [artBroken, setArtBroken] = useState(false)
+  const face = avatarFor(p, 400)
+  const alt = t("dvr.art.alt", { name: p.name })
+  const mode = banner && !bannerBroken ? "banner" : !big && face && !faceBroken ? "owner" : "game"
   return (
     <div className={cn("relative overflow-hidden bg-[linear-gradient(160deg,rgb(var(--dvr-accent-2-rgb)/0.35),#120a19)]", className)}>
-      {!broken && (
-        <img
-          src={artFor(p.repo, big)}
-          alt={t("dvr.art.alt", { name: p.name })}
-          draggable={false}
-          loading="lazy"
-          onError={() => setBroken(true)}
-          className="absolute inset-0 size-full object-cover"
-        />
+      {mode !== "banner" && !artBroken && <img src={artFor(p.repo, big)} alt={mode === "game" ? alt : ""} draggable={false} loading="lazy" onError={() => setArtBroken(true)} className={cn("absolute inset-0 size-full object-cover transition-opacity duration-500", mode === "owner" && faceIn ? "opacity-0" : "opacity-100")} />}
+      {mode === "banner" && <img src={banner!} alt={alt} draggable={false} loading="lazy" onError={() => setBannerBroken(true)} className="absolute inset-0 size-full object-cover" />}
+      {mode === "owner" && (
+        <>
+          <img src={face!} alt="" aria-hidden draggable={false} crossOrigin="anonymous" onError={() => setFaceBroken(true)} onLoad={(e) => (isIdenticon(e.currentTarget) ? setFaceBroken(true) : setFaceIn(true))} className={cn("absolute inset-0 size-full scale-150 object-cover blur-2xl saturate-150 transition-opacity duration-500", faceIn ? "opacity-60" : "opacity-0")} />
+          <img src={face!} alt={alt} draggable={false} crossOrigin="anonymous" className={cn("absolute start-1/2 top-[14%] h-[52%] -translate-x-1/2 rounded-2xl object-cover shadow-[0_18px_40px_-12px_rgb(0_0_0/0.8)] ring-1 ring-white/15 transition-opacity duration-500 rtl:translate-x-1/2", faceIn ? "opacity-100" : "opacity-0")} />
+        </>
       )}
-      <div className="absolute inset-0 bg-[linear-gradient(180deg,rgb(18_10_25/0.05)_0%,rgb(18_10_25/0.55)_60%,rgb(18_10_25/0.95)_100%)]" />
-      <div className="absolute inset-0 bg-[radial-gradient(120%_80%_at_100%_0%,rgb(var(--dvr-accent-rgb)/0.28),transparent_60%)] mix-blend-screen" />
-      {face && !noFace && (
-        <img
-          src={face}
-          alt=""
-          draggable={false}
-          loading="lazy"
-          onError={() => setNoFace(true)}
-          onLoad={() => setFaceIn(true)}
-          className={cn("absolute end-2.5 top-2.5 rounded-full transition-opacity duration-300", faceIn ? "opacity-100" : "opacity-0", "border-2 border-[#140d1c] shadow-[0_0_0_1px_rgb(var(--dvr-accent-rgb)/0.6)]", big ? "size-11" : "size-8")}
-        />
+      <Overlay />
+      {avatar && big && face && !faceBroken && (
+        <img src={avatarFor(p, 96)!} alt="" draggable={false} loading="lazy" className="absolute end-4 top-14 size-12 rounded-full border-2 border-black/40 shadow-lg" />
       )}
     </div>
   )

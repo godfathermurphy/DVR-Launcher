@@ -232,9 +232,127 @@ pub(crate) fn launcher_releases() -> Result<Vec<LauncherRelease>, String> {
         .collect())
 }
 
+#[derive(Clone, Serialize, Deserialize, Debug, PartialEq)]
+pub(crate) struct PortImage {
+    pub repo: String,
+    pub banner: Option<String>,
+    pub avatar: Option<String>,
+}
+
+#[derive(Serialize, Deserialize, Default)]
+struct ImageCache {
+    at: u64,
+    images: Vec<PortImage>,
+}
+
+const IMAGE_KEEP_SECS: u64 = 24 * 60 * 60;
+
+fn image_cache_path() -> std::path::PathBuf {
+    crate::launcher::workspace()
+        .join("cache")
+        .join("port-images.json")
+}
+
+fn now_secs() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0)
+}
+
+fn og_image(html: &str) -> Option<String> {
+    let at = html.find("property=\"og:image\"")?;
+    let tag_start = html[..at].rfind('<')?;
+    let tag_end = at + html[at..].find('>')?;
+    let tag = &html[tag_start..tag_end];
+    let content = tag.find("content=\"")? + "content=\"".len();
+    let end = tag[content..].find('"')?;
+    Some(tag[content..content + end].replace("&amp;", "&"))
+}
+
+fn banner_of(og: Option<String>) -> Option<String> {
+    og.filter(|url| url.starts_with("https://repository-images.githubusercontent.com/"))
+}
+
+fn look_up_image(repo: &str) -> PortImage {
+    let owner = repo.split('/').next().unwrap_or_default();
+    let avatar = Some(format!("https://github.com/{owner}.png?size=400"));
+    let html = ureq::get(&format!("https://github.com/{repo}"))
+        .set("User-Agent", crate::brand::USER_AGENT)
+        .timeout(Duration::from_secs(20))
+        .call()
+        .ok()
+        .and_then(|r| {
+            let mut body = String::new();
+            std::io::Read::read_to_string(
+                &mut std::io::Read::take(r.into_reader(), 1 << 20),
+                &mut body,
+            )
+            .ok()?;
+            Some(body)
+        });
+    PortImage {
+        repo: repo.to_string(),
+        banner: html.as_deref().and_then(|h| banner_of(og_image(h))),
+        avatar,
+    }
+}
+
+pub(crate) fn port_images(repos: &[String]) -> Vec<PortImage> {
+    let path = image_cache_path();
+    let mut cache: ImageCache = std::fs::read_to_string(&path)
+        .ok()
+        .and_then(|t| serde_json::from_str(&t).ok())
+        .unwrap_or_default();
+    if now_secs().saturating_sub(cache.at) > IMAGE_KEEP_SECS {
+        cache = ImageCache::default();
+    }
+    let mut changed = false;
+    for repo in repos.iter().filter(|r| valid(r)).take(80) {
+        if cache
+            .images
+            .iter()
+            .any(|i| i.repo.eq_ignore_ascii_case(repo))
+        {
+            continue;
+        }
+        cache.images.push(look_up_image(repo));
+        changed = true;
+    }
+    if changed {
+        if cache.at == 0 {
+            cache.at = now_secs();
+        }
+        if let Some(parent) = path.parent() {
+            let _ = std::fs::create_dir_all(parent);
+        }
+        if let Ok(text) = serde_json::to_string(&cache) {
+            let _ = std::fs::write(&path, text);
+        }
+    }
+    cache
+        .images
+        .into_iter()
+        .filter(|i| repos.iter().any(|r| r.eq_ignore_ascii_case(&i.repo)))
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn reads_the_repos_own_banner_only() {
+        let custom = r#"<meta property="og:image" content="https://repository-images.githubusercontent.com/1/abc" /><meta name="x">"#;
+        let generated =
+            r#"<meta property="og:image" content="https://opengraph.githubassets.com/abc/o/r" />"#;
+        assert_eq!(
+            banner_of(og_image(custom)).as_deref(),
+            Some("https://repository-images.githubusercontent.com/1/abc")
+        );
+        assert_eq!(banner_of(og_image(generated)), None);
+        assert_eq!(og_image("<html></html>"), None);
+    }
 
     #[test]
     fn only_plain_repo_names_are_asked() {

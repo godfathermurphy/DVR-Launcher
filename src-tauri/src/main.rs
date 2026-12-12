@@ -207,6 +207,13 @@ async fn dvr_mod_releases(repos: Vec<String>) -> Result<Vec<dvr_mods::Release>, 
 }
 
 #[tauri::command]
+async fn dvr_port_images(repos: Vec<String>) -> Result<Vec<dvr_mods::PortImage>, String> {
+    tauri::async_runtime::spawn_blocking(move || dvr_mods::port_images(&repos))
+        .await
+        .map_err(|_| "unavailable".to_string())
+}
+
+#[tauri::command]
 async fn dvr_launcher_releases() -> Result<Vec<dvr_mods::LauncherRelease>, String> {
     tauri::async_runtime::spawn_blocking(dvr_mods::launcher_releases)
         .await
@@ -318,6 +325,7 @@ fn main() {
             project_versions,
             dvr_mod_releases,
             dvr_launcher_releases,
+            dvr_port_images,
             build_activity_feed,
             probe_link,
             window_look,
