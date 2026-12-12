@@ -250,6 +250,7 @@ export default {
     checked: "SHA-256 checked",
     newer: "{tag} is out",
     reason: {
+      windows: "Mods install on Windows only.",
       noPort: "Install a port and pick it to add mods to it.",
       nvidia: "Needs an NVIDIA GeForce card.",
       family: "Its author does not support {port}.",

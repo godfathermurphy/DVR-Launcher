@@ -18,8 +18,9 @@ pub(crate) enum Family {
 
 impl Family {
     pub(crate) fn of(program: &Path) -> Option<Family> {
-        let name = program.file_name()?.to_string_lossy().to_ascii_lowercase();
-        match name.as_str() {
+        let full = program.to_string_lossy().to_ascii_lowercase();
+        let name = full.rsplit(['/', '\\']).next()?;
+        match name {
             "larp.exe" => Some(Family::Larp),
             "vodka.exe" => Some(Family::Vodka),
             "victory.exe" | "foxhound.exe" | "revictory.exe" | "oceandrive.exe" => {

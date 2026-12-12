@@ -136,7 +136,8 @@ function InstallBar({ m, state, repo, latest, refresh }: { m: Mod; state: DvrMod
     if (!repo) return
     void run({ type: "dvr_mod_run", id: m.id, repo, remove }).then(() => refresh())
   }
-  const reason = !repo ? t("dvr.modsHub.reason.noPort") : state.nvidia_only ? t("dvr.modsHub.reason.nvidia") : t("dvr.modsHub.reason.family", { port: portName })
+  const windows = useStore((s) => s.snap?.brand.platform === "windows")
+  const reason = !windows ? t("dvr.modsHub.reason.windows") : !repo ? t("dvr.modsHub.reason.noPort") : state.nvidia_only ? t("dvr.modsHub.reason.nvidia") : t("dvr.modsHub.reason.family", { port: portName })
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap gap-1">

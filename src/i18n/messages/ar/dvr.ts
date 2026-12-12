@@ -250,6 +250,7 @@ export default {
     checked: "تأكدنا من SHA-256",
     newer: "نزلت {tag}",
     reason: {
+      windows: "المودات تتركّب على ويندوز بس.",
       noPort: "ركّب بورت واختره عشان تضيف له مودات.",
       nvidia: "يحتاج كرت NVIDIA GeForce.",
       family: "صاحبه ما يدعم {port}.",

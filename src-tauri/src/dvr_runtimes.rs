@@ -105,6 +105,7 @@ fn reg_value(key: &str, name: &str) -> Option<String> {
     parse_reg_value(&String::from_utf8_lossy(&out.stdout), name)
 }
 
+#[cfg(any(windows, test))]
 fn parse_reg_value(text: &str, name: &str) -> Option<String> {
     text.lines().find_map(|line| {
         let line = line.trim();
@@ -158,6 +159,12 @@ fn agility() -> bool {
 }
 
 pub(crate) fn report() -> Report {
+    if !cfg!(windows) {
+        return Report {
+            windows_build: 0,
+            runtimes: Vec::new(),
+        };
+    }
     let build = windows_build();
     let installs = INSTALLS.lock().unwrap().clone();
     let state = |id: &str| installs.get(id).cloned();
