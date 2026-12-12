@@ -3,26 +3,30 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/godfathermurphy/DVR-Launcher/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/godfathermurphy/DVR-Launcher?label=release&labelColor=1b1226&color=9d06fb"></a>
-  <a href="https://github.com/godfathermurphy/DVR-Launcher/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/godfathermurphy/DVR-Launcher/total?labelColor=1b1226&color=6a02a0"></a>
-  <img alt="Windows" src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078d4?logo=windows&logoColor=white&labelColor=1b1226">
-  <img alt="macOS" src="https://img.shields.io/badge/macOS-13%2B-999999?logo=apple&logoColor=white&labelColor=1b1226">
-  <img alt="Linux" src="https://img.shields.io/badge/Linux-AppImage%20%7C%20deb%20%7C%20rpm-f6c915?logo=linux&logoColor=white&labelColor=1b1226">
-  <a href="LICENSE"><img alt="License GPL-3.0" src="https://img.shields.io/badge/license-GPL--3.0-9d06fb?labelColor=1b1226"></a>
+  <b>English</b> &nbsp;&middot;&nbsp; <a href="README.ar.md">العربية</a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/godfathermurphy/DVR-Launcher/releases/latest/download/DVR-Launcher.exe"><b>Download for Windows</b></a>
-  &nbsp;&middot;&nbsp;
-  <a href="https://github.com/godfathermurphy/DVR-Launcher/releases/latest"><b>macOS and Linux</b></a>
-  &nbsp;&middot;&nbsp;
-  <a href="CHANGELOG.md"><b>What's new</b></a>
-  &nbsp;&middot;&nbsp;
-  <a href="https://github.com/godfathermurphy/DVR-Launcher/issues/new/choose"><b>Report a problem</b></a>
+  <a href="https://github.com/godfathermurphy/DVR-Launcher/releases/latest/download/DVR-Launcher.exe"><img src="docs/images/buttons/windows.svg" alt="Download for Windows" height="60"></a>
+  <a href="https://github.com/godfathermurphy/DVR-Launcher/releases/latest"><img src="docs/images/buttons/macos.svg" alt="Download for macOS" height="60"></a>
+  <a href="https://github.com/godfathermurphy/DVR-Launcher/releases/latest"><img src="docs/images/buttons/linux.svg" alt="Download for Linux" height="60"></a>
 </p>
 
 <p align="center">
-  DVR Launcher finds, installs, updates and starts the community PC ports of GTA VI, keeps your story progress when you switch ports, installs the mods each port supports, and sets up everything Windows needs to run them.
+  <a href="https://discord.gg/dvr"><img src="docs/images/buttons/discord.svg" alt="Join us on Discord" height="60"></a>
+  <a href="#building-from-source"><img src="docs/images/buttons/source.svg" alt="Read the source code" height="60"></a>
+</p>
+
+<p align="center">
+  <img src="docs/images/buttons/pill-windows.svg" alt="Windows 10 and 11" height="26">
+  <img src="docs/images/buttons/pill-macos.svg" alt="macOS 13 or later" height="26">
+  <img src="docs/images/buttons/pill-linux.svg" alt="Linux: AppImage, deb, rpm" height="26">
+  <img src="docs/images/buttons/pill-languages.svg" alt="English and Arabic" height="26">
+  <a href="LICENSE"><img src="docs/images/buttons/pill-license.svg" alt="License GPL-3.0" height="26"></a>
+</p>
+
+<p align="center">
+  DVR Launcher finds, installs, updates and starts the community PC ports of GTA VI, keeps your story progress when you switch ports, installs the mods each port supports, tunes each port for your PC and sets up everything Windows needs to run them.
 </p>
 
 > [!IMPORTANT]
@@ -32,9 +36,11 @@
   <a href="#screenshots">Screenshots</a> &middot;
   <a href="#download">Download</a> &middot;
   <a href="#features">Features</a> &middot;
+  <a href="#best-settings-for-your-pc">Best settings</a> &middot;
   <a href="#mods">Mods</a> &middot;
   <a href="#requirements">Requirements</a> &middot;
   <a href="#building-from-source">Building</a> &middot;
+  <a href="#community">Community</a> &middot;
   <a href="#credits">Credits</a> &middot;
   <a href="#license">License</a>
 </p>
@@ -44,21 +50,21 @@
 ## Screenshots
 
 <p align="center">
-  <img src="docs/images/home.png" alt="Home: the port you play, your PC, ports progress and the latest updates" width="100%">
+  <img src="docs/images/home.png" alt="Home: the port you play with its picture, stats and the play button" width="100%">
 </p>
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/images/ports.png" alt="Ports: every port with its picture, fit for your card and a detail panel"></td>
-    <td width="50%"><img src="docs/images/runtime.png" alt="Runtime: what ports need on Windows, checked and installed"></td>
+    <td width="50%"><img src="docs/images/ports.png" alt="Ports: every port with its picture and the cards it is made for"></td>
+    <td width="50%"><img src="docs/images/tune.png" alt="Best settings for your PC, picked before each start"></td>
   </tr>
   <tr>
     <td width="50%"><img src="docs/images/mods.png" alt="Mods hub: install mods into the port you play"></td>
-    <td width="50%"><img src="docs/images/progress.png" alt="Progress: one story for every port"></td>
+    <td width="50%"><img src="docs/images/runtime.png" alt="Runtime: what ports need, checked and installed"></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/images/settings.png" alt="Settings: eighteen colour themes"></td>
-    <td width="50%"><img src="docs/images/home-ar.png" alt="The launcher in Arabic, right to left"></td>
+    <td width="50%"><img src="docs/images/pc.png" alt="My PC: hardware, readiness checks and a verdict for every port"></td>
+    <td width="50%"><img src="docs/images/settings.png" alt="Settings"></td>
   </tr>
 </table>
 
@@ -67,8 +73,8 @@
 | System | File | Notes |
 |---|---|---|
 | Windows 10 / 11 (x64) | `DVR-Launcher.exe` | One portable program. It updates itself. |
-| Windows 10 / 11 (x64) | `DVR Launcher_<version>_x64-setup.exe` | Installer with Start menu shortcut. |
-| macOS 13 or later | `DVR Launcher_<version>_universal.dmg` | Apple silicon and Intel. Drag it to Applications. See [docs/MACOS.md](docs/MACOS.md). |
+| Windows 10 / 11 (x64) | `DVR-Launcher_<version>_x64-setup.exe` | Installer with Start menu shortcut. |
+| macOS 13 or later | `DVR-Launcher_<version>_universal.dmg` | Apple silicon and Intel. Drag it to Applications. See [docs/MACOS.md](docs/MACOS.md). |
 | Linux (x64) | `.AppImage`, `.deb`, `.rpm` | Debian, Ubuntu, Mint, Fedora, Arch and most desktops with WebKitGTK 4.1. |
 
 All files are on the [releases page](https://github.com/godfathermurphy/DVR-Launcher/releases/latest). Every release lists the SHA-256 of each file, and the launcher checks it before it replaces itself.
@@ -78,14 +84,21 @@ On Windows, some antivirus programs flag new unsigned programs. See [docs/FALSE-
 ## Features
 
 ### Ports
-- **Live list.** Every known PC port with its author, stars, measured frame rate, what works and what does not.
-- **Fit for your PC.** Each port says whether it is made for your graphics card, or which cards it is made for (NVIDIA, AMD).
+- **Live list.** Every known PC port with its author, stars, measured frame rate, what works and what does not, including ports that moved off GitHub such as Mandy.
+- **Fit for your PC.** Each port shows the cards it is made for, NVIDIA, AMD or Intel, by their logos.
 - **One-click install and play.** Ports are downloaded or built from their source and kept ready to play.
+- **Shader preparation you can follow.** While a port translates its shaders and makes its pipelines, the play button shows the count, a progress bar and the time left, with a note to keep the game open on the first start.
 - **Updates on your terms.** A new version is announced the moment it is out, with the list of changes and a plain verdict: housekeeping only, fixes and speed, or new features. Nothing updates on its own, and the previous build is kept for rollback.
 
+### Best settings for your PC
+- Before each start of a Vodka or LarpCity build, DVR picks the console profile, the upscaler and its mode, frame generation, texture detail and crowd and traffic density from your graphics card, video memory, memory and processor.
+- Every setting the build offers is listed, read from the build's own source, so a new setting shows up the day it is added.
+- A setting you change by hand, here or in the game's menu, stays yours. The whole feature turns off with one switch.
+
 ### Runtime
-- Checks what ports need on this PC: Direct3D 12, Microsoft Visual C++, the Direct3D 12 Agility SDK (Windows 10), .NET 8, DirectX, Git, Rust and the C++ build tools, and NVIDIA's DLSS files.
-- Installs anything missing in one click, before a port is installed. Microsoft installers run only when Windows confirms Microsoft's signature, and downloads are kept only when their SHA-256 matches.
+- Checks what ports need on this PC: Direct3D 12, Microsoft Visual C++, the Direct3D 12 Agility SDK, .NET 8, DirectX, Git, Rust and the C++ build tools.
+- Upscaling and frame generation files for every card: NVIDIA Streamline, DLSS 310.9.16 with Ray Reconstruction and the INT8 accelerator for RTX 20 and 30, AMD FidelityFX 2.4.0, Intel XeSS 3.0.2, and SDL3 for controllers. The ones for your card are recommended.
+- Installs anything missing in one click, before a port is installed. Each file comes from its maker's own release and is kept only when its SHA-256 matches; Microsoft installers run only when Windows confirms Microsoft's signature.
 
 ### Story progress
 - One saves folder for every port: switch ports and keep playing the same story.
@@ -93,12 +106,14 @@ On Windows, some antivirus programs flag new unsigned programs. See [docs/FALSE-
 - Backups, restore and save protection.
 
 ### Your PC
-- Processor, graphics card, video memory and RAM, the graphics features ports need (mesh shaders, Resizable BAR, Windows 11 24H2), and a verdict for every port.
+- Processor, graphics card, video memory and RAM with their makers' logos, the graphics features ports need, and a verdict for every port.
+- Ready to play checks: the NVIDIA driver version, hardware-accelerated GPU scheduling, controller remappers and overlays that break frame generation.
 
 ### Look and language
 - Eighteen colour themes, applied at once.
 - English and Arabic, right to left, with a font made for Arabic.
 - A welcome tour on the first start, and release notes inside the launcher.
+- The launcher updates itself on Windows and macOS after checking the download's SHA-256.
 
 ## Mods
 
@@ -168,13 +183,24 @@ Releases are built for Windows, macOS and Linux by [GitHub Actions](.github/work
 | `%LOCALAPPDATA%\DVR Launcher` (Windows), `~/Library/Application Support/DVR Launcher` (macOS), `~/.local/share/DVR Launcher` (Linux) | Ports, shader caches, saves, backups, logs, runtimes and installed mods |
 | `%APPDATA%\DVR Launcher\settings.json` (Windows) | Settings |
 
+## Community
+
+Questions, help and news are on the DVR Discord server.
+
+<p align="center">
+  <a href="https://discord.gg/dvr"><img src="docs/images/buttons/discord.svg" alt="Join us on Discord" height="60"></a>
+</p>
+
+Problems with the launcher itself go to [GitHub issues](https://github.com/godfathermurphy/DVR-Launcher/issues/new/choose).
+
 ## Credits
 
-DVR Launcher is made by DVR (Daunk Vibes). It stands on the work of others:
+DVR Launcher is made by DVR (Drunk Vibes). It stands on the work of others:
 
 - [VILauncher](https://github.com/dazacode/vilauncher) by dazacode: the launcher's core, under GPL-3.0.
 - [Mandyhub](https://github.com/TheGameOnAddict/mandyhub-sinkfinger) by Zettrox and its contributors, which VILauncher forked.
 - [AmericasLauncher](https://github.com/isaac-btw/AmericasLauncher): the ideas behind the runtime checks and the mod installer.
+- [VODKA](https://github.com/skuza-oss/vodka): the runtime files and pins its launcher uses, its readiness checks and the settings list DVR reads.
 - [PortWatch VI](https://github.com/4lwayz/portwatch-vi): the public tracker the mods list was picked from.
 - [Ignition](https://github.com/zro-zro-zro-zro/Ignition): the ReShade presets.
 - The authors of every port and mod listed in the launcher.

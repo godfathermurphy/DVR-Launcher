@@ -25,7 +25,7 @@ The file is still worth checking once, but the flag can be removed.
    ```powershell
    Get-AuthenticodeSignature .\DVR-Launcher.exe | Format-List Status, SignerCertificate
    ```
-   `Status` should be `Valid` and the signer **DVR (Daunk Vibes)**. `NotSigned` only means
+   `Status` should be `Valid` and the signer **DVR (Drunk Vibes)**. `NotSigned` only means
    the release predates signing or the certificate setup; the SHA-256 check still applies.
 3. Read the source. Every release is built by the public
    [Build workflow](https://github.com/godfathermurphy/DVR-Launcher/actions/workflows/build.yml)

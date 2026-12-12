@@ -507,7 +507,7 @@ jobs:
         if: steps.winget.outputs.enabled == 'true'
         uses: vedantmgoyal9/winget-releaser@v2
         with:
-          identifier: DaunkVibes.DVRLauncher
+          identifier: DrunkVibes.DVRLauncher
           installers-regex: '_x64-setup\.exe$'
           release-tag: ${{ github.ref_name }}
           token: ${{ secrets.WINGET_TOKEN }}

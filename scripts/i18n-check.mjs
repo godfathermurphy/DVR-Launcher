@@ -105,7 +105,7 @@ for (const locale of locales.filter((l) => l !== SOURCE)) {
 const { parseAst } = await import("vite")
 
 const KEEP = new Set(
-  "dvr launcher daunk vibes vilauncher viportlive victory portwatch mandyhub zettrox github gitlab nvidia amd intel apple microsoft windows winget git rust cargo fps ram vram gpu gpus cpu zip url readme sha json png jpg exe ps1 msvc d3d12 agility sdk nuget xbox scarlett radeon geforce rtx tauri ellion369 thegameonaddict marvisak victory_name".split(
+  "dvr launcher drunk vibes vilauncher viportlive victory portwatch mandyhub zettrox github gitlab nvidia amd intel apple microsoft windows winget git rust cargo fps ram vram gpu gpus cpu zip url readme sha json png jpg exe ps1 msvc d3d12 agility sdk nuget xbox scarlett radeon geforce rtx tauri ellion369 thegameonaddict marvisak victory_name".split(
     " ",
   ),
 )

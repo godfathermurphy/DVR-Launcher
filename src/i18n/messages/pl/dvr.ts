@@ -1,5 +1,5 @@
 export default {
-  tagline: "Daunk Vibes",
+  tagline: "Drunk Vibes",
   nav: {
     home: "Home",
     ports: "Ports",
@@ -391,7 +391,7 @@ export default {
     creditIgnition: "Ignition: ReShade presets",
     licence: "Free software under GPL-3.0.",
     source: "Source code",
-    discordServer: "Daunk Vibes on Discord",
+    discordServer: "Drunk Vibes on Discord",
   },
   mods: {
     title: "Mods",

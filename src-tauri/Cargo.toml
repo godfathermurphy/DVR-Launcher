@@ -7,7 +7,7 @@ description = "DVR Launcher: an all-in-one launcher for GTA VI PC ports, with mo
 license = "GPL-3.0-or-later"
 repository = "https://github.com/godfathermurphy/DVR-Launcher"
 homepage = "https://github.com/godfathermurphy/DVR-Launcher"
-authors = ["DVR (Daunk Vibes)", "VILauncher by dazacode", "Zettrox and the Mandyhub contributors"]
+authors = ["DVR (Drunk Vibes)", "VILauncher by dazacode", "Zettrox and the Mandyhub contributors"]
 
 [[bin]]
 name = "DVR-Launcher"

@@ -14,6 +14,6 @@
   "C++ build tools": "narzędzia kompilacji C++",
   "Xcode Command Line Tools": "narzędzia wiersza poleceń Xcode",
   "C compiler": "kompilator C",
-  "DVR (Daunk Vibes)": "DVR (Daunk Vibes)",
+  "DVR (Drunk Vibes)": "DVR (Drunk Vibes)",
   "Install Git and a C compiler with the system's package manager, then press Fix and verify again: on Debian and Ubuntu `sudo apt install git build-essential curl`, on Fedora `sudo dnf install git gcc curl`, on Arch `sudo pacman -S git base-devel curl`.": "Zainstaluj Git i kompilator C menedżerem pakietów systemu, a potem ponownie naciśnij Napraw i sprawdź: w Debianie i Ubuntu `sudo apt install git build-essential curl`, w Fedorze `sudo dnf install git gcc curl`, w Archu `sudo pacman -S git base-devel curl`."
 }

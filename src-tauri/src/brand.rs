@@ -1,5 +1,5 @@
 pub const NAME: &str = "DVR Launcher";
-pub const TEAM: &str = msg_str!("DVR (Daunk Vibes)");
+pub const TEAM: &str = msg_str!("DVR (Drunk Vibes)");
 pub const SITE: &str = "https://github.com/godfathermurphy/DVR-Launcher";
 pub const SITE_LABEL: &str = "github.com/godfathermurphy/DVR-Launcher";
 pub const SUPPORT: &str = "https://github.com/godfathermurphy/DVR-Launcher";

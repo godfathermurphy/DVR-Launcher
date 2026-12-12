@@ -10,7 +10,7 @@ DVR Launcher is a project manager. It keeps community projects in one place and 
 
 4. No warranty. DVR Launcher is free software, provided "as is", without warranty of any kind, express or implied, as set out in sections 15 and 16 of the GNU General Public License version 3. Its authors and contributors are not liable for any damage or loss arising from its use, or from the use of any project it manages.
 
-5. Not affiliated. DVR Launcher and DVR (Daunk Vibes) are not affiliated with, endorsed by or connected to Rockstar Games, Take-Two Interactive, or any other game publisher or developer, including the publisher of the game these community projects target. Game titles, names and marks belong to their owners. Project names and descriptions belong to their authors.
+5. Not affiliated. DVR Launcher and DVR (Drunk Vibes) are not affiliated with, endorsed by or connected to Rockstar Games, Take-Two Interactive, or any other game publisher or developer, including the publisher of the game these community projects target. Game titles, names and marks belong to their owners. Project names and descriptions belong to their authors.
 
 6. Licence and forks. DVR Launcher is licensed under the GNU General Public License version 3 or later (see LICENSE). You may fork, change and redistribute it under that licence. Any version you distribute must remain under the GPL, include its source code, keep the copyright and licence notices, credit the authors and say what you changed. It is a fork of VILauncher by dazacode, itself a fork of Mandyhub, and their copyrights and credits are kept.
 

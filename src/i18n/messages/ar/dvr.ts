@@ -1,5 +1,5 @@
 export default {
-  tagline: "Daunk Vibes",
+  tagline: "Drunk Vibes",
   nav: {
     home: "الرئيسية",
     ports: "البورتات",
@@ -391,7 +391,7 @@ export default {
     creditIgnition: "Ignition: ستايلات ReShade",
     licence: "برنامج حر برخصة GPL-3.0.",
     source: "السورس كود",
-    discordServer: "Daunk Vibes على ديسكورد",
+    discordServer: "Drunk Vibes على ديسكورد",
   },
   mods: {
     title: "المودات",

@@ -10,6 +10,7 @@ import { validProxy } from "@/lib/proxy"
 import { PRESETS, presetId, setTheme, useLook } from "@/lib/theme"
 import { run, useStore } from "@/lib/store"
 import { Select } from "./parts"
+import { DISCORD_INVITE, DiscordMark } from "./brands"
 import { cn } from "@/lib/utils"
 import type { DvrScreen } from "./shell"
 import { DvrReleases } from "./releases"
@@ -270,6 +271,7 @@ function About() {
         <p className="border-t border-white/[0.06] py-3 text-[12.5px] text-fg-3">{t("dvr.set.licence")}</p>
       </Block>
       <div className="flex gap-2">
+        <button type="button" className={cn(btn, "bg-[#5865f2] text-white hover:bg-[#4752c4]")} onClick={() => void openUrl(DISCORD_INVITE)}><DiscordMark className="size-4" />{t("dvr.set.discordServer")}</button>
         <button type="button" className={btn} onClick={() => void openUrl(snap.brand.source)}><ExternalLink className="size-3.5" />{t("dvr.set.source")}</button>
       </div>
     </div>

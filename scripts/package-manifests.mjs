@@ -61,9 +61,9 @@ export function manifests(latest) {
 
   zap trash: [
     "~/Library/Application Support/DVR Launcher",
-    "~/Library/Caches/com.daunkvibes.dvrlauncher",
-    "~/Library/Saved Application State/com.daunkvibes.dvrlauncher.savedState",
-    "~/Library/WebKit/com.daunkvibes.dvrlauncher",
+    "~/Library/Caches/com.drunkvibes.dvrlauncher",
+    "~/Library/Saved Application State/com.drunkvibes.dvrlauncher.savedState",
+    "~/Library/WebKit/com.drunkvibes.dvrlauncher",
   ]
 end
 `;

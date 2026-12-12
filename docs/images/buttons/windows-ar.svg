@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="232" height="60" viewBox="0 0 232 60" role="img" aria-label="حمّل لـ ويندوز">
+<title>حمّل لـ ويندوز</title>
+<rect x="0.5" y="0.5" width="231" height="59" rx="14" fill="#16111e" stroke="#2c2338"/>
+<rect x="14" y="57.5" width="204" height="2" rx="1" fill="#a855f7" opacity="0.85"/>
+<rect x="182" y="10" width="40" height="40" rx="11" fill="#7c3aed"/>
+<g transform="translate(190 18)" fill="#ffffff"><g><rect x="0" y="0" width="11" height="11"/><rect x="13" y="0" width="11" height="11"/><rect x="0" y="13" width="11" height="11"/><rect x="13" y="13" width="11" height="11"/></g></g>
+<text x="170" y="26" font-family="'Segoe UI',Tahoma,'Noto Sans Arabic','Geeza Pro',Arial,sans-serif" font-size="12" fill="#a89fb8" direction="rtl" text-anchor="start">حمّل لـ</text>
+<text x="170" y="45" font-family="'Segoe UI',Tahoma,'Noto Sans Arabic','Geeza Pro',Arial,sans-serif" font-size="17" font-weight="700" fill="#ffffff" direction="rtl" text-anchor="start">ويندوز</text>
+</svg>

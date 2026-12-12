@@ -310,7 +310,7 @@ function snapshot(): Snapshot {
     version: "0.1.0",
     locale,
     notice_accepted: state.notice,
-    brand: { name: "DVR Launcher", team: "DVR (Daunk Vibes)", site: "https://github.com/godfathermurphy/DVR-Launcher", site_label: "github.com/daunkvibes", support: "https://github.com/godfathermurphy/DVR-Launcher", support_label: "github.com", source: "https://github.com/godfathermurphy/DVR-Launcher", platform, discord: params.get("discord") === "1" },
+    brand: { name: "DVR Launcher", team: "DVR (Drunk Vibes)", site: "https://github.com/godfathermurphy/DVR-Launcher", site_label: "github.com/drunkvibes", support: "https://github.com/godfathermurphy/DVR-Launcher", support_label: "github.com", source: "https://github.com/godfathermurphy/DVR-Launcher", platform, discord: params.get("discord") === "1" },
     list: { status: "ready", error: null, items: SAMPLE.map(project) },
     custom: [],
     selected: state.selected,

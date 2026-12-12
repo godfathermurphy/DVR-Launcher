@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="93" height="26" viewBox="0 0 93 26" role="img" aria-label="macOS: 13+">
+<title>macOS: 13+</title>
+<rect x="0.5" y="0.5" width="92" height="25" rx="8" fill="#16111e" stroke="#2c2338"/>
+<rect x="53" y="4" width="37" height="18" rx="5.5" fill="#e4e4e7" opacity="0.18"/>
+<text x="10" y="17.2" font-family="'Segoe UI Variable Display','Segoe UI',-apple-system,BlinkMacSystemFont,'Helvetica Neue',Arial,sans-serif" font-size="11.5" fill="#a89fb8">macOS</text>
+<text x="61" y="17.2" font-family="'Segoe UI Variable Display','Segoe UI',-apple-system,BlinkMacSystemFont,'Helvetica Neue',Arial,sans-serif" font-size="11.5" font-weight="700" fill="#e4e4e7">13+</text>
+</svg>

@@ -14,10 +14,11 @@ import { LauncherUpdate } from "@/features/shared/launcher-update"
 import { JobCard } from "@/components/shell/job-card"
 import { OfflineStrip } from "@/components/shell/offline-strip"
 import { isRtl, useLocale, useT } from "@/i18n"
-import { act, getBackend, platformName } from "@/lib/api"
+import { act, getBackend, openLink, platformName } from "@/lib/api"
 import { allProjects, run, scheduleRefresh, useStore } from "@/lib/store"
 import { cn } from "@/lib/utils"
 import { imageKey, loadPortImages, PortArt } from "./art"
+import { DISCORD_INVITE, DiscordMark } from "./brands"
 import { DvrHome } from "./home"
 import { DvrPorts } from "./ports"
 import { DvrPc } from "./pc"
@@ -72,6 +73,11 @@ function Rail({ screen, onScreen }: { screen: DvrScreen; onScreen: (s: DvrScreen
           </Tooltip>
         ))}
       </div>
+      <Tooltip label={t("dvr.set.discordServer")} side="right">
+        <button type="button" onClick={() => openLink(DISCORD_INVITE)} aria-label={t("dvr.set.discordServer")} className="mt-auto grid size-11 shrink-0 place-items-center rounded-xl text-[#8f98ff] transition hover:bg-[#5865f2] hover:text-white">
+          <DiscordMark className="size-[22px]" />
+        </button>
+      </Tooltip>
     </nav>
   )
 }
