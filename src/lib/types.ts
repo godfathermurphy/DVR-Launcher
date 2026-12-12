@@ -1,0 +1,1031 @@
+export type OutputResolution = "Default" | "P720" | "P936" | "P1080" | "P1440" | "P2160" | "Screen"
+
+export type MemorySaver = "Normal" | "Light" | "VeryLight"
+
+export interface Graphics {
+  series_s: boolean
+  render_scale: number
+  fix_8gb: boolean
+  bright_shadows: boolean
+  fullscreen: boolean
+  output: OutputResolution
+  memory: MemorySaver
+  runtime: RuntimeOptions
+}
+
+export interface RuntimeOptions {
+  dlss_model: DlssModel | null
+  fsr_auto_exposure: boolean
+  smooth_shaders: boolean
+  frame_rate: number | null
+  stream_budget: boolean
+  skip_intro: boolean
+  controls: RuntimeControls
+}
+
+export type DlssModel = "J" | "K" | "L" | "M"
+
+export interface LarpSettingsView {
+  exists: boolean
+  running: boolean
+  options: LarpOption[]
+}
+
+export interface LarpOption {
+  key: string
+  section: "picture" | "untested"
+  choices: string[]
+  value: string
+}
+export type RuntimeControls = "auto" | "keyboard" | "xbox" | "playstation"
+
+export interface ControllerControl {
+  id: string
+  label: string
+  default_key: number
+  key: number
+}
+
+export interface ControllerKeys {
+  on: boolean
+  controls: ControllerControl[]
+}
+
+export interface ModEntry {
+  file: string
+  entry: string
+  on: boolean
+  bytes: number
+}
+
+export interface ModsView {
+  folder: string
+  items: ModEntry[]
+  bindings: boolean
+}
+
+export interface ViceModsView {
+  available: boolean
+  installed: boolean
+  version: string | null
+  offer: { version: string; size: number } | null
+  install: { state: "idle" } | { state: "downloading"; got: number; total: number } | { state: "started" } | { state: "failed"; error: string }
+  download_page: string
+  state: ViceModsStep
+  builds: ViceModsBuild[]
+}
+
+export type ViceModsStep = "missing" | "signed_out" | "not_linked" | "ready" | "unknown"
+
+export interface ViceModsPresetMod {
+  ref: string
+  name: string
+  version: string
+  on: boolean
+  works: boolean
+}
+
+export interface ViceModsBuild {
+  repo: string
+  name: string
+  id: string
+  runtime: string
+  loader: boolean
+  step: ViceModsStep
+  presets_known: boolean
+  supports: string[]
+  own_saves: "one_drive" | "link" | null
+  install: string | null
+  preset: string | null
+  preset_name: string | null
+  count: number
+  presets: { id: string; name: string; count: number; mods: ViceModsPresetMod[] }[]
+  mods: ViceModsPresetMod[]
+  problem: ViceModsProblem | null
+  folder: { path: string; kind: "loader" | "mods" | "game" } | null
+}
+
+export type ViceModsProblem =
+  | { kind: "folder_missing"; folder: string }
+  | { kind: "no_loader" }
+  | { kind: "moved" }
+  | { kind: "preset_gone" }
+
+export type ViceModsLink =
+  | { kind: "detect" }
+  | { kind: "profile"; profile: string }
+  | { kind: "profile_new"; install: string; name: string }
+
+export interface ScriptOptions {
+  ray_tracing: boolean
+  probe_rays: boolean
+  hooks: boolean
+}
+
+export interface LaunchPreset {
+  name: string
+  args: string
+  switches: string | null
+  script_options: ScriptOptions | null
+  projects?: string[]
+  repo_script?: string | null
+}
+
+export interface SystemInfo {
+  gpus: { name: string; vendor: "NVIDIA" | "AMD" | "Intel" | "Apple" | "Other"; vram_gb: number | null }[]
+  ram_gb: number | null
+  cpu: string | null
+  cpu_cores: number | null
+  translated?: boolean
+  commit_limit_gb?: number | null
+  commit_used_gb?: number | null
+  os_version?: string | null
+  graphics?: { mesh_shaders: boolean | null; upload_heaps: boolean | null; shader_model: string | null; windows_build: number | null } | null
+}
+
+export interface SessionRecord {
+  at: number
+  b: string | null
+  os: string
+  osb: string | null
+  run: string | null
+  gpu: string | null
+  gvend: "nvidia" | "amd" | "intel" | "apple" | "other"
+  drv: string | null
+  vram: number | null
+  ram: number | null
+  cpu: string | null
+  cfg: {
+    rt: boolean | null
+    up: string | null
+    fg: boolean | null
+    preset: string | null
+    scale: number | null
+    ss: boolean | null
+    msav: string | null
+  }
+  fps: {
+    n: number
+    t0: number
+    t1: number
+    avg: number
+    med: number
+    p5: number
+    p1: number
+    bands: number[]
+    iv: number | null
+  } | null
+  len: number
+  exit: "ok" | "crash" | "stopped" | "killed" | "unknown"
+  code: number | null
+  signal: number | null
+  starts: number
+  mem: { ram: number | null; vram: number | null; vlim: boolean | null }
+  tel: {
+    rv: string | null
+    ttff: number | null
+    shp: number | null
+    pmade: number | null
+    ploaded: number | null
+    prej: number | null
+    prefused: number | null
+    mguard: number | null
+    devrm: number | null
+    dips: number | null
+  } | null
+  diag: { kp: string[] | null; fix: string[] | null; agi: string | null; sw: number | null } | null
+}
+
+export interface AdviceItem {
+  id: string
+  switch: string
+  summary: string
+  source: string
+  recommended: boolean
+}
+
+export interface Project {
+  name: string
+  repo: string
+  owner: string | null
+  gpu: string[]
+  fps: number | null
+  personal_fps: number | null
+  playtime: string | null
+  sessions: SessionRecord[]
+  build_job: Snapshot["job"] | null
+  render: number | null
+  verified: boolean
+  favorite: boolean
+  watched: boolean
+  summary: string
+  highlights: string[]
+  blockers: string[]
+  branch: string | null
+  branch_chosen: boolean
+  advice: AdviceItem[]
+  listing: {
+    id: string | null
+    url: string | null
+    activity: ActivityInfo | null
+    nuked: string | null
+    mirror: string | null
+    tier: string | null
+    stars: number | null
+    commits7d: number | null
+  }
+  reported: { ram_gb: number | null; vram_gb: number | null; commit_gb: number | null }
+  commit_short: boolean | null
+  custom: boolean
+  kind: "git" | "zip" | "local"
+  binary: "windows" | "native" | "script" | "unknown" | null
+  web_url: string | null
+  installed: boolean
+  checking: boolean
+  built: string | null
+  build_identity?: string | null
+  update: string | null
+  previous_build: string | null
+  release: {
+    tag: string
+    asset: string
+    kind: "zip" | "program" | "setup" | "msi" | "repo" | "source"
+    source?: DownloadSource | null
+  } | null
+  own_launcher: { name: string; ready: boolean } | null
+  standalone: boolean
+  runnable: boolean
+  launch_profile: string | null
+  reshade: ReshadeView | null
+  vicemods: ViceModsBuild | null
+  activity: {
+    updated_ago: string
+    updated_when: string
+    pending: string | null
+    new_install: boolean
+    last_run: string | null
+    warm_up: boolean
+  } | null
+  launch: {
+    args: string | null
+    switches: string | null
+    script_options: ScriptOptions | null
+    script_state: ScriptOptions
+    selected_preset: string | null
+    graphics: Graphics
+    graphics_override: boolean
+    keep_game_settings: boolean
+    notes: string
+  }
+}
+
+export type RunnerKind = "none" | "crossover" | "wine" | "proton"
+
+export interface MacRunnerChoice {
+  kind: RunnerKind
+  bottle: string
+  wine: string
+  prefix: string
+  metalfx: boolean
+  streamline_dir: string
+  proton: string
+}
+
+export interface MacRunner extends MacRunnerChoice {
+  problem: string | null
+  crossover: boolean
+  bottles: string[]
+  found_wine: string | null
+  streamline_ok: boolean
+  protons: { path: string; name: string }[]
+}
+
+export interface Snapshot {
+  version: string
+  locale: string
+  notice_accepted: boolean
+  brand: { name: string; team: string; site: string; site_label: string;  support: string; support_label: string; source: string; platform: "windows" | "macos" | string;  discord: boolean }
+  list: { status: "loading" | "error" | "ready"; error: string | null; items: Project[] }
+  custom: Project[]
+  selected: string | null
+  settings: {
+    proxy_url: string
+    game_dir: string
+    workspace: string
+    install_dir_custom: boolean
+    cache_dir: string
+    cache_dir_custom: boolean
+    saves_dir: string
+    saves_shared: boolean
+    warm_before_play: boolean
+    play_on_open: boolean
+    ingame_bar: boolean
+    quit_hotkey: string
+    warm_pipelines: boolean
+    launch_args: string
+    extra_env: string
+    graphics: Graphics
+    nvidia: { busy: boolean; status: string | null; ready: boolean; got_mb: number; total_mb: number; dir: string }
+    fsr_dll: string | null
+    fsr_ok: boolean
+    mac_runner: MacRunner
+    gpu_filter: number
+    show_nuked: boolean
+    list_sort: number
+    include_exact_60_fps: boolean
+    list_tier: number
+    spec_ram_gb: number | null
+    spec_vram_gb: number | null
+    backgrounds_dir: string
+    skip_update_warning: boolean
+    save_protection: boolean
+    agent_access: boolean
+    developer: DeveloperView
+    acknowledged: ResponsibilityId[]
+    trusted: string[]
+    language: string | null
+    controller_keys: ControllerKeys
+    mods: ModsView | null
+    ps_pads: { on: boolean; available: boolean }
+    never_ask_share?: boolean
+    discord_presence?: boolean
+  }
+  offline: OfflineFolder[]
+  files: {
+    chosen: boolean
+    ok: boolean
+    empty: boolean
+    unplugged: boolean
+    missing: string[]
+    searching: boolean
+    find_error: string | null
+  }
+  tools: { ready: boolean; missing: string[] } | null
+  job: {
+    running: boolean
+    generation: number
+    repo: string | null
+    stage: string
+    stage_kind: StageKind
+    failed: boolean
+    stoppable: boolean
+    progress: JobProgress | null
+    log_lines: number
+    import_error: string | null
+  }
+  active_builds: number
+  bulk: {
+    kind: BulkKind
+    running: boolean
+    total: number
+    done: number
+    waiting: string[]
+    current: string | null
+    failed: { repo: string; reason: string | null }[]
+  } | null
+  updater: {
+    state: "idle" | "checking" | "current" | "available" | "downloading" | "downloaded" | "failed"
+    tag: string | null
+    error: string | null
+    restart_error: string | null
+    releases: string
+    self_update: boolean
+    got: number
+    total: number
+    limited_until: number | null
+  }
+  pending_move: [string, string] | null
+  presets: LaunchPreset[]
+  backgrounds: string[]
+  system: SystemInfo | null
+  autoplay: string | null
+}
+
+export type BulkKind = "install" | "update" | "warm" | "uninstall"
+
+export interface JobProgress {
+  phase: ProgressPhase
+  done: number
+  total: number | null
+  failed: number
+}
+
+export type ProgressPhase = "receiving" | "resolving" | "checking_out" | "compiling" | "translating" | "pipelines" | "storing"
+
+export type StageKind =
+  | "update_failed"
+  | "failed"
+  | "none"
+  | "playing"
+  | "downloading"
+  | "building"
+  | "warming"
+  | "installing_tools"
+  | "uninstalling"
+  | "moving"
+  | "importing"
+  | "checking"
+  | "queued"
+  | "other"
+
+export interface LogView {
+  from: number
+  lines: string[]
+  omitted: number
+}
+
+export interface SaveOption {
+  title: string
+  detail: string
+  kind: "continue" | "fresh" | "copy"
+  path: string | null
+  source: string | null
+  folder?: string | null
+}
+
+export interface SavesList {
+  has_current: boolean
+  this_build: SaveOption[]
+  other_builds: SaveOption[]
+  favorites: SaveOption[]
+}
+
+export interface WgsSlot {
+  name: string
+  display: string
+  modified: number | null
+  bytes: number
+  replaces: boolean
+}
+
+export interface WgsScan {
+  folder: string
+  slots: WgsSlot[]
+  skipped: { name: string; reason: "missing" | "damaged" | "unsupported" }[]
+}
+
+export interface SaveBackup {
+  id: string
+  at: number
+  reason: "import" | "restore" | "rename" | "modded"
+  bytes: number
+}
+
+export interface SaveSource {
+  path: string
+  kind: "larp" | "larp_env" | "darner" | "ignition" | "fork" | "folder"
+  name: string
+  saves: number
+  newest: number | null
+  bytes: number
+  replaces: number
+  storage: boolean
+}
+
+export interface SaveSlot {
+  id: string
+  display: string
+  modified: number | null
+  bytes: number
+}
+
+export interface GuideSwitch {
+  name: string
+  values: string
+  default: string
+  category: string
+  summary: string
+  expect: string
+  risk: string
+}
+
+export interface SwitchGuide {
+  switches: GuideSwitch[]
+  suggested: { name: string; value: string }[]
+}
+
+export interface PlayChoice {
+  options: { title: string; detail: string }[]
+  recommended: number | null
+}
+
+export type PlayNext = { next: "presets"; choice: PlayChoice } | { next: "saves" } | { next: "started" } | { next: "vicemods_signin" }
+
+export type SaveChoice = { kind: "continue" } | { kind: "fresh" } | { kind: "copy"; path: string }
+
+export interface ReportView {
+  title: string
+  text: string
+  launcher_url: string
+  build_url: string | null
+}
+
+export interface StorageView {
+  total_bytes: number
+  other_bytes: number
+  free_bytes: number | null
+  projects: {
+    slug: string
+    repo: string
+    label: string
+    sources: number
+    builds: number
+    previous: number
+    cache: number
+    saves: number
+  }[]
+}
+
+export interface AddonView {
+  id: string
+  name: string
+  summary: string
+  warning: string
+  source: string
+  source_url: string | null
+  guide_url: string | null
+  base: string | null
+  switches: string[]
+  on: boolean
+  fits: boolean | null
+}
+
+export interface DownloadSource {
+  link: string
+  host: string
+  file: string
+  key: string | null
+  sha256: string | null
+}
+
+export type GpuMaker = "nvidia" | "amd" | "intel"
+
+export interface DownloadClue {
+  vendor: GpuMaker
+  kind: "dll" | "program" | "cargo" | "name" | "key" | "text"
+  detail: string
+}
+
+export interface DownloadFile {
+  key: string | null
+  name: string
+  url: string
+  size: number | null
+  sha256: string | null
+  format: "zip" | "program" | "setup" | "msi"
+  version: string | null
+  extra: boolean
+  clues: DownloadClue[]
+  leans: GpuMaker | null
+}
+
+export type LinkProbe =
+  | { kind: "git" }
+  | {
+      kind: "download"
+      name: string
+      version: string | null
+      host: string
+      link: string
+      files: DownloadFile[]
+      chosen: number | null
+      decision: "only" | "matched" | "neutral" | "unsure" | "system"
+      vendor: GpuMaker | null
+    }
+
+export type ResponsibilityId = "import-repo" | "agent-access" | "agent-patch" | "dev-mode" | "agent-auto-approve"
+
+export type DevToolInstall = { state: "running" } | { state: "done" } | { state: "failed"; error: string }
+
+export interface DevToolView {
+  id: string
+  name: string
+  tier: "recommended" | "optional"
+  found: boolean
+  installable: boolean
+  page: string
+  install: DevToolInstall | null
+}
+
+export interface OfflineFolder {
+  what: "install" | "cache" | "saves" | "game"
+  path: string
+  drive: string
+}
+
+export interface DvrRuntime {
+  id: "d3d12" | "vcredist" | "agility" | "dotnet8" | "directx9" | string
+  name: string
+  found: boolean
+  detail: string | null
+  need: "required" | "optional"
+  installable: boolean
+  size_mb: number
+  install: { state: "running" } | { state: "done" } | { state: "failed"; error: string } | null
+}
+
+export type DvrFamily = "larp" | "vodka" | "victory" | "darner"
+
+export interface DvrModInstalled {
+  id: string
+  tag: string
+  sha256: string
+  verified: boolean
+  family: DvrFamily
+  files: string[]
+  tool: string | null
+}
+
+export interface DvrModState {
+  id: string
+  families: DvrFamily[]
+  nvidia_only: boolean
+  needs: string | null
+  tool: boolean
+  fits: boolean
+  installed: DvrModInstalled | null
+  job: { state: "running" } | { state: "done" } | { state: "failed"; error: string } | null
+}
+
+export interface DvrModsView {
+  family: DvrFamily | null
+  mods: DvrModState[]
+}
+
+export interface DvrRuntimes {
+  windows_build: number
+  runtimes: DvrRuntime[]
+}
+
+export interface RuntimeReport {
+  system: "windows" | "macos" | "linux"
+  deps: { id: string; name: string; found: boolean; detail: string | null; required: boolean }[]
+  program: string | null
+  program_kind: "windows" | "native" | null
+  libraries: { name: string; path: string | null }[]
+  notes: string[]
+}
+
+export type AgentEvent =
+  | { kind: "text"; text: string }
+  | { kind: "tool"; name: string; args: string }
+  | { kind: "result"; text: string; error: boolean }
+  | { kind: "approval"; id: string; tool: string; args: string; summary: string; detail: string | null }
+  /** The answer to an approval: the player's, "auto" when approved automatically, or a lapse. */
+  | { kind: "answer"; id: string; approved: boolean; note: string | null }
+  | { kind: "error"; text: string }
+  | { kind: "done"; code: number | null; stopped: boolean }
+
+export interface AgentRunnerView {
+  on: boolean
+  agent: string | null
+  agents: { id: string; name: string }[]
+  auto_approve: boolean
+  run: {
+    repo: string
+    agent: string
+    running: boolean
+    events: number
+    pending: string[]
+  } | null
+}
+
+export interface AgentEventsView {
+  from: number
+  events: AgentEvent[]
+  omitted: number
+}
+
+export interface DeveloperView {
+  on: boolean
+  keep_log_history: boolean
+  verbose_builds: boolean
+  diagnostics_builds: boolean
+  logs_dir: string
+  kit_dir: string | null
+  tools: DevToolView[]
+  agent_runner?: AgentRunnerView | null
+  harness_on: boolean
+  harness_last: HarnessSummary | null
+}
+
+export type HarnessResult = "pass" | "fail" | "error"
+
+export interface HarnessSummary {
+  file: string
+  repo: string
+  scenario: string
+  result: HarnessResult
+  finished_at: number
+  duration_s: number
+  reasons: string[]
+}
+
+export interface HarnessScenario {
+  name: string
+  description: string
+  timeout_s: number
+  min_alive_s: number
+  pass_markers: string[]
+  fail_markers: string[]
+  env: Record<string, string>
+  args: string[]
+  source: "builtin" | "repo" | "workspace"
+}
+
+export interface HarnessScenarios {
+  scenarios: HarnessScenario[]
+  problems: string[]
+}
+
+export type Action =
+  | { type: "select"; repo: string | null }
+  | { type: "refresh_projects" }
+  | { type: "reset_personal_fps"; repo: string }
+  | { type: "set_include_exact60_fps"; include: boolean }
+  | { type: "set_gpu_filter"; value: number }
+  | { type: "set_list_options"; show_nuked: boolean; sort: number; tier: number }
+  | { type: "report"; repo: string }
+  | { type: "diagnostic_summary"; repo: string }
+  | { type: "open_link"; url: string }
+  | { type: "set_spec"; ram_gb: number | null; vram_gb: number | null }
+  | { type: "check_repo"; repo: string }
+  | { type: "install"; repo: string }
+  | { type: "later"; repo: string; remote: string }
+  | { type: "set_favorite"; repo: string; on: boolean }
+  | { type: "set_watched"; repo: string; on: boolean }
+  | { type: "start_bulk"; kind: BulkKind; repos: string[] }
+  | { type: "stop_bulk" }
+  | { type: "move_queued"; repo: string; up: boolean }
+  | { type: "unqueue"; repo: string }
+  | { type: "cancel_autoplay" }
+  | { type: "play"; repo: string }
+  | { type: "confirm_preset"; repo: string; index: number | null }
+  | { type: "start_with_save"; repo: string; choice: SaveChoice }
+  | { type: "warm"; repo: string }
+  | { type: "open_own_launcher"; repo: string }
+  | { type: "fix"; repo: string }
+  | { type: "clear_shader_cache"; repo: string }
+  | { type: "set_shader_heap"; repo: string }
+  | { type: "rollback"; repo: string }
+  | { type: "install_version"; repo: string; version: string }
+  | { type: "set_update_warning"; show: boolean }
+  | { type: "set_save_protection"; enabled: boolean }
+  | { type: "set_agent_access"; enabled: boolean }
+  | { type: "set_developer"; developer_mode?: boolean; keep_log_history?: boolean; verbose_builds?: boolean; diagnostics_builds?: boolean }
+  | { type: "install_dev_tool"; id: string }
+  | { type: "dev_run"; repo: string }
+  | { type: "harness_run"; repo: string; scenario: string; minutes?: number }
+  | { type: "harness_scenarios"; repo: string }
+  | { type: "harness_results"; repo?: string; last?: number }
+  | { type: "harness_open"; file: string }
+  | { type: "set_harness"; on: boolean }
+  | { type: "runtime_deps"; repo?: string }
+  | { type: "dvr_runtimes" }
+  | { type: "dvr_mods"; repo: string | null; nvidia: boolean }
+  | { type: "dvr_mod_run"; id: string; repo: string; remove?: boolean }
+  | { type: "dvr_mod_open"; id: string; repo: string }
+  | { type: "install_runtime"; id: string }
+  | { type: "open_dev_tool_page"; id: string }
+  | { type: "install_agent_skill" }
+  | { type: "set_agent_runner"; on?: boolean; agent?: string; auto_approve?: boolean }
+  | { type: "agent_start"; repo: string; prompt: string }
+  | { type: "agent_stop" }
+  | { type: "agent_approve"; id: string; approved: boolean }
+  | { type: "set_controller_keys"; on: boolean }
+  | { type: "set_ps_pads"; on: boolean }
+  | { type: "set_controller_key"; control: string; key: number | null }
+  | { type: "acknowledge"; id: ResponsibilityId }
+  | { type: "trust_project"; repo: string }
+  | { type: "uninstall"; repo: string }
+  | { type: "find_builds"; folder: string }
+  | { type: "adopt_builds"; builds: { folder: string; repo: string }[] }
+  | { type: "stop" }
+  | { type: "remove_custom"; repo: string }
+  | { type: "add_repo_link"; link: string }
+  /** Adds a download link and installs it; `file` is the chosen file's manifest key or name. */
+  | { type: "add_download"; link: string; file?: string | null; name?: string | null }
+  | { type: "import_build_zip"; path: string }
+  | { type: "dismiss_import_error" }
+  | { type: "install_tools" }
+  | { type: "set_game_dir"; path: string }
+  | { type: "find_game_files" }
+  | {
+      type: "set_settings"
+      patch: Partial<{ warm_before_play: boolean; play_on_open: boolean; ingame_bar: boolean; quit_hotkey: string; warm_pipelines: boolean; launch_args: string; extra_env: string; proxy_url: string }>
+    }
+  | { type: "set_default_graphics"; graphics: Graphics }
+  | { type: "set_project_graphics"; repo: string; graphics: Graphics | null }
+  | { type: "set_project_keep_game_settings"; repo: string; value: boolean }
+  | { type: "set_project_args"; repo: string; value: string | null }
+  | { type: "set_project_branch"; repo: string; value: string | null }
+  | { type: "set_project_switches"; repo: string; value: string | null }
+  | { type: "apply_advice"; repo: string; id: string }
+  | { type: "set_script_option"; repo: string; option: keyof ScriptOptions; enabled: boolean }
+  | { type: "larp_settings"; repo: string }
+  | { type: "set_larp_setting"; repo: string; key: string; value: string }
+  | { type: "addons"; repo: string }
+  | { type: "addon_set"; repo: string; id: string; on: boolean; confirmed?: boolean }
+  | { type: "set_project_notes"; repo: string; notes: string }
+  | { type: "save_preset"; repo: string; name: string; include_switches: boolean }
+  | { type: "apply_preset"; repo: string; name: string | null }
+  | { type: "delete_preset"; repo: string; name: string }
+  | { type: "import_preset_file"; repo: string; path: string }
+  | { type: "import_preset_text"; repo: string; text: string }
+  | { type: "export_preset"; name: string; path: string }
+  | { type: "preset_text"; name: string }
+  | { type: "detected_preset"; repo: string }
+  | { type: "choose_install_dir"; path: string }
+  | { type: "use_default_install_dir" }
+  | { type: "choose_cache_dir"; path: string }
+  | { type: "use_default_cache_dir" }
+  | { type: "choose_saves_dir"; path: string }
+  | { type: "use_default_saves_dir" }
+  | { type: "confirm_move"; answer: "move" | "keep" | "cancel" }
+  | { type: "open"; what: "project_folder" | "backgrounds" | "workspace" | "update" | "cache" | "saves" | "mods" | "bindings" | "logs" | "agent_kit" | "dev_runs" | "harness" | "build_saves"; repo?: string }
+  | { type: "export_log"; path: string; repo?: string }
+  | { type: "check_update" }
+  | { type: "download_update" }
+  | { type: "restart_to_update" }
+  /** Swaps the launcher's window for the update screen, which downloads the update and restarts. */
+  | { type: "update_now" }
+  /** Leaves the update screen for the launcher's window; a download goes on. */
+  | { type: "leave_update" }
+  | { type: "saves_list"; repo: string }
+  | { type: "checkpoint"; name: string; source: string }
+  | { type: "import_save_zip"; path: string }
+  | { type: "save_wgs_scan"; repo: string; folder: string }
+  | { type: "save_wgs_import"; repo: string; folder: string; names: string[]; at?: number }
+  | { type: "save_transfer_scan"; repo: string; folder?: string }
+  | { type: "save_transfer_import"; repo: string; path: string; at?: number }
+  | { type: "save_slots"; repo: string }
+  | { type: "save_rename"; repo: string; slot: string; name: string; at?: number }
+  | { type: "save_picture"; repo: string; slot: string }
+  | { type: "save_backups"; repo: string }
+  | { type: "switch_guide"; repo: string }
+  | { type: "save_restore"; repo: string; id: string; at?: number }
+  | { type: "export_save"; source: string; path: string }
+  | { type: "delete_save"; path: string }
+  | { type: "accept_notice" }
+  | { type: "storage_scan" }
+  | { type: "clear_cache"; repo: string }
+  | { type: "mod_add"; path: string }
+  | { type: "mod_set_on"; entry: string; on: boolean }
+  | { type: "mod_remove"; entry: string }
+  | { type: "vice_mods"; refresh?: boolean }
+  | { type: "vice_mods_install" }
+  | { type: "vice_mods_open" }
+  | { type: "vice_mods_send"; link: ViceModsLink }
+  | { type: "vice_mods_preset"; repo: string; preset: string | null }
+  | { type: "vice_mods_folder"; repo: string }
+  | { type: "reshade_check"; again?: boolean }
+  | { type: "reshade_install"; repo: string }
+  | { type: "reshade_set_on"; repo: string; on: boolean }
+  | { type: "reshade_remove"; repo: string }
+  | { type: "reshade_package"; repo: string; name: string; on: boolean }
+  | { type: "reshade_look"; repo: string; look: ReshadeLook }
+  | { type: "get_nvidia_files" }
+  | { type: "set_fsr_dll"; path: string | null }
+  | { type: "set_mac_runner"; runner: MacRunnerChoice }
+  | { type: "clear_previous"; repo: string }
+  | { type: "set_language"; language: string | null }
+  | { type: "set_system_languages"; languages: string[] }
+  | { type: "bench_share"; repo: string; at: number; log: boolean }
+  | { type: "bench_save_log"; repo: string; at: number }
+  | { type: "bench_community"; repo: string }
+  | { type: "set_never_ask_share"; value: boolean }
+  | { type: "set_discord_presence"; value: boolean }
+
+export interface UpdateNotes {
+  base: string
+  head: string
+  url: string
+  total: number
+  files: number
+  partial: boolean
+  category: "maintenance" | "other"
+  commits: { sha: string; title: string; parent_count: number }[]
+}
+
+export interface ProjectVersions {
+  kind: "commits" | "releases"
+  versions: {
+    id: string
+    commit: string | null
+    tag: string | null
+    title: string
+    date: string | null
+    prerelease: boolean
+  }[]
+}
+
+export interface BenchShare {
+  title: string
+  payload: string
+  pretty: string
+  url: string
+  in_link: boolean
+  log_ready: boolean
+}
+
+export interface BenchBucket {
+  build: string
+  yours: boolean
+  cfg: { rt: boolean | null; up: string | null; fg: boolean | null; run: string | null; os: string | null }
+  gpu: string
+  n: number
+  pcs: number
+  level: "none" | "early" | "full"
+  fps: { med: number; iqr: [number, number]; p1: number; n: number } | null
+  hours: number | null
+  crashes_per_hour: number | null
+  mem: { ram_med: number | null; ram_p90: number | null; vram_med: number | null; vram_p90: number | null; vram_limit_share: number | null } | null
+  tel: { ttff_med: number | null; pcache_hit_med: number | null; prefused_share: number | null; devrm_per_hour: number | null; dips_per_hour_med: number | null } | null
+  kp: Record<string, number> | null
+}
+
+export interface CommunityView {
+  status: "missing" | "ready"
+  fetching: boolean
+  generated: string | null
+  threshold: { early: number; accounts: number; pcs: number }
+  your_class: string | null
+  matched: "model" | "tier" | null
+  yours: number | null
+  classes: { gpu: string; rows: BenchBucket[] }[]
+}
+
+export type ReshadeLook = "none" | "sharp" | "vivid" | "cinematic" | "own"
+
+export interface ReshadePackage {
+  name: string
+  description: string
+  repository: string | null
+  required: boolean
+  recommended: boolean
+  installed: boolean
+}
+
+export interface ReshadeView {
+  installed: boolean
+  on: boolean
+  version: string | null
+  foreign: boolean
+  missing: boolean
+  look: ReshadeLook
+  packages: string[]
+  latest: string | null
+  update: boolean
+  checked: boolean
+  busy: string | null
+  waiting: boolean
+  error: string | null
+  package_list: ReshadePackage[]
+}
+
+export interface ActivityInfo {
+  id: string
+  author: string | null
+  rank: number | null
+  score: number | null
+  score_delta: number | null
+  confidence: "high" | "medium" | "low" | string | null
+  coverage: number | null
+  status: string | null
+  os: string | null
+  bench_gpu: string | null
+  reference_rig: boolean
+  events_7d: number | null
+  last_event_at: string | null
+  updated_at: string | null
+}
+
+export interface ActivityEvent {
+  kind: "commit" | "release" | "tag" | "fork" | string
+  title: string
+  actor: string | null
+  created_at: string
+  time_is_estimate: boolean
+  source_url: string | null
+  url: string | null
+}
+
+export interface ActivityFeed {
+  events: ActivityEvent[]
+  url: string | null
+}
+
+export interface FoundBuild {
+  folder: string
+  repo: string
+  name: string
+  how: "remote" | "name"
+  checkout: boolean
+  program: string | null
+  skip: "installed" | "duplicate" | null
+}
+
+export interface AdoptedBuild {
+  repo: string
+  error: string | null
+}

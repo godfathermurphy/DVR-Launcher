@@ -1,0 +1,76 @@
+import { useEffect } from "react"
+import { Direction } from "radix-ui"
+import { Toaster } from "sonner"
+import { OfflineStrip } from "@/components/shell/offline-strip"
+import { Sidebar } from "@/components/shell/sidebar"
+import { TopNav } from "@/components/shell/top-nav"
+import { WindowControls } from "@/components/shell/window-controls"
+import { TooltipProvider } from "@/components/ui/tooltip"
+import { ShareDialog } from "@/features/bench/share-dialog"
+import { useSharePrompt } from "@/features/bench/share-prompt"
+import { useSupportPrompt } from "@/features/shared/support-prompt"
+import { useAutoplay } from "@/features/library/autoplay"
+import { Dialogs } from "@/features/dialogs/dialogs"
+import { isRtl, useLocale, useT } from "@/i18n"
+import { LibrarySkeleton, LibraryView } from "@/features/library/library-view"
+import { ModsView } from "@/features/library/mods-view"
+import { SettingsView } from "@/features/settings/settings-view"
+import { act, getBackend, platformName } from "@/lib/api"
+import { scheduleRefresh, useStore } from "@/lib/store"
+
+export function App() {
+  const t = useT()
+  const rtl = isRtl(useLocale())
+  
+  const ready = useStore((s) => s.snap !== null)
+  const mac = (useStore((s) => s.snap?.brand.platform) ?? platformName()) === "macos"
+  const view = useStore((s) => s.view)
+  useSharePrompt()
+  useSupportPrompt()
+  useAutoplay()
+  useEffect(() => {
+    let off: (() => void) | undefined
+    void getBackend().then(async (b) => {
+      off = await b.onChange(scheduleRefresh)
+      
+      await act({ type: "set_system_languages", languages: [...navigator.languages] }).catch(() => undefined)
+      scheduleRefresh()
+    })
+    return () => off?.()
+  }, [])
+  return (
+    <Direction.Provider dir={rtl ? "rtl" : "ltr"}>
+      <TooltipProvider>
+        <div className="flex h-full rtl:flex-row-reverse">
+          <Sidebar />
+          <main className="relative min-w-0 flex-1 overflow-hidden bg-page">
+            
+            <div data-tauri-drag-region="deep" className="drag absolute inset-x-0 top-0 z-40 flex h-[28px] ltr:justify-end rtl:justify-start">
+              {!mac && <div dir="ltr"><WindowControls /></div>}
+            </div>
+            <div data-tauri-drag-region="deep" className="drag absolute inset-x-0 top-[28px] z-30 flex h-[52px] items-center pr-[53px] ltr:justify-end rtl:justify-start">
+              <TopNav onArt={view === "library"} />
+            </div>
+            {view === "library" ? (
+              ready ? <LibraryView /> : <LibrarySkeleton />
+            ) : (
+              
+              <div className="h-full border-t-0 pt-[80px]">
+                <div className="h-full border-t border-line">{!ready ? null : view === "mods" ? <ModsView /> : <SettingsView />}</div>
+              </div>
+            )}
+            {ready && <OfflineStrip />}
+          </main>
+        </div>
+        <Dialogs />
+        <ShareDialog />
+        <Toaster
+          position="bottom-right"
+          theme="dark"
+          containerAriaLabel={t("shell.notifications")}
+          toastOptions={{ className: "!glass !rounded-lg !text-fg !border-line !text-[13px]" }}
+        />
+      </TooltipProvider>
+    </Direction.Provider>
+  )
+}

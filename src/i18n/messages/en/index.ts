@@ -1,0 +1,19 @@
+import common from "./common"
+import shell from "./shell"
+import dialogs from "./dialogs"
+import legal from "./legal"
+import library from "./library"
+import settings from "./settings"
+import format from "./format"
+import bench from "./bench"
+import progress from "./progress"
+import versions from "./versions"
+import hardware from "./hardware"
+import overlay from "./overlay"
+import saveImport from "./saveImport"
+import larp from "./larp"
+import dvr from "./dvr"
+
+export const en = { common, shell, dialogs, legal, library, settings, format, bench, progress, versions, hardware, overlay, saveImport, larp, dvr } as const
+
+export type Messages = typeof en

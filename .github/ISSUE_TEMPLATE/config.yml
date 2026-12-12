@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: A problem with a port (its game, code or results)
+    url: https://github.com/godfathermurphy/DVR-Launcher/discussions
+    about: Problems inside a port belong to that port's authors. Ask here if you are not sure.
+  - name: Security vulnerability (private)
+    url: https://github.com/godfathermurphy/DVR-Launcher/security/advisories/new
+    about: Please report security problems privately, not as a public issue.

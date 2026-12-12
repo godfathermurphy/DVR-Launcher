@@ -1,0 +1,106 @@
+import { useShallow } from "zustand/react/shallow"
+import { motion } from "motion/react"
+import { Layers, Puzzle, Sparkles, Star } from "lucide-react"
+import { useT } from "@/i18n"
+import { matchesCard } from "@/lib/compat"
+import { shortCommit } from "@/lib/format"
+import { allProjects, run, useStore } from "@/lib/store"
+import { cn } from "@/lib/utils"
+import type { DvrScreen } from "./shell"
+import { MainButton, usePlayed } from "./parts"
+import { PortArt } from "./art"
+import { openWhatsNew } from "./updates"
+
+function Stat({ value, label }: { value: string; label: string }) {
+  return (
+    <div className="min-w-[72px]">
+      <div className="font-display text-[26px] font-bold leading-none tabular-nums"><bdi>{value}</bdi></div>
+      <div className="mt-1.5 text-[11px] uppercase tracking-[0.14em] text-fg-3">{label}</div>
+    </div>
+  )
+}
+
+function Hero({ onScreen }: { onScreen: (s: DvrScreen) => void }) {
+  const t = useT()
+  const p = usePlayed()
+  const system = useStore((s) => s.snap?.system ?? null)
+  if (!p) {
+    return (
+      <section className="relative flex min-h-[560px] flex-1 items-end overflow-hidden">
+        <img src="/gta6/art/vice-city.webp" alt="" className="absolute inset-0 size-full object-cover" draggable={false} />
+        <div className="absolute inset-0 bg-[linear-gradient(0deg,var(--dvr-ground)_0%,transparent_60%)]" />
+        <div className="relative p-10">
+          <h1 className="font-display text-[56px] font-extrabold leading-none">{t("dvr.ready.none")}</h1>
+          <button type="button" onClick={() => onScreen("ports")} className="dvr-primary mt-6 flex h-14 items-center gap-2.5 rounded-xl px-7 text-[16px] font-bold"><Layers className="size-5" />{t("dvr.nav.ports")}</button>
+        </div>
+      </section>
+    )
+  }
+  const fits = matchesCard(p, system)
+  const version = p.release ? p.built : shortCommit(p.built)
+  return (
+    <section className="relative flex min-h-[580px] flex-1 items-end overflow-hidden">
+      <PortArt key={p.repo} p={p} big className="absolute inset-0" avatar={false} />
+      <div className="absolute inset-0 bg-[linear-gradient(90deg,rgb(var(--dvr-ground-rgb)/0.92)_0%,rgb(var(--dvr-ground-rgb)/0.55)_45%,transparent_75%)] rtl:bg-[linear-gradient(270deg,rgb(var(--dvr-ground-rgb)/0.92)_0%,rgb(var(--dvr-ground-rgb)/0.55)_45%,transparent_75%)]" />
+      <div className="absolute inset-0 bg-[linear-gradient(0deg,var(--dvr-ground)_0%,transparent_45%)]" />
+      <motion.div key={p.repo} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease: "easeOut" }} className="relative w-full max-w-[640px] p-10 pb-12">
+        <div className="flex flex-wrap items-center gap-2 text-[12px]">
+          {p.gpu.map((g) => <span key={g} className={cn("rounded-md px-2 py-1 font-semibold", fits === false ? "bg-[#f2b33d]/15 text-[#f6cf7f]" : "bg-white/10 text-fg")} dir="ltr">{g}</span>)}
+          {p.update && (
+            <button type="button" onClick={() => openWhatsNew(p.repo)} className="inline-flex items-center gap-1.5 rounded-md bg-[var(--dvr-accent)] px-2 py-1 font-semibold text-white">
+              <Sparkles className="size-3.5" />{t("dvr.update.available")}
+            </button>
+          )}
+        </div>
+        <h1 className="mt-4 font-display text-[64px] font-extrabold leading-[0.95] tracking-tight"><bdi>{p.name}</bdi></h1>
+        <p className="mt-3 text-[14px] text-fg-2"><bdi>{p.owner ?? p.repo.split("/")[0]}</bdi>{p.activity?.updated_ago ? <> · <bdi>{p.activity.updated_ago}</bdi></> : null}</p>
+        <div className="mt-7 flex gap-8">
+          <Stat value={p.fps != null ? String(Math.round(p.fps)) : "—"} label={t("dvr.home.fps")} />
+          <Stat value={p.listing.stars != null ? String(p.listing.stars) : "—"} label={t("dvr.home.stars")} />
+          <Stat value={version ?? "—"} label={t("dvr.home.version")} />
+        </div>
+        <div className="mt-8 flex items-center gap-2.5">
+          <div className="flex w-[240px]"><MainButton p={p} /></div>
+          <button type="button" onClick={() => onScreen("ports")} aria-label={t("dvr.ready.change")} title={t("dvr.ready.change")} className="grid size-14 place-items-center rounded-[14px] bg-white/[0.08] text-fg backdrop-blur transition hover:bg-white/[0.14]"><Layers className="size-5" /></button>
+          <button type="button" onClick={() => onScreen("mods")} aria-label={t("dvr.nav.mods")} title={t("dvr.nav.mods")} className="grid size-14 place-items-center rounded-[14px] bg-white/[0.08] text-fg backdrop-blur transition hover:bg-white/[0.14]"><Puzzle className="size-5" /></button>
+        </div>
+      </motion.div>
+    </section>
+  )
+}
+
+function TopPorts({ onScreen }: { onScreen: (s: DvrScreen) => void }) {
+  const t = useT()
+  const items = useStore(useShallow((s) => (s.snap ? allProjects(s.snap) : []).filter((p) => !p.listing.nuked).slice().sort((a, b) => (b.listing.stars ?? 0) - (a.listing.stars ?? 0)).slice(0, 5)))
+  const selected = useStore((s) => s.snap?.selected ?? null)
+  if (items.length === 0) return null
+  return (
+    <section className="px-10 pb-10">
+      <div className="mb-3 flex items-baseline justify-between">
+        <h2 className="text-[13px] font-semibold uppercase tracking-[0.14em] text-fg-3">{t("dvr.race.title")}</h2>
+        <button type="button" onClick={() => onScreen("ports")} className="text-[13px] text-fg-3 hover:text-fg">{t("dvr.home.all")}</button>
+      </div>
+      <div className="grid grid-cols-5 gap-3">
+        {items.map((p, i) => (
+          <button key={p.repo} type="button" onClick={() => void run({ type: "select", repo: p.repo })} className={cn("group relative aspect-[4/3] overflow-hidden rounded-xl text-start ring-2 transition", p.repo === selected ? "ring-[var(--dvr-accent)]" : "ring-transparent hover:ring-white/20")}>
+            <PortArt p={p} className="absolute inset-0 transition duration-500 group-hover:scale-105" avatar={false} />
+            <span className="absolute start-2.5 top-2 font-display text-[13px] font-bold text-white/70">{String(i + 1).padStart(2, "0")}</span>
+            <div className="absolute inset-x-3 bottom-2.5 flex items-end justify-between gap-2">
+              <span className="truncate text-[14px] font-semibold"><bdi>{p.name}</bdi></span>
+              <span className="inline-flex shrink-0 items-center gap-1 text-[12px] text-fg-2" dir="ltr"><Star className="size-3" />{p.listing.stars ?? 0}</span>
+            </div>
+          </button>
+        ))}
+      </div>
+    </section>
+  )
+}
+
+export function DvrHome({ onScreen }: { onScreen: (s: DvrScreen) => void }) {
+  return (
+    <div className="flex min-h-full flex-col">
+      <Hero onScreen={onScreen} />
+      <TopPorts onScreen={onScreen} />
+    </div>
+  )
+}

@@ -1,0 +1,428 @@
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+#[macro_use]
+mod i18n;
+mod activity_api;
+mod addons;
+mod agent_runner;
+mod backgrounds;
+mod bench;
+mod brand;
+mod build_activity;
+mod build_zip;
+mod cli;
+mod controller_keys;
+mod dev_kit;
+mod dev_run;
+mod dev_tools;
+mod diagnose;
+mod discord;
+mod download;
+mod dvr_mod_install;
+mod dvr_mods;
+mod dvr_runtimes;
+mod env_preset;
+mod find_builds;
+mod found_update;
+mod fullscreen;
+mod git_locks;
+mod github;
+mod harness;
+mod ingame_bar;
+mod job_log;
+mod known_problems;
+mod larp_settings;
+mod launch_profile;
+mod launcher;
+mod mods;
+mod notify;
+mod own_launcher;
+mod pad_bridge;
+mod patches;
+mod platform;
+mod play_stats;
+mod previous;
+mod progress;
+mod proton;
+mod proxy;
+mod quit_hotkey;
+mod release;
+mod report;
+mod reshade;
+mod runner;
+mod runtime_deps;
+mod rust_project;
+mod save_transfer;
+mod save_wgs;
+mod save_zip;
+mod saves;
+mod script_preset;
+mod session_record;
+mod settings_store;
+mod shader_cache;
+mod splash;
+mod storage;
+mod streamline;
+mod switch_guide;
+mod system;
+mod telemetry;
+mod tools;
+mod update_notes;
+mod update_screen;
+mod updater;
+mod versions;
+mod vice_mods;
+mod vicemods_bridge;
+mod vicemods_status;
+
+pub(crate) use launcher::{default_workspace, hide_window};
+use launcher::{Action, App};
+use std::sync::Mutex;
+use tauri::{Emitter, Manager};
+
+struct Shared {
+    app: Mutex<App>,
+    written: Mutex<String>,
+}
+
+impl Shared {
+    fn persist(&self, app: &App) {
+        settings_store::save(&app.saved, &mut self.written.lock().unwrap());
+    }
+}
+
+async fn off_window<T: Send + 'static>(
+    handle: tauri::AppHandle,
+    work: impl FnOnce(&Shared, &tauri::AppHandle) -> Result<T, String> + Send + 'static,
+) -> Result<T, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let state = handle.state::<Shared>();
+        work(&state, &handle)
+    })
+    .await
+    .map_err(|error| error.to_string())?
+}
+
+#[tauri::command]
+async fn snapshot(handle: tauri::AppHandle) -> Result<launcher::Snapshot, String> {
+    off_window(handle, |state, _| {
+        let mut app = state.app.lock().unwrap();
+        let snapshot = app.snapshot();
+        state.persist(&app);
+        Ok(snapshot)
+    })
+    .await
+}
+
+#[tauri::command]
+async fn act(action: Action, handle: tauri::AppHandle) -> Result<serde_json::Value, String> {
+    off_window(handle, move |state, handle| act_now(action, state, handle)).await
+}
+
+fn act_now(
+    action: Action,
+    state: &Shared,
+    handle: &tauri::AppHandle,
+) -> Result<serde_json::Value, String> {
+    let mut app = state.app.lock().unwrap();
+    let outcome = app.act(action);
+    state.persist(&app);
+    match outcome.map_err(|error| i18n::localize(&error))? {
+        launcher::Outcome::Value(value) => Ok(value),
+        launcher::Outcome::Exit => {
+            update_screen::QUITTING.store(true, std::sync::atomic::Ordering::Relaxed);
+            handle.exit(0);
+            Ok(serde_json::Value::Null)
+        }
+        launcher::Outcome::OpenUpdateScreen => {
+            update_screen::open(handle).map_err(|error| error.to_string())?;
+            Ok(serde_json::Value::Null)
+        }
+        launcher::Outcome::CloseUpdateScreen => {
+            update_screen::close(handle);
+            Ok(serde_json::Value::Null)
+        }
+    }
+}
+
+#[tauri::command]
+async fn log(
+    from: usize,
+    repo: Option<String>,
+    handle: tauri::AppHandle,
+) -> Result<launcher::LogView, String> {
+    off_window(handle, move |state, _| {
+        Ok(state
+            .app
+            .lock()
+            .unwrap()
+            .project_log_from(repo.as_deref(), from))
+    })
+    .await
+}
+
+#[tauri::command]
+fn agent_events(from: usize) -> agent_runner::EventsView {
+    agent_runner::events_from(from)
+}
+
+#[tauri::command]
+async fn probe_link(
+    link: String,
+    state: tauri::State<'_, Shared>,
+) -> Result<download::Probed, String> {
+    let (vendor, os_build) = {
+        let app = state.app.lock().unwrap();
+        (
+            download::Vendor::from_word(app.gpu_vendor()),
+            app.hardware().os_build,
+        )
+    };
+    tauri::async_runtime::spawn_blocking(move || download::probe(&link, vendor, os_build, true))
+        .await
+        .map_err(|error| error.to_string())?
+        .map_err(|error| i18n::localize(&error))
+}
+
+#[tauri::command]
+async fn project_update_notes(
+    repo: String,
+    state: tauri::State<'_, Shared>,
+) -> Result<update_notes::Notes, String> {
+    let key = state
+        .app
+        .lock()
+        .unwrap()
+        .update_notes_key(&repo)
+        .ok_or("unavailable")?;
+    tauri::async_runtime::spawn_blocking(move || update_notes::get(key))
+        .await
+        .map_err(|_| "unavailable".to_string())?
+}
+
+#[tauri::command]
+async fn dvr_mod_releases(repos: Vec<String>) -> Result<Vec<dvr_mods::Release>, String> {
+    tauri::async_runtime::spawn_blocking(move || dvr_mods::releases(&repos))
+        .await
+        .map_err(|_| "unavailable".to_string())
+}
+
+#[tauri::command]
+async fn dvr_launcher_releases() -> Result<Vec<dvr_mods::LauncherRelease>, String> {
+    tauri::async_runtime::spawn_blocking(dvr_mods::launcher_releases)
+        .await
+        .map_err(|_| "unavailable".to_string())?
+}
+
+#[tauri::command]
+async fn build_activity_feed(id: String) -> Result<activity_api::Feed, String> {
+    tauri::async_runtime::spawn_blocking(move || activity_api::feed(&id))
+        .await
+        .map_err(|_| "unavailable".to_string())?
+        .map_err(|error| i18n::localize(&error))
+}
+
+#[tauri::command]
+async fn project_versions(
+    repo: String,
+    state: tauri::State<'_, Shared>,
+) -> Result<versions::Versions, String> {
+    let source = state
+        .app
+        .lock()
+        .unwrap()
+        .versions_source(&repo)
+        .ok_or("unavailable")?;
+    tauri::async_runtime::spawn_blocking(move || versions::get(&source))
+        .await
+        .map_err(|_| "unavailable".to_string())?
+}
+
+#[tauri::command]
+async fn ingame_bar_info() -> Option<ingame_bar::Info> {
+    ingame_bar::info()
+}
+
+#[tauri::command]
+async fn ingame_bar_do(what: String, handle: tauri::AppHandle) -> Result<(), String> {
+    match what.as_str() {
+        "launcher" => {
+            ingame_bar::show_launcher(&handle);
+            Ok(())
+        }
+        "stop" => {
+            ingame_bar::mark_stopping();
+            off_window(handle, |state, handle| {
+                act_now(Action::Stop, state, handle).map(|_| ())
+            })
+            .await
+        }
+        _ => Err(format!("unknown: {what}")),
+    }
+}
+
+fn main() {
+    platform::init_environment();
+    proxy::apply(settings_store::load().proxy_url());
+    cli::run_if_asked();
+    launcher::migrate_old_folders();
+    tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_clipboard_manager::init())
+        .plugin(
+            tauri_plugin_window_state::Builder::default()
+                .with_denylist(&[splash::LABEL, update_screen::LABEL, ingame_bar::LABEL])
+                .build(),
+        )
+        .plugin(tauri_plugin_opener::init())
+        .register_uri_scheme_protocol(splash::SCHEME, |_, request| splash::serve(request))
+        .setup(|tauri_app| {
+            splash::init(tauri_app.handle().clone());
+            ingame_bar::init(tauri_app.handle().clone());
+            #[cfg(target_os = "macos")]
+            install_macos_menu(&tauri_app.handle().clone())?;
+            let handle = tauri_app.handle().clone();
+            let ctx = notify::Ctx::new(move || {
+                let _ = handle.emit("launcher://changed", ());
+            });
+            let mut app = App::new(ctx, settings_store::load());
+            discord::configure(app.saved.discord_presence);
+            app.arm_autoplay(launcher::plain_start(std::env::args()));
+            tauri_app.manage(Shared {
+                app: Mutex::new(app),
+                written: Mutex::new(String::new()),
+            });
+            if let Some(window) = tauri_app.get_webview_window("main") {
+                glass(&window);
+            }
+            let handle = tauri_app.handle().clone();
+            std::thread::spawn(move || loop {
+                std::thread::sleep(std::time::Duration::from_secs(2));
+                handle.state::<Shared>().app.lock().unwrap().advance_bulk();
+            });
+            let handle = tauri_app.handle().clone();
+            std::thread::spawn(move || loop {
+                std::thread::sleep(std::time::Duration::from_secs(60));
+                let state = handle.state::<Shared>();
+                let mut app = state.app.lock().unwrap();
+                let ctx = app.ctx.clone();
+                app.auto_check(&ctx);
+            });
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            snapshot,
+            act,
+            log,
+            agent_events,
+            project_update_notes,
+            project_versions,
+            dvr_mod_releases,
+            dvr_launcher_releases,
+            build_activity_feed,
+            probe_link,
+            window_look,
+            ingame_bar_info,
+            ingame_bar_do
+        ])
+        .build(tauri::generate_context!())
+        .expect("DVR Launcher could not start")
+        .run(|_, event| {
+            if let tauri::RunEvent::Exit = event {
+                git_locks::stop_all();
+            }
+        });
+}
+
+#[cfg(target_os = "macos")]
+fn install_macos_menu(app: &tauri::AppHandle) -> tauri::Result<()> {
+    use tauri::menu::{AboutMetadata, Menu, PredefinedMenuItem, Submenu};
+
+    let name = brand::NAME;
+    let app_menu = Submenu::with_items(
+        app,
+        name,
+        true,
+        &[
+            &PredefinedMenuItem::about(
+                app,
+                Some(&format!("About {name}")),
+                Some(AboutMetadata::default()),
+            )?,
+            &PredefinedMenuItem::separator(app)?,
+            &PredefinedMenuItem::services(app, None)?,
+            &PredefinedMenuItem::separator(app)?,
+            &PredefinedMenuItem::hide(app, Some(&format!("Hide {name}")))?,
+            &PredefinedMenuItem::hide_others(app, None)?,
+            &PredefinedMenuItem::show_all(app, None)?,
+            &PredefinedMenuItem::separator(app)?,
+            &PredefinedMenuItem::quit(app, Some(&format!("Quit {name}")))?,
+        ],
+    )?;
+    let edit = Submenu::with_items(
+        app,
+        "Edit",
+        true,
+        &[
+            &PredefinedMenuItem::undo(app, None)?,
+            &PredefinedMenuItem::redo(app, None)?,
+            &PredefinedMenuItem::separator(app)?,
+            &PredefinedMenuItem::cut(app, None)?,
+            &PredefinedMenuItem::copy(app, None)?,
+            &PredefinedMenuItem::paste(app, None)?,
+            &PredefinedMenuItem::select_all(app, None)?,
+        ],
+    )?;
+    let window = Submenu::with_items(
+        app,
+        "Window",
+        true,
+        &[
+            &PredefinedMenuItem::minimize(app, None)?,
+            &PredefinedMenuItem::maximize(app, Some("Zoom"))?,
+            &PredefinedMenuItem::separator(app)?,
+            &PredefinedMenuItem::close_window(app, None)?,
+        ],
+    )?;
+    let menu = Menu::with_items(app, &[&app_menu, &edit, &window])?;
+    app.set_menu(menu)?;
+    Ok(())
+}
+
+fn glass(window: &tauri::WebviewWindow) {
+    apply_glass(window, true, true, [12, 10, 18]);
+}
+
+#[tauri::command]
+fn window_look(window: tauri::WebviewWindow, dark: bool, glass: bool, tint: [u8; 3]) {
+    let _ = window.set_theme(Some(if dark {
+        tauri::Theme::Dark
+    } else {
+        tauri::Theme::Light
+    }));
+    let target = window.clone();
+    let _ = window.run_on_main_thread(move || apply_glass(&target, dark, glass, tint));
+}
+
+fn apply_glass(window: &tauri::WebviewWindow, dark: bool, glass: bool, tint: [u8; 3]) {
+    #[cfg(windows)]
+    {
+        let _ = window_vibrancy::clear_mica(window);
+        let _ = window_vibrancy::clear_acrylic(window);
+        if glass && window_vibrancy::apply_mica(window, Some(dark)).is_err() {
+            let _ = window_vibrancy::apply_acrylic(window, Some((tint[0], tint[1], tint[2], 200)));
+        }
+    }
+    #[cfg(target_os = "macos")]
+    {
+        let _ = window_vibrancy::clear_vibrancy(window);
+        if glass {
+            let material = if dark {
+                window_vibrancy::NSVisualEffectMaterial::HudWindow
+            } else {
+                window_vibrancy::NSVisualEffectMaterial::Sidebar
+            };
+            let _ = window_vibrancy::apply_vibrancy(window, material, None, Some(12.0));
+        }
+    }
+    let _ = (window, dark, glass, tint);
+}

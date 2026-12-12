@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 360" width="1280" height="360">
+  <defs>
+    <radialGradient id="glowA" cx="0.85" cy="-0.1" r="0.9">
+      <stop offset="0" stop-color="#9d06fb" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#9d06fb" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowB" cx="0.05" cy="1.1" r="0.7">
+      <stop offset="0" stop-color="#6a02a0" stop-opacity="0.6"/>
+      <stop offset="1" stop-color="#6a02a0" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="mark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#9d06fb"/>
+      <stop offset="0.55" stop-color="#550381"/>
+      <stop offset="1" stop-color="#2d013d"/>
+    </linearGradient>
+    <linearGradient id="line" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#9d06fb" stop-opacity="0"/>
+      <stop offset="0.5" stop-color="#c58bff"/>
+      <stop offset="1" stop-color="#9d06fb" stop-opacity="0"/>
+    </linearGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" fill="none" stroke="#ffffff" stroke-opacity="0.04"/>
+    </pattern>
+  </defs>
+  <rect width="1280" height="360" rx="28" fill="#0b0710"/>
+  <rect width="1280" height="360" rx="28" fill="url(#grid)"/>
+  <rect width="1280" height="360" rx="28" fill="url(#glowA)"/>
+  <rect width="1280" height="360" rx="28" fill="url(#glowB)"/>
+  <g transform="translate(96 92) scale(0.344)">
+    <rect width="512" height="512" rx="112" fill="url(#mark)"/>
+    <path fill="#f4f1f8" d="M128 148 H290 A104 104 0 0 1 290 356 H196 Q178 356 178 338 V304 H244 Q262 304 262 286 V230 Q262 212 244 212 H178 V206 Q170 162 128 148 Z"/>
+    <rect x="172" y="226" width="60" height="60" rx="16" fill="#f4f1f8"/>
+  </g>
+  <text x="304" y="170" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="68" font-weight="800" letter-spacing="4" fill="#ffffff">DVR LAUNCHER</text>
+  <text x="306" y="218" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="26" fill="#d9c7ec">Every GTA VI PC port in one launcher</text>
+  <text x="306" y="256" font-family="Segoe UI, Inter, Helvetica, Arial, sans-serif" font-size="20" fill="#a48bbf">Live list  ·  One-click installs  ·  Mods  ·  Runtimes  ·  Story progress across ports</text>
+  <rect x="96" y="312" width="1088" height="2" fill="url(#line)"/>
+</svg>

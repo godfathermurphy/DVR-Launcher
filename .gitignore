@@ -1,0 +1,15 @@
+/target
+/src-tauri/target
+/pad-bridge/target
+/src-tauri/gen
+/node_modules
+/dist
+*.log
+*.pfx
+# Build output beside the tree (macOS bundles, digests, staged updates)
+*.dmg
+*.app.tar.gz
+*.sha256
+.DS_Store
+.ci/
+tsconfig.tsbuildinfo

@@ -1,0 +1,22 @@
+import type { Translation } from "../../types"
+import type en from "../en/progress"
+
+export default {
+  
+  phase: {
+    receiving: "正在下载",
+    resolving: "正在解包",
+    checking_out: "正在写入文件",
+    compiling: "正在构建",
+    translating: "正在准备着色器",
+    pipelines: "正在准备管线",
+    storing: "正在存储管线",
+  },
+  
+  count: "{phase} · {done} / {total}",
+  
+  counted: "{phase} · {done}",
+  
+  percent: "{phase} · {percent}",
+  failed: { other: "{count} 个无法生成" },
+} satisfies Translation<typeof en>
