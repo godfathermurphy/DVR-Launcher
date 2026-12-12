@@ -65,7 +65,7 @@ function nvidiaCard(snap: Snapshot) {
 }
 
 export function allParts(rt: DvrRuntimes | null, snap: Snapshot, t: ReturnType<typeof useT>): Part[] {
-  const parts: Part[] = (rt?.runtimes ?? []).map((r) => ({
+  const parts: Part[] = (snap.brand.platform === "windows" ? (rt?.runtimes ?? []) : []).map((r) => ({
     id: r.id,
     name: r.name,
     found: r.found || r.install?.state === "done",
@@ -264,7 +264,7 @@ export function DvrRuntime() {
           <div className="flex items-center gap-3">
             {missing.length ? <AlertTriangle className="size-6 text-[#f6cf7f]" /> : <ShieldCheck className="size-6 text-[#7ee6bf]" />}
             <div className="min-w-0 flex-1">
-              <h1 className="font-display text-[34px] font-extrabold leading-none">{data ? (missing.length ? t("dvr.runtime.missing", { n: missing.length }) : t("dvr.runtime.allGood")) : t("dvr.runtime.checking")}</h1>
+              <h1 className="font-display text-[34px] font-extrabold leading-none">{data || snap.brand.platform !== "windows" ? (missing.length ? t("dvr.runtime.missing", { n: missing.length }) : t("dvr.runtime.allGood")) : t("dvr.runtime.checking")}</h1>
             </div>
             <button type="button" onClick={() => void refreshRuntimes()} aria-label={t("dvr.runtime.recheck")} className="grid size-10 place-items-center rounded-xl border border-white/10 text-fg-2 hover:bg-white/[0.06]">
               <RefreshCw className={cn("size-4", loading && "animate-spin")} />
