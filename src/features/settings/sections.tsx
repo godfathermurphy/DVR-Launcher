@@ -20,17 +20,15 @@ export function useSettingsSections(): SectionInfo[] {
   const t = useT()
   const screenshot = useStore((s) => s.screenshot)
   const mods = useStore((s) => !!s.snap?.settings.mods)
-  
+
   const all: (SectionInfo & { private?: boolean; hidden?: boolean })[] = [
     { id: "general", label: t("settings.nav.general") },
     { id: "appearance", label: t("settings.appearance.title"), description: t("settings.appearance.description") },
     { id: "background", label: t("settings.appearance.background") },
     { id: "game", label: t("settings.nav.game"), private: true },
-    
     { id: "graphics", label: t("settings.nav.graphics"), description: t("settings.graphics.description"), private: true },
     { id: "launch", label: t("settings.shaders.title"), description: t("settings.shaders.description"), private: true },
     { id: "controller", label: t("settings.nav.controller") },
-    
     { id: "mods", label: t("settings.nav.mods"), hidden: !mods },
     { id: "network", label: t("settings.network.title"), description: t("settings.network.description"), private: true },
     { id: "storage", label: t("settings.storage.title"), private: true },

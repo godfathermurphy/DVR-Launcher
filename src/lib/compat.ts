@@ -7,7 +7,7 @@ export type Level = "good" | "close" | "concern" | "unknown"
 export interface Check {
   level: Level
   label: string
-  
+
   value: string | null
   note: string
 }
@@ -15,14 +15,14 @@ export interface Check {
 export interface Assessment {
   level: Level
   headline: string
-  
+
   warning: string | null
   gpu: Check
   ram: Check
   vram: Check
-  
+
   commit: Check
-  
+
   features: Check | null
 }
 
@@ -36,7 +36,6 @@ export function hardwareFitScore(fit: Assessment): number | null {
   ] as const
   if (signals.every(({ level }) => level === "unknown")) return null
 
-  
   const credit: Record<Level, number> = { good: 1, close: 0.65, concern: 0.2, unknown: 0.5 }
   const points = signals.reduce((total, { level, weight }) => total + credit[level] * weight, 0)
   const belowMemory = [fit.vram, fit.ram, fit.commit].some(({ level }) => level === "concern")
@@ -90,7 +89,6 @@ export function sortProjects(list: Project[], sort: number): Project[] {
     1: (p) => p.name.toLowerCase(),
     2: (p) => p.fps,
     3: (p) => p.listing.stars,
-    
     4: (p) => p.listing.activity?.events_7d ?? p.listing.commits7d,
     5: (p) => p.personal_fps,
   }
@@ -147,7 +145,7 @@ export function assess(p: Project, system: SystemInfo | null): Assessment {
   }
   const ram = memory(t("format.compat.ram"), system?.ram_gb, p.reported.ram_gb)
   const vram = memory(t("format.compat.vram"), gpu?.vram_gb, p.reported.vram_gb)
-  
+
   const commitPeak = p.reported.commit_gb
   const commit: Check = {
     label: t("format.compat.commit"),

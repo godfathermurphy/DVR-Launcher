@@ -2,7 +2,6 @@ import { BadgeCheck, ChevronDown, Copy, ExternalLink, Eye, EyeOff, FolderOpen, R
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { toast } from "sonner"
 import { Aurora } from "@/components/art/aurora"
-import { LiquidLogo } from "@/components/brand/liquid-logo"
 import { ProjectAvatar } from "@/components/art/project-avatar"
 import { Bone } from "@/components/shell/skeleton"
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@/components/ui/menu"
@@ -26,7 +25,7 @@ import { askUpdate } from "./update-button"
 export function LibraryView() {
   const snap = useStore((s) => s.snap)!
   const project = useSelected()
-  
+
   useEffect(() => {
     if (project || snap.list.status === "loading") return
     const all = allProjects(snap)
@@ -54,19 +53,18 @@ function Stage({ seed, below, children }: { seed: string; below?: React.ReactNod
   const t = useT()
   const pictures = useStore((s) => (s.screenshot ? NONE : (s.snap?.backgrounds ?? NONE)))
   const playing = useStore((s) => !!s.snap?.job.running && s.snap.job.stage_kind === "playing")
-  
+
   const [scrolled, setScrolled] = useState(false)
-  
+
   const [nearEnd, setNearEnd] = useState(false)
   const onHeroPointer = (e: React.PointerEvent<HTMLElement>) =>
     setNearEnd(e.clientY > e.currentTarget.getBoundingClientRect().bottom - 160)
   const column = useRef<HTMLDivElement>(null)
-  
+
   const settle = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const last = useRef({ top: 0, down: true })
   useEffect(() => () => clearTimeout(settle.current), [])
-  
-  
+
   const page = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     const box = page.current
@@ -80,12 +78,11 @@ function Stage({ seed, below, children }: { seed: string; below?: React.ReactNod
     watch.observe(box)
     return () => watch.disconnect()
   }, [])
-  
+
   const onScroll = (e: React.UIEvent<HTMLDivElement>) => {
     const box = e.currentTarget
     box.style.setProperty("--cover", String(Math.min(1, box.scrollTop / Math.max(1, box.clientHeight))))
-    
-    
+
     const squish = Math.min(1, box.scrollTop / Math.max(1, box.clientHeight * 0.8))
     box.style.setProperty("--squish", String(squish))
     if (column.current) column.current.inert = squish > 0.45
@@ -98,7 +95,7 @@ function Stage({ seed, below, children }: { seed: string; below?: React.ReactNod
       const open = sheet.offsetTop - 80
       const now = box.scrollTop
       if (now <= 0 || now >= open - 1) return
-      
+
       const opening = last.current.down ? now > open * 0.12 : now > open * 0.88
       const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches
       box.scrollTo({ top: opening ? open : 0, behavior: still ? "auto" : "smooth" })
@@ -118,7 +115,7 @@ function Stage({ seed, below, children }: { seed: string; below?: React.ReactNod
           scrolled ? "opacity-100" : "opacity-0",
         )}
       />
-      
+
       <div aria-hidden className="sticky top-0 -mb-[100cqh] h-[100cqh] overflow-hidden">
         <div className="absolute inset-0 origin-center bg-[#1a1230] [container-type:size] [transform:translateY(calc(var(--cover)*-48px))_scale(calc(1+var(--cover)*0.08))]">
           {pictures.length ? <Aurora seed={seed} still={playing} pictures={pictures} art={null} /> : <GtaArt />}
@@ -135,10 +132,9 @@ function Stage({ seed, below, children }: { seed: string; below?: React.ReactNod
           className="box-content mr-auto w-[min(calc(600px*var(--ui)),calc(100%-96px))] origin-bottom-left px-[56px] pt-[96px] opacity-[calc(1-var(--squish)*1.6)] [transform:scale(calc(1-var(--squish)*0.25))]"
           style={{ paddingBottom: below ? "calc(72px - var(--squish) * 40px)" : 48 }}
         >
-          
+
           <div style={{ zoom: "var(--ui)" }}>{children}</div>
         </div>
-        <CommunityLink />
         {below && (
           <div className="absolute bottom-[22px] left-1/2 -translate-x-1/2 opacity-[calc(1-var(--cover)*5)]">
             <button
@@ -167,64 +163,6 @@ function Stage({ seed, below, children }: { seed: string; below?: React.ReactNod
   )
 }
 
-const FLUXER_INVITE = "https://fluxer.gg/U4KIVqnB"
-
-function CommunityLink() {
-  const t = useT()
-  
-  const [shown, setShown] = useState(false)
-  const [stirred, setStirred] = useState(false)
-  useEffect(() => {
-    const id = requestAnimationFrame(() => setShown(true))
-    return () => cancelAnimationFrame(id)
-  }, [])
-  return (
-    <Tooltip label={t("library.hero.communityHint")} side="left">
-      <a
-        href={FLUXER_INVITE}
-        aria-label={t("library.hero.community")}
-        data-shown={shown}
-        onClick={(e) => {
-          e.preventDefault()
-          openLink(FLUXER_INVITE)
-        }}
-        onPointerEnter={() => setStirred(true)}
-        onPointerLeave={() => setStirred(false)}
-        onFocus={() => setStirred(true)}
-        onBlur={() => setStirred(false)}
-        className="group absolute right-[36px] bottom-[36px] size-16 cursor-pointer rounded-full opacity-[calc(1-var(--squish,0)*2.2)] outline-none"
-      >
-        <span
-          className={cn(
-            
-            "absolute inset-0 rounded-full opacity-0 [scale:0.5] [filter:drop-shadow(0_8px_20px_rgb(16_19_63/0.7))_drop-shadow(0_0_10px_rgb(255_100_159/0.32))]",
-            
-            "[transition:scale_260ms_cubic-bezier(.5,0,.75,0),opacity_220ms_ease-in_40ms]",
-            "group-data-[shown=true]:opacity-100 group-data-[shown=true]:[scale:1] group-data-[shown=true]:[transition:scale_560ms_cubic-bezier(.3,1.75,.45,1),opacity_160ms_ease-out]",
-            "group-focus-visible:shadow-[0_0_0_2px_var(--color-focus)]",
-            
-            "group-hover:group-data-[shown=true]:[scale:1.08]",
-            
-            "motion-reduce:[scale:1]! motion-reduce:[transition:opacity_200ms_ease-out]!",
-          )}
-        >
-          
-          <span
-            className={cn(
-              "block size-full overflow-hidden [border-radius:44%_56%_62%_38%/58%_42%_58%_42%] [transform:scale(1.18,0.66)]",
-              "[transition:transform_260ms_cubic-bezier(.5,0,.75,0),border-radius_260ms_ease-in]",
-              "group-data-[shown=true]:[border-radius:50%] group-data-[shown=true]:[transform:none] group-data-[shown=true]:[transition:transform_680ms_cubic-bezier(.25,1.9,.4,1),border-radius_520ms_cubic-bezier(.3,1.4,.5,1)]",
-              "motion-reduce:[border-radius:50%]! motion-reduce:[transform:none]!",
-            )}
-          >
-            <LiquidLogo size={64} speed={2.4} stirred={stirred} finish="gloss" className="block" />
-          </span>
-        </span>
-      </a>
-    </Tooltip>
-  )
-}
-
 function showDetails() {
   document.getElementById("library-details")?.scrollIntoView({ behavior: "smooth", block: "start" })
 }
@@ -235,7 +173,7 @@ function GtaArt() {
   return (
     <>
       <img key={b.id} src={b.src} alt="" className="gta-art animate-[fade-in_400ms_ease-out]" style={vars} draggable={false} />
-      
+
       <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(90deg,rgb(17_10_32/0.66)_0%,rgb(17_10_32/0.42)_38%,transparent_66%)]" />
       <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(0deg,rgb(13_9_24/0.55)_0%,rgb(13_9_24/0.22)_20%,transparent_38%)]" />
       <div className="pointer-events-none absolute inset-x-0 top-0 h-[120px] bg-[linear-gradient(180deg,rgb(13_9_24/0.45),transparent)]" />
@@ -260,8 +198,7 @@ function Identity({ project: p }: { project: Project }) {
   const platform = useStore((s) => s.snap?.brand.platform)
   const mine = buildSystem(platform)
   const a = p.listing.activity
-  
-  
+
   const author = screenshot ? null : a?.author?.trim() || null
   const other = otherSystem(a, platform)
   return (
@@ -306,7 +243,7 @@ function Stats({ project: p }: { project: Project }) {
   const confidence = useFpsConfidence(p)
   const f = fps(p)
   const a = p.listing.activity
-  
+
   const url = !screenshot && a ? p.listing.url : null
   const open = url ? () => openLink(url) : undefined
   const stats: { id: string; value: React.ReactNode; label: string; tip?: React.ReactNode; onClick?: () => void }[] = []
@@ -319,7 +256,6 @@ function Stats({ project: p }: { project: Project }) {
       tip: statTip([f != null && `${t("library.hero.average")}: ${f} fps`, accuracy, confidence]),
     })
   else if (f != null) {
-    
     const gpu = a?.bench_gpu?.trim() || null
     const card = gpu && shortGpu(gpu)
     const where = a?.reference_rig
@@ -368,8 +304,7 @@ function Stats({ project: p }: { project: Project }) {
       tip: statTip(pcFit.tip),
     })
   if (!stats.length) return null
-  
-  
+
   return (
     <div className="mt-[28px] overflow-x-clip">
       <dl className="-ms-[23px] flex flex-wrap items-stretch gap-y-3 [text-shadow:0_1px_10px_rgb(20_10_35/0.6)]">
@@ -389,7 +324,7 @@ function Stats({ project: p }: { project: Project }) {
               <dd className="font-display text-[20px] leading-[24px] font-semibold tracking-[-0.01em] text-white tabular-nums">
                 {s.onClick ? (
                   <Tooltip label={s.tip}>
-                    
+
                     <button type="button" onClick={s.onClick} className="cursor-pointer rounded-xs outline-none after:absolute after:inset-0 after:content-[''] focus-visible:shadow-[0_0_0_2px_var(--color-focus)]">
                       {value}
                     </button>
@@ -454,13 +389,12 @@ function ProjectControls({ project: p }: { project: Project }) {
     case "install":
       label = t("library.action.download")
       onClick = () => requestInstall(p)
-      
+
       tone = "grey"
       status = t("library.status.notInstalled")
       break
     case "busy":
       label = (
-        
         <span className="flex min-w-0 items-center justify-center gap-3 px-4 whitespace-nowrap">
           <Spinner className="size-5 shrink-0" /> <span className="truncate">{state.label}</span>
         </span>
@@ -515,7 +449,6 @@ function ProjectControls({ project: p }: { project: Project }) {
       break
   }
 
-  
   if (failed && job && state.kind !== "queued") {
     if (state.kind !== "busy") label = <span className="block px-4">{shortStage(job.stage_kind, job.stage)}</span>
     tone = "red"
@@ -544,7 +477,7 @@ function ProjectControls({ project: p }: { project: Project }) {
       </p>
 
       <Stats project={p} />
-      
+
       {!p.installed && <DownloadsLine project={p} />}
     </>
   )
@@ -557,7 +490,7 @@ function DownloadsLine({ project: p }: { project: Project }) {
   const snap = useStore((s) => s.snap)!
   const open = useStore((s) => s.open)
   const screenshot = useStore((s) => s.screenshot)
-  
+
   const path = screenshot ? "C:\\Games\\DVR Launcher" : hideHome(snap.settings.workspace)
   const busy = snap.job.running
   return (

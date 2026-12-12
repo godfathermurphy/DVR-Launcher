@@ -81,7 +81,7 @@ export function ResponsibilityDialog({
 
   const accept = async () => {
     setBusy(true)
-    
+
     const saved = await run({ type: "acknowledge", id })
     setBusy(false)
     if (saved === undefined) return

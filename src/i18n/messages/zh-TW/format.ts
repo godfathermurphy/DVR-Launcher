@@ -25,7 +25,6 @@ export default {
     default: "遊戲預設",
     screen: "符合螢幕（16:9）",
   },
-  
   memory: {
     Normal: "一般",
     Light: "輕度（16 GB 記憶體）",

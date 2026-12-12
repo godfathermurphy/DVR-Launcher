@@ -66,7 +66,7 @@ export function mockViceModsBuild(repo: string, name: string, param: string | nu
   const linked = loader && (step === "ready" || step === "signed_out")
   const known = linked
   const problem = loader && step === "ready" ? mockProblem(repo, param) : null
-  
+
   const preset = known && problem?.kind !== "preset_gone" ? (chosen.get(repo) ?? null) : null
   const found = PRESETS.find((p) => p.id === preset)
   return {
@@ -98,7 +98,6 @@ export function mockViceMods(param: string | null, platform: string, install: bo
   const view: ViceModsView = {
     available: platform === "windows",
     installed,
-    
     version: !installed ? null : step === "unknown" ? "0.2.13" : "0.2.14",
     offer: { version: "0.2.14", size: 14_059_896 },
     install: { state: "idle" },

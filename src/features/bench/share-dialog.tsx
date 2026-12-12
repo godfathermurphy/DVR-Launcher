@@ -24,7 +24,7 @@ export function ShareDialog() {
   const [logPath, setLogPath] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [copied, setCopied] = useState(false)
-  
+
   const [logReady, setLogReady] = useState<boolean | null>(null)
 
   useEffect(() => {
@@ -68,7 +68,7 @@ export function ShareDialog() {
         if (!path) return
         setLogPath(path)
       }
-      
+
       const onClipboard = await copyText(share.payload).then(() => true, () => false)
       await openUrl(share.url)
       if (onClipboard) toast.success(t("bench.share.opened"))
@@ -129,7 +129,6 @@ export function ShareDialog() {
       </pre>
       {share && !share.in_link && <p className="mt-2 text-caption text-warn">{t("bench.share.clipboardNote")}</p>}
 
-      
       <label className={`mt-5 flex items-start gap-2.5 text-body text-fg-2 ${logReady ? "cursor-pointer" : ""} ${logReady === false ? "opacity-70" : ""}`}>
         <input
           type="checkbox"

@@ -1,5 +1,4 @@
 export default {
-  
   stage: {
     update_failed: "Aktualizacja nie powiodła się",
     failed: "Niepowodzenie",
@@ -14,31 +13,26 @@ export default {
     queued: "W kolejce",
     playing: "W grze",
   },
-  
   mode: {
     fast: { label: "Szybki", detail: "Series S w połowie skali, oszczędzanie pamięci włączone: dla kart z 8 GB lub 16 GB pamięci RAM" },
     balanced: { label: "Zrównoważony", detail: "Series S w trzech czwartych skali, dopasowany do ekranu" },
     best: { label: "Najlepsza jakość", detail: "Series X w pełnej rozdzielczości, dopasowany do ekranu" },
   },
-  
   output: {
     default: "Domyślna gry",
     screen: "Dopasuj do ekranu (16:9)",
   },
-  
   memory: {
     Normal: "Normalny",
     Light: "Lekki (16 GB pamięci RAM)",
     VeryLight: "Bardzo lekki (bardziej miękkie tekstury)",
   },
-  
   theme: {
     dark: "Ciemny",
     light: "Jasny",
     calm: "Spokojny",
     paws: "Łapki",
   },
-  
   sort: {
     personalFps: "Twój FPS",
     listing: "Kolejność actiVIty",
@@ -47,7 +41,6 @@ export default {
     stars: "Gwiazdki",
     commits: "Ostatnia aktywność",
   },
-  
   compat: {
     gpu: "Karta graficzna",
     ram: "Pamięć systemowa",

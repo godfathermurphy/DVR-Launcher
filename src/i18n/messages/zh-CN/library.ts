@@ -330,7 +330,6 @@ export default {
     consoleHint: "Series S 会按上方的比例渲染，再放大输出。",
     output: "输出分辨率",
     outputHint: "需要构建版本支持。",
-
     outputSeriesS: "Series S 使用游戏自身的输出尺寸。",
     fixes: "修复与显示",
     fix8gb: "8 GB 显卡修复",
@@ -548,7 +547,6 @@ export default {
     madeForTip: "这个构建是为 {system} 制作的，在 {yours} 上可能无法运行。",
     scoreStat: "actiVIty 评分",
     fpsOn: "{gpu} 上的平均值",
-
     fpsOnRef: "{gpu} 上的平均值（参考电脑）",
     fpsRef: "actiVIty 参考电脑上的平均值",
     measuredWith: "使用 {gpu} 测得",

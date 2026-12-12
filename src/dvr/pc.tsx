@@ -7,6 +7,7 @@ import { useT } from "@/i18n"
 import { assess, type Level } from "@/lib/compat"
 import { UPLOAD_HEAPS_BUILD } from "@/lib/hardware"
 import { allProjects, useStore } from "@/lib/store"
+import { BrandMark, brandOf, shortChip, type Brand } from "./brands"
 import { cn } from "@/lib/utils"
 import { Card } from "./parts"
 
@@ -19,10 +20,10 @@ function LevelIcon({ level }: { level: Level }) {
   return <CircleHelp className="size-4 shrink-0 text-fg-3" />
 }
 
-function Spec({ icon: Icon, label, value, sub }: { icon: typeof Cpu; label: string; value: ReactNode; sub?: ReactNode }) {
+function Spec({ icon: Icon, label, value, sub, maker }: { icon: typeof Cpu; label: string; value: ReactNode; sub?: ReactNode; maker?: Brand | null }) {
   return (
     <div className="rounded-[18px] border border-white/[0.08] bg-white/[0.025] p-4">
-      <div className="flex items-center gap-2 text-[12px] text-fg-3"><Icon className="size-4 text-[var(--dvr-accent-text)]" />{label}</div>
+      <div className="flex items-center gap-2 text-[12px] text-fg-3"><Icon className="size-4 text-[var(--dvr-accent-text)]" />{label}{maker && <BrandMark brand={maker} className="ms-auto text-[15px]" />}</div>
       <div className="mt-2 truncate text-[15px] font-semibold">{value}</div>
       {sub && <div className="mt-1 text-[12px] text-fg-3">{sub}</div>}
     </div>
@@ -58,8 +59,8 @@ export function DvrPc() {
     <div className="space-y-5 p-8 pt-4">
       <h1 className="font-display text-[34px] font-extrabold leading-none">{t("dvr.nav.pc")}</h1>
       <div className="grid grid-cols-4 gap-3">
-        <Spec icon={Cpu} label={t("dvr.pc.cpu")} value={<bdi dir="ltr">{sys?.cpu ?? t("dvr.pc.unknown")}</bdi>} sub={sys?.cpu_cores ? t("dvr.myPc.cores", { n: sys.cpu_cores }) : null} />
-        <Spec icon={Monitor} label={t("dvr.pc.gpu")} value={<bdi dir="ltr">{gpu?.name ?? t("dvr.pc.unknown")}</bdi>} sub={gpu?.vram_gb ? t("dvr.myPc.vram", { size: gb(gpu.vram_gb) }) : null} />
+        <Spec icon={Cpu} label={t("dvr.pc.cpu")} value={<bdi dir="ltr" title={sys?.cpu ?? undefined}>{shortChip(sys?.cpu) ?? t("dvr.pc.unknown")}</bdi>} sub={sys?.cpu_cores ? t("dvr.myPc.cores", { n: sys.cpu_cores }) : null} maker={brandOf(sys?.cpu, true)} />
+        <Spec icon={Monitor} label={t("dvr.pc.gpu")} value={<bdi dir="ltr" title={gpu?.name ?? undefined}>{shortChip(gpu?.name) ?? t("dvr.pc.unknown")}</bdi>} sub={gpu?.vram_gb ? t("dvr.myPc.vram", { size: gb(gpu.vram_gb) }) : null} maker={brandOf(gpu?.name ?? gpu?.vendor)} />
         <Spec icon={MemoryStick} label={t("dvr.pc.ram")} value={gb(sys?.ram_gb)} sub={sys?.commit_limit_gb ? t("dvr.myPc.commit", { size: gb(sys.commit_limit_gb) }) : null} />
         <Spec icon={HardDrive} label={t("dvr.myPc.system")} value={<bdi dir="ltr">{sys?.os_version ?? t("dvr.pc.unknown")}</bdi>} sub={build ? t("dvr.myPc.build", { n: build }) : null} />
       </div>

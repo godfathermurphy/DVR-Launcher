@@ -13,9 +13,9 @@ type BenchClass = CommunityView["classes"][number]
 export type Community = {
   view: CommunityView | null
   classes: BenchClass[]
-  
+
   shown: BenchClass | null
-  
+
   tier: boolean
   pick: (gpu: string) => void
 }
@@ -145,7 +145,7 @@ function levelNote(b: BenchBucket, th: CommunityView["threshold"], t: ReturnType
 function cfgText(b: BenchBucket, t: ReturnType<typeof useT>) {
   const parts: string[] = []
   if (b.cfg.rt) parts.push(t("bench.community.cfgRt"))
-  
+
   parts.push(b.cfg.up == null ? t("bench.community.cfgUpUnknown") : b.cfg.up === "off" ? t("bench.community.cfgNative") : b.cfg.up)
   if (b.cfg.fg) parts.push(t("bench.community.cfgFg"))
   if (b.cfg.run) parts.push(b.cfg.run)

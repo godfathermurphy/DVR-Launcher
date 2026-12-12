@@ -1,0 +1,397 @@
+use std::fs::{self, File};
+use std::io::{Read, Write};
+use std::path::{Path, PathBuf};
+
+pub(crate) struct KitFile {
+    pub name: &'static str,
+    inside: &'static str,
+    sha256: &'static str,
+}
+
+const fn f(name: &'static str, inside: &'static str, sha256: &'static str) -> KitFile {
+    KitFile {
+        name,
+        inside,
+        sha256,
+    }
+}
+
+pub(crate) enum Source {
+    Archive {
+        url: &'static str,
+        pin: Option<&'static str>,
+    },
+    Files {
+        base: &'static str,
+    },
+}
+
+pub(crate) struct Kit {
+    pub id: &'static str,
+    pub name: &'static str,
+    pub version: &'static str,
+    pub folder: &'static str,
+    pub vendor: Option<&'static str>,
+    pub size_mb: u32,
+    source: Source,
+    pub files: &'static [KitFile],
+}
+
+const DLSS_BASE: &str = "https://github.com/NVIDIA/DLSS/raw/9981c6350dc58c0ce21f024fd65e31e851c31689/lib/Windows_x86_64/rel";
+const FSR_BASE: &str = "https://github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK/raw/7539ae8b6568ad29ed78a753404351daf3b5cca7/Kits/FidelityFX/signedbin";
+
+pub(crate) const KITS: &[Kit] = &[
+    Kit {
+        id: "sdl3",
+        name: "SDL3",
+        version: "3.4.20",
+        folder: "sdl",
+        vendor: None,
+        size_mb: 3,
+        source: Source::Archive {
+            url: "https://github.com/libsdl-org/SDL/releases/download/release-3.4.20/SDL3-3.4.20-win32-x64.zip",
+            pin: None,
+        },
+        files: &[
+            f(
+                "SDL3.dll",
+                "SDL3.dll",
+                "66844f10251cc1c10619ed5d8e4e3224f564900ee6d69ba87d63de782addae40",
+            ),
+            f(
+                "LICENSE.txt",
+                "LICENSE.txt",
+                "1c040b8271b37e5076359f8fd54240e371114112924d2df81ef87c7d6a1dfdfd",
+            ),
+        ],
+    },
+    Kit {
+        id: "dlss",
+        name: "NVIDIA DLSS",
+        version: "310.9.16",
+        folder: "dlss",
+        vendor: Some("NVIDIA"),
+        size_mb: 60,
+        source: Source::Files { base: DLSS_BASE },
+        files: &[f(
+            "nvngx_dlss.dll",
+            "",
+            "d00b5b0ab29c3ca101b70c3a5ecb3a01b7ef33766a3383a28a18623083e6123e",
+        )],
+    },
+    Kit {
+        id: "dlssRr",
+        name: "NVIDIA DLSS Ray Reconstruction",
+        version: "310.9.16",
+        folder: "dlss",
+        vendor: None,
+        size_mb: 90,
+        source: Source::Files { base: DLSS_BASE },
+        files: &[f(
+            "nvngx_dlssd.dll",
+            "",
+            "b49435ae346f227feafe7bbe937d88277ea0ee7323975ec06488f377fdb46cee",
+        )],
+    },
+    Kit {
+        id: "dlssInt8",
+        name: "DLSS INT8 Accelerator",
+        version: "0.4.3-bugfix2",
+        folder: "dlss-int8",
+        vendor: None,
+        size_mb: 140,
+        source: Source::Archive {
+            url: "https://github.com/sdli1995/dlssg_for_sm86/releases/download/0.4.3-bugfix2/dlssg-release-0.4.3-bugfix2-x64.zip",
+            pin: Some("032735c063d372d52961ca4583d449fa2f800be74d5d6373da3ee9b574bc0860"),
+        },
+        files: &[
+            f(
+                "dlssg_sm86.dll",
+                "version.dll",
+                "898190fe1521027cd6b3a2a881a2558a993be7dbf9c94ec90c6128e36f634a56",
+            ),
+            f(
+                "dlssg_sm86/backend/sm86_backend.dll",
+                "dlssg_sm86/backend/sm86_backend.dll",
+                "2e73ff16db16cf75bd9aecfdbe918520c112db4595572602bab0be311e472fdb",
+            ),
+            f(
+                "dlssg_sm86/kernels/fg_kernels.dll",
+                "dlssg_sm86/kernels/fg_kernels.dll",
+                "1b98a185873edefbfac0fbc2874b1da85289b84c963d340f87c7cc5e7eaff7b3",
+            ),
+            f(
+                "dlssg_sm86/runtime/nvngx_dlssg.dll",
+                "dlssg_sm86/runtime/nvngx_dlssg.dll",
+                "cadee1aa6db3907babdc3285da2aebc4553d92b89c38ba3eae8abd8bba1bea72",
+            ),
+            f(
+                "dlssg_sm86/sr/nvngx_dlss.dll",
+                "dlssg_sm86/sr/nvngx_dlss.dll",
+                "858ccff96360c3098db9264cd6f13d04a027e09b6ce7ad5bbc297570e824b4f2",
+            ),
+            f(
+                "dlssg_sm86/sr/sr_kernels.dll",
+                "dlssg_sm86/sr/sr_kernels.dll",
+                "da77fb2ee39137145545511b68a179c85942b32615ddc615dcc4807a9c48801c",
+            ),
+            f(
+                "dlssg_sm86/rr/nvngx_dlssd.dll",
+                "dlssg_sm86/rr/nvngx_dlssd.dll",
+                "8be37e0da7a04852a84e45315f7d231ca59a3c3c71f6b4ea9680e883966b3cbf",
+            ),
+            f(
+                "dlssg_sm86/rr/rr_kernels.dll",
+                "dlssg_sm86/rr/rr_kernels.dll",
+                "66450c1e516c8341323adb95eb4b872b8165ee6bec0edc0c7919368c94d4cc7a",
+            ),
+            f(
+                "THIRD_PARTY_NOTICES.txt",
+                "THIRD_PARTY_NOTICES.txt",
+                "4963071aad4988b4b2323a35eb36ae0fbb23faba3d50be03cf0d85313f5206b9",
+            ),
+        ],
+    },
+    Kit {
+        id: "fsr",
+        name: "AMD FidelityFX SDK",
+        version: "2.4.0",
+        folder: "fsr",
+        vendor: Some("AMD"),
+        size_mb: 15,
+        source: Source::Files { base: FSR_BASE },
+        files: &[
+            f(
+                "amd_fidelityfx_loader_dx12.dll",
+                "",
+                "e2191d3c0828be45eb8affd4e3ec0378f2293adc345b772a7170edcf3b021ecb",
+            ),
+            f(
+                "amd_fidelityfx_upscaler_dx12.dll",
+                "",
+                "aad4fccccb29084a655f9a4f9f613bd22c8c03fb4a0f8840148cc6543b4ccace",
+            ),
+            f(
+                "amd_fidelityfx_framegeneration_dx12.dll",
+                "",
+                "e6843252f58b0341a0d80f6a20bc0d840643ee95bc48c22cac08745344577bb6",
+            ),
+        ],
+    },
+    Kit {
+        id: "xess",
+        name: "Intel XeSS SDK",
+        version: "3.0.2",
+        folder: "xess",
+        vendor: Some("Intel"),
+        size_mb: 75,
+        source: Source::Archive {
+            url: "https://github.com/intel/xess/releases/download/v3.0.2/XeSS_SDK_3.0.2.zip",
+            pin: Some("88b8a373f30e33f3558a77a93e634f11b8132fc3047ea1a8edeead32b8471990"),
+        },
+        files: &[
+            f(
+                "libxess.dll",
+                "bin/libxess.dll",
+                "251659dd84a3e84de67c886a4186e01f3eca49b00641906fe38bb6b807e5d5b7",
+            ),
+            f(
+                "libxess_fg.dll",
+                "bin/libxess_fg.dll",
+                "ec5e0c65e075570c6ede72618bb666d0be0c2e10b2ea9762c0fe8cb8e375ab27",
+            ),
+            f(
+                "libxell.dll",
+                "bin/libxell.dll",
+                "d2030dcd694fda8f2ec7e044b13e6db8f0b56d4ba9113a5efad334e3f3ded8c7",
+            ),
+            f(
+                "LICENSE.txt",
+                "LICENSE.txt",
+                "784be42c39a4a4d03cf85d88e15e59d75828fca773ce45b8dbfffbd7eaf208df",
+            ),
+        ],
+    },
+];
+
+const MAX_DOWNLOAD: u64 = 512 << 20;
+const MAX_FILE: u64 = 192 << 20;
+
+pub(crate) fn root() -> PathBuf {
+    crate::dvr_runtimes::dir().join("kits")
+}
+
+pub(crate) fn by_id(id: &str) -> Option<&'static Kit> {
+    KITS.iter().find(|k| k.id == id)
+}
+
+fn record(kit: &Kit) -> PathBuf {
+    root().join(format!("{}.verified", kit.id))
+}
+
+pub(crate) fn found(kit: &Kit) -> bool {
+    let Ok(text) = fs::read_to_string(record(kit)) else {
+        return false;
+    };
+    let dir = root().join(kit.folder);
+    kit.files.iter().all(|file| {
+        let size = fs::metadata(dir.join(file.name)).map(|m| m.len()).ok();
+        text.lines().any(|line| {
+            let mut parts = line.split('\t');
+            parts.next() == Some(file.name)
+                && parts.next() == Some(file.sha256)
+                && parts.next().and_then(|s| s.parse().ok()) == size
+        })
+    })
+}
+
+fn sha256(bytes: &[u8]) -> String {
+    ring::digest::digest(&ring::digest::SHA256, bytes)
+        .as_ref()
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect()
+}
+
+fn safe(name: &str) -> bool {
+    !name.is_empty()
+        && !name.starts_with('/')
+        && !name.contains('\\')
+        && !name.contains(':')
+        && name.split('/').all(|part| !part.is_empty() && part != "..")
+}
+
+fn put(dir: &Path, file: &KitFile, bytes: &[u8]) -> Result<(), String> {
+    if !safe(file.name) {
+        return Err(format!("{} has an unsafe name", file.name));
+    }
+    let got = sha256(bytes);
+    if got != file.sha256 {
+        return Err(format!(
+            "{} is not the expected file (SHA-256 {got}): nothing was kept",
+            file.name
+        ));
+    }
+    let to = dir.join(file.name);
+    if let Some(parent) = to.parent() {
+        fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+    }
+    let partial = to.with_extension("part");
+    let mut out = File::create(&partial).map_err(|e| e.to_string())?;
+    out.write_all(bytes).map_err(|e| e.to_string())?;
+    drop(out);
+    fs::rename(&partial, &to).map_err(|e| e.to_string())
+}
+
+fn fetch(url: &str, max: u64) -> Result<Vec<u8>, String> {
+    let response = ureq::get(url)
+        .set("User-Agent", crate::brand::USER_AGENT)
+        .timeout(std::time::Duration::from_secs(3600))
+        .call()
+        .map_err(|e| match e {
+            ureq::Error::Status(code, _) => format!("the server answered {code}: nothing was kept"),
+            other => format!("could not download ({other}): nothing was kept"),
+        })?;
+    let mut body = Vec::new();
+    response
+        .into_reader()
+        .take(max + 1)
+        .read_to_end(&mut body)
+        .map_err(|e| format!("the download stopped ({e}): nothing was kept"))?;
+    if body.len() as u64 > max {
+        return Err("the download is larger than expected: nothing was kept".into());
+    }
+    Ok(body)
+}
+
+pub(crate) fn install(kit: &Kit) -> Result<(), String> {
+    if !safe(kit.folder) {
+        return Err("unsafe folder".into());
+    }
+    let dir = root().join(kit.folder);
+    fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let mut lines = Vec::new();
+    match kit.source {
+        Source::Files { base } => {
+            for file in kit.files {
+                let bytes = fetch(&format!("{base}/{}", file.name), MAX_FILE)?;
+                put(&dir, file, &bytes)?;
+                lines.push(format!("{}\t{}\t{}", file.name, file.sha256, bytes.len()));
+            }
+        }
+        Source::Archive { url, pin } => {
+            let bytes = fetch(url, MAX_DOWNLOAD)?;
+            if let Some(pin) = pin {
+                let got = sha256(&bytes);
+                if got != pin {
+                    return Err(format!(
+                        "the download is not the expected one (SHA-256 {got}): nothing was kept"
+                    ));
+                }
+            }
+            let mut zip = zip::ZipArchive::new(std::io::Cursor::new(bytes))
+                .map_err(|e| format!("the download is not a readable archive ({e})"))?;
+            for file in kit.files {
+                let mut entry = zip
+                    .by_name(file.inside)
+                    .map_err(|_| format!("{} is missing from the download", file.inside))?;
+                if entry.size() > MAX_FILE {
+                    return Err(format!("{} is larger than expected", file.inside));
+                }
+                let mut data = Vec::with_capacity(entry.size() as usize);
+                (&mut entry)
+                    .take(MAX_FILE + 1)
+                    .read_to_end(&mut data)
+                    .map_err(|e| e.to_string())?;
+                put(&dir, file, &data)?;
+                lines.push(format!("{}\t{}\t{}", file.name, file.sha256, data.len()));
+            }
+        }
+    }
+    fs::write(record(kit), lines.join("\n")).map_err(|e| e.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_kit_is_pinned_and_from_its_makers_github() {
+        for kit in KITS {
+            assert!(safe(kit.folder), "{}", kit.id);
+            let url = match kit.source {
+                Source::Archive { url, .. } => url,
+                Source::Files { base } => base,
+            };
+            assert!(url.starts_with("https://github.com/"), "{}", kit.id);
+            for file in kit.files {
+                assert!(safe(file.name), "{}", file.name);
+                assert_eq!(file.sha256.len(), 64, "{}", file.name);
+                assert!(
+                    file.sha256
+                        .chars()
+                        .all(|c| c.is_ascii_hexdigit() && !c.is_ascii_uppercase()),
+                    "{}",
+                    file.name
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn names_that_leave_the_folder_are_refused() {
+        assert!(safe("dlssg_sm86/sr/nvngx_dlss.dll"));
+        for bad in ["../x.dll", "a/../../x", "/x", "C:x", "a\\b", ""] {
+            assert!(!safe(bad), "{bad}");
+        }
+    }
+
+    #[test]
+    #[ignore]
+    fn real_kits_install() {
+        for kit in KITS {
+            install(kit).unwrap();
+            assert!(found(kit), "{}", kit.id);
+        }
+    }
+}

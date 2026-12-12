@@ -333,7 +333,6 @@ export default {
     "consoleHint": "Series S rendert mit der oben gewählten Auflösungsskalierung und rechnet das Bild anschließend hoch.",
     "output": "Ausgabeauflösung",
     "outputHint": "Muss vom Build unterstützt werden.",
-
     "outputSeriesS": "Series S behält die eigene Ausgabegröße des Spiels.",
     "fixes": "Korrekturen und Anzeige",
     "fix8gb": "Korrektur für 8-GB-Grafikkarten",
@@ -551,7 +550,6 @@ export default {
     "madeForTip": "Dieser Build ist für {system} gemacht. Unter {yours} läuft er vielleicht nicht.",
     "scoreStat": "actiVIty-Wertung",
     "fpsOn": "Durchschnitt mit {gpu}",
-
     "fpsOnRef": "Durchschnitt mit {gpu}, Referenz-PC",
     "fpsRef": "Durchschnitt auf dem Referenz-PC von actiVIty",
     "measuredWith": "Gemessen mit {gpu}",

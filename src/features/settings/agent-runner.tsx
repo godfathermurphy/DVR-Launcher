@@ -16,7 +16,6 @@ function useRunEvents(count: number, key: string) {
   const [events, setEvents] = useState<{ start: number; list: AgentEvent[] }>({ start: 0, list: [] })
   const have = useRef({ key: "", count: 0 })
   useEffect(() => {
-    
     if (have.current.key !== key || count < have.current.count) {
       have.current = { key, count: 0 }
       setEvents({ start: 0, list: [] })
@@ -26,7 +25,7 @@ function useRunEvents(count: number, key: string) {
     void agentEvents(have.current.count).then((view) => {
       if (cancelled) return
       have.current.count = view.from + view.events.length
-      
+
       setEvents((old) => {
         if (view.from !== old.start + old.list.length) return { start: view.from, list: view.events }
         const list = [...old.list, ...view.events]
@@ -83,7 +82,7 @@ export function AgentRunnerPage({ openTools }: { openTools(): void }) {
               <Row label={t("settings.developer.runner.autoApprove")} hint={t("settings.developer.runner.autoApproveHint")}>
                 <Switch
                   checked={runner.auto_approve}
-                  
+
                   onCheckedChange={(v) => (v ? setAsking(true) : void run({ type: "set_agent_runner", auto_approve: false }))}
                   aria-label={t("settings.developer.runner.autoApprove")}
                 />

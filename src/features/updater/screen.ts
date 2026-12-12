@@ -8,7 +8,7 @@ export function troubleOf(u: Updater | undefined, problem: string | null): Troub
   if (problem) return { text: problem }
   if (!u) return null
   if (u.state === "failed") return u.error ? { text: u.error } : { key: "unfinished" }
-  
+
   if (u.state === "current" || u.state === "idle") return { key: "current" }
   return null
 }

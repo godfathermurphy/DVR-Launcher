@@ -69,7 +69,7 @@ export function LauncherUpdate() {
       </Card>
     )
   }
-  
+
   if (u.state === "failed") {
     return (
       <Card>

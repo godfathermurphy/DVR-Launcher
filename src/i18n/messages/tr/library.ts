@@ -333,7 +333,6 @@ export default {
     "consoleHint": "Series S yukarıdaki ölçekte işler ve görüntüyü büyütür.",
     "output": "Çıkış çözünürlüğü",
     "outputHint": "Derlemenin bunu desteklemesi gerekir.",
-
     "outputSeriesS": "Series S, oyunun kendi çıkış boyutunu korur.",
     "fixes": "Düzeltmeler ve ekran",
     "fix8gb": "8 GB ekran kartı düzeltmesi",
@@ -551,7 +550,6 @@ export default {
     "madeForTip": "Bu build {system} için yapıldı. {yours} üzerinde çalışmayabilir.",
     "scoreStat": "actiVIty puanı",
     "fpsOn": "{gpu} ile ortalama",
-
     "fpsOnRef": "{gpu} ile ortalama, referans bilgisayar",
     "fpsRef": "actiVIty’nin referans bilgisayarında ortalama",
     "measuredWith": "{gpu} ile ölçüldü",

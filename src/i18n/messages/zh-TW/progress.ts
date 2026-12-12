@@ -2,7 +2,6 @@ import type { Translation } from "../../types"
 import type en from "../en/progress"
 
 export default {
-  
   phase: {
     receiving: "正在下載",
     resolving: "正在解包",
@@ -12,11 +11,8 @@ export default {
     pipelines: "正在準備管線",
     storing: "正在儲存管線",
   },
-  
   count: "{phase} · {done} / {total}",
-  
   counted: "{phase} · {done}",
-  
   percent: "{phase} · {percent}",
   failed: { other: "{count} 個無法產生" },
 } satisfies Translation<typeof en>

@@ -244,7 +244,6 @@ export default {
       "copyClaude": "Claude Code",
       "copyCodex": "Codex",
       "copyJson": "MCP-JSON",
-
       "copied": "Kopiert",
       "skill": "Claude-Code-Skill",
       "skillHint": "Bringt Claude Code die Werkzeuge des Launchers, seine Sicherheitsregeln und das Debuggen von Builds bei. Installieren kopiert ihn in den Ordner .claude/skills/vilauncher in deinem Benutzerordner und ersetzt nur diesen Ordner.",

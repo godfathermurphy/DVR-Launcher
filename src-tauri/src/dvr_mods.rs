@@ -298,6 +298,101 @@ fn look_up_image(repo: &str) -> PortImage {
     }
 }
 
+const FORGES: &[&str] = &[
+    "clearfieldswimming.com",
+    "git.gtahub.st",
+    "git.larpcity.xyz",
+    "codeberg.org",
+];
+
+fn forge_repo(url: &str) -> Option<(&'static str, &str)> {
+    let rest = url.strip_prefix("https://")?.trim_end_matches('/');
+    let (host, name) = rest.split_once('/')?;
+    let host = FORGES.iter().find(|h| host.eq_ignore_ascii_case(h))?;
+    let name = name.trim_end_matches(".git");
+    valid(name).then_some((*host, name))
+}
+
+fn fetch_bytes(url: &str, limit: u64) -> Option<(String, Vec<u8>)> {
+    let response = ureq::get(url)
+        .set("User-Agent", crate::brand::USER_AGENT)
+        .timeout(Duration::from_secs(20))
+        .call()
+        .ok()?;
+    let kind = response.content_type().to_ascii_lowercase();
+    let mut body = Vec::new();
+    std::io::Read::read_to_end(
+        &mut std::io::Read::take(response.into_reader(), limit + 1),
+        &mut body,
+    )
+    .ok()?;
+    (body.len() as u64 <= limit && !body.is_empty()).then_some((kind, body))
+}
+
+fn encode(bytes: &[u8]) -> String {
+    const ABC: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
+    for chunk in bytes.chunks(3) {
+        let n = (chunk[0] as u32) << 16
+            | (*chunk.get(1).unwrap_or(&0) as u32) << 8
+            | *chunk.get(2).unwrap_or(&0) as u32;
+        for i in 0..4 {
+            if i <= chunk.len() {
+                out.push(ABC[(n >> (18 - 6 * i) & 63) as usize] as char);
+            } else {
+                out.push('=');
+            }
+        }
+    }
+    out
+}
+
+fn image_data(url: &str, limit: u64) -> Option<String> {
+    let (kind, body) = fetch_bytes(url, limit)?;
+    let kind = match kind.as_str() {
+        "image/png" | "image/jpeg" | "image/webp" | "image/gif" | "image/svg+xml" => kind,
+        _ => return None,
+    };
+    Some(format!("data:{kind};base64,{}", encode(&body)))
+}
+
+fn look_up_forge(repo: &str, host: &str, name: &str) -> PortImage {
+    let info = fetch_bytes(&format!("https://{host}/api/v1/repos/{name}"), MAX_BODY)
+        .and_then(|(_, body)| serde_json::from_slice::<serde_json::Value>(&body).ok());
+    let branch = info
+        .as_ref()
+        .and_then(|i| i["default_branch"].as_str())
+        .filter(|b| valid(&format!("b/{b}")))
+        .unwrap_or("main")
+        .to_owned();
+    let own = info
+        .as_ref()
+        .and_then(|i| i["avatar_url"].as_str())
+        .filter(|u| u.starts_with(&format!("https://{host}/")))
+        .and_then(|u| image_data(u, 1 << 20));
+    let logo = own.or_else(|| {
+        ["assets/logo.png", "logo.png", "assets/logo.svg", "logo.svg"]
+            .iter()
+            .find_map(|file| {
+                image_data(
+                    &format!("https://{host}/{name}/raw/branch/{branch}/{file}"),
+                    1 << 20,
+                )
+            })
+    });
+    let owner = || {
+        info.as_ref()
+            .and_then(|i| i["owner"]["avatar_url"].as_str())
+            .filter(|u| u.starts_with(&format!("https://{host}/")))
+            .and_then(|u| image_data(u, 512 << 10))
+    };
+    PortImage {
+        repo: repo.to_string(),
+        banner: None,
+        avatar: logo.or_else(owner),
+    }
+}
+
 pub(crate) fn port_images(repos: &[String]) -> Vec<PortImage> {
     let path = image_cache_path();
     let mut cache: ImageCache = std::fs::read_to_string(&path)
@@ -308,7 +403,11 @@ pub(crate) fn port_images(repos: &[String]) -> Vec<PortImage> {
         cache = ImageCache::default();
     }
     let mut changed = false;
-    for repo in repos.iter().filter(|r| valid(r)).take(80) {
+    for repo in repos
+        .iter()
+        .filter(|r| valid(r) || forge_repo(r).is_some())
+        .take(80)
+    {
         if cache
             .images
             .iter()
@@ -316,7 +415,10 @@ pub(crate) fn port_images(repos: &[String]) -> Vec<PortImage> {
         {
             continue;
         }
-        cache.images.push(look_up_image(repo));
+        cache.images.push(match forge_repo(repo) {
+            Some((host, name)) => look_up_forge(repo, host, name),
+            None => look_up_image(repo),
+        });
         changed = true;
     }
     if changed {
@@ -352,6 +454,29 @@ mod tests {
         );
         assert_eq!(banner_of(og_image(generated)), None);
         assert_eq!(og_image("<html></html>"), None);
+    }
+
+    #[test]
+    fn pictures_are_encoded_like_the_standard() {
+        assert_eq!(encode(b""), "");
+        assert_eq!(encode(b"f"), "Zg==");
+        assert_eq!(encode(b"fo"), "Zm8=");
+        assert_eq!(encode(b"foobar"), "Zm9vYmFy");
+    }
+
+    #[test]
+    fn ports_off_github_are_looked_up_on_known_sites_only() {
+        assert_eq!(
+            forge_repo("https://clearfieldswimming.com/leonida/mandy"),
+            Some(("clearfieldswimming.com", "leonida/mandy"))
+        );
+        assert_eq!(
+            forge_repo("https://git.gtahub.st/recklessfish/CNF-Larp.git"),
+            Some(("git.gtahub.st", "recklessfish/CNF-Larp"))
+        );
+        assert_eq!(forge_repo("https://evil.example/a/b"), None);
+        assert_eq!(forge_repo("http://codeberg.org/a/b"), None);
+        assert_eq!(forge_repo("https://codeberg.org/a/../b"), None);
     }
 
     #[test]

@@ -67,7 +67,6 @@ export default {
       mguard: "Memóriaőr figyelmeztetései",
       devrm: "Illesztőprogram-újraindulások",
       dips: "Esések a medián fele alá",
-
       clean: "Nem volt elutasított pipeline, gyorsítótár-elutasítás, memóriafigyelmeztetés vagy illesztőprogram-újraindítás.",
     },
     diag: {

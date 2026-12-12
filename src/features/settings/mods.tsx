@@ -11,7 +11,7 @@ import { run, useStore } from "@/lib/store"
 export function ModsGroups() {
   const t = useT()
   const mods = useStore((s) => s.snap)!.settings.mods
-  
+
   const screenshot = useStore((s) => s.screenshot)
   const [removing, setRemoving] = useState<string | null>(null)
   if (!mods) return null

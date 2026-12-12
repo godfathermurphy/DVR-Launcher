@@ -1,12 +1,23 @@
-import type { ReactNode } from "react"
+import type { ReactNode, SelectHTMLAttributes } from "react"
 import { useShallow } from "zustand/react/shallow"
-import { Cpu, Download, Loader2, Play, Settings2 } from "lucide-react"
+import { ChevronDown, Cpu, Download, Loader2, Play, Settings2 } from "lucide-react"
 import { actionState, startPlay } from "@/features/library/primary-action"
 import { useT } from "@/i18n"
 import type { Project } from "@/lib/types"
 import { useAlias, useSelected, useStore } from "@/lib/store"
 import { cn } from "@/lib/utils"
 import { installWithRuntimes } from "./runtimes"
+
+export function Select({ className, children, dir, ...rest }: SelectHTMLAttributes<HTMLSelectElement>) {
+  return (
+    <span dir={dir} className={cn("relative inline-flex", className)}>
+      <select {...rest} dir={dir} className="h-9 w-full cursor-pointer appearance-none rounded-xl border border-white/10 bg-[#140d1c] ps-3.5 pe-9 text-[13px] text-fg-2 outline-none transition hover:border-white/20 hover:text-fg focus-visible:border-[var(--dvr-accent)] [&>option]:bg-[#140d1c] [&>option]:text-fg">
+        {children}
+      </select>
+      <ChevronDown aria-hidden className="pointer-events-none absolute end-3 top-1/2 size-4 -translate-y-1/2 text-fg-3" />
+    </span>
+  )
+}
 
 export function Card({ title, icon: Icon, className, children, aside }: { title: string; icon: typeof Cpu; className?: string; children: ReactNode; aside?: ReactNode }) {
   return (
@@ -45,4 +56,3 @@ export function MainButton({ p, compact = false }: { p: Project; compact?: boole
       return <div className={cn(base, "bg-white/[0.06] text-fg-2")}><Loader2 className="size-5 animate-spin" />{t("dvr.ready.busy")}</div>
   }
 }
-

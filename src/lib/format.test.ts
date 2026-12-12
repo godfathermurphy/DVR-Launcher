@@ -24,7 +24,7 @@ describe("graphics modes", () => {
 
   it("is null once the memory saver differs, or the output on Series X", () => {
     expect(graphicsMode(graphics())).toBe("fast")
-    
+
     expect(graphicsMode(graphics({ output: "Screen" }))).toBe("fast")
     expect(graphicsMode(graphics({ series_s: false, render_scale: 1, memory: "Normal", output: "P1080" }))).toBeNull()
     expect(graphicsMode(graphics({ memory: "VeryLight" }))).toBeNull()

@@ -9,7 +9,6 @@ import { run, useStore } from "@/lib/store"
 const POINTS = ["game", "responsibility", "code", "warranty", "affiliation", "licence", "takedowns", "data"] as const
 
 function Point({ n, id }: { n: number; id: (typeof POINTS)[number] }) {
-  
   return (
     <li className="flex gap-3">
       <span className="w-4 shrink-0 text-body font-semibold text-fg-3 tabular-nums">{n}</span>

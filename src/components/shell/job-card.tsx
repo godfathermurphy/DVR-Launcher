@@ -11,7 +11,7 @@ import { JobBar, progressLabel } from "./job-progress"
 
 export function JobCard() {
   const t = useT()
-  
+
   const snap = useStore(useShallow((s) => (s.snap ? { list: s.snap.list, custom: s.snap.custom, selected: s.snap.selected } : null)))
   const mainJob = useJob()
   const setTab = useStore((s) => s.setTab)
@@ -33,7 +33,6 @@ export function JobCard() {
   return (
     <AnimatePresence initial={false}>
       {show && job && (
-        
         <motion.div
           initial={{ opacity: 0, height: 0 }}
           animate={{ opacity: 1, height: "auto" }}

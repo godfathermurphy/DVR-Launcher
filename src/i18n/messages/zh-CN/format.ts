@@ -25,7 +25,6 @@ export default {
     default: "游戏默认",
     screen: "适配屏幕（16:9）",
   },
-  
   memory: {
     Normal: "正常",
     Light: "轻度（16 GB 内存）",

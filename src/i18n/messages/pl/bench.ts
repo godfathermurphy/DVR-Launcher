@@ -69,7 +69,6 @@ export default {
       mguard: "Ostrzeżenia strażnika pamięci",
       devrm: "Resety sterownika",
       dips: "Spadki poniżej połowy mediany",
-
       clean: "Brak odrzuconych pipeline'ów, odrzuceń pamięci podręcznej, ostrzeżeń pamięci i resetów sterownika.",
     },
     diag: {

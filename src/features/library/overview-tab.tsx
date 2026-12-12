@@ -193,14 +193,14 @@ function YourPc({ project: p }: { project: Project }) {
   const community = useCommunity(p)
   const [open, setOpen] = useState(false)
   const a = assess(p, system)
-  
+
   const cpuFull: CompatCheck = {
     label: t("library.pc.processor"),
     value: system?.cpu ?? null,
     level: "unknown",
     note: system?.cpu_cores ? t("library.pc.threads", { count: system.cpu_cores }) : t("library.pc.noCpuNeed"),
   }
-  
+
   const cpu: CompatCheck = { ...cpuFull, value: cpuFull.value && shortCpu(cpuFull.value) }
   const vendor = mainGpu(system)?.vendor
   const target = vendor === "NVIDIA" ? 1 : 2
@@ -223,7 +223,7 @@ function YourPc({ project: p }: { project: Project }) {
         </div>
       ) : (
         <div className="overflow-hidden rounded-lg border border-line bg-fill-1">
-          
+
           <div className="px-4 pt-4 pb-4">
             <div className="flex gap-2.5">
               <span className="grid h-7 w-4 shrink-0 place-items-center">
@@ -252,14 +252,12 @@ function YourPc({ project: p }: { project: Project }) {
             )}
           </div>
 
-          
           {main && (
             <div className="border-t border-line px-4 py-3.5">
               <CommunityNumbers c={community} />
             </div>
           )}
 
-          
           <dl className="border-t border-line px-4 py-2">
             {glance.map((c) => (
               <div key={c.label} className="flex items-center gap-2.5 py-1.5">
@@ -272,7 +270,7 @@ function YourPc({ project: p }: { project: Project }) {
                 </dd>
               </div>
             ))}
-            
+
             {a.features && (
               <div className="flex items-start gap-2.5 py-1.5">
                 <span className="grid h-5 w-4 shrink-0 place-items-center">

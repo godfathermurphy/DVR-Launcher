@@ -1,5 +1,4 @@
 export default {
-  
   stage: {
     update_failed: "Update failed",
     failed: "Failed",
@@ -14,31 +13,26 @@ export default {
     queued: "Queued",
     playing: "Playing",
   },
-  
   mode: {
     fast: { label: "Fast", detail: "Series S at half scale, memory saver on: for 8 GB cards or 16 GB of RAM" },
     balanced: { label: "Balanced", detail: "Series S at three quarters, fit to your screen" },
     best: { label: "Best quality", detail: "Series X at full resolution, fit to your screen" },
   },
-  
   output: {
     default: "Game default",
     screen: "Fit screen (16:9)",
   },
-  
   memory: {
     Normal: "Normal",
     Light: "Light (16 GB of RAM)",
     VeryLight: "Very light (softer textures)",
   },
-  
   theme: {
     dark: "Dark",
     light: "Light",
     calm: "Calm",
     paws: "Paws",
   },
-  
   sort: {
     personalFps: "Personal FPS",
     listing: "actiVIty order",
@@ -47,7 +41,6 @@ export default {
     stars: "Stars",
     commits: "Recent activity",
   },
-  
   compat: {
     gpu: "Graphics card",
     ram: "System memory",

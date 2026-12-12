@@ -51,7 +51,6 @@ export function ProjectMenuItems({ project: p, withUpdate = false }: { project: 
         </MenuItem>
       )}
       {p.installed && p.own_launcher && (
-        
         <MenuItem disabled={busy} onSelect={() => void run({ type: "open_own_launcher", repo: p.repo })}>
           <ExternalLink /> {t(p.own_launcher.ready ? "library.menu.openOwnLauncher" : "library.menu.getOwnLauncher", { name: p.own_launcher.name })}
         </MenuItem>

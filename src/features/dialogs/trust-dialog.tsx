@@ -49,7 +49,7 @@ export function TrustDialog({ repo, onClose }: { repo: string; onClose(): void }
 
   const install = async () => {
     setBusy(true)
-    
+
     const saved = await run({ type: "trust_project", repo: p.repo })
     setBusy(false)
     if (saved === undefined) return

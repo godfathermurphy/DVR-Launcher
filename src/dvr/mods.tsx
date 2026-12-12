@@ -7,6 +7,7 @@ import { useT } from "@/i18n"
 import { act, inTauri, openUrl } from "@/lib/api"
 import { run, useStore } from "@/lib/store"
 import type { DvrFamily, DvrModState, DvrModsView, ReshadeLook } from "@/lib/types"
+import { BrandMark } from "./brands"
 import { cn } from "@/lib/utils"
 import { usePlayed } from "./parts"
 
@@ -144,7 +145,7 @@ function InstallBar({ m, state, repo, latest, refresh }: { m: Mod; state: DvrMod
         {state.families.map((f) => (
           <span key={f} className="rounded-md bg-white/[0.06] px-1.5 py-0.5 text-[10.5px] text-fg-2" dir="ltr">{FAMILY_NAMES[f]}</span>
         ))}
-        {state.nvidia_only && <span className="rounded-md bg-[#76b900]/15 px-1.5 py-0.5 text-[10.5px] text-[#b5e06a]">NVIDIA</span>}
+        {state.nvidia_only && <span className="inline-flex h-5 items-center rounded-md bg-[#76b900]/12 px-1.5 text-[12px]"><BrandMark brand="nvidia" /></span>}
       </div>
       {installed && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px]">

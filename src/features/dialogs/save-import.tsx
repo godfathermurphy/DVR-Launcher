@@ -20,7 +20,7 @@ export function backupName(b: Pick<SaveBackup, "at" | "reason">): string {
 }
 
 export async function chooseXboxFolder(): Promise<string | null> {
-  if (!inTauri) return "C:\\Users\\player\\Saves\\wgs" // i18n-ignore: the mock's sample folder
+  if (!inTauri) return "C:\\Users\\player\\Saves\\wgs" // i18n-ignore
   return pickFolder(translate("saveImport.pick"))
 }
 
@@ -42,12 +42,11 @@ export function SaveImportDialog({ repo, folder, hasSave, eyebrow, onBack, onClo
   const t = useT()
   const [scan, setScan] = useState<WgsScan | null>(null)
   const [chosen, setChosen] = useState<string[]>([])
-  
+
   const [confirmAt, setConfirmAt] = useState<number | null>(null)
   const [busy, setBusy] = useState(false)
   useEffect(() => {
     void run<WgsScan>({ type: "save_wgs_scan", repo, folder }).then((found) => {
-      
       if (!found) return onBack()
       setScan(found)
       setChosen(found.slots.map((s) => s.name))

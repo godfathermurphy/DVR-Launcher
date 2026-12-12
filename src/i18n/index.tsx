@@ -34,7 +34,6 @@ function initialLocale(): Locale {
     const saved = localStorage.getItem(STORAGE_KEY)
     if (isLocale(saved)) return saved
   } catch {
-    // No storage (tests, private mode): the system's language.
   }
   return systemLocale()
 }
@@ -64,7 +63,6 @@ export function setLocale(locale: string | null | undefined) {
   try {
     localStorage.setItem(STORAGE_KEY, locale)
   } catch {
-    // Only the first paint of the next start uses it.
   }
   apply()
   listeners.forEach((listener) => listener())
@@ -148,8 +146,7 @@ function pieces(text: string): (string | { name: string })[] {
 
 function written(value: unknown, locale: Locale): string {
   const text = typeof value === "number" ? numberFormat(locale).format(value) : String(value)
-  
-  
+
   return isRtl(locale) ? `\u2068${text}\u2069` : text
 }
 
@@ -169,7 +166,6 @@ export function isolateLtrRuns(text: string): string {
     } else if (ch === "\u2069" && depth > 0) {
       depth--
     } else if (depth === 0 && LTR_CORE.test(ch)) {
-      
       let end = i + 1
       let j = end
       while (j < text.length) {
@@ -181,8 +177,6 @@ export function isolateLtrRuns(text: string): string {
           if (next < text.length && LTR_CORE.test(text[next])) {
             j = next
           } else {
-            
-            
             if (LTR_SUFFIX.has(text[j])) {
               let endOfSuffix = j
               while (endOfSuffix < text.length && LTR_SUFFIX.has(text[endOfSuffix])) endOfSuffix++
@@ -201,8 +195,7 @@ export function isolateLtrRuns(text: string): string {
     out += ch
     i++
   }
-  
-  
+
   return out.replace(/\u2069([%+#\/\\]+)/g, "$1\u2069")
 }
 
@@ -234,7 +227,7 @@ export function Trans<K extends Key>({
   const locale = useLocale()
   const params = values as Record<string, unknown> | undefined
   const text = template(locale, k, params)
-  
+
   const tokens = text.split(/(<\/?[a-zA-Z][\w-]*>)/)
   const stack: { tag: string | null; children: ReactNode[] }[] = [{ tag: null, children: [] }]
   let n = 0

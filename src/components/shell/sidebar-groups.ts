@@ -7,7 +7,7 @@ export function sidebarGroups(snap: Pick<Snapshot, "list" | "custom" | "settings
     const text = !query || p.name.toLowerCase().includes(query) || p.repo.toLowerCase().includes(query)
     const card = (name: string) => p.custom || p.gpu.some((g) => g.toLowerCase() === name)
     const tier = p.custom || s.list_tier === 0 || p.listing.tier === (s.list_tier === 1 ? "tracked" : "watchlist")
-    
+
     const taken = s.show_nuked || !p.listing.nuked || p.installed
     return text && tier && taken && (filter === 1 ? card("nvidia") : filter === 2 ? card("amd") : true)
   }

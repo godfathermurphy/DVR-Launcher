@@ -2,7 +2,6 @@ import type { Translation } from "../../types"
 import type en from "../en/progress"
 
 export default {
-  
   phase: {
     receiving: "Pobieranie",
     resolving: "Rozpakowywanie",
@@ -12,11 +11,8 @@ export default {
     pipelines: "Przygotowanie potoków",
     storing: "Zapisywanie potoków",
   },
-  
   count: "{phase} · {done} z {total}",
-  
   counted: "{phase} · {done}",
-  
   percent: "{phase} · {percent}",
   failed: { one: "{count} nie udało się utworzyć", few: "{count} nie udało się utworzyć", many: "{count} nie udało się utworzyć", other: "{count} nie udało się utworzyć" },
 } satisfies Translation<typeof en>

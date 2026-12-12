@@ -244,7 +244,6 @@ export default {
       copyClaude: "Claude Code",
       copyCodex: "Codex",
       copyJson: "MCP JSON",
-
       copied: "Másolva",
       skill: "Claude Code-képesség",
       skillHint: "Megtanítja a Claude Code-nak az indító eszközeit, a biztonsági szabályait és a fordítások hibakeresését. A telepítés a saját mappád .claude/skills/vilauncher mappájába másolja, és csak ezt a mappát cseréli le.",

@@ -28,7 +28,7 @@ export function DeveloperGroups() {
     "dev-mode": () => void run({ type: "set_developer", developer_mode: true }),
     "agent-access": () => void run({ type: "set_agent_access", enabled: true }),
   }
-  
+
   const ask = (id: ResponsibilityId) => (s.acknowledged.includes(id) ? after[id]() : setAsking(id))
   const dialog = asking && (
     <ResponsibilityDialog open onOpenChange={(open) => !open && setAsking(null)} id={asking} onAccept={() => after[asking]()} />
@@ -53,7 +53,7 @@ export function DeveloperGroups() {
 
   const recommended = dev.tools.filter((x) => x.tier === "recommended")
   const installed = recommended.filter(isInstalled).length
-  
+
   const runner = dev.agent_runner
   const runnerAgent = runner?.agents.find((a) => a.id === runner.agent)
   const runnerProject = runner?.run?.running ? (allProjects(snap).find((p) => p.repo === runner.run?.repo)?.name) ?? runner.run.repo : null
@@ -260,7 +260,7 @@ function HarnessPage() {
       live = false
     }
   }, [on, repo])
-  
+
   useEffect(() => {
     if (!on || !repo) return
     let live = true

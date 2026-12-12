@@ -32,7 +32,7 @@ const ROW = "[data-row]"
 
 export function Sidebar() {
   const t = useT()
-  
+
   const snap = useStore(
     useShallow((s) =>
       s.snap
@@ -46,17 +46,14 @@ export function Sidebar() {
   const open = useStore((s) => s.open)
   const screenshot = useStore((s) => s.screenshot)
   const collapsed = useStore((s) => s.collapsed)
-  
-  
+
   const settingsPage = useStore((s) => s.view === "settings")
   const folded = collapsed && !settingsPage
-  
-  
+
   const mac = (useStore((s) => s.snap?.brand.platform) ?? platformName()) === "macos"
   const setCollapsed = useStore((s) => s.setCollapsed)
   const listRef = useRef<HTMLDivElement>(null)
-  
-  
+
   const updateFade = useCallback(() => {
     const el = listRef.current
     if (!el) return
@@ -70,7 +67,7 @@ export function Sidebar() {
     if (!el) return
     const ro = new ResizeObserver(updateFade)
     ro.observe(el)
-    
+
     el.addEventListener("transitionend", updateFade)
     return () => {
       ro.disconnect()
@@ -78,7 +75,7 @@ export function Sidebar() {
     }
   }, [updateFade])
   const searchRef = useRef<HTMLInputElement>(null)
-  
+
   const [cursor, setCursor] = useState<string | null>(null)
 
   const query = screenshot || collapsed ? "" : search.trim().toLowerCase()
@@ -87,7 +84,7 @@ export function Sidebar() {
   const sections = useMemo(() => (snap ? sidebarGroups(snap, query, filter) : []), [snap?.list, snap?.custom, snap?.settings, query, filter])
   const order = sections.flatMap((s) => s.rows.map((p) => p.repo))
   const active = cursor && order.includes(cursor) ? cursor : snap?.selected && order.includes(snap.selected) ? snap.selected : order[0]
-  
+
   const system = useMemo(() => (snap ? withSpec(snap.system, snap.settings) : null), [snap?.system, snap?.settings])
   const onRowFocus = useCallback((repo: string) => setCursor(repo), [])
 
@@ -126,9 +123,6 @@ export function Sidebar() {
   }
 
   return (
-    
-    
-    
     <aside
       className={cn(
         "relative h-full shrink-0 overflow-hidden bg-sidebar transition-[width] duration-[250ms] ease-out motion-reduce:transition-none [--edge:calc(var(--rail)/2-16px)]",
@@ -150,7 +144,6 @@ export function Sidebar() {
         )}
       </div>
 
-      
       <div
         inert={settingsPage}
         className={cn(
@@ -159,8 +152,6 @@ export function Sidebar() {
         )}
       >
       {!collapsed && (
-        
-        
         <div className="shrink-0 animate-[fade-in_250ms_ease-out] pt-[24px] pe-[20px] ps-(--edge)">
           <div className="flex h-9 items-center rounded-md bg-fill-2 pe-1 transition-colors focus-within:bg-fill-3 focus-within:ring-2 focus-within:ring-accent/30 hover:bg-fill-3">
           <label className="relative block h-full min-w-0 flex-1">
@@ -182,8 +173,6 @@ export function Sidebar() {
         </div>
       )}
       {collapsed && (
-        
-        
         <div dir="ltr" className="flex h-[60px] shrink-0 animate-[fade-in_200ms_ease-out] items-start pt-[16px] pl-[calc(var(--edge)-6px)]">
           <Tooltip label={t("shell.search")} side="right">
             <button
@@ -269,7 +258,7 @@ export function Sidebar() {
               aria-label={collapsed ? t("shell.list.unfold") : t("shell.list.fold")}
               aria-expanded={!collapsed}
               onClick={() => setCollapsed(!collapsed)}
-              
+
               className="-m-[6px] grid size-[44px] shrink-0 cursor-pointer place-items-center rounded-[14px] text-fg-2 transition-colors hover:bg-fill-1 hover:text-fg focus-visible:bg-fill-2 focus-visible:shadow-[inset_0_0_0_2px_var(--color-focus)] focus-visible:outline-none"
             >
               {collapsed ? <PanelLeftOpen className="size-[24px]" strokeWidth={1.5} /> : <PanelLeftClose className="size-[24px]" strokeWidth={1.5} />}
@@ -300,9 +289,7 @@ export function Sidebar() {
 
 function Section({ title, collapsed, first, children }: { title: string; collapsed: boolean; first: boolean; children: React.ReactNode }) {
   const id = useId()
-  
-  
-  
+
   return (
     <section aria-labelledby={id}>
       <div
@@ -339,7 +326,7 @@ type RowProps = {
   project: Project
   selected: boolean
   job: Pick<JobState, "running" | "stage" | "stage_kind"> | null
-  
+
   system: SystemInfo | null
   site: string
   collapsed: boolean
@@ -356,7 +343,7 @@ const Row = memo(function Row({ project: p, selected, job, system, site, collaps
   const alias = useAlias()(p)
   const setView = useStore((s) => s.setView)
   const picked = useStore((s) => s.picked.includes(p.repo))
-  
+
   const ofSelection = useStore((s) => picked && s.picked.length > 1)
   const togglePick = useStore((s) => s.togglePick)
   const platform = useStore((s) => s.snap?.brand.platform)
@@ -365,7 +352,7 @@ const Row = memo(function Row({ project: p, selected, job, system, site, collaps
   let tone = "text-fg-3"
   let warning: string | null = null
   let badge: { label: string; tone: "warn" | "bad" } | null = null
-  
+
   if (working) {
     line = <><Spinner className="size-3 text-accent-fg" /> {shortStage(job.stage_kind, job.stage)}</>
     tone = "text-accent-fg"
@@ -381,24 +368,24 @@ const Row = memo(function Row({ project: p, selected, job, system, site, collaps
     line = p.installed ? t("shell.row.installedByLink") : t("shell.row.byLink")
   } else {
     const f = fps(p)
-    
+
     const verdict = assess(p, system)
     if (verdict.level === "concern") warning = verdict.warning ?? t("shell.row.mayNotRun")
     const parts = [f != null ? `${f} fps` : null, p.gpu.length ? gpuText(p.gpu) : null].filter(Boolean)
     line = parts.join(" · ") || t("shell.row.notMeasured")
-    
+
     if (p.listing.mirror) line = [line, t("shell.row.mirror")].join(" · ")
-    
+
     const os = p.listing.activity?.os
     if (os && os !== platform) line = [line, t("shell.row.otherSystem", { system: systemName(os) })].join(" · ")
   }
-  
+
   const failedJob = job?.stage_kind === "update_failed" || job?.stage_kind === "failed"
   if (!working && !failedJob && !p.listing.nuked && p.vicemods?.preset_name)
     line = t("library.mods.subtitle", { preset: p.vicemods.preset_name, count: p.vicemods.count })
-  
+
   if (!warning && p.vicemods?.problem) warning = problemLine(t, p.vicemods.problem)
-  
+
   if (!working && p.listing.nuked) badge = { label: t("shell.row.badgeDown"), tone: "bad" }
   else if (!working && p.update) badge = { label: t("shell.row.badgeUpdate"), tone: "warn" }
   const button = (
@@ -412,12 +399,11 @@ const Row = memo(function Row({ project: p, selected, job, system, site, collaps
       aria-label={collapsed ? alias.name : undefined}
       aria-description={picked ? t("shell.bulk.picked", { count: 1 }) : undefined}
       onClick={(e) => {
-        
         if ((e.ctrlKey || e.metaKey) && pickable(p)) {
           togglePick(p.repo)
           return
         }
-        
+
         if (p.listing.nuked && !p.installed) {
           openLink(p.listing.id ? `${site}/projects/${p.listing.id}` : site)
           return
@@ -427,14 +413,11 @@ const Row = memo(function Row({ project: p, selected, job, system, site, collaps
       }}
       className={cn(
         "group relative flex h-[52px] cursor-pointer items-center gap-[12px] pe-[20px] ps-(--edge) text-start outline-none",
-        
         collapsed ? "w-(--rail)" : "w-full",
       )}
     >
       <span
         className={cn(
-          
-          
           "absolute inset-y-[4px] transition-[width,background-color] duration-[250ms] ease-out motion-reduce:transition-none",
           "group-focus-visible:bg-fill-2 group-focus-visible:shadow-[inset_0_0_0_2px_var(--color-focus)]",
           collapsed ? "left-[calc(var(--edge)-6px)] w-[44px] rounded-[14px]" : "start-[calc(var(--edge)-6px)] w-[calc(100%-var(--edge)-4px)] rounded-lg",
@@ -481,7 +464,7 @@ const Row = memo(function Row({ project: p, selected, job, system, site, collaps
       )}
     </button>
   )
-  
+
   const items = ofSelection ? (
     <SelectionMenuItems />
   ) : (
@@ -497,8 +480,7 @@ const Row = memo(function Row({ project: p, selected, job, system, site, collaps
       )}
     </>
   )
-  
-  
+
   return (
     <ContextMenuOn items={items}>
       <div>
@@ -547,7 +529,7 @@ const FilterMenu = memo(function FilterMenu({ settings, system }: { settings: Sn
           )}
         >
           <SlidersHorizontal className="size-4" />
-          
+
           {changed > 0 && <span aria-hidden className="absolute top-[5px] right-[5px] size-[6px] rounded-full bg-accent" />}
         </button>
       </Popover.Trigger>

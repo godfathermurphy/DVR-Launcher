@@ -59,11 +59,11 @@ const WORDS: Record<string, ValueWord> = {
 }
 
 const PRODUCTS: Record<string, string> = {
-  dlss: "DLSS", // i18n-ignore: product name
-  fsr: "FSR", // i18n-ignore: product name
-  dittosr: "DittoSR", // i18n-ignore: product name
-  ditto: "DittoSR", // i18n-ignore: product name
-  mvfg: "MVFG", // i18n-ignore: product name
+  dlss: "DLSS", // i18n-ignore
+  fsr: "FSR", // i18n-ignore
+  dittosr: "DittoSR", // i18n-ignore
+  ditto: "DittoSR", // i18n-ignore
+  mvfg: "MVFG", // i18n-ignore
 }
 
 export function LarpGameSettings({ project: p, back }: { project: Project; back(): void }) {
@@ -74,7 +74,7 @@ export function LarpGameSettings({ project: p, back }: { project: Project; back(
   const load = useCallback(() => {
     void run<LarpSettingsView>({ type: "larp_settings", repo: p.repo }).then((found) => found && setView(found))
   }, [p.repo])
-  
+
   useEffect(load, [load, playing])
 
   const running = playing || !!view?.running

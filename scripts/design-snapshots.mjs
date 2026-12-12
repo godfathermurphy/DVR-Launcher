@@ -32,15 +32,12 @@ const details = () => document.getElementById("library-details")?.scrollIntoView
 
 const SHOTS = [
   { name: "builds", platforms: ["windows", "macos"], query: "" },
-  
   { name: "dialog-saves", platforms: ["windows"], query: "", run: `(await store()).open({ kind: "saves", repo: "Belobug/VIctory-Belobug-AMD" })`, wait: 600 },
-  
   { name: "builds-rail", platforms: ["windows", "macos"], query: "", run: "(await store()).setCollapsed(true)", clip: [0, 0, 400, 800] },
   {
     name: "builds-whats-new",
     platforms: ["windows"],
     query: "select=avatarmanz/VIctory-7900XTX",
-    
     run: `(await store()).setTab("overview"); await new Promise((r) => setTimeout(r, 300)); details()
       document.querySelector("#library-details section[aria-labelledby] button[aria-expanded=false]")?.click()`,
     wait: 800,
@@ -49,12 +46,10 @@ const SHOTS = [
     name: "builds-session-report",
     platforms: ["windows"],
     query: "select=Belobug/VIctory-Belobug-AMD",
-    
     run: `(await store()).setTab("activity"); await new Promise((r) => setTimeout(r, 300)); details()
       const list = document.querySelector("#library-details article")?.closest("section")
       if (list) { list.scrollIntoView({ block: "start" }); document.getElementById("library-details").parentElement.scrollTop -= 96 }`,
   },
-  
   {
     name: "builds-your-pc",
     platforms: ["windows"],
@@ -73,7 +68,6 @@ const SHOTS = [
       s?.querySelector("button[aria-expanded=false]")?.click(); await new Promise((r) => setTimeout(r, 200)); s?.scrollIntoView({ block: "start" }); document.getElementById("library-details").parentElement.scrollTop -= 96`,
     wait: 800,
   },
-  
   ...[
     ["dialog-download-manifest", "manifest"],
     ["dialog-download-offvendor", "single-off-vendor"],
@@ -89,8 +83,6 @@ const SHOTS = [
       ;[...document.querySelectorAll("[role=dialog] button")].find((b) => b.textContent.includes("Add to library"))?.click()`,
     wait: 1200,
   })),
-  
-  
   {
     name: "builds-found-on-pc",
     platforms: ["windows"],
@@ -98,13 +90,8 @@ const SHOTS = [
     run: `(await store()).open({ kind: "import", folder: "D:\\\\Downloads" })`,
     wait: 1200,
   },
-  
   { name: "builds-update-limited", platforms: ["windows"], query: "update=limited", clip: [0, 0, 272, 800] },
-  
   { name: "builds-queue", platforms: ["windows"], query: "queue=1&select=DexNom/VIctory" },
-  
-  
-  
   ...["ready", "problems", "missing", "signedout", "notlinked", "unknown"].map((state) => ({
     name: `mods-${state}`,
     platforms: ["windows"],
@@ -112,14 +99,12 @@ const SHOTS = [
     run: `(await store()).setView("mods")`,
     wait: 1500,
   })),
-  
   ...[
     ["nobuilds", "vicemods=unknown&builds=none"],
     ["offline", "vicemods=unknown&builds=none&offline=1"],
     ["missing-nobuilds", "vicemods=missing&builds=none"],
   ].map(([name, query]) => ({ name: `mods-${name}`, platforms: ["windows"], query, run: `(await store()).setView("mods")`, wait: 1500 })),
   { name: "mods", platforms: ["macos"], query: "vicemods=ready", run: `(await store()).setView("mods")`, wait: 1500 },
-  
   {
     name: "mods-clean",
     platforms: ["windows"],
@@ -128,7 +113,6 @@ const SHOTS = [
       ;[...document.querySelectorAll("nav button")].find((b) => b.textContent.includes("No mods"))?.click()`,
     wait: 800,
   },
-  
   {
     name: "mods-new-preset",
     platforms: ["windows"],
@@ -137,7 +121,6 @@ const SHOTS = [
       ;document.querySelector("button[aria-label='New preset']")?.click()`,
     wait: 800,
   },
-  
   {
     name: "builds-mods-row",
     platforms: ["windows"],
@@ -146,7 +129,6 @@ const SHOTS = [
       ;[...document.querySelectorAll("#library-details h3")].find((h) => h.textContent === "Mods")?.closest("section")?.scrollIntoView({ block: "center" })`,
     wait: 800,
   },
-  
   {
     name: "builds-mods-signin",
     platforms: ["windows"],
@@ -173,9 +155,7 @@ const SHOTS = [
     query: "",
     run: `(await store()).setView("settings"); (await sections()).setActive("launch")`,
   },
-  
   { name: "ingame-bar", platforms: ["windows"], query: "view=ingame-bar", size: [600, 72] },
-  
   { name: "updater-downloading", platforms: ["windows"], query: "view=updater&update=available", size: [460, 280], wait: 2500 },
   { name: "updater-failed", platforms: ["windows"], query: "view=updater&update=fail", size: [460, 280], wait: 7000 },
 ]
@@ -225,7 +205,6 @@ async function startBrowser(path) {
       "--force-device-scale-factor=1",
       "--force-color-profile=srgb",
       "--font-render-hinting=none",
-      
       "--enable-unsafe-swiftshader",
       "--window-size=1280,800",
       "about:blank",
@@ -289,14 +268,14 @@ async function shoot(cdp, shot, platform) {
   await cdp.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false })
   await cdp.send("Emulation.setUserAgentOverride", { userAgent: UA[platform], platform: platform === "macos" ? "MacIntel" : "Win32" })
   await cdp.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] })
-  
+
   await evaluate(cdp, "try { localStorage.clear() } catch {}; true").catch(() => undefined)
   const params = new URLSearchParams(shot.query)
   params.set("platform", platform)
   await cdp.send("Page.navigate", { url: `${BASE}/?${params}` })
   await sleep(300)
   await waitFor(cdp, "document.readyState === 'complete' && document.getElementById('root')?.childElementCount > 0")
-  
+
   await waitFor(cdp, "!!document.querySelector('nav, [role=status]')")
   await evaluate(cdp, "document.fonts.ready.then(() => true)")
   if (shot.run) await evaluate(cdp, `(async () => { ${PRELUDE}; ${shot.run}; return true })()`)

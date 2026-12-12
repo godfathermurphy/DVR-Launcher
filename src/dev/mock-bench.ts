@@ -61,7 +61,6 @@ export function mockSessions(index: number, platform: string): SessionRecord[] {
     {
       ...pc,
       at: base - 3 * day,
-      
       b: null,
       cfg,
       fps: null,

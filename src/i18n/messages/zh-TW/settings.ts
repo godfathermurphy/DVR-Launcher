@@ -244,7 +244,6 @@ export default {
       copyClaude: "Claude Code",
       copyCodex: "Codex",
       copyJson: "MCP JSON",
-
       copied: "已複製",
       skill: "Claude Code 技能",
       skillHint: "讓 Claude Code 了解啟動器的工具、安全規則，以及如何偵錯建置。安裝會把它複製到你主資料夾中的 .claude/skills/vilauncher 資料夾，只取代這個資料夾。",

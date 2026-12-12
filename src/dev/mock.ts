@@ -1299,8 +1299,8 @@ function mockMods(nvidia: boolean): DvrModsView {
 }
 
 function mockRuntimes(): DvrRuntimes {
-  const r = (id: string, name: string, need: DvrRuntime["need"], size_mb: number, detail: string | null, installable = true): DvrRuntime =>
-    ({ id, name, found: state.runtimesFound.has(id), detail: state.runtimesFound.has(id) ? detail : null, need, installable, size_mb, install: state.runtimeInstalls[id] ?? null })
+  const r = (id: string, name: string, need: DvrRuntime["need"], size_mb: number, detail: string | null, installable = true, vendor: DvrRuntime["vendor"] = null, kit = false): DvrRuntime =>
+    ({ id, name, vendor, kit, found: state.runtimesFound.has(id), detail: kit || state.runtimesFound.has(id) ? detail : null, need, installable, size_mb, install: state.runtimeInstalls[id] ?? null })
   return {
     windows_build: 26100,
     runtimes: [
@@ -1309,6 +1309,12 @@ function mockRuntimes(): DvrRuntimes {
       r("agility", "Direct3D 12 Agility SDK", "optional", 20, "1.620.2"),
       r("dotnet8", ".NET 8 Desktop Runtime", "optional", 55, "8.0.11"),
       r("directx9", "DirectX End-User Runtime (June 2010)", "optional", 95, null),
+      r("sdl3", "SDL3", "optional", 3, "3.4.20", true, null, true),
+      r("dlss", "NVIDIA DLSS", "optional", 60, "310.9.16", true, "NVIDIA", true),
+      r("dlssRr", "NVIDIA DLSS Ray Reconstruction", "optional", 90, "310.9.16", true, null, true),
+      r("dlssInt8", "DLSS INT8 Accelerator", "optional", 140, "0.4.3-bugfix2", true, null, true),
+      r("fsr", "AMD FidelityFX SDK", "optional", 15, "2.4.0", true, "AMD", true),
+      r("xess", "Intel XeSS SDK", "optional", 75, "3.0.2", true, "Intel", true),
     ],
   }
 }

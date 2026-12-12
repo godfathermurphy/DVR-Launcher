@@ -46,7 +46,6 @@ function privateStrings(extra = []) {
   try {
     values.push(homedir(), userInfo().username);
   } catch {
-    // no user info on this system: the env values above still apply
   }
   values.push(...extra);
   const out = new Set();
@@ -69,7 +68,6 @@ function redact(text, extra = []) {
 }
 
 function launcherFolders() {
-  
   if (!WINDOWS) {
     const base = MACOS
       ? join(homedir(), "Library", "Application Support", FOLDER)
@@ -133,7 +131,7 @@ async function loadSettings(folders) {
   }
   result.agentAccess = data.agent_access === true;
   result.harnessOn = data.harness_on === true;
-  
+
   result.developer = data.developer_mode === true || result.agentAccess;
   result.logHistory = result.developer && data.keep_log_history === true;
   result.installDir = typeof data.install_dir === "string" ? data.install_dir.trim() : "";
@@ -236,12 +234,11 @@ async function isInstalled(repoDir, targetDir) {
       if (!install.executable) return true;
       return isFile(resolve(targetDir, String(install.executable)));
     } catch {
-      // unreadable record: fall through to the victory.exe check
     }
   }
   const profile = await readCargoProfile(repoDir);
   if (await isFile(join(targetDir, profile, VICTORY))) return true;
-  
+
   return isFile(join(targetDir, profile, WINDOWS ? "victory" : "victory.exe"));
 }
 
@@ -651,7 +648,6 @@ async function launcherExe() {
     const kit = JSON.parse(await readFile(join(HERE, "kit.json"), "utf8"));
     if (typeof kit.launcher === "string" && kit.launcher && (await isFile(kit.launcher))) return kit.launcher;
   } catch {
-    // no kit here: a source checkout
   }
   for (const profile of ["release", "debug"]) {
     const exe = join(ROOT, "src-tauri", "target", profile, EXE_NAME);
@@ -666,7 +662,6 @@ async function audit(wsPath, line) {
     await mkdir(dir, { recursive: true });
     await appendFile(join(dir, "agent-actions.log"), `${new Date().toISOString()} ${redact(line)}\n`, "utf8");
   } catch {
-    // a record that cannot be written never stops the command
   }
 }
 
@@ -822,7 +817,7 @@ async function cmdTest(args, flags, emit) {
   await requireClone(repo, slug, repoDir);
   if (!(await isFile(join(repoDir, "Cargo.toml")))) throw failure(`repos/${slug} has no top-level Cargo.toml: test runs Cargo projects only`);
   const locked = (await isFile(join(repoDir, "Cargo.lock"))) ? ["--locked"] : [];
-  
+
   const targetDir = join(wsPath, "target", `${slug}-test`);
   const steps = [];
   if (flags.clippy) steps.push(["clippy", "--workspace", ...locked, "--target-dir", targetDir, "--", "-D", "warnings"]);
@@ -857,7 +852,6 @@ async function cmdTest(args, flags, emit) {
     await mkdir(dir, { recursive: true });
     await writeFile(join(dir, `${slug}-test.log`), log.join("\n") + "\n", "utf8");
   } catch {
-    // the output was streamed already
   }
   await audit(wsPath, `test ${repo}${flags.clippy ? " --clippy" : ""}: ${code === 0 ? "passed" : `failed (exit ${code})`}`);
   const data = { ok: code === 0, repo, exit_code: code, log: log.slice(-400) };
@@ -990,7 +984,6 @@ async function launcherCli(args, emit = null) {
   try {
     data = JSON.parse(stdout);
   } catch {
-    // no JSON on stdout: the error is on stderr
   }
   if (code === EXIT.ok || (code === EXIT.verdictFail && data)) return { code, data: redactData(data) };
   let message = `the launcher exited with code ${code}`;
@@ -1108,7 +1101,6 @@ async function cmdRunLog(args, flags) {
     try {
       command = JSON.parse(await readFile(join(wsPath, "logs", "devrun", record), "utf8"));
     } catch {
-      // the command record is optional
     }
   }
   return {
@@ -1151,8 +1143,6 @@ function launcherRunning() {
         else done(/"DVR-Launcher\.exe"/i.test(String(stdout)));
       });
     } else {
-      
-      
       const args = MACOS ? ["-f", "DVR Launcher.app/Contents/MacOS/DVR-Launcher"] : ["-x", EXE_NAME];
       execFile("pgrep", args, (error, stdout) => {
         if (error && error.code !== 1) fail();
@@ -1325,7 +1315,7 @@ async function main() {
     for (const flag of ["entry", "tail", "clippy", "scenario", "minutes", "last"]) {
       if (flags[flag] && !handler[flag]) throw usage(`${command} does not take --${flag}`);
     }
-    
+
     const emit = (line) => {
       if (!json) process.stdout.write(redact(line) + "\n");
     };

@@ -27,6 +27,8 @@ pub(crate) enum Install {
 pub(crate) struct RuntimeView {
     pub id: &'static str,
     pub name: &'static str,
+    pub vendor: Option<&'static str>,
+    pub kit: bool,
     pub found: bool,
     pub detail: Option<String>,
     pub need: Need,
@@ -81,12 +83,15 @@ fn program_files() -> PathBuf {
 
 #[cfg(windows)]
 pub(crate) fn windows_build() -> u32 {
-    reg_value(
-        r"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion",
-        "CurrentBuildNumber",
-    )
-    .and_then(|v| v.trim().parse().ok())
-    .unwrap_or(0)
+    static BUILD: std::sync::OnceLock<u32> = std::sync::OnceLock::new();
+    *BUILD.get_or_init(|| {
+        reg_value(
+            r"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion",
+            "CurrentBuildNumber",
+        )
+        .and_then(|v| v.trim().parse().ok())
+        .unwrap_or(0)
+    })
 }
 
 #[cfg(not(windows))]
@@ -172,7 +177,7 @@ pub(crate) fn report() -> Report {
     let (vc, vc_version) = vcredist();
     let (net, net_version) = dotnet8();
     let win10 = build > 0 && build < 22000;
-    let runtimes = vec![
+    let mut runtimes = vec![
         RuntimeView {
             id: "d3d12",
             name: "Direct3D 12",
@@ -182,6 +187,8 @@ pub(crate) fn report() -> Report {
             installable: false,
             size_mb: 0,
             install: None,
+            vendor: None,
+            kit: false,
         },
         RuntimeView {
             id: "vcredist",
@@ -192,6 +199,8 @@ pub(crate) fn report() -> Report {
             installable: cfg!(windows),
             size_mb: 25,
             install: state("vcredist"),
+            vendor: None,
+            kit: false,
         },
         RuntimeView {
             id: "agility",
@@ -206,6 +215,8 @@ pub(crate) fn report() -> Report {
             installable: true,
             size_mb: 20,
             install: state("agility"),
+            vendor: None,
+            kit: false,
         },
         RuntimeView {
             id: "dotnet8",
@@ -216,6 +227,8 @@ pub(crate) fn report() -> Report {
             installable: cfg!(windows),
             size_mb: 55,
             install: state("dotnet8"),
+            vendor: None,
+            kit: false,
         },
         RuntimeView {
             id: "directx9",
@@ -226,8 +239,22 @@ pub(crate) fn report() -> Report {
             installable: cfg!(windows),
             size_mb: 95,
             install: state("directx9"),
+            vendor: None,
+            kit: false,
         },
     ];
+    runtimes.extend(crate::dvr_kits::KITS.iter().map(|kit| RuntimeView {
+        id: kit.id,
+        name: kit.name,
+        vendor: kit.vendor,
+        kit: true,
+        found: crate::dvr_kits::found(kit),
+        detail: Some(kit.version.to_string()),
+        need: Need::Optional,
+        installable: true,
+        size_mb: kit.size_mb,
+        install: state(kit.id),
+    }));
     Report {
         windows_build: build,
         runtimes,
@@ -240,7 +267,10 @@ pub(crate) fn start_install(id: &str, ports: Vec<PathBuf>, ctx: &Ctx) -> Result<
         "agility" => "agility",
         "dotnet8" => "dotnet8",
         "directx9" => "directx9",
-        other => return Err(format!("Unknown runtime: {other}")),
+        other => match crate::dvr_kits::by_id(other) {
+            Some(kit) => kit.id,
+            None => return Err(format!("Unknown runtime: {other}")),
+        },
     };
     {
         let mut installs = INSTALLS.lock().unwrap();
@@ -262,7 +292,10 @@ pub(crate) fn start_install(id: &str, ports: Vec<PathBuf>, ctx: &Ctx) -> Result<
                     .ok_or_else(|| "installed, but not found afterwards".to_string())
             }),
             "directx9" => winget(DIRECTX_WINGET),
-            _ => unreachable!(),
+            kit => match crate::dvr_kits::by_id(kit) {
+                Some(kit) => crate::dvr_kits::install(kit),
+                None => Err("Unknown runtime".into()),
+            },
         };
         let state = match result {
             Ok(()) => Install::Done,

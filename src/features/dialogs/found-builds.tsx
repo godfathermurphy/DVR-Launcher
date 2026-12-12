@@ -12,7 +12,7 @@ export interface FoundState {
   error: string | null
   found: FoundBuild[] | null
   picked: Set<string>
-  
+
   failed: Map<string, string>
 }
 
@@ -104,7 +104,7 @@ export function besideInstall(workspace: string | undefined, custom: boolean | u
   const cut = Math.max(trimmed.lastIndexOf("\\"), trimmed.lastIndexOf("/"))
   if (cut <= 0) return null
   const parent = trimmed.slice(0, cut)
-  
+
   return /^[A-Za-z]:$/.test(parent) ? `${parent}\\` : parent
 }
 

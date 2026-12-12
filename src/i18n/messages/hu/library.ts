@@ -331,7 +331,6 @@ export default {
     consoleHint: "A Series S a fenti skálán renderel, majd felskálázza a képet.",
     output: "Kimeneti felbontás",
     outputHint: "A verziónak támogatnia kell.",
-
     outputSeriesS: "A Series S megtartja a játék saját kimeneti méretét.",
     fixes: "Javítások és megjelenítés",
     fix8gb: "Javítás 8 GB-os videokártyákhoz",
@@ -550,7 +549,6 @@ export default {
     madeForTip: "Ez a build {system} rendszerre készült. Lehet, hogy {yours} alatt nem fut.",
     scoreStat: "actiVIty-pontszám",
     fpsOn: "Átlag ezzel: {gpu}",
-
     fpsOnRef: "Átlag ezzel: {gpu}, referenciagép",
     fpsRef: "Átlag az actiVIty referenciagépén",
     measuredWith: "Mérve ezzel: {gpu}",

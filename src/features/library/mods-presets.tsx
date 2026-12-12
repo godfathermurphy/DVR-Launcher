@@ -20,7 +20,7 @@ export function PresetsPage({ view: v, vice }: { view: ViceModsView; vice: ViceM
   const nameOf = useNameOf()
   const current = entries.find((e) => e.key === picked) ?? entries.find((e) => e.id && e.builds.length) ?? entries[0]
   const ready = v.builds.filter(choosable)
-  
+
   const folders = new Map<string, string[]>()
   for (const b of ready) if (b.install && b.supports.includes("profile/new")) folders.set(b.install, [...(folders.get(b.install) ?? []), nameOf(b)])
   const presets = entries.filter((e) => e.id)
@@ -68,7 +68,7 @@ interface Entry {
   id: string | null
   install: string | null
   name: string
-  
+
   count: number
   mods: ViceModsPresetMod[]
   runtime: string
@@ -86,7 +86,7 @@ function useEntries(v: ViceModsView): Entry[] {
         const e = out.get(key) ?? { key, id: p.id, install: b.install, name: p.name, count: p.count, mods: p.mods ?? [], runtime: b.runtime, builds: [] }
         if (b.preset === p.id) {
           e.builds.push(b)
-          
+
           if (e.builds.length === 1) e.mods = p.mods ?? e.mods
           if (e.builds.length === 1) e.runtime = b.runtime
         }
@@ -168,7 +168,7 @@ function EntryPage({ entry: e, view: v, vice, onChanged }: { entry: Entry; view:
   const t = useT()
   const nameOf = useNameOf()
   const canEdit = !!e.id && e.builds.concat(v.builds.filter((b) => b.install === e.install)).some((b) => b.supports.includes("profile"))
-  
+
   const others = e.id ? v.builds.filter((b) => choosable(b) && b.install === e.install && b.preset !== e.id) : []
   const on = e.mods.filter((m) => m.on).length
   return (
@@ -259,7 +259,7 @@ function BuildLine({ build: b, preset, vice, onChanged }: { build: ViceModsBuild
         <div className={cn("mt-0.5 text-secondary", problem ? "text-fg-2" : "text-fg-3")}>{line}</div>
       </div>
       <div className="flex shrink-0 items-center gap-2">
-        
+
         {!preset && choosable(b) && b.presets.length > 0 && <PresetSelect build={b} onChanged={onChanged} className="w-44" />}
         {b.loader && b.step === "not_linked" ? (
           <StepButton step="not_linked" vice={vice} />

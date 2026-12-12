@@ -20,7 +20,7 @@ function ReportBar({ project }: { project: Project }) {
       setBusy(false)
     }
   }
-  
+
   const report = async (url: (r: ReportView) => string | null) => {
     const r = await fetchReport()
     const link = r && url(r)
@@ -79,7 +79,7 @@ function blocks(start: number, lines: string[]) {
     const key = Math.floor((start + i) / BLOCK)
     const end = Math.min(lines.length, (key + 1) * BLOCK - start)
     const text = lines.slice(i, end).join("\n")
-    
+
     out.push({ key, text: lines[end - 1] === "" ? text + "\u200b" : text })
     i = end
   }
@@ -92,13 +92,13 @@ const LogBlock = memo(function LogBlock({ text }: { text: string }) {
 
 export function ActivityTab({ project }: { project: Project }) {
   const t = useT()
-  
+
   const job = useStore((s) => project.build_job ?? (s.snap!.job.repo === project.repo ? s.snap!.job : null))
   const anyBusy = useStore((s) => s.snap!.job.running || s.snap!.active_builds > 0)
-  
+
   const logLines = useStore((s) => (job ? (s.logs[project.build_job ? project.repo : ""] ?? 0) : 0))
   const logKey = `${project.repo}:${job?.generation ?? 0}`
-  
+
   const [log, setLog] = useState<{ start: number; lines: string[] }>({ start: 0, lines: [] })
   const lines = log.lines
   const shown = useMemo(() => blocks(log.start, log.lines), [log])
@@ -168,8 +168,8 @@ export function ActivityTab({ project }: { project: Project }) {
             variant="ghost"
             disabled={!lines.length}
             onClick={async () => {
-              // i18n-ignore: the file's default name
-              const path = await saveFile(t("library.activity.exportTitle"), "vilauncher.log", [{ name: t("library.activity.exportFilter"), extensions: ["log", "txt"] }])
+              // i18n-ignore
+              const path = await saveFile(t("library.activity.exportTitle"), "dvr-launcher.log", [{ name: t("library.activity.exportFilter"), extensions: ["log", "txt"] }])
               if (path) void run({ type: "export_log", path, repo: project.repo }, t("library.activity.exported"))
             }}
           >

@@ -241,7 +241,6 @@ export default {
       copyClaude: "Claude Code",
       copyCodex: "Codex",
       copyJson: "MCP JSON",
-
       copied: "Скопировано",
       skill: "Навык для Claude Code",
       skillHint: "Учит Claude Code инструментам лаунчера, его правилам безопасности и отладке сборок. Установка копирует его в папку .claude/skills/vilauncher в вашей домашней папке и заменяет только эту папку.",

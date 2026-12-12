@@ -49,7 +49,7 @@ function AuroraArt({ seed, still, pictures = [], art }: AuroraProps) {
       ) : (
         blobs.map((b, i) => <Blob key={`${seed}-${i}`} blob={b} moving={moving} />)
       )}
-      
+
       <div className="absolute inset-0" style={{ background: "radial-gradient(120% 80% at 70% -10%, rgb(255 255 255 / 0.10), transparent 55%)" }} />
       <div className="absolute inset-0 opacity-[0.09] mix-blend-overlay" style={{ backgroundImage: GRAIN }} />
       <div className="absolute inset-0" style={{ background: "linear-gradient(90deg, rgb(12 11 16 / 0.78) 0%, rgb(12 11 16 / 0.45) 40%, rgb(12 11 16 / 0) 70%)" }} />
@@ -114,7 +114,7 @@ function Wash({ src, moving, onFail }: { src: string; moving: boolean; onFail: (
           />
         </WashLayer>
       ))}
-      
+
       <div className="absolute inset-0 bg-[rgb(12_11_16/0.28)]" />
     </motion.div>
   )
@@ -151,7 +151,7 @@ function Pictures({ paths, moving }: { paths: string[]; moving: boolean }) {
 
 export function Aurora(props: AuroraProps) {
   const look = useLook()
-  
+
   const glow = look.builtIn === "dark" || (!look.builtIn && look.spec.base === "dark" && look.spec.glass > 0)
   if (!glow) return <div className="absolute inset-0 bg-ground" />
   return <AuroraArt {...props} />

@@ -9,6 +9,7 @@ import { openUrl, pickFolder } from "@/lib/api"
 import { validProxy } from "@/lib/proxy"
 import { PRESETS, presetId, setTheme, useLook } from "@/lib/theme"
 import { run, useStore } from "@/lib/store"
+import { Select } from "./parts"
 import { cn } from "@/lib/utils"
 import type { DvrScreen } from "./shell"
 import { DvrReleases } from "./releases"
@@ -72,10 +73,10 @@ function General() {
     <div className="space-y-3">
       <Block>
         <Row label={<span className="inline-flex items-center gap-2"><Languages className="size-4 text-[var(--dvr-accent-text)]" />{t("dvr.set.language")}</span>}>
-          <select value={s.language ?? ""} onChange={(e) => void run({ type: "set_language", language: e.target.value || null })} aria-label={t("dvr.set.language")} className="h-9 rounded-xl border border-white/10 bg-[#140d1c] px-3 text-[13px]">
+          <Select value={s.language ?? ""} onChange={(e) => void run({ type: "set_language", language: e.target.value || null })} aria-label={t("dvr.set.language")} className="min-w-[180px]">
             <option value="">{t("dvr.set.system")}</option>
             {LOCALES.map((l) => <option key={l} value={l} lang={l}>{LOCALE_NAMES[l]}</option>)}
-          </select>
+          </Select>
         </Row>
       </Block>
       <Block title={t("dvr.set.launcher")}>
@@ -146,13 +147,13 @@ function PlayTab() {
         {windows && <Row label={t("dvr.set.ingameBar")} hint={t("dvr.set.ingameBarHint")}><Toggle on={s.ingame_bar} onChange={(v) => set({ ingame_bar: v })} label={t("dvr.set.ingameBar")} /></Row>}
         {windows && (
           <Row label={t("dvr.set.quit")} hint={t("dvr.set.quitHint")}>
-            <select value={s.quit_hotkey} onChange={(e) => set({ quit_hotkey: e.target.value })} aria-label={t("dvr.set.quit")} className="h-9 rounded-xl border border-white/10 bg-[#140d1c] px-3 text-[13px]" dir="ltr">
+            <Select value={s.quit_hotkey} onChange={(e) => set({ quit_hotkey: e.target.value })} aria-label={t("dvr.set.quit")} className="min-w-[150px]" dir="ltr">
               {/* i18n-ignore: key names */}
               <option value="Alt+F4">{"Alt+F4"}</option>
               {/* i18n-ignore: key names */}
               <option value="Ctrl+Shift+Q">{"Ctrl+Shift+Q"}</option>
               <option value="off">{t("dvr.set.quitOff")}</option>
-            </select>
+            </Select>
           </Row>
         )}
       </Block>

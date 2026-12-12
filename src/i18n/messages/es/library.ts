@@ -331,7 +331,6 @@ export default {
     consoleHint: "Series S renderiza a la escala superior y reescala.",
     output: "Resolución de salida",
     outputHint: "Requiere soporte en la compilación.",
-
     outputSeriesS: "Series S mantiene la resolución de salida propia del juego.",
     fixes: "Correcciones y pantalla",
     fix8gb: "Corrección para gráfica de 8 GB",
@@ -550,7 +549,6 @@ export default {
     madeForTip: "Este build está hecho para {system}. Puede que no funcione en {yours}.",
     scoreStat: "Puntuación de actiVIty",
     fpsOn: "Media con {gpu}",
-
     fpsOnRef: "Media con {gpu}, PC de referencia",
     fpsRef: "Media en el PC de referencia de actiVIty",
     measuredWith: "Medido con {gpu}",

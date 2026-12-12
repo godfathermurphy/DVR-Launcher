@@ -65,7 +65,7 @@ export function QuitHotkeyRow() {
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
     if (!listening) return
-    
+
     e.preventDefault()
     e.stopPropagation()
     if (["Control", "Alt", "Shift", "Meta"].includes(e.key)) return
@@ -95,7 +95,7 @@ export function QuitHotkeyRow() {
         aria-label={t("overlay.quitKey.label")}
         onClick={() => setListening("keys")}
         onKeyDown={onKeyDown}
-        
+
         onKeyUp={(e) => {
           if (e.code === "Space" && (e.ctrlKey || e.altKey)) e.preventDefault()
         }}

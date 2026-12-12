@@ -18,11 +18,11 @@ const WIDE = "mx-auto w-full max-w-[1120px] px-12"
 
 export function ModsView() {
   const t = useT()
-  
+
   const vice = useViceMods(true)
   const v = vice.view
   const steps = useSetupSteps(v)
-  
+
   const list = !!v && v.builds.length > 0 && (!steps || (v.installed && v.state !== "signed_out" && v.state !== "missing"))
   const wide = list && !steps && !!v?.available
   return (
@@ -134,14 +134,12 @@ function StepRow({ n, step: s, next, view: v, vice }: { n: number; step: Step; n
       button = <StepButton step="signed_out" vice={vice} variant="primary" />
       break
     case "update": {
-      
       label = t("library.mods.newer")
       note = t("library.mods.newerNote")
       const busy = v.install.state === "downloading"
-      
+
       aside = busy || v.install.state === "started" ? stepLine(t, "missing", v) : v.version && t("library.mods.setup.have", { version: v.version })
-      
-      
+
       if (v.offer && v.offer.version !== v.version) {
         const update = () => void run({ type: "vice_mods_install" }).then(() => vice.ask(false))
         button = (
@@ -239,7 +237,7 @@ function BuildRow({ build: b, old, locked, vice, onOpen }: { build: ViceModsBuil
   const name = useBuildName(b)
   const project = useStore((s) => (s.snap ? allProjects(s.snap).find((p) => p.repo === b.repo) : undefined))
   const alias = useAlias()
-  
+
   const problem = b.loader && !old ? b.problem : null
   const hint = !b.loader ? t("library.mods.noLoader") : old ? undefined : problem ? problemLine(t, problem) : b.step === "not_linked" ? t("library.mods.stateNotLinked") : ownSaves(t, b)
   let control: React.ReactNode = null

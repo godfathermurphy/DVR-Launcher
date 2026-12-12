@@ -38,7 +38,7 @@ export function IngameBar() {
   }} t={t} />
 
   if (inTauri) return strip
-  
+
   return (
     <div className="grid h-full place-items-start justify-center bg-[#2b2e35] pt-3">
       <div className="h-10 w-[520px]">{strip}</div>

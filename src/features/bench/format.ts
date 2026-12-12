@@ -17,7 +17,7 @@ export function duration(seconds: number): string {
 export function buildShort(build: string): string | null {
   const [kind, hash] = build.split(":")
   if (!hash) return null
-  // i18n-ignore: a fingerprint's kind, not a word
+  // i18n-ignore
   return kind === "zip" ? `ZIP ${hash.slice(0, 7)}` : hash.slice(0, 7)
 }
 

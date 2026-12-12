@@ -122,7 +122,7 @@ function Editor({ theme: c }: { theme: CustomTheme }) {
             { value: "dark", label: themeLabel("dark") },
             { value: "light", label: themeLabel("light") },
           ]}
-          
+
           onChange={(base: Base) => base !== c.base && set({ base, ground: BUILT_IN[base].ground })}
         />
       </Row>
@@ -213,7 +213,7 @@ function ImportRow({ full }: { full: boolean }) {
         value={code}
         onChange={(e) => setCode(e.target.value)}
         onKeyDown={(e) => e.key === "Enter" && add()}
-        placeholder="VITHEME1:…" // i18n-ignore: the code's own prefix
+        placeholder="VITHEME1:…" // i18n-ignore
         aria-label={t("settings.theme.import")}
         spellCheck={false}
         className="w-56 font-mono text-caption"

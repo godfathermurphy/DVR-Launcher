@@ -7,8 +7,9 @@ import { openUrl } from "@/lib/api"
 import { matchesCard } from "@/lib/compat"
 import { allProjects, run, useStore } from "@/lib/store"
 import type { Project } from "@/lib/types"
+import { BrandChip, BrandMark, brandOf } from "./brands"
 import { cn } from "@/lib/utils"
-import { MainButton } from "./parts"
+import { MainButton, Select } from "./parts"
 import { PortArt } from "./art"
 import { allParts, PartState, partsFor, useRuntimes } from "./runtimes"
 import { openWhatsNew } from "./updates"
@@ -24,7 +25,23 @@ function Fit({ p }: { p: Project }) {
   return fit ? (
     <span className="inline-flex items-center gap-1 rounded-md bg-[#35d49a]/12 px-2 py-0.5 text-[11px] text-[#7ee6bf]"><CheckCircle2 className="size-3" />{t("dvr.ports.fits")}</span>
   ) : (
-    <span className="inline-flex items-center gap-1 rounded-md bg-[#f2b33d]/12 px-2 py-0.5 text-[11px] text-[#f6cf7f]"><AlertTriangle className="size-3" />{p.gpu.length ? t("dvr.ports.madeFor", { makers: p.gpu.join(" / ") }) : t("dvr.ports.otherCard")}</span>
+    <span className="inline-flex items-center gap-1 rounded-md bg-[#f2b33d]/12 px-2 py-0.5 text-[11px] text-[#f6cf7f]"><AlertTriangle className="size-3" />{p.gpu.length ? <MadeFor text={t("dvr.ports.madeFor", { makers: "\u0000" })} makers={p.gpu} /> : t("dvr.ports.otherCard")}</span>
+  )
+}
+
+export function MadeFor({ text, makers }: { text: string; makers: string[] }) {
+  const [before, after = ""] = text.split("\u0000")
+  return (
+    <>
+      {before}
+      <span className="inline-flex items-center gap-1.5">
+        {makers.map((m) => {
+          const brand = brandOf(m)
+          return brand ? <BrandMark key={m} brand={brand} /> : <bdi key={m}>{m}</bdi>
+        })}
+      </span>
+      {after}
+    </>
   )
 }
 
@@ -40,7 +57,7 @@ function PortCard({ p, current, onOpen }: { p: Project; current: boolean; onOpen
         {p.update && <span className="rounded-md bg-[var(--dvr-accent)] px-1.5 py-0.5 text-[10.5px] font-semibold text-white">{t("dvr.ports.updateReady")}</span>}
         {p.listing.nuked && <span className="rounded-md bg-[#ff5f6d]/80 px-1.5 py-0.5 text-[10.5px] font-semibold text-white">{t("dvr.ports.removed")}</span>}
         <span className="ms-auto flex gap-1">
-          {p.gpu.map((g) => <span key={g} className={cn("rounded-md px-1.5 py-0.5 text-[10.5px] font-semibold backdrop-blur", fit === false ? "bg-[#f2b33d]/25 text-[#ffe2a8]" : "bg-black/40 text-white/90")} dir="ltr">{g}</span>)}
+          {p.gpu.map((g) => <BrandChip key={g} text={g} className={cn("h-7 rounded-lg px-2.5 text-[13px] font-semibold backdrop-blur", fit === false ? "bg-[#f2b33d]/25 text-[#ffe2a8] ring-1 ring-[#f2b33d]/40" : "bg-black/45 text-white/90")} />)}
         </span>
       </div>
       <div className="absolute inset-x-0 bottom-0 p-3.5">
@@ -162,9 +179,9 @@ export function DvrPorts() {
           <button key={f} type="button" className={chip(filter === f)} onClick={() => setFilter(f)}>{t(`dvr.ports.filter.${f}`)}</button>
         ))}
         <button type="button" onClick={() => useStore.getState().open({ kind: "import" })} className="flex h-9 items-center gap-1.5 rounded-lg bg-white/[0.08] px-3 text-[13px] text-fg transition hover:bg-white/[0.14]"><Plus className="size-4" />{t("dvr.ports.add")}</button>
-        <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label={t("dvr.ports.sortLabel")} className="h-9 rounded-full border border-white/10 bg-[#140d1c] px-3 text-[13px] text-fg-2">
+        <Select value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label={t("dvr.ports.sortLabel")} className="min-w-[150px]">
           {(["stars", "fps", "name"] as Sort[]).map((s) => <option key={s} value={s}>{t(`dvr.ports.sort.${s}`)}</option>)}
-        </select>
+        </Select>
       </div>
       <div className={cn("grid gap-4", detail ? "grid-cols-[1fr_360px]" : "grid-cols-1")}>
         <div className={cn("grid content-start gap-3", detail ? "grid-cols-2" : "grid-cols-3")}>

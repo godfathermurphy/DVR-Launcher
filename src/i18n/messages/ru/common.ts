@@ -34,7 +34,6 @@ export default {
   import: "Импорт",
   export: "Экспорт",
   find: "Найти",
-  
   exampleProject: "Пример проекта {n}",
   errors: {
     copyFailed: "Не удалось скопировать текст.",

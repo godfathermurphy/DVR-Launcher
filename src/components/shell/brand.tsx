@@ -9,7 +9,7 @@ export function Brand({ size = "md" }: { size?: "md" | "lg" }) {
   const lg = size === "lg"
   const theme = useTheme()
   const clicks = useRef(0)
-  
+
   const onLogo = () => {
     clicks.current += 1
     if (clicks.current < 7 || pawsUnlocked()) return

@@ -1,5 +1,4 @@
 export default {
-  
   dlssModel: "DLSS model",
   dlssModelHint: "The AI model DLSS draws the picture with. larp asks for M by itself; J to M are the ones that work with a recent DLSS file. Used when DLSS upscales.",
   dlssModelDefault: "Default (M)",
@@ -7,7 +6,6 @@ export default {
   fsrExposureHint: "FSR works out the picture's brightness itself where the game asks it to. Experimental: turn it off if the brightness looks wrong under FSR.",
   smoothShaders: "Smoother shader loading",
   smoothShadersHint: "A frame waits a moment for a shader still being made instead of going on without it: fewer long hitches while driving, a few short ones instead.",
-  
   row: "Game settings",
   rowHint: "larp's own settings for this build: resolution, upscaler, frame generation and the game's quality levels.",
   title: "Game settings",
@@ -26,7 +24,6 @@ export default {
   showLess: "Show fewer",
   untested: "Untested by larp",
   untestedHint: "Untested by larp: the game's own quality settings, which larp passes on without knowing what each changes. Many may change nothing.",
-  
   values: {
     off: "Off",
     on: "On",
@@ -47,7 +44,6 @@ export default {
     centered: "Centered",
     screenEdges: "Screen edges",
   },
-  
   picture: {
     resolution: { label: "Resolution", hint: "The size of the game's window and picture. Read once, when the game starts." },
     upscaler: { label: "Upscaler", hint: "What fills the screen from a smaller picture. Default takes DLSS where the card has it, else FSR. Off leaves the game's own, from two thirds of the screen." },
@@ -69,7 +65,6 @@ export default {
     hud_scale: { label: "HUD scale", hint: "Experimental: the radar's size, from its bottom left corner." },
     first_person: { label: "First-person view", hint: "The view from the character's eyes, on foot and driving. F7 switches it in the game. Game build 1.0.2.1 only." },
   },
-  
   untestedOptions: {
     desired_fps: "Desired frame rate",
     directional_shadow_quality: "Sun shadows",

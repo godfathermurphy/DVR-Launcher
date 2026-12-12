@@ -5,6 +5,7 @@ import { useT } from "@/i18n"
 import { matchesCard } from "@/lib/compat"
 import { shortCommit } from "@/lib/format"
 import { allProjects, run, useStore } from "@/lib/store"
+import { BrandChip } from "./brands"
 import { cn } from "@/lib/utils"
 import type { DvrScreen } from "./shell"
 import { MainButton, usePlayed } from "./parts"
@@ -47,7 +48,7 @@ function Hero({ onScreen }: { onScreen: (s: DvrScreen) => void }) {
       <div className="absolute inset-0 bg-[linear-gradient(0deg,var(--dvr-ground)_0%,transparent_45%)]" />
       <motion.div key={p.repo} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease: "easeOut" }} className="relative w-full max-w-[640px] p-10 pb-12">
         <div className="flex flex-wrap items-center gap-2 text-[12px]">
-          {p.gpu.map((g) => <span key={g} className={cn("rounded-md px-2 py-1 font-semibold", fits === false ? "bg-[#f2b33d]/15 text-[#f6cf7f]" : "bg-white/10 text-fg")} dir="ltr">{g}</span>)}
+          {p.gpu.map((g) => <BrandChip key={g} text={g} className={cn("h-7 rounded-md px-2.5 text-[13px] font-semibold", fits === false ? "bg-[#f2b33d]/15 text-[#f6cf7f] ring-1 ring-[#f2b33d]/35" : "bg-white/10 text-fg")} />)}
           {p.update && (
             <button type="button" onClick={() => openWhatsNew(p.repo)} className="inline-flex items-center gap-1.5 rounded-md bg-[var(--dvr-accent)] px-2 py-1 font-semibold text-white">
               <Sparkles className="size-3.5" />{t("dvr.update.available")}

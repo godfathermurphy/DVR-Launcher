@@ -328,7 +328,6 @@ export default {
     consoleHint: "Series S renders at the scale above and upscales.",
     output: "Output resolution",
     outputHint: "Needs support in the build.",
-
     outputSeriesS: "Series S keeps the game's own output size.",
     fixes: "Fixes and display",
     fix8gb: "8 GB graphics card fix",
@@ -547,7 +546,6 @@ export default {
     madeForTip: "This build is made for {system}. It may not run on {yours}.",
     scoreStat: "actiVIty score",
     fpsOn: "Average on {gpu}",
-
     fpsOnRef: "Average on {gpu}, reference PC",
     fpsRef: "Average on actiVIty's reference PC",
     measuredWith: "Measured with {gpu}",

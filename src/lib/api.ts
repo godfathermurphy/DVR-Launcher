@@ -94,14 +94,12 @@ export async function copyText(text: string) {
       await writeText(text)
       return
     } catch {
-      // Try the next route.
     }
   }
   try {
     await navigator.clipboard.writeText(text)
     return
   } catch {
-    // Try the next route.
   }
   const field = document.createElement("textarea")
   field.value = text

@@ -26,8 +26,8 @@ import { run, useStore } from "@/lib/store"
 import type { Graphics, Project, RuntimeControls } from "@/lib/types"
 
 const CONSOLES = [
-  { value: "x", label: "Series X" }, // i18n-ignore: product name
-  { value: "s", label: "Series S" }, // i18n-ignore: product name
+  { value: "x", label: "Series X" }, // i18n-ignore
+  { value: "s", label: "Series S" }, // i18n-ignore
 ] as const
 
 export function GraphicsTab({ project: p }: { project: Project }) {
@@ -37,7 +37,7 @@ export function GraphicsTab({ project: p }: { project: Project }) {
   }
   const g = p.launch.graphics
   const set = (graphics: Graphics) => void run({ type: "set_project_graphics", repo: p.repo, graphics })
-  
+
   if (p.launch_profile) return <ProfileGraphics project={p} />
   return (
     <div className="max-w-[760px] space-y-8">

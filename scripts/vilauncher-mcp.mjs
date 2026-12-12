@@ -144,7 +144,6 @@ const TOOLS = [
     },
     required: ["repo", "confirm"],
     changes: true,
-    
     okExits: [0, 4],
     argv: (a) => ["harness", a.repo, "--yes", ...(a.scenario ? ["--scenario", a.scenario] : []), ...(a.minutes ? ["--minutes", String(a.minutes)] : [])],
   },
@@ -168,7 +167,6 @@ function listTools() {
   return TOOLS.map((t) => ({
     name: t.name,
     description: t.description,
-    
     inputSchema: { type: "object", properties: t.properties, required: (t.required ?? []).filter((k) => !(APPROVALS && k === "confirm")), additionalProperties: false },
     annotations: { readOnlyHint: !t.changes, destructiveHint: !!t.changes },
   }));
@@ -197,7 +195,7 @@ function checkInput(tool, input) {
     if (spec.type === "string" && typeof value !== "string") return `${key} must be a string`;
     if (spec.type === "boolean" && typeof value !== "boolean") return `${key} must be true or false`;
     if (spec.type === "integer" && !Number.isInteger(value)) return `${key} must be a whole number`;
-    
+
     if (typeof value === "string" && value.startsWith("-")) return `${key} may not start with -`;
   }
   if (tool.changes && !APPROVALS && input.confirm !== true) {
@@ -269,7 +267,7 @@ async function askPlayer(tool, input) {
   const body = { tool: tool.name, args, summary: summarize(tool, input), detail: await detailFor(tool, input) };
   try {
     await mkdir(APPROVALS, { recursive: true });
-    
+
     await writeFile(`${request}.tmp`, JSON.stringify(body), { flag: "wx" });
     await rename(`${request}.tmp`, request);
   } catch (error) {
@@ -282,7 +280,6 @@ async function askPlayer(tool, input) {
       try {
         text = await readFile(response, "utf8");
       } catch {
-        // Not answered yet.
       }
       if (text !== null) {
         try {

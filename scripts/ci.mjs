@@ -94,8 +94,6 @@ function runStep(step) {
     try {
       child = spawn(step.cmd, {
         cwd: step.cwd,
-        
-        
         shell: true,
         windowsHide: true,
         env: { ...process.env, CARGO_TERM_COLOR: "never", NO_COLOR: "1", FORCE_COLOR: "0" },

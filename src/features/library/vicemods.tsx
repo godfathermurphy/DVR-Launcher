@@ -65,7 +65,7 @@ export function problemLine(t: T, problem: ViceModsProblem): string {
 
 export function ProblemButton({ problem, vice }: { problem: ViceModsProblem; vice: ViceMods }) {
   if (problem.kind === "preset_gone") return null
-  
+
   return <StepButton step={problem.kind === "moved" ? "signed_out" : "not_linked"} vice={vice} />
 }
 

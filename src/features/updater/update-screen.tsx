@@ -13,7 +13,7 @@ export function UpdateScreen() {
   const t = useT()
   const u = useStore((s) => s.snap?.updater)
   const [restarting, setRestarting] = useState(false)
-  
+
   const [problem, setProblem] = useState<string | null>(null)
   const asked = useRef(false)
   const trouble = troubleOf(u, problem)
@@ -30,14 +30,12 @@ export function UpdateScreen() {
     return () => off?.()
   }, [])
 
-  
   useEffect(() => {
     if (!download || asked.current) return
     asked.current = true
     act({ type: "update_now" }).catch((error) => setProblem(String(error)))
   }, [download])
 
-  
   useEffect(() => {
     if (!restart) return
     const timer = setTimeout(() => {
@@ -54,8 +52,7 @@ export function UpdateScreen() {
   const retry = () => {
     asked.current = false
     setProblem(null)
-    
-    
+
     if (u?.state === "available" || u?.state === "downloaded" || u?.state === "downloading") return
     act({ type: "check_update" }).catch((error) => setProblem(String(error)))
   }
@@ -73,7 +70,6 @@ export function UpdateScreen() {
     >
       <Pattern />
 
-      
       {(phase === "preparing" || phase === "downloading") && (
         <button
           type="button"
@@ -85,7 +81,6 @@ export function UpdateScreen() {
         </button>
       )}
 
-      
       <div className="pointer-events-none relative flex w-full max-w-[340px] flex-col items-center animate-[fade-in_400ms_ease-out]">
         <img
           src="/logo.png"
@@ -171,7 +166,7 @@ function Bar({ share, got, total, phase }: { share: number | null; got: number; 
           />
         )}
       </div>
-      
+
       <div className="mt-2 flex h-4 justify-between text-[11px] tabular-nums text-white/42">
         {phase === "downloading" && percent !== null && (
           <>

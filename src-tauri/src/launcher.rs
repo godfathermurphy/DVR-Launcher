@@ -2522,8 +2522,10 @@ fn fetch_projects() -> Result<Vec<Project>, String> {
         (activity, overlay.ok_or(errors))
     });
     match (activity, overlay) {
-        (Some(Ok(builds)), overlay) => Ok(merge_activity(builds, overlay.unwrap_or_default())),
-        (_, Ok(list)) => Ok(list),
+        (Some(Ok(builds)), overlay) => {
+            Ok(moved(merge_activity(builds, overlay.unwrap_or_default())))
+        }
+        (_, Ok(list)) => Ok(moved(list)),
         (activity, Err(mut errors)) => {
             if let Some(Err(e)) = activity {
                 errors.insert(0, e);
@@ -2531,6 +2533,72 @@ fn fetch_projects() -> Result<Vec<Project>, String> {
             Err(errors.join("\n"))
         }
     }
+}
+
+const MOVED: &[(&str, &str, &str)] = &[(
+    "ProjectLeonida/mandy",
+    "https://clearfieldswimming.com/leonida/mandy",
+    "Mandy",
+)];
+
+fn moved(mut list: Vec<Project>) -> Vec<Project> {
+    for (repo, home, name) in MOVED {
+        let key = project_key(repo);
+        match list.iter_mut().find(|p| project_key(&p.repo) == key) {
+            Some(p) => {
+                p.listing.mirror = Some((*home).to_owned());
+                p.listing.nuked = None;
+                p.name = (*name).to_owned();
+            }
+            None => list.push(Project {
+                listing: Listing {
+                    mirror: Some((*home).to_owned()),
+                    ..Listing::default()
+                },
+                name: (*name).to_owned(),
+                repo: (*repo).to_owned(),
+                branch: None,
+                gpu: Vec::new(),
+                fps: None,
+                render: None,
+                verified: false,
+                summary: String::new(),
+                custom: false,
+                local_exe: None,
+                archive_exe: None,
+                download: None,
+                highlights: Vec::new(),
+                blockers: Vec::new(),
+            }),
+        }
+    }
+    list
+}
+
+#[cfg(test)]
+#[test]
+fn a_port_that_left_github_is_cloned_from_its_new_home() {
+    let gone = Project {
+        repo: "ProjectLeonida/mandy".into(),
+        listing: Listing {
+            nuked: Some("Taken down".into()),
+            ..Listing::default()
+        },
+        ..test_project()
+    };
+    let list = moved(vec![gone]);
+    assert_eq!(list.len(), 1);
+    assert_eq!(
+        list[0].clone_url(),
+        "https://clearfieldswimming.com/leonida/mandy"
+    );
+    assert!(list[0].listing.nuked.is_none());
+    assert_eq!(list[0].name, "Mandy");
+    let list = moved(Vec::new());
+    assert_eq!(
+        list[0].web_url(),
+        "https://clearfieldswimming.com/leonida/mandy"
+    );
 }
 
 fn fetch_activity(key: &str) -> Result<Vec<Project>, String> {
@@ -6876,10 +6944,17 @@ fn profile_command(
     if profile.first_run(cache) {
         say("First run of this build: it holds the game at its menu, with a count across the top, while it makes about 58,000 pipelines (minutes to an hour, depending on the processor). Later runs reuse them, so keep the cache.".to_owned());
     }
+    let kits = crate::dvr_kits::root();
+    let fetched = crate::streamline::default_dir();
+    let streamline = crate::streamline::missing(&fetched, &crate::streamline::needed(false, false))
+        .is_none()
+        .then_some(fetched);
     let folders = crate::launch_profile::Folders {
         cache,
         data,
         replacements,
+        kits: cfg!(windows).then_some(kits.as_path()),
+        streamline: streamline.as_deref(),
     };
     let _ = std::fs::create_dir_all(cache);
     let _ = std::fs::create_dir_all(data);

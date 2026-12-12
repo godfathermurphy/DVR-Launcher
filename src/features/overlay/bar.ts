@@ -3,10 +3,10 @@ import { inTauri } from "@/lib/api"
 export interface BarInfo {
   name: string
   build: string | null
-  
+
   started_at: number
   stopping: boolean
-  
+
   hotkey: boolean
 }
 

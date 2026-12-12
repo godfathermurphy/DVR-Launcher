@@ -34,7 +34,6 @@ export default {
   import: "Import",
   export: "Export",
   find: "Find",
-  
   exampleProject: "Example project {n}",
   errors: {
     copyFailed: "The text could not be copied.",

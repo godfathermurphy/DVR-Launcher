@@ -331,7 +331,6 @@ export default {
     consoleHint: "La Series S effectue le rendu à l’échelle ci-dessus, puis met à l’échelle.",
     output: "Résolution de sortie",
     outputHint: "Nécessite la prise en charge par le build.",
-
     outputSeriesS: "Series S garde la taille de sortie propre au jeu.",
     fixes: "Correctifs et affichage",
     fix8gb: "Correctif pour carte graphique de 8 GB",
@@ -550,7 +549,6 @@ export default {
     madeForTip: "Ce build est conçu pour {system}. Il risque de ne pas fonctionner sous {yours}.",
     scoreStat: "Score actiVIty",
     fpsOn: "Moyenne avec {gpu}",
-
     fpsOnRef: "Moyenne avec {gpu}, PC de référence",
     fpsRef: "Moyenne sur le PC de référence d’actiVIty",
     measuredWith: "Mesuré avec {gpu}",

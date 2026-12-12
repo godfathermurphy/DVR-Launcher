@@ -18,7 +18,7 @@ export function graphicsMode(g: Graphics): ModeId | null {
     (m) =>
       g.series_s === m.seriesS &&
       (!m.seriesS || Math.abs(g.render_scale - m.scale) < 0.01) &&
-      
+
       (m.seriesS || g.output === m.output) &&
       g.memory === m.memory,
   )

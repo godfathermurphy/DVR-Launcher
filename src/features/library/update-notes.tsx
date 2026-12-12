@@ -39,7 +39,7 @@ export function ProjectUpdateCard({ project: p }: { project: Project }) {
     }).catch((e: unknown) => { if (active) setError(String(e)) })
     return () => { active = false }
   }, [open, screenshot, p.repo, p.branch, p.built, p.update])
-  
+
   if (!p.update || (p.release && p.release.kind !== "repo")) return null
   const version = shortCommit(p.update)!
   const built = shortCommit(p.built)

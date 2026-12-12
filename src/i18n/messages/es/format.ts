@@ -25,7 +25,6 @@ export default {
     default: "Predeterminada del juego",
     screen: "Ajustar a la pantalla (16:9)",
   },
-  
   memory: {
     Normal: "Normal",
     Light: "Ligero (16 GB de RAM)",

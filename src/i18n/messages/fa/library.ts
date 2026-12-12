@@ -331,7 +331,6 @@ export default {
     consoleHint: "Series S با مقیاس بالا رندر و سپس آپ‌اسکیل می‌کند.",
     output: "رزولوشن خروجی",
     outputHint: "به پشتیبانی در بیلد نیاز دارد.",
-
     outputSeriesS: "Series S اندازهٔ خروجی خود بازی را نگه می‌دارد.",
     fixes: "اصلاح‌ها و نمایش",
     fix8gb: "اصلاح کارت گرافیک 8 GB",
@@ -550,7 +549,6 @@ export default {
     madeForTip: "این بیلد برای {system} ساخته شده است. ممکن است روی {yours} اجرا نشود.",
     scoreStat: "امتیاز actiVIty",
     fpsOn: "میانگین با {gpu}",
-
     fpsOnRef: "میانگین با {gpu}، کامپیوتر مرجع",
     fpsRef: "میانگین روی کامپیوتر مرجع actiVIty",
     measuredWith: "اندازه‌گیری‌شده با {gpu}",

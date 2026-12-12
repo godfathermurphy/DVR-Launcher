@@ -330,7 +330,6 @@ export default {
     consoleHint: "Series S рендерит в масштабе выше и затем масштабирует изображение.",
     output: "Выходное разрешение",
     outputHint: "Требуется поддержка в сборке.",
-
     outputSeriesS: "Series S сохраняет собственный выходной размер игры.",
     fixes: "Исправления и экран",
     fix8gb: "Исправление для видеокарт с 8 ГБ",
@@ -551,7 +550,6 @@ export default {
     madeForTip: "Эта сборка сделана для {system}. В {yours} она может не запуститься.",
     scoreStat: "Оценка actiVIty",
     fpsOn: "В среднем на {gpu}",
-
     fpsOnRef: "В среднем на {gpu}, эталонный ПК",
     fpsRef: "В среднем на эталонном ПК actiVIty",
     measuredWith: "Измерено на {gpu}",

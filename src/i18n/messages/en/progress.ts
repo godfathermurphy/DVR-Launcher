@@ -1,5 +1,4 @@
 export default {
-  
   phase: {
     receiving: "Downloading",
     resolving: "Unpacking",
@@ -9,11 +8,8 @@ export default {
     pipelines: "Preparing pipelines",
     storing: "Storing pipelines",
   },
-  
   count: "{phase} · {done} of {total}",
-  
   counted: "{phase} · {done}",
-  
   percent: "{phase} · {percent}",
   failed: { one: "{count} could not be made", other: "{count} could not be made" },
 } as const

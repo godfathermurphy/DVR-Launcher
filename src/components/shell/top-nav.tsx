@@ -24,8 +24,6 @@ export function TopNav({ onArt }: { onArt: boolean }) {
             aria-current={current ? "page" : undefined}
             className={cn(
               "no-drag relative -me-[0.1em] cursor-pointer rounded-[2px] font-display text-[16px] leading-[28px] font-bold tracking-[0.1em] uppercase transition-colors duration-150 [text-shadow:0_1px_10px_rgb(20_10_40/0.45)]",
-              
-              
               onArt ? (current ? "text-white" : "text-white/55 hover:text-white/85") : current ? "text-fg" : "text-fg-3 hover:text-fg-2",
               !onArt && "[text-shadow:none]",
             )}

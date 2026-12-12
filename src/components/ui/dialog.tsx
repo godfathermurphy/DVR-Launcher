@@ -14,7 +14,7 @@ interface Props {
   children?: React.ReactNode
   footer?: React.ReactNode
   className?: string
-  
+
   dismissable?: boolean
 }
 
@@ -30,7 +30,6 @@ export function Dialog({ open, onOpenChange, title, description, eyebrow, childr
           onPointerDownOutside={(e) => !dismissable && e.preventDefault()}
           onInteractOutside={(e) => !dismissable && e.preventDefault()}
           onOpenAutoFocus={(e) => {
-            
             e.preventDefault()
             ;(e.currentTarget as HTMLElement | null)?.querySelector<HTMLElement>("input, textarea")?.focus()
           }}

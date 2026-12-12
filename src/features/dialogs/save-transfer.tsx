@@ -30,7 +30,7 @@ export function SaveTransferDialog({ repo, hasSave, eyebrow, onBack, onClose }: 
   const t = useT()
   const [sources, setSources] = useState<SaveSource[] | null>(null)
   const [picked, setPicked] = useState<string | null>(null)
-  
+
   const [confirmAt, setConfirmAt] = useState<number | null>(null)
   const [busy, setBusy] = useState(false)
   useEffect(() => {
@@ -43,7 +43,7 @@ export function SaveTransferDialog({ repo, hasSave, eyebrow, onBack, onClose }: 
   const source = sources?.find((s) => s.path === picked)
 
   const chooseFolder = async () => {
-    const folder = inTauri ? await pickFolder(t("saveImport.transfer.pickTitle")) : "C:\\Games\\Ignition" // i18n-ignore: the mock's sample folder
+    const folder = inTauri ? await pickFolder(t("saveImport.transfer.pickTitle")) : "C:\\Games\\Ignition" // i18n-ignore
     if (!folder) return
     const found = await run<{ sources: SaveSource[] }>({ type: "save_transfer_scan", repo, folder })
     const one = found?.sources[0]

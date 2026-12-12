@@ -8,6 +8,7 @@ import { isRtl, useLocale, useT } from "@/i18n"
 import { pickFolder } from "@/lib/api"
 import { matchesCard } from "@/lib/compat"
 import { allProjects, run, useStore } from "@/lib/store"
+import { BrandMark, brandOf, shortChip, type Brand } from "./brands"
 import { cn } from "@/lib/utils"
 import { PortArt } from "./art"
 import { allParts, PartState, useRuntimes } from "./runtimes"
@@ -29,7 +30,6 @@ function finish() {
   try {
     localStorage.setItem(KEY, "1")
   } catch {
-    // Shown again next start; nothing breaks.
   }
   useWelcome.setState({ open: false })
 }
@@ -63,18 +63,18 @@ function Pc() {
   const sys = useStore((s) => s.snap?.system ?? null)
   const gpu = sys?.gpus[0]
   const strong = sys ? (sys.ram_gb ?? 0) >= 15 && (gpu?.vram_gb ?? 0) >= 5.5 : null
-  const rows: [typeof Cpu, string, string | null][] = [
-    [Cpu, t("dvr.pc.cpu"), sys?.cpu ?? null],
-    [Monitor, t("dvr.pc.gpu"), gpu ? `${gpu.name}${gpu.vram_gb ? ` · ${Math.round(gpu.vram_gb)} GB` : ""}` : null],
-    [MemoryStick, t("dvr.pc.ram"), sys?.ram_gb ? `${Math.round(sys.ram_gb)} GB` : null],
+  const rows: [typeof Cpu, string, string | null, Brand | null][] = [
+    [Cpu, t("dvr.pc.cpu"), shortChip(sys?.cpu), brandOf(sys?.cpu, true)],
+    [Monitor, t("dvr.pc.gpu"), gpu ? `${shortChip(gpu.name)}${gpu.vram_gb ? ` · ${Math.round(gpu.vram_gb)} GB` : ""}` : null, brandOf(gpu?.name ?? gpu?.vendor)],
+    [MemoryStick, t("dvr.pc.ram"), sys?.ram_gb ? `${Math.round(sys.ram_gb)} GB` : null, null],
   ]
   return (
     <div>
       <Heading step="pc" />
       <div className="mt-5 grid grid-cols-3 gap-3">
-        {rows.map(([Icon, label, value], i) => (
+        {rows.map(([Icon, label, value, maker], i) => (
           <motion.div key={label} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.08 * i }} className="rounded-2xl border border-white/[0.08] bg-white/[0.03] p-4">
-            <Icon className="size-5 text-[var(--dvr-accent-text)]" />
+            <div className="flex items-center justify-between gap-2"><Icon className="size-5 text-[var(--dvr-accent-text)]" />{maker && <BrandMark brand={maker} className="text-[17px]" />}</div>
             <div className="mt-3 text-[12px] text-fg-3">{label}</div>
             <div className="mt-0.5 text-[13.5px] font-semibold rtl:text-right" dir="ltr">{value ?? t("dvr.pc.unknown")}</div>
           </motion.div>

@@ -47,7 +47,6 @@ export function ControllerKeysGroup() {
   const keys = useStore((s) => s.snap)!.settings.controller_keys
   const [capturing, setCapturing] = useState<string | null>(null)
 
-  
   useEffect(() => {
     if (capturing === null) return
     const onKey = (event: KeyboardEvent) => {

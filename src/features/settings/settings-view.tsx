@@ -41,7 +41,7 @@ export function SettingsView() {
   const proxyValid = !proxy.trim() || validProxy(proxy)
   const busy = snap.job.running || snap.active_builds > 0
   const u = snap.updater
-  
+
   const mac = snap.brand.platform === "macos"
 
   const current = useCurrentSection()
@@ -69,7 +69,7 @@ export function SettingsView() {
           )}
         </Group>
         {screenshot && <p className="text-secondary text-fg-3">{t("settings.privacy.othersHidden")}</p>}
-        
+
         <Group title={t("settings.updates.title")} description={t("settings.updates.version", { version: snap.version })}>
           <Row
             label={
@@ -87,12 +87,12 @@ export function SettingsView() {
             }
             hint={u.restart_error ?? updateError(u, t)}
           >
-            
+
             {u.state === "available" && <Button size="sm" variant="primary" disabled={busy} onClick={() => void run({ type: "update_now" })}>{u.self_update ? t("settings.updates.install") : t("shell.update.page")}</Button>}
             {u.state === "downloaded" && <Button size="sm" variant="primary" disabled={busy} onClick={() => void run({ type: "update_now" })}>{t("settings.updates.restart")}</Button>}
             {(u.state === "checking" || u.state === "downloading") && <Spinner />}
             {!["available", "downloaded", "checking", "downloading"].includes(u.state) && <Button size="sm" onClick={() => void run({ type: "check_update" })}>{t("settings.updates.check")}</Button>}
-            
+
             {u.limited_until ? (
               <Button size="sm" variant="primary" onClick={() => openLink(u.releases)}>{t("shell.update.page")}</Button>
             ) : (
@@ -209,7 +209,7 @@ export function SettingsView() {
             dir="ltr"
             value={args}
             onChange={(e) => setArgs(e.target.value)}
-            // i18n-ignore: an example command line
+            // i18n-ignore
             placeholder="--strict -- -title-argument"
             className="font-mono text-secondary"
             aria-label={t("settings.shaders.args")}
@@ -220,7 +220,7 @@ export function SettingsView() {
             dir="ltr"
             value={env}
             onChange={(e) => setEnv(e.target.value)}
-            // i18n-ignore: an environment variable, as it is written
+            // i18n-ignore
             placeholder="VICTORY_NAME=value"
             rows={3}
             className="font-mono text-secondary"
@@ -292,7 +292,7 @@ export function SettingsView() {
       </Group>
     ),
   }
-  
+
   useEffect(() => {
     pane.current?.scrollTo({ top: 0 })
   }, [current.id])
@@ -329,7 +329,7 @@ function DiskSpace() {
   const busy = useStore((s) => s.snap!.job.running || s.snap!.active_builds > 0)
   const [view, setView] = useState<StorageView | null>(null)
   const [scanning, setScanning] = useState(false)
-  
+
   const [armed, setArmed] = useState<string | null>(null)
 
   const scan = useCallback(async () => {
@@ -448,6 +448,5 @@ async function offerFound(folder: string) {
     const found = await act<FoundBuild[]>({ type: "find_builds", folder })
     if (found.some((f) => !f.skip)) useStore.getState().open({ kind: "import", folder })
   } catch {
-    // Nothing to offer: the folder can't be read, or holds no build.
   }
 }

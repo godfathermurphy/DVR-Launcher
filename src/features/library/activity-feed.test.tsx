@@ -50,7 +50,7 @@ it("says how long ago, in words", () => {
   expect(relativeTime("2026-12-08T12:00:00Z", now)).toBe("yesterday")
   expect(relativeTime("not a time", now)).toBeNull()
   expect(relativeTime(null, now)).toBeNull()
-  
+
   expect(relativeTime("2026-12-08T12:00:00Z", now, "always")).toBe("1 day ago")
 })
 
@@ -80,7 +80,7 @@ it("never shows a missing score as zero", () => {
 it("says plainly when the build is made for another system", () => {
   const html = render(project({ ...info, os: "linux" }))
   expect(html).toContain("Linux. You&#x27;re on Windows, so it may not run here.")
-  
+
   expect(render(project(info))).not.toContain("Made for")
 })
 

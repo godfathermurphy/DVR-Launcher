@@ -26,7 +26,6 @@ const COLLAPSED = "vilauncher.sidebar-collapsed"
 export type LogLengths = Record<string, number>
 
 interface State {
-  
   snap: Snapshot | null
   logs: LogLengths
   view: View
@@ -35,7 +34,7 @@ interface State {
   tab: ProjectTab
   screenshot: boolean
   dialog: Dialog
-  
+
   picked: string[]
   togglePick(repo: string): void
   clearPicks(): void
@@ -71,15 +70,13 @@ export const useStore = create<State>((set, get) => ({
   open: (dialog) => set({ dialog }),
   refresh: async () => {
     const fresh = await (await getBackend()).snapshot()
-    
+
     setLocale(fresh.locale)
-    
-    
-    
+
     const logs = keepUnchanged(get().logs, takeLogLengths(fresh))
     const snap = keepUnchanged(get().snap, fresh)
     if (snap !== get().snap || logs !== get().logs) set({ snap, logs })
-    
+
     const picked = get().picked.filter((repo) => allProjects(fresh).some((p) => p.repo === repo))
     if (picked.length !== get().picked.length) set({ picked })
   },
@@ -189,7 +186,7 @@ export function useSelected(): Project | null {
 
 export function useAlias() {
   const t = useT()
-  
+
   const order = useStore((s) => (s.screenshot && s.snap ? allProjects(s.snap).map((p) => p.repo).join("\n") : null))
   return (p: Project) => {
     if (order === null) return { name: p.name, repo: p.repo, owner: p.owner }

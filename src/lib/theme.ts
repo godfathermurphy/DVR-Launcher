@@ -225,7 +225,6 @@ function read(): State {
       return { active: typeof saved.active === "string" ? saved.active : "dark", custom }
     }
   } catch {
-    // A broken entry starts over from Dark.
   }
   const old = localStorage.getItem(OLD_KEY)
   if (old === "calm") {

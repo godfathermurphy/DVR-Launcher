@@ -68,8 +68,6 @@ export function featuresCheck(p: Project, system: SystemInfo | null): Check | nu
   const label = t("hardware.label")
   const gone = missing(needs, system)
   if (gone.length > 0) {
-    
-    
     const level: Level = gone.some((m) => m.sure && (m.key === "mesh" || m.key === "driver")) ? "concern" : "close"
     return { label, level, value: t("hardware.value.missing"), note: t(`hardware.need.${gone[0].key}`) }
   }

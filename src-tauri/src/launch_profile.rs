@@ -32,6 +32,9 @@ pub(crate) struct Profile {
     pub fsr_exposure_off: (&'static str, &'static str),
     pub shader_wait: (&'static str, &'static str),
     pub beside_program: &'static [(&'static str, &'static str)],
+    pub kits: &'static [(&'static str, &'static str, &'static str)],
+    pub streamline_var: Option<&'static str>,
+    pub mfg_var: Option<&'static str>,
     pub replacements: Option<(&'static str, &'static str)>,
     pub stream_budget: &'static str,
     pub stream_budgets: &'static [(u32, u32)],
@@ -57,6 +60,15 @@ pub(crate) const PROFILES: &[Profile] = &[Profile {
     fsr_exposure_off: ("LARP_FSR_AUTO_EXPOSURE", "0"),
     shader_wait: ("LARP_PIPELINE_WAIT_MS", "8"),
     beside_program: &[("LARP_DLSS_PATH", "dlss"), ("LARP_FSR_PATH", "fsr")],
+    kits: &[
+        ("LARP_DLSS_PATH", "dlss", "nvngx_dlss.dll"),
+        ("LARP_FSR_PATH", "fsr", "amd_fidelityfx_loader_dx12.dll"),
+        ("LARP_XESS_PATH", "xess", "libxess.dll"),
+        ("LARP_SDL_PATH", "sdl", "SDL3.dll"),
+        ("LARP_DLSS_INT8_DIR", "dlss-int8", "dlssg_sm86.dll"),
+    ],
+    streamline_var: Some("LARP_STREAMLINE_DIR"),
+    mfg_var: Some("LARP_MFG_UNLOCKER"),
     replacements: Some(("LARP_SHADER_REPLACE", "shader-replace")),
     stream_budget: "--stream-budget",
     stream_budgets: &[(7, 1500), (11, 2500), (u32::MAX, 3000)],
@@ -291,6 +303,8 @@ pub(crate) struct Folders<'a> {
     pub cache: &'a Path,
     pub data: &'a Path,
     pub replacements: &'a [PathBuf],
+    pub kits: Option<&'a Path>,
+    pub streamline: Option<&'a Path>,
 }
 
 impl Profile {
@@ -376,10 +390,32 @@ impl Profile {
             command.env(self.shader_wait.0, self.shader_wait.1);
         }
         let dir = exe.parent().unwrap_or(Path::new("."));
+        let mut set: Vec<&str> = Vec::new();
         for (var, folder) in self.beside_program {
             let path = dir.join(folder);
             if path.is_dir() {
                 command.env(var, path);
+                set.push(var);
+            }
+        }
+        if let Some(kits) = folders.kits {
+            for (var, folder, marker) in self.kits {
+                if set.contains(var) || dir.join(marker).is_file() {
+                    continue;
+                }
+                let path = kits.join(folder);
+                if path.join(marker).is_file() {
+                    command.env(var, path);
+                }
+            }
+        }
+        if let (Some(var), Some(streamline)) = (self.streamline_var, folders.streamline) {
+            command.env(var, streamline);
+        }
+        if let Some(var) = self.mfg_var {
+            let unlocker = dir.join("mfg").join("MFGUnlocker.dll");
+            if unlocker.is_file() {
+                command.env(var, unlocker);
             }
         }
         if let (Some((var, _)), Some(found)) = (
@@ -512,6 +548,8 @@ mod tests {
             cache: &cache,
             data: &data,
             replacements: &[],
+            kits: None,
+            streamline: None,
         };
         let game = Path::new("G:/game/title.exe");
         let command = larp().command(
@@ -603,6 +641,8 @@ mod tests {
             cache: &root,
             data: &root,
             replacements: &[],
+            kits: None,
+            streamline: None,
         };
         let options = Options {
             stream_budget: true,
@@ -624,12 +664,93 @@ mod tests {
     }
 
     #[test]
+    fn kits_fill_only_the_folders_the_build_does_not_carry() {
+        let root = temp("kits");
+        let bin = root.join("bin");
+        let kits = root.join("kits");
+        std::fs::create_dir_all(bin.join("dlss")).unwrap();
+        std::fs::create_dir_all(bin.join("mfg")).unwrap();
+        std::fs::write(bin.join("mfg").join("MFGUnlocker.dll"), b"x").unwrap();
+        for (folder, marker) in [
+            ("dlss", "nvngx_dlss.dll"),
+            ("xess", "libxess.dll"),
+            ("sdl", "SDL3.dll"),
+        ] {
+            std::fs::create_dir_all(kits.join(folder)).unwrap();
+            std::fs::write(kits.join(folder).join(marker), b"x").unwrap();
+        }
+        let streamline = root.join("sl");
+        let folders = Folders {
+            cache: &root,
+            data: &root,
+            replacements: &[],
+            kits: Some(&kits),
+            streamline: Some(&streamline),
+        };
+        let exe = bin.join("vodka.exe");
+        let command = larp().command(
+            &exe,
+            Path::new("G:/game/title.exe"),
+            false,
+            None,
+            Options::default(),
+            &folders,
+            "",
+            &[],
+        );
+        let env: std::collections::HashMap<String, String> = command
+            .get_envs()
+            .filter_map(|(k, v)| {
+                Some((
+                    k.to_string_lossy().into_owned(),
+                    v?.to_string_lossy().into_owned(),
+                ))
+            })
+            .collect();
+        assert_eq!(
+            env.get("LARP_DLSS_PATH").map(PathBuf::from),
+            Some(bin.join("dlss"))
+        );
+        assert_eq!(
+            env.get("LARP_XESS_PATH").map(PathBuf::from),
+            Some(kits.join("xess"))
+        );
+        assert_eq!(
+            env.get("LARP_SDL_PATH").map(PathBuf::from),
+            Some(kits.join("sdl"))
+        );
+        assert!(!env.contains_key("LARP_FSR_PATH"));
+        assert_eq!(
+            env.get("LARP_STREAMLINE_DIR").map(PathBuf::from),
+            Some(streamline.clone())
+        );
+        assert_eq!(
+            env.get("LARP_MFG_UNLOCKER").map(PathBuf::from),
+            Some(bin.join("mfg").join("MFGUnlocker.dll"))
+        );
+        std::fs::write(bin.join("SDL3.dll"), b"x").unwrap();
+        let command = larp().command(
+            &exe,
+            Path::new("G:/game/title.exe"),
+            false,
+            None,
+            Options::default(),
+            &folders,
+            "",
+            &[],
+        );
+        assert!(!command.get_envs().any(|(k, _)| k == "LARP_SDL_PATH"));
+    }
+
+    #[test]
     fn controls_set_what_larps_own_launchers_set_under_the_players_switches() {
         let root = temp("controls");
         let folders = Folders {
             cache: &root,
             data: &root,
             replacements: &[],
+            kits: None,
+            streamline: None,
         };
         let exe = root.join("larp.exe");
         let start = |controls, switches: &str| {
@@ -756,6 +877,8 @@ mod tests {
             cache: &root,
             data: &root,
             replacements: &[],
+            kits: None,
+            streamline: None,
         };
         let exe = root.join("larp.exe");
         let start = |options: Options, switches: &str| {

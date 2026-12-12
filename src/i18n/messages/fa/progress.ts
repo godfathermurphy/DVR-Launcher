@@ -2,7 +2,6 @@ import type { Translation } from "../../types"
 import type en from "../en/progress"
 
 export default {
-  
   phase: {
     receiving: "در حال دانلود",
     resolving: "در حال باز کردن",
@@ -12,11 +11,8 @@ export default {
     pipelines: "آماده‌سازی پایپ‌لاین‌ها",
     storing: "ذخیرهٔ پایپ‌لاین‌ها",
   },
-  
   count: "{phase} · {done} از {total}",
-  
   counted: "{phase} · {done}",
-  
   percent: "{phase} · {percent}",
   failed: { one: "{count} مورد ساخته نشد", other: "{count} مورد ساخته نشد" },
 } satisfies Translation<typeof en>

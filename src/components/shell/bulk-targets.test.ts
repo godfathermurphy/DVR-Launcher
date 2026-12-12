@@ -19,7 +19,7 @@ const repos = (kind: BulkKind) => bulkTargets(kind, projects).map((p) => p.repo)
 
 it("gives each bulk action only the projects it can do", () => {
   expect(repos("install")).toEqual(["a/new"])
-  
+
   expect(repos("update")).toEqual(["a/behind"])
   expect(repos("warm")).toEqual(["a/current", "a/behind", "a/zip", "a/kept"])
   expect(repos("uninstall")).toEqual(["a/current", "a/behind", "a/standalone", "a/zip", "a/kept"])

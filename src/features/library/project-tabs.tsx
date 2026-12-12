@@ -31,7 +31,7 @@ export function ProjectTabs({ project }: { project: Project }) {
   const screenshot = useStore((s) => s.screenshot)
   const listRef = useRef<HTMLDivElement>(null)
   const hidden = screenshot && (tab === "launch" || tab === "notes" || tab === "activity" || tab === "changes")
-  
+
   const onKey = (e: React.KeyboardEvent) => {
     const i = TABS.findIndex((x) => x.id === tab)
     const rtl = document.documentElement.dir === "rtl"

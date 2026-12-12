@@ -20,7 +20,7 @@ export function BackdropPicker() {
   const choice = useBackdropChoice()
   const own = useStore((s) => (s.snap?.backgrounds.length ?? 0) > 0)
   const shuffle = choice === "shuffle"
-  
+
   const [showShots, setShowShots] = useState(() => SHOTS.some((s) => s.id === choice))
   return (
     <>

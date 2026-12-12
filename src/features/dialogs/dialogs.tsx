@@ -53,7 +53,7 @@ function ImportDialog({ open, folder, onClose }: { open: boolean; folder?: strin
   const t = useT()
   const busy = useStore((s) => s.snap!.job.running)
   const [mode, setMode] = useState<"link" | "zip" | "found">("link")
-  
+
   const [found, setFound] = useState<FoundState>(emptyFound)
   const [adopting, setAdopting] = useState(false)
   const [askAdopt, setAskAdopt] = useState(false)
@@ -62,8 +62,7 @@ function ImportDialog({ open, folder, onClose }: { open: boolean; folder?: strin
     if (!open) setFound(emptyFound())
   }, [open, folder])
   useScanOnOpen(open, folder, setFound)
-  
-  
+
   const home = useStore((s) => besideInstall(s.snap?.settings.workspace, s.snap?.settings.install_dir_custom))
   useEffect(() => {
     if (open && mode === "found" && home && !found.folder && !found.scanning) void scanFolder(home, setFound)
@@ -82,11 +81,11 @@ function ImportDialog({ open, folder, onClose }: { open: boolean; folder?: strin
       setAdopting(false)
     }
   }
-  
+
   const confirmAdopt = () => (acknowledged.includes("import-repo") ? void adopt() : (setAskAdopt(true), setAskImport(true)))
   const [link, setLink] = useState("")
   const [error, setError] = useState<string | null>(null)
-  
+
   const [offer, setOffer] = useState<Extract<LinkProbe, { kind: "download" }> | null>(null)
   const [picked, setPicked] = useState<number | null>(null)
   const [checking, setChecking] = useState(false)
@@ -117,9 +116,9 @@ function ImportDialog({ open, folder, onClose }: { open: boolean; folder?: strin
       setError(String(e))
     }
   }
-  
+
   const confirm = () => (acknowledged.includes("import-repo") ? void add() : setAskImport(true))
-  
+
   const submit = async () => {
     if (offer) return confirm()
     setChecking(true)
@@ -184,7 +183,7 @@ function ImportDialog({ open, folder, onClose }: { open: boolean; folder?: strin
               onClick={async () => {
                 const path = await pickFile(t("dialogs.import.pickZip"), [{ name: t("dialogs.import.zip"), extensions: ["zip"] }])
                 if (!path) return
-                
+
                 if (acknowledged.includes("import-repo")) importZip(path)
                 else {
                   setZipPath(path)
@@ -221,7 +220,7 @@ function ImportDialog({ open, folder, onClose }: { open: boolean; folder?: strin
                 setPicked(null)
               }}
               onKeyDown={(e) => e.key === "Enter" && link.trim() && !checking && void submit()}
-              // i18n-ignore: an example address
+              // i18n-ignore
               placeholder="https://github.com/owner/project"
               aria-label={t("dialogs.import.link")}
               className="h-10 pl-9"
@@ -291,7 +290,7 @@ function DownloadOffer({ offer, picked, onPick }: { offer: Extract<LinkProbe, { 
           : offer.decision === "system"
             ? t("dialogs.import.system")
             : null
-  
+
   const file = picked === null ? null : offer.files[picked]
   const offVendor = file?.leans && offer.vendor && file.leans !== offer.vendor ? { file: file.leans, pc: offer.vendor } : null
   return (
@@ -588,7 +587,7 @@ function SaveRowActions({ option, folder, slots, onFolder, onFavorite, onSlots, 
             {exportable && (
               <MenuItem
                 onSelect={async () => {
-                  // i18n-ignore: the suggested file name stays as it is
+                  // i18n-ignore
                   const path = await saveFile(t("dialogs.saves.exportTitle"), "DVR Launcher Save.zip", [{ name: t("dialogs.saves.exportType"), extensions: ["zip"] }])
                   if (path) void run({ type: "export_save", source: exportable, path }, t("dialogs.saves.exported"))
                 }}
@@ -622,8 +621,7 @@ function SavesDialog({ repo, onClose }: { repo: string; onClose(): void }) {
   const [index, setIndex] = useState(0)
   const [naming, setNaming] = useState<string | null>(null)
   const [deleting, setDeleting] = useState(false)
-  
-  
+
   const [sub, setSub] = useState<{ folder: string } | "backups" | "transfer" | "slots" | null>(null)
   const load = async (keep?: { tab: SaveTab; title?: string }) => {
     const l = await run<SavesList>({ type: "saves_list", repo })
@@ -767,7 +765,7 @@ function SavesDialog({ repo, onClose }: { repo: string; onClose(): void }) {
         {options.map((o, i) => {
           const selected = i === index
           const title = screenshot && tab !== "this_build" ? t("dialogs.saves.example", { n: String(i + 1).padStart(2, "0") }) : o.title
-          
+
           const where = o.folder && !screenshot ? (o.kind === "fresh" ? `${t("dialogs.saves.where.fresh")} ${hideHome(o.folder)}` : hideHome(o.folder)) : o.detail
           return (
             <div

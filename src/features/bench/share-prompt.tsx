@@ -23,7 +23,6 @@ export function useSharePrompt() {
     if (latest === null) return
     const keys = latest ? latest.split("\t") : []
     if (seen.current === null) {
-      
       seen.current = new Set(keys)
       return
     }

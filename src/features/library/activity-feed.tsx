@@ -106,7 +106,6 @@ export function ActivityGroup({ project: p }: { project: Project }) {
           </span>
         </Row>
       ) : (
-        
         <Row label={t("library.activitySite.score")} hint={detail || t("library.activitySite.notScoredHint")}>
           <span className="text-body text-fg-2">{t("library.activitySite.notScored")}</span>
         </Row>
@@ -123,7 +122,7 @@ export function ActivityGroup({ project: p }: { project: Project }) {
           }
         />
       )}
-      
+
       {other && mine && (
         <Row
           label={t("library.activitySite.system")}
@@ -164,7 +163,7 @@ export function ActivityFeedSection({ project: p }: { project: Project }) {
       active = false
     }
   }, [id, screenshot])
-  
+
   if (!id || screenshot || !feed) return null
   const all = feed.url ?? p.listing.url
   return (

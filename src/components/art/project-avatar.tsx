@@ -8,7 +8,6 @@ export function avatarUrl(owner: string, px: number) {
 }
 
 export function ProjectAvatar({ project, owner, size = 28, className }: { project: Project; owner: string | null; size?: number; className?: string }) {
-  
   const [tries, setTries] = useState(0)
   const failed = tries > 1
   const retry = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)

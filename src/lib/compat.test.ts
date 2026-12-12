@@ -57,7 +57,6 @@ describe("mainGpu", () => {
   })
 
   it("is the card the launcher lists first (system.rs sort_main_first)", () => {
-    
     expect(mainGpu(system({ gpus: [gpu("AMD", 24, "big"), gpu("NVIDIA", 12, "small")] }))?.name).toBe("big")
     expect(mainGpu(system({ gpus: [gpu("NVIDIA", 8), gpu("Intel", 16)] }))?.vendor).toBe("NVIDIA")
   })

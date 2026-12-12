@@ -619,6 +619,8 @@ export interface DvrRuntime {
   found: boolean
   detail: string | null
   need: "required" | "optional"
+  vendor: "NVIDIA" | "AMD" | "Intel" | null
+  kit: boolean
   installable: boolean
   size_mb: number
   install: { state: "running" } | { state: "done" } | { state: "failed"; error: string } | null
@@ -671,7 +673,6 @@ export type AgentEvent =
   | { kind: "tool"; name: string; args: string }
   | { kind: "result"; text: string; error: boolean }
   | { kind: "approval"; id: string; tool: string; args: string; summary: string; detail: string | null }
-  /** The answer to an approval: the player's, "auto" when approved automatically, or a lapse. */
   | { kind: "answer"; id: string; approved: boolean; note: string | null }
   | { kind: "error"; text: string }
   | { kind: "done"; code: number | null; stopped: boolean }
@@ -803,7 +804,6 @@ export type Action =
   | { type: "stop" }
   | { type: "remove_custom"; repo: string }
   | { type: "add_repo_link"; link: string }
-  /** Adds a download link and installs it; `file` is the chosen file's manifest key or name. */
   | { type: "add_download"; link: string; file?: string | null; name?: string | null }
   | { type: "import_build_zip"; path: string }
   | { type: "dismiss_import_error" }
@@ -847,9 +847,7 @@ export type Action =
   | { type: "check_update" }
   | { type: "download_update" }
   | { type: "restart_to_update" }
-  /** Swaps the launcher's window for the update screen, which downloads the update and restarts. */
   | { type: "update_now" }
-  /** Leaves the update screen for the launcher's window; a download goes on. */
   | { type: "leave_update" }
   | { type: "saves_list"; repo: string }
   | { type: "checkpoint"; name: string; source: string }

@@ -331,7 +331,6 @@ export default {
     consoleHint: "O Series S renderiza na escala acima e faz upscaling.",
     output: "Resolução de saída",
     outputHint: "Precisa de suporte na compilação.",
-
     outputSeriesS: "O Series S mantém o tamanho de saída do próprio jogo.",
     fixes: "Correções e tela",
     fix8gb: "Correção para placas de 8 GB",
@@ -550,7 +549,6 @@ export default {
     madeForTip: "Este build é feito para {system}. Ele pode não rodar no {yours}.",
     scoreStat: "Nota do actiVIty",
     fpsOn: "Média com {gpu}",
-
     fpsOnRef: "Média com {gpu}, PC de referência",
     fpsRef: "Média no PC de referência do actiVIty",
     measuredWith: "Medido com {gpu}",

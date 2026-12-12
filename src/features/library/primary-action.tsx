@@ -13,9 +13,7 @@ import { progressLabel, progressShare } from "@/components/shell/job-progress"
 
 export type ActionState =
   | { kind: "busy"; label: string; share: number | null }
-  /** Waits in the queue for the builds before it (bulk.rs). */
   | { kind: "queued" }
-  /** `other`: the name of the project the job is for; null when it isn't one in the list. */
   | { kind: "waiting"; other: string | null }
   | { kind: "setup"; reason: string }
   | { kind: "install" }

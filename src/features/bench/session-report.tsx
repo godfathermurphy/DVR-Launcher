@@ -10,7 +10,7 @@ import { useShare } from "./share-store"
 
 export function SessionReports({ project }: { project: Project }) {
   const t = useT()
-  
+
   const sessions = [...project.sessions].reverse()
   return (
     <section className="space-y-3">
@@ -108,7 +108,7 @@ function FpsSummary({ fps: f }: { fps: NonNullable<SessionRecord["fps"]> }) {
     ["p5", f.p5],
     ["p1", f.p1],
   ] as const
-  
+
   const stats = all.every(([, v]) => fps(v) === fps(f.avg)) ? all.slice(0, 1) : all
   return (
     <div className="space-y-3">
@@ -162,7 +162,7 @@ function Details({ session: s }: { session: SessionRecord }) {
   const hit = cacheHitRate(s)
   const tel = s.tel ?? { rv: null, ttff: null, shp: null, pmade: null, ploaded: null, prej: null, prefused: null, mguard: null, devrm: null, dips: null }
   const told = Object.values(tel).some((v) => v != null)
-  
+
   const trouble = [tel.prefused, tel.prej, tel.mguard, tel.devrm]
   const clean = trouble.some((n) => n != null) && trouble.every((n) => !n)
   const nonzero = (n: number | null) => (n ? formatNumber(n) : null)

@@ -57,7 +57,7 @@ describe("missing", () => {
   })
   it("names an old Windows before Resizable BAR", () => {
     expect(missing(all, pc({ mesh_shaders: true, upload_heaps: false, windows_build: 22631 }))).toEqual([{ key: "windows", sure: true }])
-    
+
     expect(missing(all, pc({ mesh_shaders: true, windows_build: 19045 }))).toEqual([{ key: "windows", sure: true }])
   })
   it("names Resizable BAR on a new Windows", () => {

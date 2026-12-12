@@ -1,5 +1,4 @@
 export default {
-  
   stage: {
     update_failed: "Обновление не удалось",
     failed: "Ошибка",
@@ -14,31 +13,26 @@ export default {
     queued: "В очереди",
     playing: "В игре",
   },
-  
   mode: {
     fast: { label: "Быстрый", detail: "Series S в половинном масштабе, экономия памяти включена: для карт с 8 ГБ или 16 ГБ ОЗУ" },
     balanced: { label: "Сбалансированный", detail: "Series S в масштабе три четверти, под ваш экран" },
     best: { label: "Максимальное качество", detail: "Series X в полном разрешении, под ваш экран" },
   },
-  
   output: {
     default: "Как в игре",
     screen: "По размеру экрана (16:9)",
   },
-  
   memory: {
     Normal: "Обычная",
     Light: "Лёгкая (16 ГБ ОЗУ)",
     VeryLight: "Очень лёгкая (мягче текстуры)",
   },
-  
   theme: {
     dark: "Тёмная",
     light: "Светлая",
     calm: "Спокойная",
     paws: "Лапки",
   },
-  
   sort: {
     personalFps: "Личный FPS",
     listing: "Порядок actiVIty",
@@ -47,7 +41,6 @@ export default {
     stars: "Звёзды",
     commits: "Недавняя активность",
   },
-  
   compat: {
     gpu: "Видеокарта",
     ram: "Оперативная память",

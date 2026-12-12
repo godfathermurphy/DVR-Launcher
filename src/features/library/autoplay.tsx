@@ -39,11 +39,9 @@ export function useAutoplay() {
     }, 1000)
     show()
     return () => {
-      
       done = true
       clearInterval(timer)
       toast.dismiss(id)
     }
-    // The name is read once: the countdown does not start again when it changes.
   }, [repo])
 }

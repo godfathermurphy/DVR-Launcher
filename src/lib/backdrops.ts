@@ -4,7 +4,7 @@ import { SHOTS } from "./backdrop-shots"
 export interface Backdrop {
   id: string
   name: string
-  
+
   group?: string
   src: string
   thumb: string
@@ -27,7 +27,6 @@ const art = (id: string, name: string, anchor: number, more: Partial<Backdrop> =
 })
 
 export const BACKDROPS: Backdrop[] = [
-  
   { id: "robbery", name: "Jason and Lucia: Robbery", src: "/gta6/hero-bg.webp", thumb: "/gta6/art/thumbs/robbery.webp", aspect: 2707 / 2000, anchor: 0.7067, target: 0.816, ty: 1 }, // i18n-ignore
   art("beach", "Jason and Lucia: Beach", 0.696), // i18n-ignore
   art("rooftop", "Jason and Lucia: Rooftop", 0.744), // i18n-ignore
@@ -43,16 +42,16 @@ export const BACKDROPS: Backdrop[] = [
   art("drequan-priest", "DreQuan Priest", 0.776, { ty: 0.1 }), // i18n-ignore
   art("raul-bautista", "Raul Bautista", 0.712, { ty: 0.1 }), // i18n-ignore
   art("real-dimez", "Real Dimez", 0.504, { ty: 0.1 }), // i18n-ignore
-  
+
   art("vice-city", "Vice City", 0.6, { aspect: 2768 / 1641, ty: 0.5 }), // i18n-ignore
   art("leonida-keys", "Leonida Keys", 1, { aspect: 2768 / 1641, target: 1, ty: 0.5 }), // i18n-ignore
-  
+
   art("port-gellhorn", "Port Gellhorn", 0.6, { aspect: 2768 / 1641, target: 0.5, ty: 0.5 }), // i18n-ignore
   art("ambrosia", "Ambrosia", 0.6, { aspect: 2768 / 1641, target: 0.5, ty: 0.5 }), // i18n-ignore
   art("grassrivers", "Grassrivers", 0.6, { aspect: 2768 / 1641, target: 0.5, ty: 0.5 }), // i18n-ignore
-  
+
   art("mount-kalaga", "Mount Kalaga National Park", 1, { aspect: 2768 / 1641, target: 1, ty: 0.5 }), // i18n-ignore
-  
+
   art("robbery-logos", "Jason and Lucia: Robbery (With Logo)", 0.64, { ty: 0.3 }), // i18n-ignore
   art("beach-logos", "Jason and Lucia: Beach (With Logos)", 0.696), // i18n-ignore
   art("rooftop-logos", "Jason and Lucia: Rooftop (With Logos)", 0.744), // i18n-ignore

@@ -21,7 +21,7 @@ export function BulkDialog({ action, repos, onClose }: { action: BulkKind; repos
 
   const go = async () => {
     setBusy(true)
-    
+
     for (const p of untrusted) {
       if ((await run({ type: "trust_project", repo: p.repo })) === undefined) {
         setBusy(false)

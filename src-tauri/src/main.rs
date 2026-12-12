@@ -17,6 +17,7 @@ mod dev_tools;
 mod diagnose;
 mod discord;
 mod download;
+mod dvr_kits;
 mod dvr_mod_install;
 mod dvr_mods;
 mod dvr_runtimes;
@@ -115,6 +116,12 @@ async fn snapshot(handle: tauri::AppHandle) -> Result<launcher::Snapshot, String
 
 #[tauri::command]
 async fn act(action: Action, handle: tauri::AppHandle) -> Result<serde_json::Value, String> {
+    if matches!(action, Action::DvrRuntimes) {
+        return off_window(handle, |_, _| {
+            serde_json::to_value(dvr_runtimes::report()).map_err(|e| e.to_string())
+        })
+        .await;
+    }
     off_window(handle, move |state, handle| act_now(action, state, handle)).await
 }
 

@@ -2,13 +2,14 @@ import { useEffect, useState } from "react"
 import { create } from "zustand"
 import { useShallow } from "zustand/react/shallow"
 import { AnimatePresence, motion } from "motion/react"
-import { AlertTriangle, Boxes, CheckCircle2, Cpu, Download, Hammer, Layers, Loader2, MonitorCog, RefreshCw, ShieldCheck, Sparkles, Wrench, XCircle } from "lucide-react"
+import { AlertTriangle, Boxes, CheckCircle2, Cpu, Download, Gamepad2, Hammer, Layers, Loader2, MonitorCog, RefreshCw, ShieldCheck, Sparkles, Wrench, XCircle } from "lucide-react"
 import { Dialog } from "@/components/ui/dialog"
 import { requestInstall } from "@/features/dialogs/trust-dialog"
 import { useT } from "@/i18n"
 import { act } from "@/lib/api"
 import { allProjects, run, useStore } from "@/lib/store"
 import type { DvrRuntimes, Project, Snapshot } from "@/lib/types"
+import { BrandMark, brandOf } from "./brands"
 import { cn } from "@/lib/utils"
 import { PortArt } from "./art"
 import { Card } from "./parts"
@@ -22,7 +23,6 @@ export async function refreshRuntimes() {
     const data = await act<DvrRuntimes>({ type: "dvr_runtimes" })
     useRt.setState({ data })
   } catch {
-    // The screen keeps the last report.
   } finally {
     useRt.setState({ loading: false })
   }
@@ -46,6 +46,7 @@ export type NeedLevel = "required" | "recommended" | "optional"
 export interface Part {
   id: string
   name: string
+  vendor?: string | null
   found: boolean
   need: NeedLevel
   manual: boolean
@@ -64,12 +65,17 @@ function nvidiaCard(snap: Snapshot) {
   return snap.system?.gpus.some((g) => g.vendor === "NVIDIA") ?? false
 }
 
+function hasCard(snap: Snapshot, vendor: string) {
+  return snap.system?.gpus.some((g) => g.vendor === vendor) ?? false
+}
+
 export function allParts(rt: DvrRuntimes | null, snap: Snapshot, t: ReturnType<typeof useT>): Part[] {
   const parts: Part[] = (snap.brand.platform === "windows" ? (rt?.runtimes ?? []) : []).map((r) => ({
     id: r.id,
     name: r.name,
     found: r.found || r.install?.state === "done",
-    need: r.need,
+    need: r.vendor && hasCard(snap, r.vendor) ? "recommended" : r.id === "sdl3" ? "recommended" : r.need,
+    vendor: r.vendor,
     manual: !r.installable,
     busy: r.install?.state === "running",
     failed: r.install?.state === "failed" ? r.install.error : null,
@@ -97,6 +103,7 @@ export function allParts(rt: DvrRuntimes | null, snap: Snapshot, t: ReturnType<t
     parts.push({
       id: "nvidia",
       name: t("dvr.runtime.nvidiaName"),
+      vendor: "NVIDIA",
       found: nv.ready,
       need: nvidiaCard(snap) ? "recommended" : "optional",
       manual: false,
@@ -116,6 +123,8 @@ export function partsFor(p: Project, parts: Part[], snap: Snapshot): Part[] {
   if (agility?.need === "required") want.set("agility", "required")
   if (buildsFromSource(p)) want.set("build", "required")
   if (nvidiaCard(snap) && p.gpu.some((g) => /nvidia/i.test(g))) want.set("nvidia", "recommended")
+  if (buildsFromSource(p)) want.set("sdl3", "recommended")
+  for (const x of parts) if (x.vendor && x.id !== "nvidia" && x.need === "recommended") want.set(x.id, "recommended")
   return parts.filter((x) => want.has(x.id)).map((x) => ({ ...x, need: want.get(x.id)! }))
 }
 
@@ -202,8 +211,10 @@ export function RuntimeGate() {
   )
 }
 
-function PartIcon({ id, className }: { id: string; className?: string }) {
-  const Icon = id === "d3d12" ? MonitorCog : id === "vcredist" ? Boxes : id === "agility" ? Layers : id === "dotnet8" ? Cpu : id === "directx9" ? Sparkles : id === "build" ? Hammer : id === "nvidia" ? ShieldCheck : Wrench
+function PartIcon({ id, className, vendor, small = false }: { id: string; className?: string; vendor?: string | null; small?: boolean }) {
+  const brand = brandOf(vendor ?? (id.startsWith("dlss") ? "NVIDIA" : null))
+  if (brand) return <BrandMark brand={brand} className={cn("h-auto shrink-0", small ? "w-4" : "w-[22px]")} />
+  const Icon = id === "d3d12" ? MonitorCog : id === "vcredist" ? Boxes : id === "agility" ? Layers : id === "dotnet8" ? Cpu : id === "directx9" ? Sparkles : id === "build" ? Hammer : id === "sdl3" ? Gamepad2 : Wrench
   return <Icon className={className} aria-hidden />
 }
 
@@ -230,7 +241,7 @@ function PartRow({ x, i }: { x: Part; i: number }) {
       className="flex items-center gap-4 rounded-xl bg-white/[0.035] px-4 py-3.5"
     >
       <div className="grid size-10 shrink-0 place-items-center rounded-lg bg-white/[0.05]">
-        <PartIcon id={x.id} className="size-[18px] text-fg-2" />
+        <PartIcon id={x.id} vendor={x.vendor} className="size-[18px] text-fg-2" />
       </div>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2">
@@ -319,7 +330,7 @@ export function DvrRuntime() {
                   <ul className="divide-y divide-white/[0.05] bg-white/[0.02]">
                     {need.map((x) => (
                       <li key={x.id} className="flex items-center justify-between gap-2 px-3 py-2 text-[12.5px]">
-                        <span className="flex min-w-0 items-center gap-2 text-fg-2"><PartIcon id={x.id} className="size-3.5 shrink-0 text-[var(--dvr-accent-text)]" /><span className="truncate" dir="ltr">{x.name}</span></span>
+                        <span className="flex min-w-0 items-center gap-2 text-fg-2"><PartIcon id={x.id} vendor={x.vendor} small className="size-3.5 shrink-0 text-[var(--dvr-accent-text)]" /><span className="truncate" dir="ltr">{x.name}</span></span>
                         <PartState x={x} compact />
                       </li>
                     ))}

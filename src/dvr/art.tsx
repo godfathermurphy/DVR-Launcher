@@ -35,7 +35,11 @@ export function avatarFor(p: Project, size = 96) {
 
 interface PortImage { repo: string; banner: string | null; avatar: string | null }
 
-const useImages = create<{ banners: Record<string, string>; asked: boolean }>(() => ({ banners: {}, asked: false }))
+const useImages = create<{ banners: Record<string, string>; faces: Record<string, string>; asked: boolean }>(() => ({ banners: {}, faces: {}, asked: false }))
+
+export function imageKey(p: Project) {
+  return p.web_url && !p.web_url.startsWith("https://github.com/") ? p.web_url : p.repo
+}
 
 export async function loadPortImages(repos: string[]) {
   if (useImages.getState().asked || repos.length === 0) return
@@ -45,10 +49,14 @@ export async function loadPortImages(repos: string[]) {
     const { invoke } = await import("@tauri-apps/api/core")
     const list = await invoke<PortImage[]>("dvr_port_images", { repos })
     const banners: Record<string, string> = {}
-    for (const i of list) if (i.banner) banners[i.repo.toLowerCase()] = i.banner
-    useImages.setState({ banners })
+    const faces: Record<string, string> = {}
+    for (const i of list) {
+      if (i.banner) banners[i.repo.toLowerCase()] = i.banner
+      if (i.avatar?.startsWith("data:image/")) faces[i.repo.toLowerCase()] = i.avatar
+    }
+    useImages.setState({ banners, faces })
   } catch {
-    useImages.setState({ banners: {} })
+    useImages.setState({ banners: {}, faces: {} })
   }
 }
 
@@ -86,12 +94,14 @@ function Overlay() {
 
 export function PortArt({ p, big = false, className, avatar = true }: { p: Project; big?: boolean; className?: string; avatar?: boolean }) {
   const t = useT()
-  const banner = useImages((s) => s.banners[p.repo.toLowerCase()] ?? null)
+  const key = imageKey(p).toLowerCase()
+  const banner = useImages((s) => s.banners[key] ?? null)
+  const forgeFace = useImages((s) => s.faces[key] ?? null)
   const [bannerBroken, setBannerBroken] = useState(false)
   const [faceBroken, setFaceBroken] = useState(false)
   const [faceIn, setFaceIn] = useState(false)
   const [artBroken, setArtBroken] = useState(false)
-  const face = avatarFor(p, 400)
+  const face = avatarFor(p, 400) ?? forgeFace
   const alt = t("dvr.art.alt", { name: p.name })
   const mode = banner && !bannerBroken ? "banner" : !big && face && !faceBroken ? "owner" : "game"
   return (
@@ -106,7 +116,7 @@ export function PortArt({ p, big = false, className, avatar = true }: { p: Proje
       )}
       <Overlay />
       {avatar && big && face && !faceBroken && (
-        <img src={avatarFor(p, 96)!} alt="" draggable={false} loading="lazy" className="absolute end-4 top-14 size-12 rounded-full border-2 border-black/40 shadow-lg" />
+        <img src={avatarFor(p, 96) ?? face} alt="" draggable={false} loading="lazy" className="absolute end-4 top-14 size-12 rounded-full border-2 border-black/40 shadow-lg" />
       )}
     </div>
   )
