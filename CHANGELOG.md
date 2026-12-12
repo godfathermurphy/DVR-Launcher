@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.1
+
+- The app icon has rounded corners with clean edges at every size, like the other launchers.
+- The DVR screens are translated into German, Spanish, French, Brazilian Portuguese, Russian, Polish, Turkish, Hungarian, Persian and Chinese (simplified and traditional), on top of English and Arabic.
+
 ## 0.1.0
 
 The first release of DVR Launcher.
