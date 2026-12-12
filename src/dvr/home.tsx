@@ -10,6 +10,8 @@ import type { DvrScreen } from "./shell"
 import { MainButton, usePlayed } from "./parts"
 import { PortArt } from "./art"
 import { openWhatsNew } from "./updates"
+import { Kebab } from "@/features/library/library-view"
+import { ProjectTabs } from "@/features/library/project-tabs"
 
 function Stat({ value, label }: { value: string; label: string }) {
   return (
@@ -63,8 +65,21 @@ function Hero({ onScreen }: { onScreen: (s: DvrScreen) => void }) {
           <div className="flex w-[240px]"><MainButton p={p} /></div>
           <button type="button" onClick={() => onScreen("ports")} aria-label={t("dvr.ready.change")} title={t("dvr.ready.change")} className="grid size-14 place-items-center rounded-[14px] bg-white/[0.08] text-fg backdrop-blur transition hover:bg-white/[0.14]"><Layers className="size-5" /></button>
           <button type="button" onClick={() => onScreen("mods")} aria-label={t("dvr.nav.mods")} title={t("dvr.nav.mods")} className="grid size-14 place-items-center rounded-[14px] bg-white/[0.08] text-fg backdrop-blur transition hover:bg-white/[0.14]"><Puzzle className="size-5" /></button>
+          <Kebab project={p} />
         </div>
       </motion.div>
+    </section>
+  )
+}
+
+function Details() {
+  const p = usePlayed()
+  if (!p) return null
+  return (
+    <section className="px-10 pb-10">
+      <div className="rounded-2xl bg-white/[0.035] p-5">
+        <ProjectTabs project={p} />
+      </div>
     </section>
   )
 }
@@ -100,6 +115,7 @@ export function DvrHome({ onScreen }: { onScreen: (s: DvrScreen) => void }) {
   return (
     <div className="flex min-h-full flex-col">
       <Hero onScreen={onScreen} />
+      <Details />
       <TopPorts onScreen={onScreen} />
     </div>
   )

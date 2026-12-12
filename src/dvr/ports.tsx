@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react"
 import { useShallow } from "zustand/react/shallow"
 import { AnimatePresence, motion } from "motion/react"
-import { AlertTriangle, CheckCircle2, ExternalLink, Gauge, Search, Sparkles, Star, X } from "lucide-react"
+import { Plus, AlertTriangle, CheckCircle2, ExternalLink, Gauge, Search, Sparkles, Star, X } from "lucide-react"
 import { useT } from "@/i18n"
 import { openUrl } from "@/lib/api"
 import { matchesCard } from "@/lib/compat"
@@ -161,6 +161,7 @@ export function DvrPorts() {
         {(["all", "fits", "installed", "updates"] as Filter[]).map((f) => (
           <button key={f} type="button" className={chip(filter === f)} onClick={() => setFilter(f)}>{t(`dvr.ports.filter.${f}`)}</button>
         ))}
+        <button type="button" onClick={() => useStore.getState().open({ kind: "import" })} className="flex h-9 items-center gap-1.5 rounded-lg bg-white/[0.08] px-3 text-[13px] text-fg transition hover:bg-white/[0.14]"><Plus className="size-4" />{t("dvr.ports.add")}</button>
         <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label={t("dvr.ports.sortLabel")} className="h-9 rounded-full border border-white/10 bg-[#140d1c] px-3 text-[13px] text-fg-2">
           {(["stars", "fps", "name"] as Sort[]).map((s) => <option key={s} value={s}>{t(`dvr.ports.sort.${s}`)}</option>)}
         </select>

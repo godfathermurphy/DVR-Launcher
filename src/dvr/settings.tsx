@@ -255,7 +255,7 @@ function About() {
         <img src="/gta6/art/vice-city.webp" alt="" className="absolute inset-0 size-full object-cover opacity-25" draggable={false} />
         <div className="absolute inset-0 bg-[linear-gradient(180deg,rgb(20_13_28/0.5),rgb(20_13_28/0.95))]" />
         <div className="relative flex items-center gap-4">
-          <img src="/logo.svg" alt="" width={64} height={64} className="rounded-[18px] shadow-[0_0_40px_rgb(var(--dvr-accent-rgb)/0.5)]" />
+          <img src="/logo.png" alt="" width={64} height={64} className="rounded-[18px] shadow-[0_0_40px_rgb(var(--dvr-accent-rgb)/0.5)]" />
           <div>
             <div className="font-display text-[24px] font-extrabold rtl:text-right" dir="ltr">DVR Launcher <span className="text-[14px] font-normal text-fg-3">{snap.version}</span></div>
             <div className="text-[13px] text-fg-2">{t("dvr.set.aboutLead")}</div>

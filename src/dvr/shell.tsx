@@ -7,6 +7,12 @@ import { Boxes, Gauge, Home, Layers, Puzzle, Save, Settings } from "lucide-react
 import { WindowControls } from "@/components/shell/window-controls"
 import { Tooltip, TooltipProvider } from "@/components/ui/tooltip"
 import { Dialogs } from "@/features/dialogs/dialogs"
+import { ShareDialog } from "@/features/bench/share-dialog"
+import { useSharePrompt } from "@/features/bench/share-prompt"
+import { useAutoplay } from "@/features/library/autoplay"
+import { LauncherUpdate } from "@/features/shared/launcher-update"
+import { JobCard } from "@/components/shell/job-card"
+import { OfflineStrip } from "@/components/shell/offline-strip"
 import { isRtl, useLocale, useT } from "@/i18n"
 import { act, getBackend, platformName } from "@/lib/api"
 import { allProjects, run, scheduleRefresh, useStore } from "@/lib/store"
@@ -41,7 +47,7 @@ function Rail({ screen, onScreen }: { screen: DvrScreen; onScreen: (s: DvrScreen
   return (
     <nav aria-label={t("dvr.nav.label")} className="relative z-40 flex w-[68px] shrink-0 flex-col items-center gap-1 border-e border-white/[0.06] bg-black/30 py-3 backdrop-blur-xl">
       <button type="button" onClick={() => onScreen("home")} aria-label={t("dvr.nav.home")} className="mb-3">
-        <img src="/logo.svg" alt="" width={38} height={38} draggable={false} className="rounded-[11px]" />
+        <img src="/logo.png" alt="" width={38} height={38} draggable={false} className="rounded-[11px]" />
       </button>
       {NAV.map(({ id, icon: Icon }) => {
         const on = id === screen
@@ -94,6 +100,8 @@ export function DvrApp() {
   const rtl = isRtl(useLocale())
   const ready = useStore((s) => s.snap !== null)
   const [screen, setScreen] = useState<DvrScreen>(startScreen)
+  useSharePrompt()
+  useAutoplay()
   useEffect(() => {
     let off: (() => void) | undefined
     void getBackend().then(async (b) => {
@@ -127,9 +135,15 @@ export function DvrApp() {
               <DvrSettings onScreen={setScreen} />
             )}
           </div>
+          <div className="pointer-events-none absolute bottom-4 end-4 z-30 flex w-[300px] flex-col gap-2 [&>*]:pointer-events-auto">
+            {ready && <LauncherUpdate />}
+            {ready && <JobCard />}
+          </div>
+          {ready && <OfflineStrip />}
           </div>
         </div>
         <Dialogs />
+        <ShareDialog />
         <RuntimeGate />
         <WhatsNewSheet />
         <UpdateWatch />

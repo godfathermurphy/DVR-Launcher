@@ -43,7 +43,7 @@ function Hello() {
   const langs: [string, string][] = [["ar", "العربية"], ["en", "English"]]
   return (
     <div className="flex flex-col items-center text-center">
-      <motion.img src="/logo.svg" alt="" width={88} height={88} initial={{ scale: 0.6, opacity: 0, rotate: -8 }} animate={{ scale: 1, opacity: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 220, damping: 16 }} className="rounded-[24px] shadow-[0_0_60px_rgb(var(--dvr-accent-rgb)/0.55)]" />
+      <motion.img src="/logo-animated.webp" alt="" width={88} height={88} initial={{ scale: 0.6, opacity: 0, rotate: -8 }} animate={{ scale: 1, opacity: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 220, damping: 16 }} className="rounded-[24px] shadow-[0_0_60px_rgb(var(--dvr-accent-rgb)/0.55)]" />
       <h1 className="mt-6 font-display text-[34px] font-extrabold leading-tight">{t("dvr.welcome.hello.title")}</h1>
       <p className="mt-3 max-w-[460px] text-[14.5px] leading-relaxed text-fg-2">{t("dvr.welcome.hello.lead")}</p>
       <div className="mt-7 text-[12px] text-fg-3">{t("dvr.welcome.hello.language")}</div>

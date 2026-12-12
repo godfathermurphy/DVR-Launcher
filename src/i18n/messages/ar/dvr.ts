@@ -31,6 +31,7 @@ export default {
   },
   home: { fps: "إطار", stars: "نجمة", version: "النسخة", all: "الكل" },
   ports: {
+    add: "أضف بورت",
     search: "ابحث في البورتات",
     filter: { all: "الكل", fits: "تناسب كرتي", installed: "المركّبة", updates: "تحديثات" },
     sortLabel: "الترتيب",

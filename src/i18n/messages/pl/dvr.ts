@@ -31,6 +31,7 @@ export default {
   },
   home: { fps: "FPS", stars: "Stars", version: "Version", all: "All ports" },
   ports: {
+    add: "Add a port",
     search: "Search ports",
     filter: { all: "All", fits: "Fits my card", installed: "Installed", updates: "Updates" },
     sortLabel: "Sort",

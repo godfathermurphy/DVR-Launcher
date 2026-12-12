@@ -88,7 +88,7 @@ export function UpdateScreen() {
       
       <div className="pointer-events-none relative flex w-full max-w-[340px] flex-col items-center animate-[fade-in_400ms_ease-out]">
         <img
-          src="/logo.svg"
+          src="/logo.png"
           alt=""
           draggable={false}
           className="size-16 rounded-[16px] shadow-[0_0_0_1px_rgb(255_255_255/0.06),0_10px_32px_-8px_rgb(147_5_233/0.45)]"
