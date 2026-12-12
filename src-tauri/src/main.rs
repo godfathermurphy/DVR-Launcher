@@ -4,6 +4,7 @@ mod i18n;
 mod activity_api;
 mod addons;
 mod agent_runner;
+mod auto_tune;
 mod backgrounds;
 mod bench;
 mod brand;
@@ -31,6 +32,7 @@ mod harness;
 mod ingame_bar;
 mod job_log;
 mod known_problems;
+mod larp_schema;
 mod larp_settings;
 mod launch_profile;
 mod launcher;
@@ -39,6 +41,7 @@ mod notify;
 mod own_launcher;
 mod pad_bridge;
 mod patches;
+mod pc_checks;
 mod platform;
 mod play_stats;
 mod previous;
@@ -116,6 +119,18 @@ async fn snapshot(handle: tauri::AppHandle) -> Result<launcher::Snapshot, String
 
 #[tauri::command]
 async fn act(action: Action, handle: tauri::AppHandle) -> Result<serde_json::Value, String> {
+    if matches!(action, Action::PcChecks) {
+        return off_window(handle, |state, _| {
+            let driver = state.app.lock().unwrap().nvidia_driver();
+            let checks = pc_checks::checks(
+                driver.as_deref(),
+                dvr_runtimes::hags_on(),
+                &pc_checks::processes(),
+            );
+            serde_json::to_value(checks).map_err(|e| e.to_string())
+        })
+        .await;
+    }
     if matches!(action, Action::DvrRuntimes) {
         return off_window(handle, |_, _| {
             serde_json::to_value(dvr_runtimes::report()).map_err(|e| e.to_string())

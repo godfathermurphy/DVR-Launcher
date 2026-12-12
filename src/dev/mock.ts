@@ -3,7 +3,7 @@ import { BUILD_NOW, mockCommunity, mockSessions, mockShare } from "./mock-bench"
 import { MOCK_NO_LOADER, mockChoosePreset, mockViceMods, mockViceModsBuild } from "./mock-vicemods"
 import { mockSaveBackups, mockSavePicture, mockSaveRename, mockSaveRestore, mockSaveSlots, mockTransferImport, mockTransferScan, mockWgsImport, mockWgsScan } from "./mock-saves"
 import type { FoundBuild, LarpSettingsView } from "@/lib/types"
-import type { Action, ActivityFeed, AddonView, ReshadeLook, ReshadePackage, ReshadeView, AgentEvent, AgentEventsView, DevToolView, DownloadFile, DvrFamily, DvrModState, DvrModsView, DvrRuntime, DvrRuntimes, Graphics, HarnessScenarios, HarnessSummary, JobProgress, LinkProbe, LogView, MacRunner, MacRunnerChoice, Project, ProjectVersions, ResponsibilityId, Snapshot, StageKind, StorageView, SwitchGuide, UpdateNotes } from "@/lib/types"
+import type { Action, ActivityFeed, AutoTuneView, LarpOption, AddonView, ReshadeLook, ReshadePackage, ReshadeView, AgentEvent, AgentEventsView, DevToolView, DownloadFile, DvrFamily, DvrModState, DvrModsView, DvrRuntime, DvrRuntimes, Graphics, HarnessScenarios, HarnessSummary, JobProgress, LinkProbe, LogView, MacRunner, MacRunnerChoice, Project, ProjectVersions, ResponsibilityId, Snapshot, StageKind, StorageView, SwitchGuide, UpdateNotes } from "@/lib/types"
 
 const CONTROLLER_CONTROLS: { id: string; label: string; default_key: number }[] = [
   { id: "menu", label: "Menu", default_key: 0x1b }, { id: "view", label: "View", default_key: 0x09 },
@@ -103,6 +103,7 @@ const state = {
   toolsReady: mode !== "fresh",
   runtimesFound: new Set<string>(mode === "fresh" ? ["d3d12", "directx9"] : ["d3d12", "vcredist", "dotnet8", "directx9"]),
   runtimeInstalls: {} as Record<string, DvrRuntime["install"]>,
+  autoTuneOff: false,
   nvidiaBusy: false,
   modJobs: {} as Record<string, DvrModState["job"]>,
   modsInstalled: { worldsmith: { id: "worldsmith", tag: "v2026.12.09", sha256: "", verified: false, family: "larp", files: [], tool: null } } as Record<string, DvrModState["installed"]>,
@@ -579,11 +580,34 @@ function larpSettingsView(repo: string): LarpSettingsView {
   return {
     exists: mode !== "missing",
     running: mode === "running",
-    options: LARP_SETTINGS.map(([key, section, choices]) => {
+    options: LARP_SETTINGS.map(([key, section, choices]): LarpOption => {
       const value = values?.get(key) ?? (mode === "missing" ? "default" : (file[key] ?? "default"))
       const known = value === "default" || choices.includes(value)
-      return { key, section: section === "p" ? "picture" : "untested", choices: known ? choices : [...choices, value], value }
-    }),
+      return { key, section: section === "p" ? "picture" : "untested", choices: known ? choices : [...choices, value], value, launch: false }
+    }).concat(
+      ([
+        { key: "crowd_density", section: "picture", choices: ["50%", "75%", "85%", "100%", "125%"], value: values?.get("crowd_density") ?? "default", label: "Crowd density", about: "Scales ambient pedestrians.", launch: false },
+        { key: "heat_haze", section: "picture", choices: ["off", "on"], value: values?.get("heat_haze") ?? "default", label: "Heat haze", about: "Heat shimmer.", launch: false },
+      ] satisfies LarpOption[]),
+    ),
+    from_source: true,
+  }
+}
+
+function autoTuneView(repo: string): AutoTuneView {
+  return {
+    on: !state.autoTuneOff,
+    applies: true,
+    series_s: true,
+    picks: [
+      { key: "upscaler", value: "dlss", why: "rtx" },
+      { key: "upscaler_mode", value: "performance", why: "speedFirst" },
+      { key: "frame_generator", value: "dlss", why: "fgNative" },
+      { key: "frame_generation", value: "2x", why: "fgNative" },
+      { key: "crowd_density", value: "85%", why: "cpuMid" },
+    ],
+    mine: state.larpSettings.get(repo)?.has("crowd_density") ? ["crowd_density"] : [],
+    hags_off: params.get("hags") === "off",
   }
 }
 
@@ -840,6 +864,17 @@ async function act(a: Action): Promise<unknown> {
       break
     case "larp_settings":
       return larpSettingsView(a.repo)
+    case "auto_tune":
+      return autoTuneView(a.repo)
+    case "pc_checks":
+      return [
+        { id: "driver", status: "ok", value: "591.44" },
+        { id: "hags", status: params.get("hags") === "off" ? "warn" : "ok", value: null },
+        { id: "remappers", status: "warn", value: "DS4Windows" },
+      ]
+    case "set_auto_tune":
+      state.autoTuneOff = !a.on
+      break
     case "set_larp_setting": {
       if (params.get("larp") === "running") throw new Error("Close the game first: its own menu saves the settings it started with, which would undo this change.")
       if (params.get("larp") === "missing") throw new Error("The game's settings appear after its first start. Play once, then change them here.")

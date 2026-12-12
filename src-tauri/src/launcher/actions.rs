@@ -307,6 +307,13 @@ pub(crate) enum Action {
     LarpSettings {
         repo: String,
     },
+    AutoTune {
+        repo: String,
+    },
+    PcChecks,
+    SetAutoTune {
+        on: bool,
+    },
     SetLarpSetting {
         repo: String,
         key: String,
@@ -1383,6 +1390,7 @@ impl App {
                 Value::Null
             }
             Action::SetDefaultGraphics { graphics } => {
+                self.saved.console_chosen = true;
                 self.saved.set_default_graphics(graphics);
                 Value::Null
             }
@@ -1430,8 +1438,39 @@ impl App {
                 Value::Null
             }
             Action::LarpSettings { repo } => json!(self.larp_settings(&repo)?),
+            Action::AutoTune { repo } => self.auto_tune_view(&repo)?,
+            Action::PcChecks => Value::Null,
+            Action::SetAutoTune { on } => {
+                self.saved.auto_tune_off = !on;
+                Value::Null
+            }
             Action::SetLarpSetting { repo, key, value } => {
-                json!(self.set_larp_setting(&repo, &key, &value)?)
+                let launch = self
+                    .larp_schema(&repo)
+                    .and_then(|defs| defs.into_iter().find(|d| d.key == key && d.launch_only));
+                match launch {
+                    Some(def) => {
+                        let value = value.trim();
+                        if value != crate::larp_settings::DEFAULT
+                            && !def.choices.iter().any(|c| c == value)
+                        {
+                            return Err(msg_str!(
+                                "That is not a value larp offers for this setting."
+                            )
+                            .into());
+                        }
+                        let env = def.env.unwrap_or_default();
+                        let text = crate::larp_settings::with_switch(
+                            &self.effective_switches(&repo),
+                            &env,
+                            value,
+                        );
+                        self.launch_mut(&repo).switches = Some(text);
+                        self.tidy_launch(&repo);
+                        json!(self.larp_settings(&repo)?)
+                    }
+                    None => json!(self.set_larp_setting(&repo, &key, &value)?),
+                }
             }
             Action::Addons { repo } => json!(self.addons_for(&repo)?),
             Action::AddonSet {
@@ -2002,6 +2041,10 @@ impl App {
         }) || game_running_from(&slug(repo))
     }
 
+    fn larp_schema(&self, repo: &str) -> Option<Vec<crate::larp_schema::Def>> {
+        crate::larp_schema::for_repo(&repo_dir(repo))
+    }
+
     fn larp_settings(&self, repo: &str) -> Result<crate::larp_settings::View, String> {
         let path = self.larp_settings_file(repo)?;
         let text = match std::fs::read_to_string(&path) {
@@ -2009,10 +2052,16 @@ impl App {
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => None,
             Err(error) => return Err(msg!("Could not read the game's settings: {error}")),
         };
-        Ok(crate::larp_settings::view(
-            text.as_deref(),
-            self.larp_game_running(repo),
-        ))
+        let running = self.larp_game_running(repo);
+        Ok(match self.larp_schema(repo) {
+            Some(defs) => crate::larp_settings::view_from(
+                text.as_deref(),
+                running,
+                &defs,
+                &self.effective_switches(repo),
+            ),
+            None => crate::larp_settings::view(text.as_deref(), running),
+        })
     }
 
     fn set_larp_setting(
@@ -2038,12 +2087,24 @@ impl App {
             }
             Err(error) => return Err(msg!("Could not read the game's settings: {error}")),
         };
-        let changed = crate::larp_settings::change(&text, key, value).map_err(|_| {
-            msg_str!("That is not a value larp offers for this setting.").to_owned()
-        })?;
+        let defs = self.larp_schema(repo);
+        let changed = match &defs {
+            Some(defs) => crate::larp_settings::change_from(&text, key, value, defs),
+            None => crate::larp_settings::change(&text, key, value),
+        }
+        .map_err(|_| msg_str!("That is not a value larp offers for this setting.").to_owned())?;
         crate::larp_settings::write(&path, &changed)
             .map_err(|error| msg!("Could not save the game's settings: {error}"))?;
-        Ok(crate::larp_settings::view(Some(&changed), false))
+        crate::auto_tune::mark_mine(&path, key);
+        Ok(match &defs {
+            Some(defs) => crate::larp_settings::view_from(
+                Some(&changed),
+                false,
+                defs,
+                &self.effective_switches(repo),
+            ),
+            None => crate::larp_settings::view(Some(&changed), false),
+        })
     }
 
     fn addons_for(&self, repo: &str) -> Result<Vec<AddonView>, String> {
@@ -2153,6 +2214,78 @@ impl App {
             self.tidy_launch(repo);
         }
         Ok(())
+    }
+
+    pub(crate) fn nvidia_driver(&self) -> Option<String> {
+        let system = self.system.lock().unwrap();
+        let system = system.as_ref()?;
+        let gpu = system
+            .gpus
+            .iter()
+            .find(|g| g.vendor == crate::system::Vendor::Nvidia)?;
+        system.driver_of(&gpu.name).filter(|v| !v.is_empty())
+    }
+
+    pub(crate) fn tune_facts(&self) -> crate::auto_tune::Facts {
+        let system = self.system.lock().unwrap();
+        let Some(system) = system.as_ref() else {
+            return crate::auto_tune::Facts::default();
+        };
+        let gpu = crate::system::main_gpu(&system.gpus);
+        crate::auto_tune::Facts {
+            vendor: gpu.map(|g| g.vendor),
+            gpu: gpu.map(|g| g.name.clone()).unwrap_or_default(),
+            vram_gb: self
+                .saved
+                .spec_vram_gb
+                .or_else(|| gpu.and_then(|g| g.vram_gb))
+                .unwrap_or(0.0),
+            threads: system.cpu_cores.unwrap_or(0),
+            ram_gb: system.ram_gb.unwrap_or(0.0),
+            mfg_unlocker: false,
+            hags_on: None,
+        }
+    }
+
+    fn auto_tune_view(&self, repo: &str) -> Result<Value, String> {
+        let p = self.project(repo)?;
+        let mut facts = self.tune_facts();
+        let exe = dev_program(&p);
+        facts.mfg_unlocker = exe
+            .as_deref()
+            .and_then(std::path::Path::parent)
+            .is_some_and(|dir| dir.join("mfg").join("MFGUnlocker.dll").is_file());
+        facts.hags_on = crate::dvr_runtimes::hags_on();
+        let larp = exe
+            .as_deref()
+            .and_then(crate::launch_profile::for_program)
+            .is_some_and(|profile| profile.id == "larp");
+        let defs = self
+            .larp_schema(repo)
+            .unwrap_or_else(crate::larp_settings::static_defs);
+        let console_auto = !self.saved.console_chosen
+            && self
+                .saved
+                .project_launch
+                .get(&project_key(repo))
+                .is_none_or(|launch| launch.graphics.is_none());
+        let mine: Vec<String> = self
+            .larp_settings_file(repo)
+            .map(|path| {
+                crate::auto_tune::read_record(&path)
+                    .mine
+                    .into_iter()
+                    .collect()
+            })
+            .unwrap_or_default();
+        Ok(json!({
+            "on": !self.saved.auto_tune_off,
+            "applies": larp,
+            "series_s": if console_auto { crate::auto_tune::series_s(&facts) } else { None },
+            "picks": crate::auto_tune::picks(&facts, &defs),
+            "mine": mine,
+            "hags_off": facts.hags_on == Some(false),
+        }))
     }
 
     pub(crate) fn hardware(&self) -> crate::known_problems::Hardware {

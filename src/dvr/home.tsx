@@ -8,6 +8,7 @@ import { allProjects, run, useStore } from "@/lib/store"
 import { BrandChip } from "./brands"
 import { cn } from "@/lib/utils"
 import type { DvrScreen } from "./shell"
+import type { Project } from "@/lib/types"
 import { MainButton, usePlayed } from "./parts"
 import { PortArt } from "./art"
 import { openWhatsNew } from "./updates"
@@ -73,11 +74,55 @@ function Hero({ onScreen }: { onScreen: (s: DvrScreen) => void }) {
   )
 }
 
+const KEYS = ["F5", "F6", "F7", "F8", "[ ]", "F9", "F10", "Alt+Enter"] as const
+const KEY_TEXT = ["onFoot", "cursor", "firstPerson", "carCamera", "aim", "hud", "menu", "fullscreen"] as const
+
+function switchOn(text: string, name: string) {
+  return text.split("\n").some((line) => line.trim().replace(/\s+/g, "") === `${name}=1`)
+}
+
+function withSwitch(text: string, name: string, on: boolean) {
+  const lines = text.split("\n").filter((line) => line.trim() && line.split("=")[0].trim() !== name)
+  if (on) lines.push(`${name}=1`)
+  return lines.join("\n")
+}
+
+function LarpTips({ p }: { p: Project }) {
+  const t = useT()
+  const global = useStore((s) => s.snap?.settings.extra_env ?? "")
+  if (p.launch_profile !== "larp" || !p.repo.toLowerCase().includes("vodka")) return null
+  const switches = p.launch.switches ?? global
+  const wide = typeof window !== "undefined" && window.screen.width / Math.max(1, window.screen.height) >= 2.2
+  const ultrawide = switchOn(switches, "LARP_ULTRAWIDE")
+  return (
+    <div className="mb-4 rounded-2xl bg-white/[0.035] p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h3 className="text-[15px] font-semibold">{t("dvr.tips.title")}</h3>
+        {(wide || ultrawide) && (
+          <button type="button" role="switch" aria-checked={ultrawide} onClick={() => void run({ type: "set_project_switches", repo: p.repo, value: withSwitch(switches, "LARP_ULTRAWIDE", !ultrawide) })} className={cn("h-8 rounded-full px-3.5 text-[12.5px] font-semibold transition", ultrawide ? "bg-[var(--dvr-accent)] text-white" : "bg-white/[0.08] text-fg-2 hover:bg-white/[0.14]")}>
+            {t("dvr.tips.ultrawide")}
+          </button>
+        )}
+      </div>
+      <p className="mt-1 text-[12.5px] text-fg-3">{t("dvr.tips.first")}</p>
+      <ul className="mt-4 grid grid-cols-2 gap-x-6 gap-y-2 xl:grid-cols-4">
+        {KEYS.map((k, i) => (
+          <li key={k} className="flex items-center gap-2.5 text-[12.5px] text-fg-2">
+            <kbd className="min-w-[44px] rounded-md border border-white/15 bg-black/30 px-1.5 py-0.5 text-center font-mono text-[11.5px] text-fg" dir="ltr">{k}</kbd>
+            {t(`dvr.tips.keys.${KEY_TEXT[i]}`)}
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
 function Details() {
   const p = usePlayed()
   if (!p) return null
   return (
     <section className="px-10 pb-10">
+      <LarpTips p={p} />
       <div className="rounded-2xl bg-white/[0.035] p-5">
         <ProjectTabs project={p} />
       </div>

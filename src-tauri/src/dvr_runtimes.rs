@@ -94,6 +94,25 @@ pub(crate) fn windows_build() -> u32 {
     })
 }
 
+#[cfg(windows)]
+pub(crate) fn hags_on() -> Option<bool> {
+    match reg_value(
+        r"HKLM\SYSTEM\CurrentControlSet\Control\GraphicsDrivers",
+        "HwSchMode",
+    )?
+    .as_str()
+    {
+        "0x2" => Some(true),
+        "0x1" => Some(false),
+        _ => None,
+    }
+}
+
+#[cfg(not(windows))]
+pub(crate) fn hags_on() -> Option<bool> {
+    None
+}
+
 #[cfg(not(windows))]
 pub(crate) fn windows_build() -> u32 {
     0

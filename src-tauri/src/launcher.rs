@@ -150,6 +150,10 @@ pub(crate) struct Saved {
     fix_8gb: bool,
     bright_shadows: bool,
     defaults_set: bool,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) auto_tune_off: bool,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) console_chosen: bool,
     fsr_dll: Option<String>,
     mac_runner: crate::runner::Choice,
     fullscreen: bool,
@@ -809,6 +813,8 @@ struct Launch {
     verbose: bool,
     diagnostics: bool,
     found_exe: Option<PathBuf>,
+    auto: Option<crate::auto_tune::Facts>,
+    console_auto: bool,
 }
 
 const FILES_RECHECK: std::time::Duration = std::time::Duration::from_secs(3);
@@ -3343,6 +3349,9 @@ impl App {
             log_history: self.saved.developer() && self.saved.keep_log_history,
             verbose: self.saved.developer() && self.saved.verbose_builds,
             diagnostics: self.saved.developer() && self.saved.diagnostics_builds,
+            auto: (!self.saved.auto_tune_off).then(|| self.tune_facts()),
+            console_auto: !self.saved.console_chosen
+                && settings.is_none_or(|settings| settings.graphics.is_none()),
             found_exe,
         };
         let (ctx, repos) = (ctx.clone(), self.repos.clone());
@@ -6029,6 +6038,8 @@ fn test_launch(dir: PathBuf) -> Launch {
         verbose: false,
         diagnostics: false,
         found_exe: None,
+        auto: None,
+        console_auto: false,
     }
 }
 
@@ -6916,6 +6927,58 @@ fn replacement_places(repo: &str, profile: &crate::launch_profile::Profile) -> V
         source.join("target").join(folder),
         target_dir(repo).join("package").join(folder),
     ]
+}
+
+fn auto_tune_larp(
+    job: &Arc<Mutex<Job>>,
+    p: &Project,
+    l: &mut Launch,
+    exe: &Path,
+    data: &Path,
+    mut facts: crate::auto_tune::Facts,
+) {
+    facts.mfg_unlocker = exe
+        .parent()
+        .is_some_and(|dir| dir.join("mfg").join("MFGUnlocker.dll").is_file());
+    facts.hags_on = crate::dvr_runtimes::hags_on();
+    let mut said = Vec::new();
+    if l.console_auto {
+        if let Some(series_s) = crate::auto_tune::series_s(&facts) {
+            l.series_s = series_s;
+            said.push(format!(
+                "console {}",
+                if series_s { "Series S" } else { "Series X" }
+            ));
+        }
+    }
+    let defs = crate::larp_schema::for_repo(&repo_dir(&p.repo))
+        .unwrap_or_else(crate::larp_settings::static_defs);
+    let picks = crate::auto_tune::picks(&facts, &defs);
+    let path = data.join(crate::larp_settings::FILE);
+    let text = match std::fs::read_to_string(&path) {
+        Ok(text) => text,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => String::new(),
+        Err(_) => return,
+    };
+    let mut record = crate::auto_tune::read_record(&path);
+    let (changed, done) = crate::auto_tune::apply(&text, &picks, &mut record, &defs);
+    let saved = (changed == text || {
+        path.parent()
+            .is_some_and(|dir| std::fs::create_dir_all(dir).is_ok())
+            && crate::larp_settings::write(&path, &changed).is_ok()
+    }) && crate::auto_tune::write_record(&path, &record).is_ok();
+    if saved {
+        said.extend(
+            done.iter()
+                .map(|pick| format!("{} {}", pick.key, pick.value)),
+        );
+    }
+    if !said.is_empty() {
+        job.lock().unwrap().log.push(format!(
+            "Best settings for this PC: {}. Change any of them in the port's game settings and it stays yours.",
+            said.join(", ")
+        ));
+    }
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -9538,6 +9601,11 @@ fn play(
     let data = saves::prepare(&project_data, choice)
         .map_err(|error| format!("Could not prepare saves: {error}"))?;
     let crash_sizes = crate::harness::crash_sizes(&data);
+    if let (Some(profile), Some(facts)) = (profile, l.auto.clone()) {
+        if profile.id == "larp" {
+            auto_tune_larp(job, p, l, &exe, &data, facts);
+        }
+    }
     let mut c = if let Some(profile) = profile {
         profile_command(
             job,

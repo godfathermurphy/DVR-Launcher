@@ -355,10 +355,15 @@ pub(crate) fn set(text: &str, key: &str, value: &str, section: Section) -> Strin
 
 #[derive(Debug, Serialize)]
 pub(crate) struct OptionView {
-    pub key: &'static str,
+    pub key: String,
     pub section: Section,
     pub choices: Vec<String>,
     pub value: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub label: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub about: Option<String>,
+    pub launch: bool,
 }
 
 #[derive(Debug, Serialize)]
@@ -366,6 +371,118 @@ pub(crate) struct View {
     pub exists: bool,
     pub running: bool,
     pub options: Vec<OptionView>,
+    pub from_source: bool,
+}
+
+fn with_value(choices: &[String], value: &str) -> Vec<String> {
+    let mut choices = choices.to_vec();
+    let known = value.eq_ignore_ascii_case(DEFAULT)
+        || choices.iter().any(|c| c.eq_ignore_ascii_case(value));
+    if !known && !value.is_empty() {
+        choices.push(value.to_owned());
+    }
+    choices
+}
+
+pub(crate) fn switch_value(switches: &str, env: &str) -> String {
+    switches
+        .lines()
+        .rev()
+        .filter_map(|line| line.trim().split_once('='))
+        .find(|(name, _)| name.trim() == env)
+        .map(|(_, value)| value.trim().to_owned())
+        .filter(|value| !value.is_empty())
+        .unwrap_or_else(|| DEFAULT.to_owned())
+}
+
+pub(crate) fn with_switch(switches: &str, env: &str, value: &str) -> String {
+    let mut lines: Vec<String> = switches
+        .lines()
+        .filter(|line| {
+            line.trim()
+                .split_once('=')
+                .is_none_or(|(name, _)| name.trim() != env)
+        })
+        .map(str::to_owned)
+        .collect();
+    if value != DEFAULT {
+        lines.push(format!("{env}={value}"));
+    }
+    lines.join("\n")
+}
+
+pub(crate) fn view_from(
+    text: Option<&str>,
+    running: bool,
+    defs: &[crate::larp_schema::Def],
+    switches: &str,
+) -> View {
+    let options = defs
+        .iter()
+        .map(|d| {
+            let value = match (&d.env, d.launch_only) {
+                (Some(env), true) => switch_value(switches, env),
+                _ => text.map_or_else(|| DEFAULT.to_owned(), |text| current(text, &d.key)),
+            };
+            OptionView {
+                key: d.key.clone(),
+                section: if d.untested {
+                    Section::Untested
+                } else {
+                    Section::Picture
+                },
+                choices: with_value(&d.choices, &value),
+                value,
+                label: Some(d.label.clone()).filter(|l| !l.is_empty()),
+                about: Some(d.about.clone()).filter(|a| !a.is_empty()),
+                launch: d.launch_only,
+            }
+        })
+        .collect();
+    View {
+        exists: text.is_some(),
+        running,
+        options,
+        from_source: true,
+    }
+}
+
+pub(crate) fn change_from(
+    text: &str,
+    key: &str,
+    value: &str,
+    defs: &[crate::larp_schema::Def],
+) -> Result<String, Refused> {
+    let d = defs
+        .iter()
+        .find(|d| d.key == key && !d.launch_only)
+        .ok_or(Refused::UnknownKey)?;
+    let value = value.trim();
+    let offered = value == DEFAULT || d.choices.iter().any(|c| c == value);
+    if !offered && current(text, key) != value {
+        return Err(Refused::UnknownValue);
+    }
+    let section = if d.untested {
+        Section::Untested
+    } else {
+        Section::Picture
+    };
+    Ok(set(text, key, value, section))
+}
+
+pub(crate) fn static_defs() -> Vec<crate::larp_schema::Def> {
+    SETTINGS
+        .iter()
+        .map(|s| crate::larp_schema::Def {
+            key: s.key.to_owned(),
+            untested: s.section == Section::Untested,
+            label: String::new(),
+            about: String::new(),
+            choices: s.choices.iter().map(|c| (*c).to_owned()).collect(),
+            env: None,
+            launch_only: false,
+        })
+        .collect()
 }
 
 pub(crate) fn setting(key: &str) -> Option<&'static Setting> {
@@ -377,17 +494,15 @@ pub(crate) fn view(text: Option<&str>, running: bool) -> View {
         .iter()
         .map(|s| {
             let value = text.map_or_else(|| DEFAULT.to_owned(), |text| current(text, s.key));
-            let mut choices: Vec<String> = s.choices.iter().map(|c| (*c).to_owned()).collect();
-            let known = value.eq_ignore_ascii_case(DEFAULT)
-                || s.choices.iter().any(|c| c.eq_ignore_ascii_case(&value));
-            if !known && !value.is_empty() {
-                choices.push(value.clone());
-            }
+            let choices: Vec<String> = s.choices.iter().map(|c| (*c).to_owned()).collect();
             OptionView {
-                key: s.key,
+                key: s.key.to_owned(),
                 section: s.section,
-                choices,
+                choices: with_value(&choices, &value),
                 value,
+                label: None,
+                about: None,
+                launch: false,
             }
         })
         .collect();
@@ -395,6 +510,7 @@ pub(crate) fn view(text: Option<&str>, running: bool) -> View {
         exists: text.is_some(),
         running,
         options,
+        from_source: false,
     }
 }
 

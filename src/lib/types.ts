@@ -29,6 +29,7 @@ export interface LarpSettingsView {
   exists: boolean
   running: boolean
   options: LarpOption[]
+  from_source: boolean
 }
 
 export interface LarpOption {
@@ -36,6 +37,30 @@ export interface LarpOption {
   section: "picture" | "untested"
   choices: string[]
   value: string
+  label?: string
+  about?: string
+  launch: boolean
+}
+
+export interface PcCheck {
+  id: "driver" | "hags" | "remappers" | "overlays"
+  status: "ok" | "warn" | "info"
+  value: string | null
+}
+
+export interface AutoTunePick {
+  key: string
+  value: string
+  why: string
+}
+
+export interface AutoTuneView {
+  on: boolean
+  applies: boolean
+  series_s: boolean | null
+  picks: AutoTunePick[]
+  mine: string[]
+  hags_off: boolean
 }
 export type RuntimeControls = "auto" | "keyboard" | "xbox" | "playstation"
 
@@ -823,6 +848,9 @@ export type Action =
   | { type: "apply_advice"; repo: string; id: string }
   | { type: "set_script_option"; repo: string; option: keyof ScriptOptions; enabled: boolean }
   | { type: "larp_settings"; repo: string }
+  | { type: "auto_tune"; repo: string }
+  | { type: "set_auto_tune"; on: boolean }
+  | { type: "pc_checks" }
   | { type: "set_larp_setting"; repo: string; key: string; value: string }
   | { type: "addons"; repo: string }
   | { type: "addon_set"; repo: string; id: string; on: boolean; confirmed?: boolean }

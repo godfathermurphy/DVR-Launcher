@@ -1,12 +1,14 @@
 import type { ReactNode } from "react"
-import { useMemo } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { useShallow } from "zustand/react/shallow"
 import { motion } from "motion/react"
 import { CheckCircle2, CircleHelp, Cpu, HardDrive, MemoryStick, Monitor, ShieldAlert, TriangleAlert } from "lucide-react"
 import { useT } from "@/i18n"
 import { assess, type Level } from "@/lib/compat"
 import { UPLOAD_HEAPS_BUILD } from "@/lib/hardware"
+import { act } from "@/lib/api"
 import { allProjects, useStore } from "@/lib/store"
+import type { PcCheck } from "@/lib/types"
 import { BrandMark, brandOf, shortChip, type Brand } from "./brands"
 import { cn } from "@/lib/utils"
 import { Card } from "./parts"
@@ -42,6 +44,30 @@ function Feature({ ok, label }: { ok: boolean | null; label: string }) {
   )
 }
 
+function SetupChecks() {
+  const t = useT()
+  const [checks, setChecks] = useState<PcCheck[] | null>(null)
+  useEffect(() => {
+    void act<PcCheck[]>({ type: "pc_checks" }).then(setChecks).catch(() => setChecks([]))
+  }, [])
+  if (!checks || checks.length === 0) return null
+  return (
+    <Card title={t("dvr.checks.title")} icon={ShieldAlert}>
+      <div className="space-y-2.5">
+        {checks.map((c) => (
+          <div key={c.id} className="flex items-start gap-2.5 text-[13px]">
+            {c.status === "ok" ? <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-[#7ee6bf]" /> : c.status === "warn" ? <TriangleAlert className="mt-0.5 size-4 shrink-0 text-[#f6cf7f]" /> : <CircleHelp className="mt-0.5 size-4 shrink-0 text-fg-3" />}
+            <div className="min-w-0">
+              <div className="text-fg-2">{t(`dvr.checks.${c.id}.title`)}</div>
+              <div className="text-[12px] text-fg-3">{t(`dvr.checks.${c.id}.${c.status}`, { value: c.value ?? "" })}</div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </Card>
+  )
+}
+
 export function DvrPc() {
   const t = useT()
   const sys = useStore((s) => s.snap?.system ?? null)
@@ -65,12 +91,15 @@ export function DvrPc() {
         <Spec icon={HardDrive} label={t("dvr.myPc.system")} value={<bdi dir="ltr">{sys?.os_version ?? t("dvr.pc.unknown")}</bdi>} sub={build ? t("dvr.myPc.build", { n: build }) : null} />
       </div>
       <div className="grid grid-cols-[1fr_2fr] gap-4">
-        <Card title={t("dvr.myPc.features")} icon={Monitor}>
-          <Feature ok={g?.mesh_shaders ?? null} label={t("dvr.myPc.mesh")} />
-          <Feature ok={g?.upload_heaps ?? null} label={t("dvr.myPc.rebar")} />
-          <Feature ok={build === null ? null : build >= UPLOAD_HEAPS_BUILD} label={t("dvr.myPc.windows24h2")} />
-          <div className="mt-3 text-[12px] text-fg-3">{g?.shader_model ? t("dvr.myPc.shaderModel", { sm: g.shader_model }) : null}</div>
-        </Card>
+        <div className="space-y-4">
+          <Card title={t("dvr.myPc.features")} icon={Monitor}>
+            <Feature ok={g?.mesh_shaders ?? null} label={t("dvr.myPc.mesh")} />
+            <Feature ok={g?.upload_heaps ?? null} label={t("dvr.myPc.rebar")} />
+            <Feature ok={build === null ? null : build >= UPLOAD_HEAPS_BUILD} label={t("dvr.myPc.windows24h2")} />
+            <div className="mt-3 text-[12px] text-fg-3">{g?.shader_model ? t("dvr.myPc.shaderModel", { sm: g.shader_model }) : null}</div>
+          </Card>
+          <SetupChecks />
+        </div>
         <Card
           title={t("dvr.myPc.verdicts")}
           icon={CheckCircle2}

@@ -6,9 +6,7 @@ import type { Project } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
 const ART = [
-  "vice-city", "jason-lucia-01", "jason-lucia-02", "beach", "rooftop", "lock-and-load", "robbery", "motel",
-  "leonida-keys", "port-gellhorn", "mount-kalaga", "grassrivers", "ambrosia", "cover-art", "album-cover",
-  "cal-hampton", "boobie-ike", "real-dimez", "raul-bautista", "drequan-priest", "brian-heder",
+  "cover-art", "jason-lucia-01-logos", "jason-lucia-02-logos", "beach-logos", "rooftop-logos", "lock-and-load-logos", "robbery-logos",
 ] as const
 
 function hash(text: string) {
@@ -18,8 +16,7 @@ function hash(text: string) {
 }
 
 export function artFor(repo: string, big = false) {
-  const name = ART[hash(repo) % ART.length]
-  return big ? `/gta6/art/${name}.webp` : `/gta6/art/thumbs/${name}.webp`
+  return big ? "/gta6/art/cover-art.webp" : `/gta6/art/thumbs/${ART[hash(repo) % ART.length]}.webp`
 }
 
 function ownerOf(p: Project) {
