@@ -157,6 +157,14 @@ export default {
     kept: "Vorher wurde gesichert, und eine Kopie deiner Geschichte bleibt bei DVR für deinen nächsten Port.",
     fail: "Die Geschichte konnte nicht übernommen werden",
   },
+  library: {
+    title: "Fertige Spielstände für jedes Kapitel",
+    lead: "Spielstände aus der {source}-Community: starte jedes Kapitel oder einen Teil der Story. Ein Spielstand kommt zu deinen Startpunkten, nichts von dir wird ersetzt.",
+    add: "Hinzufügen",
+    empty: "Gerade keine fertigen Spielstände.",
+    added: "{name} zu deinen Startpunkten hinzugefügt",
+    addedHint: "Wähle ihn vor dem Spielen im Spielstand-Fenster.",
+  },
   race: {
     title: "Fortschritt der Ports",
     live: "Live",

@@ -431,5 +431,7 @@
   "Close the game first: the build found on this PC is running, and its files cannot be replaced while it runs.": "Önce oyunu kapatın: bu bilgisayarda bulunan derleme çalışıyor ve çalışırken dosyaları değiştirilemez.",
   "Updating the build found on this PC": "Bu bilgisayarda bulunan derleme güncelleniyor",
   "Its latest release has no download for this PC, so the build found on this PC was not updated.": "En son sürümünde bu bilgisayar için bir indirme yok, bu yüzden bu bilgisayarda bulunan derleme güncellenmedi.",
-  "Its latest release is not a ZIP, so it cannot be unpacked over the build found on this PC. Download it from the release page instead.": "En son sürümü bir ZIP değil, bu yüzden bu bilgisayarda bulunan derlemenin üzerine açılamaz. Bunun yerine sürüm sayfasından indirin."
+  "Its latest release is not a ZIP, so it cannot be unpacked over the build found on this PC. Download it from the release page instead.": "En son sürümü bir ZIP değil, bu yüzden bu bilgisayarda bulunan derlemenin üzerine açılamaz. Bunun yerine sürüm sayfasından indirin.",
+  "Could not add the save: {error}": "Kayıt eklenemedi: {error}",
+  "Could not read the save list: {error}": "Kayıt listesi okunamadı: {error}"
 }

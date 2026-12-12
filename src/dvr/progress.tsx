@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react"
 import { useShallow } from "zustand/react/shallow"
 import { motion } from "motion/react"
-import { ArchiveRestore, ArrowDownToLine, FolderOpen, Link2, Loader2, Save, ShieldCheck, Unlink } from "lucide-react"
+import { ArchiveRestore, ArrowDownToLine, BookMarked, FolderOpen, Link2, Loader2, Save, ShieldCheck, Unlink } from "lucide-react"
 import { toast } from "sonner"
 import { restoreBackup } from "@/features/dialogs/save-import"
 import { useT } from "@/i18n"
@@ -163,6 +163,40 @@ function Backups({ repo }: { repo: string }) {
   )
 }
 
+function Library({ repo }: { repo: string }) {
+  const t = useT()
+  const [list, setList] = useState<{ source: string; page: string; saves: { file: string; name: string }[] } | null>(null)
+  const [busy, setBusy] = useState<string | null>(null)
+  useEffect(() => {
+    void run<{ source: string; page: string; saves: { file: string; name: string }[] }>({ type: "story_saves" }).then((r) => setList(r ?? { source: "", page: "", saves: [] }))
+  }, [])
+  const add = async (file: string) => {
+    setBusy(file)
+    const name = await run<string>({ type: "story_save_get", file })
+    setBusy(null)
+    if (!name) return
+    toast.success(t("dvr.library.added", { name }), { description: t("dvr.library.addedHint"), duration: 9000 })
+    useStore.getState().open({ kind: "saves", repo })
+  }
+  return (
+    <Card title={t("dvr.library.title")} icon={BookMarked} className="col-span-2">
+      <p className="mb-3 text-[12.5px] leading-relaxed text-fg-3">{t("dvr.library.lead", { source: list?.source || "Americas Launcher" })}</p>
+      {list === null ? <Loader2 className="size-4 animate-spin text-fg-3" /> : list.saves.length === 0 ? <p className="text-[13px] text-fg-3">{t("dvr.library.empty")}</p> : (
+        <div className="grid grid-cols-2 gap-2">
+          {list.saves.map((sv) => (
+            <div key={sv.file} className="flex items-center gap-3 rounded-xl border border-white/[0.06] bg-white/[0.02] px-3 py-2">
+              <span className="min-w-0 flex-1 truncate text-[13px]" dir="ltr">{sv.name}</span>
+              <button type="button" disabled={busy !== null} onClick={() => void add(sv.file)} className="flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-white/[0.08] px-3 text-[12.5px] hover:bg-white/[0.14] disabled:opacity-50">
+                {busy === sv.file ? <Loader2 className="size-3.5 animate-spin" /> : <ArrowDownToLine className="size-3.5" />}{t("dvr.library.add")}
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+    </Card>
+  )
+}
+
 export function DvrProgress() {
   const t = useT()
   const installed = useStore(useShallow((s) => (s.snap ? allProjects(s.snap).filter((p) => p.installed) : [])))
@@ -187,6 +221,7 @@ export function DvrProgress() {
             <Slots repo={target.repo} />
             <Bring repo={target.repo} />
             <Backups repo={target.repo} />
+            <Library repo={target.repo} />
           </div>
         </>
       )}

@@ -952,6 +952,8 @@ export type Action =
   | { type: "bench_save_log"; repo: string; at: number }
   | { type: "bench_community"; repo: string }
   | { type: "leaderboard" }
+  | { type: "story_saves" }
+  | { type: "story_save_get"; file: string }
   | { type: "set_never_ask_share"; value: boolean }
   | { type: "set_discord_presence"; value: boolean }
 

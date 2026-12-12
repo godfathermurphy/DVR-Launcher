@@ -217,6 +217,10 @@ pub(crate) enum Action {
         repo: String,
     },
     Leaderboard,
+    StorySaves,
+    StorySaveGet {
+        file: String,
+    },
     SetDiscordPresence {
         value: bool,
     },
@@ -1165,6 +1169,20 @@ impl App {
                 );
                 view.fetching = fetching;
                 serde_json::to_value(view).map_err(|error| error.to_string())?
+            }
+            Action::StorySaves => {
+                let list = crate::story_saves::list()
+                    .map_err(|error| msg!("Could not read the save list: {error}"))?;
+                json!({
+                    "source": crate::story_saves::SOURCE,
+                    "page": crate::story_saves::PAGE,
+                    "saves": list.iter().map(|(file, name)| json!({ "file": file, "name": name })).collect::<Vec<_>>(),
+                })
+            }
+            Action::StorySaveGet { file } => {
+                let name = crate::story_saves::fetch(&file, &workspace())
+                    .map_err(|error| msg!("Could not add the save: {error}"))?;
+                json!(name)
             }
             Action::Leaderboard => {
                 let gpu = self

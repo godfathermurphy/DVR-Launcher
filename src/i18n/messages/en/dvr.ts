@@ -143,6 +143,14 @@ export default {
     kept: "A backup was made first, and a copy of your story stays with DVR for your next port.",
     fail: "Could not bring the story",
   },
+  library: {
+    title: "Ready saves for every chapter",
+    lead: "Saves shared by the {source} community: start any chapter or a share of the story. A save is added to your starting points and nothing of yours is replaced.",
+    add: "Add",
+    empty: "No ready saves right now.",
+    added: "{name} added to your starting points",
+    addedHint: "Pick it in the save window before you play.",
+  },
   race: {
     title: "Ports progress",
     live: "Live",

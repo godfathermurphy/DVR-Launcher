@@ -50,11 +50,18 @@
       "icons/icon.ico"
     ],
     "publisher": "DVR (Drunk Vibes)",
-    "copyright": "GPL-3.0-or-later. DVR (Drunk Vibes). Based on VILauncher by dazacode and Mandyhub by Zettrox.",
+    "copyright": "GPL-3.0-or-later · DVR (Drunk Vibes)",
     "shortDescription": "Every GTA VI PC port in one launcher",
     "windows": {
       "webviewInstallMode": {
         "type": "downloadBootstrapper"
+      },
+      "nsis": {
+        "headerImage": "installer/header.bmp",
+        "sidebarImage": "installer/sidebar.bmp",
+        "installerIcon": "icons/icon.ico",
+        "languages": ["English", "Arabic", "German", "Spanish", "French", "PortugueseBR", "Russian", "Polish", "Turkish", "Farsi", "SimpChinese", "TradChinese"],
+        "displayLanguageSelector": false
       },
       "signCommand": {
         "cmd": "node",

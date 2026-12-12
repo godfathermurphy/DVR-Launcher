@@ -69,6 +69,7 @@ mod settings_store;
 mod shader_cache;
 mod splash;
 mod storage;
+mod story_saves;
 mod streamline;
 mod switch_guide;
 mod system;
@@ -132,6 +133,26 @@ async fn act(action: Action, handle: tauri::AppHandle) -> Result<serde_json::Val
                 &pc_checks::processes(),
             );
             serde_json::to_value(checks).map_err(|e| e.to_string())
+        })
+        .await;
+    }
+    if let Action::StorySaveGet { file } = &action {
+        let file = file.clone();
+        return off_window(handle, move |_, _| {
+            story_saves::fetch(&file, &launcher::workspace())
+                .map(serde_json::Value::String)
+                .map_err(|error| i18n::localize(&format!("Could not add the save: {error}")))
+        })
+        .await;
+    }
+    if matches!(action, Action::StorySaves) {
+        return off_window(handle, |_, _| {
+            let list = story_saves::list().map_err(|error| format!("Could not read the save list: {error}"))?;
+            Ok(serde_json::json!({
+                "source": story_saves::SOURCE,
+                "page": story_saves::PAGE,
+                "saves": list.iter().map(|(file, name)| serde_json::json!({ "file": file, "name": name })).collect::<Vec<_>>(),
+            }))
         })
         .await;
     }
@@ -353,6 +374,11 @@ fn main() {
                     launcher::keep_stories(places);
                     break;
                 }
+            });
+            let handle = tauri_app.handle().clone();
+            std::thread::spawn(move || loop {
+                std::thread::sleep(std::time::Duration::from_secs(20 * 60));
+                handle.state::<Shared>().app.lock().unwrap().quiet_refresh();
             });
             let handle = tauri_app.handle().clone();
             std::thread::spawn(move || loop {

@@ -157,6 +157,14 @@ export default {
     kept: "Um backup foi feito antes, e uma cópia da sua história fica no DVR para o seu próximo port.",
     fail: "Não foi possível trazer a história",
   },
+  library: {
+    title: "Saves prontos para cada capítulo",
+    lead: "Saves compartilhados pela comunidade do {source}: comece qualquer capítulo ou parte da história. O save entra nos seus pontos de partida sem substituir nada seu.",
+    add: "Adicionar",
+    empty: "Nenhum save pronto agora.",
+    added: "{name} adicionado aos seus pontos de partida",
+    addedHint: "Escolha na janela de saves antes de jogar.",
+  },
   race: {
     title: "Progresso dos ports",
     live: "Ao vivo",

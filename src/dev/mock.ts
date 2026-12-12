@@ -682,6 +682,10 @@ async function act(a: Action): Promise<unknown> {
     }
     case "bench_save_log":
       return platform === "macos" ? "/Users/you/Library/Application Support/DVR Launcher/logs/share/session.log" : "C:\Users\you\AppData\Local\DVR Launcher\logs\share\session.log"
+    case "story_saves":
+      return { source: "Americas Launcher", page: "https://github.com/isaac-btw/AmericasLauncher/tree/main/saves", saves: ["Story 20", "Story 50", "Story 70", "Story 100", "Chapter 1 - Jason House", "Chapter 1 - Missions 1-19", "Chapter 2 - Missions 1-10", "Chapter 3 - Start"].map((name) => ({ file: `${name}.zip`, name })) }
+    case "story_save_get":
+      return a.file.replace(/\.zip$/, "")
     case "leaderboard": {
       const list = snapshot().list.items.filter((p) => !p.listing.nuked)
       const rows = (vendor: string) => list.map((p, i) => {

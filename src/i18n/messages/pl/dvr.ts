@@ -157,6 +157,14 @@ export default {
     kept: "Najpierw zrobiono kopię, a kopia twojej historii zostaje w DVR na następny port.",
     fail: "Nie udało się przenieść historii",
   },
+  library: {
+    title: "Gotowe zapisy dla każdego rozdziału",
+    lead: "Zapisy od społeczności {source}: zacznij dowolny rozdział lub część fabuły. Zapis trafia do punktów startowych i niczego nie zastępuje.",
+    add: "Dodaj",
+    empty: "Brak gotowych zapisów.",
+    added: "{name} dodano do punktów startowych",
+    addedHint: "Wybierz go w oknie zapisów przed grą.",
+  },
   race: {
     title: "Postęp portów",
     live: "Na żywo",

@@ -157,6 +157,14 @@ export default {
     kept: "Önce yedek alındı ve hikâyenin bir kopyası sonraki portun için DVR'da kalıyor.",
     fail: "Hikâye taşınamadı",
   },
+  library: {
+    title: "Her bölüm için hazır kayıtlar",
+    lead: "{source} topluluğunun paylaştığı kayıtlar: herhangi bir bölümden ya da hikâyenin bir kısmından başla. Kayıt başlangıç noktalarına eklenir, seninkilerin yerine geçmez.",
+    add: "Ekle",
+    empty: "Şu an hazır kayıt yok.",
+    added: "{name} başlangıç noktalarına eklendi",
+    addedHint: "Oynamadan önce kayıt penceresinde seç.",
+  },
   race: {
     title: "Portların ilerlemesi",
     live: "Canlı",

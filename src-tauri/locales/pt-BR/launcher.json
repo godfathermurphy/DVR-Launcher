@@ -431,5 +431,7 @@
   "Close the game first: the build found on this PC is running, and its files cannot be replaced while it runs.": "Feche o jogo primeiro: a build encontrada neste PC está em execução, e seus arquivos não podem ser substituídos enquanto ela roda.",
   "Updating the build found on this PC": "Atualizando a build encontrada neste PC",
   "Its latest release has no download for this PC, so the build found on this PC was not updated.": "A versão mais recente não tem download para este PC, então a build encontrada neste PC não foi atualizada.",
-  "Its latest release is not a ZIP, so it cannot be unpacked over the build found on this PC. Download it from the release page instead.": "A versão mais recente não é um ZIP, então não pode ser extraída sobre a build encontrada neste PC. Baixe-a pela página da versão."
+  "Its latest release is not a ZIP, so it cannot be unpacked over the build found on this PC. Download it from the release page instead.": "A versão mais recente não é um ZIP, então não pode ser extraída sobre a build encontrada neste PC. Baixe-a pela página da versão.",
+  "Could not add the save: {error}": "Não foi possível adicionar o save: {error}",
+  "Could not read the save list: {error}": "Não foi possível ler a lista de saves: {error}"
 }

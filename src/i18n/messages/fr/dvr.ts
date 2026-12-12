@@ -157,6 +157,14 @@ export default {
     kept: "Une sauvegarde a été faite avant, et une copie de ton histoire reste dans DVR pour ton prochain port.",
     fail: "Impossible de ramener l'histoire",
   },
+  library: {
+    title: "Sauvegardes prêtes pour chaque chapitre",
+    lead: "Sauvegardes partagées par la communauté {source} : commence n'importe quel chapitre ou une part de l'histoire. Elle s'ajoute à tes points de départ sans rien remplacer.",
+    add: "Ajouter",
+    empty: "Aucune sauvegarde prête pour l'instant.",
+    added: "{name} ajoutée à tes points de départ",
+    addedHint: "Choisis-la dans la fenêtre des sauvegardes avant de jouer.",
+  },
   race: {
     title: "Progression des ports",
     live: "En direct",

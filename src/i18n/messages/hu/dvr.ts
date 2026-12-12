@@ -157,6 +157,14 @@ export default {
     kept: "Előtte biztonsági mentés készült, és a történeted egy másolata a DVR-nál marad a következő portodhoz.",
     fail: "Nem sikerült áthozni a történetet",
   },
+  library: {
+    title: "Kész mentések minden fejezethez",
+    lead: "A(z) {source} közösség mentései: kezdj bármelyik fejezetet vagy a történet egy részét. A mentés a kezdőpontjaid közé kerül, semmit nem cserél le.",
+    add: "Hozzáadás",
+    empty: "Most nincs kész mentés.",
+    added: "{name} hozzáadva a kezdőpontjaidhoz",
+    addedHint: "Játék előtt válaszd ki a mentések ablakában.",
+  },
   race: {
     title: "A portok előrehaladása",
     live: "Élő",

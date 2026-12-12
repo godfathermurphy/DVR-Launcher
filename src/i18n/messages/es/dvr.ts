@@ -157,6 +157,14 @@ export default {
     kept: "Antes se hizo una copia de seguridad, y una copia de tu historia queda en DVR para tu próximo port.",
     fail: "No se pudo traer la historia",
   },
+  library: {
+    title: "Partidas listas para cada capítulo",
+    lead: "Partidas compartidas por la comunidad de {source}: empieza cualquier capítulo o parte de la historia. Se añade a tus puntos de inicio sin reemplazar nada tuyo.",
+    add: "Añadir",
+    empty: "No hay partidas listas ahora.",
+    added: "{name} añadida a tus puntos de inicio",
+    addedHint: "Elígela en la ventana de partidas antes de jugar.",
+  },
   race: {
     title: "Progreso de los ports",
     live: "En vivo",

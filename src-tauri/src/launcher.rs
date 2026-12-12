@@ -863,6 +863,21 @@ fn split_args(s: &str) -> Vec<String> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn two_lists_join_and_fill_each_other() {
+        let mut a = super::listed_project("skuza-oss/vodka");
+        a.listing.stars = None;
+        let mut b = super::listed_project("skuza-oss/vodka");
+        b.listing.stars = Some(900);
+        b.fps = Some(33.9);
+        let c = super::listed_project("Androtim/MiniXS");
+        let merged = super::merge_lists(vec![a], vec![b, c]);
+        assert_eq!(merged.len(), 2);
+        assert_eq!(merged[0].listing.stars, Some(900));
+        assert_eq!(merged[0].fps, Some(33.9));
+        assert_eq!(merged[1].repo, "Androtim/MiniXS");
+    }
+
     use super::split_args;
 
     #[test]
@@ -2536,12 +2551,21 @@ fn fetch_projects() -> Result<Vec<Project>, String> {
             .as_deref()
             .map(|key| scope.spawn(move || fetch_activity(key)));
         let mut errors = Vec::new();
-        let mut overlay = None;
-        for (name, url) in brand::PROJECT_SOURCES {
-            match fetch_list(name, url) {
+        let mut overlay: Option<Vec<Project>> = None;
+        let fetched: Vec<_> = brand::PROJECT_SOURCES
+            .iter()
+            .map(|(name, url)| scope.spawn(move || fetch_list(name, url)))
+            .collect();
+        for handle in fetched {
+            match handle
+                .join()
+                .unwrap_or_else(|_| Err("the request stopped".into()))
+            {
                 Ok(list) => {
-                    overlay = Some(list);
-                    break;
+                    overlay = Some(match overlay.take() {
+                        Some(base) => merge_lists(base, list),
+                        None => list,
+                    });
                 }
                 Err(e) => errors.push(e),
             }
@@ -2761,6 +2785,40 @@ fn fetch_list(name: &str, url: &str) -> Result<Vec<Project>, String> {
         .into_json()
         .map_err(|error| msg!("{name} sent something unreadable: {error}."))?;
     parse_list(name, &body)
+}
+
+pub(crate) fn merge_lists(mut base: Vec<Project>, other: Vec<Project>) -> Vec<Project> {
+    for p in other {
+        let key = project_key(&p.repo);
+        match base.iter_mut().find(|b| project_key(&b.repo) == key) {
+            Some(b) => {
+                if b.listing.stars.is_none() {
+                    b.listing.stars = p.listing.stars;
+                }
+                if b.listing.commits7d.is_none() {
+                    b.listing.commits7d = p.listing.commits7d;
+                }
+                if b.fps.is_none() {
+                    b.fps = p.fps;
+                }
+                if b.render.is_none() {
+                    b.render = p.render;
+                }
+                b.verified |= p.verified;
+                if b.gpu.is_empty() {
+                    b.gpu = p.gpu;
+                }
+                if b.summary.is_empty() {
+                    b.summary = p.summary;
+                }
+                if b.listing.nuked.is_none() {
+                    b.listing.nuked = p.listing.nuked;
+                }
+            }
+            None => base.push(p),
+        }
+    }
+    base
 }
 
 const MISSING_NOTE: &str = "Its repository is no longer on GitHub.";
@@ -3033,6 +3091,18 @@ impl App {
             ctx.request_repaint();
         });
         app
+    }
+
+    pub(crate) fn quiet_refresh(&self) {
+        let (slot, ctx) = (self.projects.clone(), self.ctx.clone());
+        std::thread::spawn(move || {
+            if let Ok(list) = fetch_projects() {
+                if !list.is_empty() {
+                    *slot.lock().unwrap() = Some(Ok(list));
+                    ctx.request_repaint();
+                }
+            }
+        });
     }
 
     fn refresh_projects(&mut self, ctx: &Ctx) {

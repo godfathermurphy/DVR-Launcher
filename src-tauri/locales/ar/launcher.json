@@ -431,5 +431,7 @@
   "Close the game first: the build found on this PC is running, and its files cannot be replaced while it runs.": "قفّل اللعبة أول: البيلد اللي لقيناه بهالجهاز شغّال، وملفاته ما تتبدّل وهو شغّال.",
   "Updating the build found on this PC": "يحدّث البيلد اللي لقيناه بهالجهاز",
   "Its latest release has no download for this PC, so the build found on this PC was not updated.": "آخر إصدار له ما فيه تحميل لهالجهاز، فالبيلد اللي لقيناه بهالجهاز ما تحدّث.",
-  "Its latest release is not a ZIP, so it cannot be unpacked over the build found on this PC. Download it from the release page instead.": "آخر إصدار له مو ZIP، فما ينفك فوق البيلد اللي لقيناه بهالجهاز. حمّله من صفحة الإصدار بداله."
+  "Its latest release is not a ZIP, so it cannot be unpacked over the build found on this PC. Download it from the release page instead.": "آخر إصدار له مو ZIP، فما ينفك فوق البيلد اللي لقيناه بهالجهاز. حمّله من صفحة الإصدار بداله.",
+  "Could not add the save: {error}": "ما قدرنا نضيف الحفظ: {error}",
+  "Could not read the save list: {error}": "ما قدرنا نقرأ قائمة الحفظات: {error}"
 }
