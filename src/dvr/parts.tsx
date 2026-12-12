@@ -88,20 +88,6 @@ export function MainButton({ p, compact = false }: { p: Project; compact?: boole
   }
 }
 
-const PREPARING = new Set(["translating", "pipelines", "storing"])
-
-export function ShaderNote({ p }: { p: Project }) {
-  const t = useT()
-  const preparing = useStore((s) => !!s.snap && s.snap.job.running && s.snap.job.repo === p.repo && PREPARING.has(s.snap.job.progress?.phase ?? ""))
-  if (!preparing) return null
-  return (
-    <div role="note" className="mt-3 flex max-w-[520px] items-start gap-2.5 rounded-xl border border-[#f2b33d]/30 bg-[#f2b33d]/10 px-3.5 py-2.5 text-[12.5px] leading-relaxed text-[#f6cf7f]">
-      <Cpu className="mt-0.5 size-4 shrink-0" />
-      <span>{t("dvr.ready.shaders")}</span>
-    </div>
-  )
-}
-
 function BusyButton({ className, label, share, compact }: { className: string; label: string; share: number | null; compact: boolean }) {
   const t = useT()
   const progress = useStore((s) => s.snap?.job.progress ?? null)

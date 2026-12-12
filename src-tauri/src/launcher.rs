@@ -762,6 +762,7 @@ pub(crate) struct Job {
     repo: Option<String>,
     stage: String,
     progress: crate::progress::Tracker,
+    in_game_prep: bool,
     log: Vec<String>,
     omitted_log_lines: usize,
     imported_project: Option<Project>,
@@ -3505,6 +3506,7 @@ fn stage(job: &Arc<Mutex<Job>>, ctx: &Ctx, s: &str) {
     let mut j = job.lock().unwrap();
     j.stage = s.to_string();
     j.progress.reset();
+    j.in_game_prep = false;
     j.log.push(format!("== {s}"));
     ctx.request_repaint();
 }
@@ -7005,6 +7007,7 @@ fn profile_command(
         }
     }
     if profile.first_run(cache) {
+        job.lock().unwrap().in_game_prep = true;
         say("First run of this build: it holds the game at its menu, with a count across the top, while it makes about 58,000 pipelines (minutes to an hour, depending on the processor). Later runs reuse them, so keep the cache.".to_owned());
     }
     let kits = crate::dvr_kits::root();

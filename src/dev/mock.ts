@@ -109,7 +109,7 @@ const state = {
   modsInstalled: { worldsmith: { id: "worldsmith", tag: "v2026.12.09", sha256: "", verified: false, family: "larp", files: [], tool: null } } as Record<string, DvrModState["installed"]>,
   nvidiaReady: false,
   job: (mode === "job" || params.get("queue")
-    ? { repo: params.get("jobrepo") ?? SAMPLE[0]?.repo ?? "", stage: "Building (the first time takes several minutes)", progress: mode === "job" ? { phase: (params.get("phase") ?? "compiling") as JobProgress["phase"], done: 812, total: 2410, failed: 0 } : null }
+    ? { repo: params.get("jobrepo") ?? SAMPLE[0]?.repo ?? "", stage: params.get("stage") ?? "Building (the first time takes several minutes)", progress: mode === "job" ? { phase: (params.get("phase") ?? "compiling") as JobProgress["phase"], done: 812, total: 2410, failed: 0 } : null }
     : null) as null | { repo: string; stage: string; failed?: boolean; progress?: JobProgress | null },
   log: mode === "job" ? Array.from({ length: 40 }, (_, i) => `   Compiling crate-${i} v0.${i}.0`) : [] as string[],
   graphics,
@@ -423,6 +423,7 @@ function snapshot(): Snapshot {
       failed: state.job?.failed ?? false,
       stoppable: false,
       progress: state.job?.progress ?? null,
+      prep: !state.job ? null : stageKind(state.job.stage, state.job.failed) === "warming" ? "launcher" : params.get("prep") === "game" ? "game" : null,
       log_lines: state.log.length,
       import_error: null,
     },

@@ -395,6 +395,7 @@ export interface Snapshot {
     failed: boolean
     stoppable: boolean
     progress: JobProgress | null
+    prep: "launcher" | "game" | null
     log_lines: number
     import_error: string | null
   }

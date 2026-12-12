@@ -7,11 +7,27 @@ The first release of DVR Launcher.
 ### Ports
 - The live list of GTA VI PC ports, with search, filters for your graphics card, and a detail page for each port.
 - Install, update and play from the launcher. Updates are never applied on their own: you are told, you read what changed, and you decide.
-- Every port shows a picture, and the author's avatar when the port lives on GitHub.
+- Every port shows a picture: its repository's own image, its owner's picture, or the game's art with its logo.
+- The cards each port is made for are shown by their makers' logos: NVIDIA, AMD and Intel.
+- Mandy (Leonida Continued) is installed from its new home at clearfieldswimming.com.
+
+### Shader preparation
+- A panel follows the preparation, whether the launcher makes the shaders before the game opens or the game makes them at its first screen: the steps, a progress ring, the count and the time left.
+- The play button shows the same progress while it runs.
+
+### Best settings for your PC
+- Before each start of a Vodka or LarpCity build, the console profile, upscaler and mode, frame generation, texture detail and crowd and traffic density are picked from your graphics card, video memory, memory and processor.
+- Every setting the build offers is listed, read from the build's own source.
+- A setting you change by hand stays yours, and the whole feature turns off with one switch.
 
 ### Runtime
-- Checks what ports need on Windows: Visual C++, Direct3D 12, the Agility SDK, .NET 8, DirectX, the build tools and NVIDIA's DLSS files.
-- Installs what is missing in one click. Microsoft installers run only when Windows confirms Microsoft's signature; downloads are kept only when their SHA-256 matches.
+- Checks what ports need on Windows: Visual C++, Direct3D 12, the Agility SDK, .NET 8, DirectX and the build tools.
+- NVIDIA Streamline, DLSS 310.9.16 with Ray Reconstruction, the DLSS INT8 accelerator, AMD FidelityFX 2.4.0, Intel XeSS 3.0.2 and SDL3, handed to Vodka and LarpCity builds when they start.
+- Installs what is missing in one click. Microsoft installers run only when Windows confirms Microsoft's signature; every other file is kept only when its SHA-256 matches.
+
+### Your PC
+- Hardware with its makers' logos and a verdict for every port.
+- Ready to play checks: NVIDIA driver version, GPU scheduling, controller remappers and overlays.
 
 ### Mods
 - A mods hub with Arabic translations, menus and trainers, graphics, story mods and tools.
@@ -24,3 +40,5 @@ The first release of DVR Launcher.
 
 ### Everything else
 - A welcome tour, eighteen colour themes, Arabic and English, and release notes inside the launcher.
+- Vodka's in-game keys and an ultrawide switch.
+- The Drunk Vibes Discord server one click away.

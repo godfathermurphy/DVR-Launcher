@@ -425,8 +425,28 @@ struct JobView {
     failed: bool,
     stoppable: bool,
     progress: Option<crate::progress::Progress>,
+    prep: Option<&'static str>,
     log_lines: usize,
     import_error: Option<String>,
+}
+
+pub(crate) fn prep_of(job: &Job) -> Option<&'static str> {
+    if !job.running || job.failed {
+        return None;
+    }
+    let preparing = job.progress.view().is_some_and(|p| {
+        matches!(
+            p.phase,
+            crate::progress::Phase::Translating
+                | crate::progress::Phase::Pipelines
+                | crate::progress::Phase::Storing
+        )
+    });
+    match stage_kind(&job.stage) {
+        "warming" => Some("launcher"),
+        "playing" if job.in_game_prep || preparing => Some("game"),
+        _ => None,
+    }
 }
 
 impl From<&Job> for JobView {
@@ -444,6 +464,7 @@ impl From<&Job> for JobView {
             failed: job.failed,
             stoppable: job.running && job.stoppable,
             progress: job.running.then(|| job.progress.view()).flatten(),
+            prep: prep_of(job),
             log_lines: job.omitted_log_lines + job.log.len(),
             import_error: localize_opt(job.import_error.as_deref()),
         }
@@ -491,6 +512,22 @@ pub(crate) fn stage_kind(stage: &str) -> &'static str {
         "Waiting for the other build to finish" => "queued",
         _ => "other",
     }
+}
+
+#[test]
+fn preparation_is_told_apart_by_where_it_runs() {
+    let mut job = Job {
+        running: true,
+        stage: "Warming up shaders and pipelines (this can take hours)".into(),
+        ..Job::default()
+    };
+    assert_eq!(prep_of(&job), Some("launcher"));
+    job.stage = "Playing".into();
+    assert_eq!(prep_of(&job), None);
+    job.in_game_prep = true;
+    assert_eq!(prep_of(&job), Some("game"));
+    job.running = false;
+    assert_eq!(prep_of(&job), None);
 }
 
 #[test]

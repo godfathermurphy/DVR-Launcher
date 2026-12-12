@@ -9,7 +9,8 @@ import { BrandChip } from "./brands"
 import { cn } from "@/lib/utils"
 import type { DvrScreen } from "./shell"
 import type { Project } from "@/lib/types"
-import { MainButton, ShaderNote, usePlayed } from "./parts"
+import { MainButton, usePlayed } from "./parts"
+import { ShaderPrep } from "./prep"
 import { PortArt } from "./art"
 import { openWhatsNew } from "./updates"
 import { Kebab } from "@/features/library/library-view"
@@ -69,7 +70,6 @@ function Hero({ onScreen }: { onScreen: (s: DvrScreen) => void }) {
           <button type="button" onClick={() => onScreen("mods")} aria-label={t("dvr.nav.mods")} title={t("dvr.nav.mods")} className="grid size-14 place-items-center rounded-[14px] bg-white/[0.08] text-fg backdrop-blur transition hover:bg-white/[0.14]"><Puzzle className="size-5" /></button>
           <Kebab project={p} />
         </div>
-        <ShaderNote p={p} />
       </motion.div>
     </section>
   )
@@ -96,7 +96,7 @@ function LarpTips({ p }: { p: Project }) {
   const wide = typeof window !== "undefined" && window.screen.width / Math.max(1, window.screen.height) >= 2.2
   const ultrawide = switchOn(switches, "LARP_ULTRAWIDE")
   return (
-    <div className="mb-4 rounded-2xl bg-white/[0.035] p-5">
+    <div className="rounded-2xl bg-white/[0.035] p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h3 className="text-[15px] font-semibold">{t("dvr.tips.title")}</h3>
         {(wide || ultrawide) && (
@@ -122,7 +122,8 @@ function Details() {
   const p = usePlayed()
   if (!p) return null
   return (
-    <section className="px-10 pb-10">
+    <section className="space-y-4 px-10 pb-10">
+      <ShaderPrep p={p} />
       <LarpTips p={p} />
       <div className="rounded-2xl bg-white/[0.035] p-5">
         <ProjectTabs project={p} />
