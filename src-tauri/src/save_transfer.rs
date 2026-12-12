@@ -321,7 +321,10 @@ pub fn find(places: &Places, own: &[PathBuf]) -> Vec<Source> {
     let mut seen = HashSet::new();
     let mut found = Vec::new();
     for (kind, name, data) in candidates {
-        let title = if data.file_name().is_some_and(|n| n.eq_ignore_ascii_case(TITLE)) {
+        let title = if data
+            .file_name()
+            .is_some_and(|n| n.eq_ignore_ascii_case(TITLE))
+        {
             data.clone()
         } else {
             data.join(TITLE)
@@ -964,7 +967,9 @@ mod tests {
         let copy = t.0.join("copy");
         assert!(copy_tree(&found[0].title.join("saves"), &copy).unwrap() >= 1);
         assert_eq!(slots(&copy).len(), 1);
-        assert!(find(&places, &[t.0.join("ws")]).iter().all(|s| s.name != "Vodka"));
+        assert!(find(&places, &[t.0.join("ws")])
+            .iter()
+            .all(|s| s.name != "Vodka"));
     }
 
     #[test]

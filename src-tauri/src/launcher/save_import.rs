@@ -97,7 +97,9 @@ fn own_folders(repo: &str) -> Vec<PathBuf> {
 fn is_own(repo: &str, path: &Path) -> bool {
     let real = |p: &Path| p.canonicalize().unwrap_or_else(|_| p.to_path_buf());
     let path = real(path);
-    own_folders(repo).iter().any(|dir| path.starts_with(real(dir)))
+    own_folders(repo)
+        .iter()
+        .any(|dir| path.starts_with(real(dir)))
 }
 
 pub(crate) fn kept_root() -> PathBuf {
