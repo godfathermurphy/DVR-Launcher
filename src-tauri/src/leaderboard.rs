@@ -27,6 +27,8 @@ pub(crate) struct Row {
     pub fps: Option<f64>,
     pub fps_yours: Option<f64>,
     pub crashes_per_hour: Option<f64>,
+    pub lab: Option<f64>,
+    pub works: Option<u8>,
     pub verified: bool,
     pub stars: Option<u64>,
     pub downloads: Option<u64>,
@@ -155,49 +157,70 @@ pub(crate) fn board(
             }
             let fits = fits(e.made_for, vendor);
             let mut notes: Vec<&'static str> = Vec::new();
-            let usage = curve(f64::from(all.pcs), 150.0) * 18.0
-                + curve(f64::from(same_vendor.pcs), 60.0) * 6.0
-                + curve(all.hours, 40.0) * 6.0;
-            let crash = same_vendor.crash_rate().or(all.crash_rate());
-            let stability = match (crash, e.assessed.as_ref().and_then(|a| a.stability)) {
-                (Some(rate), _) => (1.0 - (rate / 2.0).min(1.0)) * 16.0,
-                (None, Some(s)) => s * 12.0,
-                (None, None) => 6.0,
-            };
-            let fps_yours = mine.fps();
-            let fps_vendor = same_vendor.fps();
             let assessed = e.assessed.as_ref();
+            let lab = assessed.and_then(|a| a.lab.as_ref());
+            let vendor_key = vendor_word(vendor);
+            let lab_vendor = lab.and_then(|l| l.by_vendor.get(vendor_key));
+            let fps_yours = mine.fps();
+            let fps_lab = lab_vendor.and_then(|(_, f)| *f).or(lab.and_then(|l| l.fps));
             let fps = fps_yours
-                .or(fps_vendor)
+                .or(fps_lab)
+                .or(same_vendor.fps())
                 .or(all.fps())
                 .or(e.listed_fps)
                 .or(assessed.and_then(|a| a.fps));
-            let performance = match (fps_yours, fps) {
-                (Some(f), _) => (f / 60.0).min(1.0) * 18.0,
-                (None, Some(f)) => (f / 60.0).min(1.0) * 13.0,
-                (None, None) => 5.0,
+            let crash = lab
+                .and_then(|l| l.crashes_per_hour)
+                .or(same_vendor.crash_rate())
+                .or(all.crash_rate());
+            let mut score = match lab {
+                Some(l) if l.ranked() => l.score * 0.5,
+                Some(l) if l.status == "retired" => l.score * 0.3,
+                Some(l) => l.score * 0.2,
+                None => assessed.map_or(0.0, |a| a.progress * 14.0),
             };
-            let upkeep = curve(e.commits7d.unwrap_or(0) as f64, 25.0) * 8.0;
-            let trust = if e.verified { 6.0 } else { 0.0 }
-                + curve(e.stars.unwrap_or(0) as f64, 20000.0) * 10.0
-                + curve(e.downloads.unwrap_or(0) as f64, 1_500_000.0) * 18.0;
-            let scene = e.assessed.as_ref().map_or(0.0, |a| a.progress * 14.0);
-            let mut score = usage + stability + performance + upkeep + trust + scene;
-            let taken_down = e.assessed.as_ref().is_some_and(|a| a.taken_down);
-            if taken_down {
-                notes.push("taken_down");
+            if let Some(l) = lab {
+                score += curve(l.testers as f64, 1500.0) * 8.0;
+                score += l.works.unwrap_or(0.0).clamp(0.0, 1.0) * 6.0;
+                if l.status == "retired" {
+                    notes.push("retired");
+                }
             }
+            score += match (fps_yours, fps) {
+                (Some(f), _) => (f / 40.0).min(1.0) * 12.0,
+                (None, Some(f)) => (f / 40.0).min(1.0) * 10.0,
+                (None, None) => 3.0,
+            };
+            score += match crash {
+                Some(rate) => (1.0 - (rate / 2.0).min(1.0)) * 10.0,
+                None => assessed.and_then(|a| a.stability).map_or(4.0, |s| s * 8.0),
+            };
+            score += curve(e.downloads.unwrap_or(0) as f64, 1_500_000.0) * 8.0;
+            score += curve(e.stars.unwrap_or(0) as f64, 20000.0) * 4.0;
+            score += curve(f64::from(all.pcs), 150.0) * 4.0
+                + curve(f64::from(same_vendor.pcs), 60.0) * 2.0;
+            score += curve(e.commits7d.unwrap_or(0) as f64, 25.0) * 4.0;
+            if e.verified {
+                score += 2.0;
+            }
+            let tested_vendor = lab_vendor.is_some_and(|(reports, _)| *reports >= 5);
+            let fits = fits || tested_vendor;
             if !fits {
                 score *= 0.3;
                 notes.push("other_card");
             }
-            if all.pcs == 0 {
+            let taken_down = assessed.is_some_and(|a| a.taken_down);
+            if taken_down {
+                score *= 0.5;
+                notes.push("taken_down");
+            }
+            if all.pcs == 0 && lab.is_none() {
                 notes.push("no_reports");
             }
             if crash.is_some_and(|r| r >= 1.0) {
                 notes.push("crashes");
             }
-            if fps_yours.is_some() {
+            if fps_yours.is_some() || tested_vendor {
                 notes.push("tested_on_yours");
             }
             if e.verified {
@@ -208,11 +231,13 @@ pub(crate) fn board(
                 name: e.name.to_owned(),
                 percent: 0,
                 score,
-                pcs: all.pcs,
+                pcs: lab.map_or(all.pcs, |l| l.testers as u32),
                 hours: (all.hours * 10.0).round() / 10.0,
                 fps: fps.map(|f| (f * 10.0).round() / 10.0),
                 fps_yours: fps_yours.map(|f| (f * 10.0).round() / 10.0),
                 crashes_per_hour: crash.map(|c| (c * 100.0).round() / 100.0),
+                lab: lab.map(|l| (l.score * 10.0).round() / 10.0),
+                works: lab.and_then(|l| l.works).map(|w| (w * 100.0).round() as u8),
                 verified: e.verified,
                 stars: e.stars,
                 downloads: e.downloads,
@@ -366,6 +391,50 @@ mod tests {
                     r.fps,
                     r.fps_yours,
                     r.crashes_per_hour
+                );
+            }
+        }
+    }
+
+    #[test]
+    #[ignore]
+    fn real_scene() {
+        let dir = std::path::PathBuf::from(std::env::var("DVR_PW").unwrap());
+        let mut assessed =
+            crate::portwatch::parse(&std::fs::read(dir.join("tracker.json")).unwrap());
+        crate::portwatch::parse_community(
+            &std::fs::read(dir.join("community.json")).unwrap(),
+            &mut assessed,
+        );
+        let repos: Vec<String> = assessed.keys().cloned().collect();
+        let none: Vec<String> = Vec::new();
+        let nvidia_only = vec!["NVIDIA".to_string()];
+        let entries: Vec<Entry> = repos
+            .iter()
+            .map(|r| Entry {
+                repo: r,
+                name: r,
+                key: r.clone(),
+                made_for: if r == "skuza-oss/vodka" {
+                    &nvidia_only
+                } else {
+                    &none
+                },
+                listed_fps: None,
+                verified: false,
+                stars: None,
+                commits7d: None,
+                downloads: None,
+                assessed: assessed.get(r).cloned(),
+                installed: false,
+            })
+            .collect();
+        for vendor in [Vendor::Nvidia, Vendor::Amd] {
+            let b = board(&entries, None, vendor, &[]);
+            for r in b.rows.iter().take(7) {
+                println!(
+                    "{:?} {:>3}% {} lab={:?} testers={} fps={:?} crash={:?} {:?}",
+                    vendor, r.percent, r.repo, r.lab, r.pcs, r.fps, r.crashes_per_hour, r.notes
                 );
             }
         }

@@ -113,6 +113,9 @@ export default {
     foundNone: "没有找到其他启动器。",
   },
   board: {
+    labScore: "实验室 {n}/100",
+    works: "{n}% 能运行",
+    retired: "已停更",
     takenDown: "已从 GitHub 下架",
     story: "可推进 {n}% 的剧情",
     downloads: "{n} 次下载",
@@ -389,6 +392,7 @@ export default {
       muarrab: "Muarrab",
       kerosene: "Kerosene",
       worldsmith: "WorldSmith Trainer VI",
+      achievements: "SumoNoir Achievements",
       menyoo: "Menyoo DX12",
       larpTrainer: "LARP Trainer",
       mfgUnlocker: "MFG Unlocker",
@@ -448,6 +452,11 @@ export default {
         b: "玩家选项：生命、通缉等级、金钱",
         c: "单个文件，每个移植版的设置都会保留",
       },
+      achievements: {
+        a: "剧情时刻和任务成就",
+        b: "获得时弹出提示",
+        c: "一个文件，适用于 LarpCity、Larp AMD 和 Vodka",
+      },
       menyoo: {
         a: "经典的 Menyoo 修改器",
         b: "物体摆放器与第一人称镜头",
@@ -505,6 +514,7 @@ export default {
       kerosene: "生成、传送、天气、载具。",
       menyoo: "经典修改器，适用于 DirectX 12。",
       worldsmith: "世界、时间和玩家选项。",
+      achievements: "游玩剧情时解锁的成就。",
       larpTrainer: "为 LarpCity 版本打造的轻量修改器。",
       hdrLarp: "为 LarpCity 提供真正的 HDR 输出。",
       controllerIcons: "PlayStation、Xbox 和 Switch 按键。",

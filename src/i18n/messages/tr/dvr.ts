@@ -113,6 +113,9 @@ export default {
     foundNone: "Başka başlatıcı bulunamadı.",
   },
   board: {
+    labScore: "Lab {n}/100",
+    works: "%{n} kişide çalışıyor",
+    retired: "Bırakıldı",
     takenDown: "GitHub'dan kaldırıldı",
     story: "Hikâyenin %{n} kadarına ulaşıyor",
     downloads: "{n} indirme",
@@ -389,6 +392,7 @@ export default {
       muarrab: "Muarrab",
       kerosene: "Kerosene",
       worldsmith: "WorldSmith Trainer VI",
+      achievements: "SumoNoir Achievements",
       menyoo: "Menyoo DX12",
       larpTrainer: "LARP Trainer",
       mfgUnlocker: "MFG Unlocker",
@@ -448,6 +452,11 @@ export default {
         b: "Oyuncu seçenekleri: can, aranma seviyesi, para",
         c: "Tek dosya, ayarlar her port için saklanır",
       },
+      achievements: {
+        a: "Hikâye anları ve görevler için başarımlar",
+        b: "Kazandığında bir bildirim",
+        c: "Tek dosya; LarpCity, Larp AMD ve Vodka için",
+      },
       menyoo: {
         a: "Klasik Menyoo trainer",
         b: "Nesne yerleştirici ve birinci şahıs kamera",
@@ -505,6 +514,7 @@ export default {
       kerosene: "Çıkarma, ışınlanma, hava, araçlar.",
       menyoo: "DirectX 12 için klasik trainer.",
       worldsmith: "Dünya, saat ve oyuncu seçenekleri.",
+      achievements: "Hikâyeyi oynarken kazandığın başarımlar.",
       larpTrainer: "LarpCity sürümleri için hafif bir trainer.",
       hdrLarp: "LarpCity için gerçek HDR çıkışı.",
       controllerIcons: "PlayStation, Xbox ve Switch tuşları.",

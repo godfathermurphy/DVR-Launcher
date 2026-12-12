@@ -81,6 +81,8 @@ function Row({ r, i, onOpen }: { r: BoardRow; i: number; onOpen?: (repo: string)
           {r.installed && <span className="shrink-0 rounded bg-[#35d49a]/12 px-1.5 py-0.5 text-[10.5px] text-[#8fe9c5]">{t("dvr.board.installed")}</span>}
         </div>
         <div className="mt-1.5 flex flex-wrap gap-1.5">
+          {r.lab !== null && <Stat icon={Trophy} tone="good" text={t("dvr.board.labScore", { n: r.lab })} />}
+          {r.works !== null && <Stat icon={ShieldCheck} text={t("dvr.board.works", { n: r.works })} />}
           {r.downloads ? <Stat icon={Download} text={t("dvr.board.downloads", { n: compact(r.downloads, locale) })} /> : null}
           {r.pcs > 0 && <Stat icon={Gamepad2} text={t("dvr.board.pcs", { n: r.pcs })} />}
           {r.hours > 0 && <Stat icon={Timer} text={t("dvr.board.hours", { n: r.hours })} />}
@@ -90,6 +92,7 @@ function Row({ r, i, onOpen }: { r: BoardRow; i: number; onOpen?: (repo: string)
           {r.verified && <Stat icon={ShieldCheck} tone="good" text={t("dvr.board.verified")} />}
           {!r.fits && <Stat icon={Gpu} tone="warn" text={t("dvr.board.otherCard")} />}
           {r.taken_down && <Stat icon={ShieldAlert} tone="bad" text={t("dvr.board.takenDown")} />}
+          {r.notes.includes("retired") && <Stat icon={Info} tone="warn" text={t("dvr.board.retired")} />}
           {r.notes.includes("no_reports") && r.downloads === null && <Stat icon={Info} text={t("dvr.board.noReports")} />}
         </div>
       </div>

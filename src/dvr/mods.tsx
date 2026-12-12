@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils"
 import { usePlayed } from "./parts"
 
 type Tab = "arabic" | "menus" | "graphics" | "story" | "tools" | "online" | "manager"
-type DescKey = "tetn5" | "muarrab" | "kerosene" | "menyoo" | "worldsmith" | "larpTrainer" | "hdrLarp" | "controllerIcons" | "protagonistSwap" | "modmee" | "openInteriors" | "vise" | "mfgUnlocker" | "sixm" | "coop4" | "gotTwoApples"
+type DescKey = "tetn5" | "muarrab" | "kerosene" | "menyoo" | "worldsmith" | "achievements" | "larpTrainer" | "hdrLarp" | "controllerIcons" | "protagonistSwap" | "modmee" | "openInteriors" | "vise" | "mfgUnlocker" | "sixm" | "coop4" | "gotTwoApples"
 
 interface Mod {
   id: DescKey
@@ -37,6 +37,7 @@ const MODS: Mod[] = [
   { id: "mfgUnlocker", tab: "graphics", repo: "dashdogy/MFG-Unlocker", url: gh("dashdogy/MFG-Unlocker"), by: "dashdogy", licence: "MIT", stars: 3452, features: 3 },
   { id: "hdrLarp", tab: "graphics", repo: "sov87/hdr-larp", url: gh("sov87/hdr-larp"), by: "sov87", licence: "GPL-3.0", stars: 21, features: 3 },
   { id: "controllerIcons", tab: "graphics", repo: "thyaguster/gta-vi-controller-icons-mod", url: gh("thyaguster/gta-vi-controller-icons-mod"), by: "thyaguster", licence: "MIT", stars: 10, features: 3 },
+  { id: "achievements", tab: "story", repo: "Sumo1433/SumoNoir-Achievements", url: gh("Sumo1433/SumoNoir-Achievements"), by: "Sumo1433", licence: null, stars: 13, features: 3 },
   { id: "protagonistSwap", tab: "story", repo: "Sweet-Victory/protagonist-swap-mod", url: gh("Sweet-Victory/protagonist-swap-mod"), by: "Sweet-Victory", licence: "GPL-3.0", stars: 104, features: 3 },
   { id: "modmee", tab: "story", repo: "Modmee/modmee-character-editor", url: gh("Modmee/modmee-character-editor"), by: "Modmee", licence: "GPL-3.0", stars: 47, features: 3 },
   { id: "openInteriors", tab: "story", repo: "AvixWinner/open-all-interiors", url: gh("AvixWinner/open-all-interiors"), by: "AvixWinner", licence: "GPL-3.0", stars: 16, features: 2 },

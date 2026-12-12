@@ -113,6 +113,9 @@ export default {
     foundNone: "Nem találtunk más indítót.",
   },
   board: {
+    labScore: "Labor {n}/100",
+    works: "{n}%-nál működik",
+    retired: "Megszűnt",
     takenDown: "Eltávolítva a GitHubról",
     story: "A történet {n}%-áig jut",
     downloads: "{n} letöltés",
@@ -389,6 +392,7 @@ export default {
       muarrab: "Muarrab",
       kerosene: "Kerosene",
       worldsmith: "WorldSmith Trainer VI",
+      achievements: "SumoNoir Achievements",
       menyoo: "Menyoo DX12",
       larpTrainer: "LARP Trainer",
       mfgUnlocker: "MFG Unlocker",
@@ -448,6 +452,11 @@ export default {
         b: "Játékosbeállítások: élet, körözési szint, pénz",
         c: "Egy fájl, a beállítások minden porthoz megmaradnak",
       },
+      achievements: {
+        a: "Teljesítmények a történet pillanataiért és küldetésekért",
+        b: "Értesítés, ha megszerzel egyet",
+        c: "Egy fájl, LarpCityhez, Larp AMD-hez és Vodkához",
+      },
       menyoo: {
         a: "A klasszikus Menyoo trainer",
         b: "Objektumelhelyező és belső nézetes kamera",
@@ -505,6 +514,7 @@ export default {
       kerosene: "Lehívás, teleport, időjárás, járművek.",
       menyoo: "A klasszikus trainer DirectX 12-höz.",
       worldsmith: "Világ-, idő- és játékosbeállítások.",
+      achievements: "Teljesítmények, amiket a történet közben szerzel.",
       larpTrainer: "Könnyű trainer LarpCity buildekhez.",
       hdrLarp: "Valódi HDR kimenet a LarpCityhez.",
       controllerIcons: "PlayStation, Xbox és Switch gombok.",

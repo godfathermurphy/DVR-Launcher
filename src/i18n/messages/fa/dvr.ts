@@ -113,6 +113,9 @@ export default {
     foundNone: "لانچر دیگری پیدا نشد.",
   },
   board: {
+    labScore: "آزمایشگاه {n}/100",
+    works: "برای {n}٪ کار می‌کند",
+    retired: "متوقف‌شده",
     takenDown: "از GitHub حذف شده",
     story: "{n}٪ از داستان را جلو می‌رود",
     downloads: "{n} دانلود",
@@ -389,6 +392,7 @@ export default {
       muarrab: "Muarrab",
       kerosene: "Kerosene",
       worldsmith: "WorldSmith Trainer VI",
+      achievements: "SumoNoir Achievements",
       menyoo: "Menyoo DX12",
       larpTrainer: "LARP Trainer",
       mfgUnlocker: "MFG Unlocker",
@@ -448,6 +452,11 @@ export default {
         b: "گزینه‌های بازیکن: سلامتی، سطح تحت تعقیب، پول",
         c: "یک فایل، تنظیمات برای هر پورت حفظ می‌شود",
       },
+      achievements: {
+        a: "دستاوردهایی برای لحظه‌های داستان و مأموریت‌ها",
+        b: "اعلانی وقتی یکی را به دست می‌آوری",
+        c: "یک فایل، برای LarpCity و Larp AMD و Vodka",
+      },
       menyoo: {
         a: "ترینر کلاسیک Menyoo",
         b: "چیدن اشیا و دوربین اول‌شخص",
@@ -505,6 +514,7 @@ export default {
       kerosene: "ظاهر کردن، تله‌پورت، آب‌وهوا، وسایل نقلیه.",
       menyoo: "ترینر کلاسیک، برای DirectX 12.",
       worldsmith: "گزینه‌های جهان، زمان و بازیکن.",
+      achievements: "دستاوردهایی که با بازی داستان به دست می‌آوری.",
       larpTrainer: "یک ترینر سبک برای بیلدهای LarpCity.",
       hdrLarp: "خروجی واقعی HDR برای LarpCity.",
       controllerIcons: "دکمه‌های PlayStation، Xbox و Switch.",

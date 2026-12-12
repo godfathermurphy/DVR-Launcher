@@ -122,6 +122,8 @@ const WS_LARP: &[Place] = &[raw(Dest::LarpMods, "worldsmith.dll")];
 const WS_VODKA: &[Place] = &[raw(Dest::ExeMods, "worldsmith.dll")];
 const WS_VICTORY: &[Place] = &[raw(Dest::VictoryMods, "worldsmith.dll")];
 const WS_DARNER: &[Place] = &[raw(Dest::DarnerMods, "worldsmith.dll")];
+const ACH_LARP: &[Place] = &[raw(Dest::LarpMods, "Achievements.dll")];
+const ACH_VODKA: &[Place] = &[raw(Dest::ExeMods, "Achievements.dll")];
 const PS_LARP: &[Place] = &[file("for-CNF/winmm.dll", Dest::ExeDir)];
 const PS_VODKA: &[Place] = &[file("for-VODKA/protagonist-swap.dll", Dest::ExeMods)];
 const PS_DARNER: &[Place] = &[file("for-Darner/protagonist-swap.dll", Dest::DarnerMods)];
@@ -199,6 +201,27 @@ const RECIPES: &[Recipe] = &[
                 family: Family::Darner,
                 asset: "worldsmith.dll",
                 places: WS_DARNER,
+            },
+        ],
+    },
+    Recipe {
+        id: "achievements",
+        host: Host::GitHub("Sumo1433/SumoNoir-Achievements"),
+        sums: None,
+        kind: Kind::Files,
+        nvidia_only: false,
+        needs: None,
+        strip_top: false,
+        plans: &[
+            Plan {
+                family: Family::Larp,
+                asset: "Achievements.dll",
+                places: ACH_LARP,
+            },
+            Plan {
+                family: Family::Vodka,
+                asset: "Achievements.dll",
+                places: ACH_VODKA,
             },
         ],
     },

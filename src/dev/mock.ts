@@ -687,7 +687,7 @@ async function act(a: Action): Promise<unknown> {
       const rows = (vendor: string) => list.map((p, i) => {
         const fits = p.gpu.length === 0 || p.gpu.some((g) => g.toLowerCase().includes(vendor.toLowerCase()))
         const base = Math.max(5, 100 - i * 9) * (fits ? 1 : 0.3)
-        return { repo: p.repo, name: p.name, percent: 0, score: base, pcs: Math.max(0, 180 - i * 23), hours: Math.max(0, 44 - i * 6), fps: i < 4 ? 72 - i * 9 : null, fps_yours: i < 2 ? 70 - i * 8 : null, crashes_per_hour: i < 5 ? [0.3, 0.8, 1.1, 2.4, 0.5][i] : null, verified: i % 3 === 0, stars: p.listing.stars, downloads: i < 6 ? 1400000 - i * 210000 : null, story: i < 3 ? 80 - i * 20 : null, taken_down: i === 4, made_for: p.gpu, fits, installed: p.installed, notes: [!fits ? "other_card" : null, i >= 6 ? "no_reports" : null, i === 3 ? "crashes" : null, i < 2 ? "tested_on_yours" : null, i % 3 === 0 ? "verified" : null, i === 4 ? "taken_down" : null].filter(Boolean) }
+        return { repo: p.repo, name: p.name, percent: 0, score: base, pcs: Math.max(0, 180 - i * 23), hours: Math.max(0, 44 - i * 6), fps: i < 4 ? 72 - i * 9 : null, fps_yours: i < 2 ? 70 - i * 8 : null, crashes_per_hour: i < 5 ? [0.3, 0.8, 1.1, 2.4, 0.5][i] : null, lab: i < 5 ? [93.6, 90.5, 88.7, 88.1, 61.7][i] : null, works: i < 5 ? [96, 87, 84, 87, 80][i] : null, verified: i % 3 === 0, stars: p.listing.stars, downloads: i < 6 ? 1400000 - i * 210000 : null, story: i < 3 ? 80 - i * 20 : null, taken_down: i === 4, made_for: p.gpu, fits, installed: p.installed, notes: [!fits ? "other_card" : null, i >= 6 ? "no_reports" : null, i === 3 ? "crashes" : null, i < 2 ? "tested_on_yours" : null, i % 3 === 0 ? "verified" : null, i === 4 ? "taken_down" : null, i === 4 ? "retired" : null].filter(Boolean) }
       }).sort((a, b) => b.score - a.score).map((r, _, all) => ({ ...r, percent: Math.round((r.score / all[0].score) * 100) }))
       return { yours: { vendor: "NVIDIA", rows: rows("NVIDIA") }, boards: ["NVIDIA", "AMD", "Intel"].map((v) => ({ vendor: v, rows: rows(v) })), tier: "RTX 4060 / 2080 tier", card: "NVIDIA GeForce RTX 4060", generated: "2026-12-12", fetching: false }
     }
@@ -1329,7 +1329,7 @@ function mockVersions(repo: string): ProjectVersions {
 }
 
 function mockMods(nvidia: boolean): DvrModsView {
-  const fam: Record<string, DvrFamily[]> = { kerosene: ["larp", "vodka", "victory", "darner"], worldsmith: ["larp", "vodka", "victory", "darner"], protagonistSwap: ["larp", "vodka", "darner"], mfgUnlocker: ["larp", "vodka", "victory", "darner"], vise: ["larp"], modmee: ["larp"], larpTrainer: ["larp"], controllerIcons: ["larp", "darner"] }
+  const fam: Record<string, DvrFamily[]> = { kerosene: ["larp", "vodka", "victory", "darner"], worldsmith: ["larp", "vodka", "victory", "darner"], protagonistSwap: ["larp", "vodka", "darner"], achievements: ["larp", "vodka"], mfgUnlocker: ["larp", "vodka", "victory", "darner"], vise: ["larp"], modmee: ["larp"], larpTrainer: ["larp"], controllerIcons: ["larp", "darner"] }
   return {
     family: "larp",
     mods: Object.entries(fam).map(([id, families]) => ({

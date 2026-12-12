@@ -1089,7 +1089,7 @@ export interface AdoptedBuild {
   error: string | null
 }
 
-export type BoardNote = "other_card" | "no_reports" | "crashes" | "tested_on_yours" | "verified" | "taken_down"
+export type BoardNote = "other_card" | "no_reports" | "crashes" | "tested_on_yours" | "verified" | "taken_down" | "retired"
 
 export interface BoardRow {
   repo: string
@@ -1101,6 +1101,8 @@ export interface BoardRow {
   fps: number | null
   fps_yours: number | null
   crashes_per_hour: number | null
+  lab: number | null
+  works: number | null
   verified: boolean
   stars: number | null
   downloads: number | null

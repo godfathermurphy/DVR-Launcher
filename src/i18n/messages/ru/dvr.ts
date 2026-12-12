@@ -113,6 +113,9 @@ export default {
     foundNone: "Другие лаунчеры не найдены.",
   },
   board: {
+    labScore: "Лаборатория {n}/100",
+    works: "Работает у {n}%",
+    retired: "Закрыт",
     takenDown: "Удалён с GitHub",
     story: "Проходит {n}% сюжета",
     downloads: "{n} загрузок",
@@ -389,6 +392,7 @@ export default {
       muarrab: "Muarrab",
       kerosene: "Kerosene",
       worldsmith: "WorldSmith Trainer VI",
+      achievements: "SumoNoir Achievements",
       menyoo: "Menyoo DX12",
       larpTrainer: "LARP Trainer",
       mfgUnlocker: "MFG Unlocker",
@@ -448,6 +452,11 @@ export default {
         b: "Опции игрока: здоровье, уровень розыска, деньги",
         c: "Один файл, настройки для каждого порта сохраняются",
       },
+      achievements: {
+        a: "Достижения за моменты сюжета и миссии",
+        b: "Уведомление при получении",
+        c: "Один файл, для LarpCity, Larp AMD и Vodka",
+      },
       menyoo: {
         a: "Классический трейнер Menyoo",
         b: "Расстановка объектов и камера от первого лица",
@@ -505,6 +514,7 @@ export default {
       kerosene: "Создание объектов, телепорт, погода, машины.",
       menyoo: "Классический трейнер для DirectX 12.",
       worldsmith: "Опции мира, времени и игрока.",
+      achievements: "Достижения за прохождение сюжета.",
       larpTrainer: "Лёгкий трейнер для сборок LarpCity.",
       hdrLarp: "Настоящий вывод HDR для LarpCity.",
       controllerIcons: "Кнопки PlayStation, Xbox и Switch.",

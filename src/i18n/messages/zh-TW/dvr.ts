@@ -113,6 +113,9 @@ export default {
     foundNone: "沒有找到其他啟動器。",
   },
   board: {
+    labScore: "實驗室 {n}/100",
+    works: "{n}% 能執行",
+    retired: "已停更",
     takenDown: "已從 GitHub 下架",
     story: "可推進 {n}% 的劇情",
     downloads: "{n} 次下載",
@@ -389,6 +392,7 @@ export default {
       muarrab: "Muarrab",
       kerosene: "Kerosene",
       worldsmith: "WorldSmith Trainer VI",
+      achievements: "SumoNoir Achievements",
       menyoo: "Menyoo DX12",
       larpTrainer: "LARP Trainer",
       mfgUnlocker: "MFG Unlocker",
@@ -448,6 +452,11 @@ export default {
         b: "玩家選項：生命、通緝等級、金錢",
         c: "單一檔案，每個移植版的設定都會保留",
       },
+      achievements: {
+        a: "劇情時刻和任務成就",
+        b: "獲得時跳出提示",
+        c: "一個檔案，適用於 LarpCity、Larp AMD 和 Vodka",
+      },
       menyoo: {
         a: "經典的 Menyoo 修改器",
         b: "物件擺放器與第一人稱鏡頭",
@@ -505,6 +514,7 @@ export default {
       kerosene: "生成、傳送、天氣、載具。",
       menyoo: "經典修改器，適用於 DirectX 12。",
       worldsmith: "世界、時間與玩家選項。",
+      achievements: "遊玩劇情時解鎖的成就。",
       larpTrainer: "為 LarpCity 版本打造的輕量修改器。",
       hdrLarp: "為 LarpCity 提供真正的 HDR 輸出。",
       controllerIcons: "PlayStation、Xbox 與 Switch 按鍵。",

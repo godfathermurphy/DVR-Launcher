@@ -113,6 +113,9 @@ export default {
     foundNone: "Keine anderen Launcher gefunden.",
   },
   board: {
+    labScore: "Lab {n}/100",
+    works: "Läuft bei {n} %",
+    retired: "Eingestellt",
     takenDown: "Auf GitHub entfernt",
     story: "Erreicht {n} % der Story",
     downloads: "{n} Downloads",
@@ -389,6 +392,7 @@ export default {
       muarrab: "Muarrab",
       kerosene: "Kerosene",
       worldsmith: "WorldSmith Trainer VI",
+      achievements: "SumoNoir Achievements",
       menyoo: "Menyoo DX12",
       larpTrainer: "LARP Trainer",
       mfgUnlocker: "MFG Unlocker",
@@ -448,6 +452,11 @@ export default {
         b: "Spieleroptionen: Gesundheit, Fahndungslevel, Geld",
         c: "Eine Datei, Einstellungen für jeden Port behalten",
       },
+      achievements: {
+        a: "Erfolge für Story-Momente und Missionen",
+        b: "Ein Hinweis, wenn du einen erreichst",
+        c: "Eine Datei, für LarpCity, Larp AMD und Vodka",
+      },
       menyoo: {
         a: "Der klassische Menyoo-Trainer",
         b: "Objekt-Spooner und Ego-Kamera",
@@ -505,6 +514,7 @@ export default {
       kerosene: "Spawnen, Teleport, Wetter, Fahrzeuge.",
       menyoo: "Der klassische Trainer, für DirectX 12.",
       worldsmith: "Optionen für Welt, Zeit und Spieler.",
+      achievements: "Erfolge, die du beim Spielen der Story freischaltest.",
       larpTrainer: "Ein leichter Trainer für LarpCity-Builds.",
       hdrLarp: "Echte HDR-Ausgabe für LarpCity.",
       controllerIcons: "PlayStation-, Xbox- und Switch-Tasten.",
