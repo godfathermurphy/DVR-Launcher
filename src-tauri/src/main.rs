@@ -461,12 +461,24 @@ fn main() {
                 let mut app = state.app.lock().unwrap();
                 let ctx = app.ctx.clone();
                 app.auto_check(&ctx);
+                app.updater
+                    .check_if_due(&ctx, std::time::Duration::from_secs(5 * 60));
             });
             Ok(())
         })
         .on_window_event(|window, event| {
             if window.label() != "main" {
                 return;
+            }
+            if let tauri::WindowEvent::Focused(true) = event {
+                if let Some(shared) = window.try_state::<Shared>() {
+                    if let Ok(mut state) = shared.app.try_lock() {
+                        let ctx = state.ctx.clone();
+                        state
+                            .updater
+                            .check_if_due(&ctx, std::time::Duration::from_secs(60));
+                    }
+                }
             }
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
                 let quit = window

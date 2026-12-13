@@ -85,6 +85,14 @@ fn menu_window(app: &AppHandle) -> Option<WebviewWindow> {
 }
 
 pub fn show_main(app: &AppHandle) {
+    if let Some(shared) = app.try_state::<crate::Shared>() {
+        if let Ok(mut state) = shared.app.try_lock() {
+            let ctx = state.ctx.clone();
+            state
+                .updater
+                .check_if_due(&ctx, std::time::Duration::from_secs(60));
+        }
+    }
     if let Some(main) = app.get_webview_window("main") {
         let _ = main.show();
         let _ = main.unminimize();

@@ -61,6 +61,7 @@ pub struct Updater {
     pub release: Option<Release>,
     pub progress: Arc<Progress>,
     result: Option<Receiver<Result<State, String>>>,
+    checked_at: Option<std::time::Instant>,
 }
 
 #[derive(Default)]
@@ -104,7 +105,24 @@ impl Updater {
     pub fn check(&mut self, ctx: &Ctx) {
         self.restart_requested = false;
         self.restart_error = None;
+        self.checked_at = Some(std::time::Instant::now());
         self.start(ctx, State::Checking, check_release);
+    }
+
+    pub fn check_if_due(&mut self, ctx: &Ctx, every: Duration) -> bool {
+        self.poll();
+        let quiet = match &self.state {
+            State::Idle | State::Current => true,
+            State::Failed(_) => self.release.is_none(),
+            State::Limited(until) => crate::github::now() >= *until,
+            _ => false,
+        };
+        let due = self.checked_at.is_none_or(|at| at.elapsed() >= every);
+        if quiet && due && self.result.is_none() {
+            self.check(ctx);
+            return true;
+        }
+        false
     }
 
     pub fn download(&mut self, ctx: &Ctx) {
@@ -609,6 +627,39 @@ fn release_fixture(tag: &str) -> Release {
         tag_name: tag.into(),
         assets: Vec::new(),
     }
+}
+
+#[cfg(test)]
+#[test]
+fn a_running_launcher_checks_again_only_when_quiet_and_due() {
+    let ctx = Ctx::new(|| {});
+    let mut busy = Updater {
+        state: State::Downloading,
+        ..Updater::default()
+    };
+    assert!(!busy.check_if_due(&ctx, Duration::ZERO));
+    let mut fresh = Updater {
+        state: State::Current,
+        checked_at: Some(std::time::Instant::now()),
+        ..Updater::default()
+    };
+    assert!(!fresh.check_if_due(&ctx, Duration::from_secs(3600)));
+    let mut limited = Updater {
+        state: State::Limited(crate::github::now() + 600),
+        ..Updater::default()
+    };
+    assert!(!limited.check_if_due(&ctx, Duration::ZERO));
+    let mut found = Updater {
+        state: State::Available(release_fixture("v9.0.0")),
+        ..Updater::default()
+    };
+    assert!(!found.check_if_due(&ctx, Duration::ZERO));
+    let mut failed_download = Updater {
+        state: State::Failed("offline".into()),
+        release: Some(release_fixture("v9.0.0")),
+        ..Updater::default()
+    };
+    assert!(!failed_download.check_if_due(&ctx, Duration::ZERO));
 }
 
 #[cfg(test)]
