@@ -326,3 +326,37 @@
 .dvr-hero {
   background: radial-gradient(120% 140% at 0% 0%, rgb(var(--dvr-accent-rgb, 157 6 251) / 0.25), transparent 55%), rgb(var(--dvr-ground-rgb, 11 7 16) / 0.9);
 }
+
+@keyframes dvr-ring-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes dvr-ring-dash {
+  0% {
+    stroke-dasharray: 2 289;
+    stroke-dashoffset: 0;
+  }
+  50% {
+    stroke-dasharray: 228 289;
+    stroke-dashoffset: -35;
+  }
+  100% {
+    stroke-dasharray: 228 289;
+    stroke-dashoffset: -284;
+  }
+}
+.dvr-ring-turn {
+  transform-origin: 50% 50%;
+  animation: dvr-ring-turn 1.4s linear infinite;
+}
+.dvr-ring-dash {
+  stroke-dasharray: 2 289;
+  animation: dvr-ring-dash 1.4s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dvr-ring-turn,
+  .dvr-ring-dash {
+    animation-duration: 4s;
+  }
+}

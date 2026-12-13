@@ -11,14 +11,19 @@ import { useTimeLeft } from "./parts"
 function Ring({ share }: { share: number | null }) {
   const r = 46
   const c = 2 * Math.PI * r
+  const track = <circle cx="54" cy="54" r={r} fill="none" stroke="rgb(255 255 255 / 0.08)" strokeWidth="7" />
+  if (share === null) {
+    return (
+      <svg viewBox="0 0 108 108" className="dvr-ring-turn size-[108px]" aria-hidden>
+        {track}
+        <circle cx="54" cy="54" r={r} fill="none" stroke="var(--dvr-accent)" strokeWidth="7" strokeLinecap="round" className="dvr-ring-dash" />
+      </svg>
+    )
+  }
   return (
-    <svg viewBox="0 0 108 108" className="size-[108px] -rotate-90" aria-hidden>
-      <circle cx="54" cy="54" r={r} fill="none" stroke="rgb(255 255 255 / 0.08)" strokeWidth="7" />
-      {share === null ? (
-        <motion.circle cx="54" cy="54" r={r} fill="none" stroke="var(--dvr-accent)" strokeWidth="7" strokeLinecap="round" strokeDasharray={`${c * 0.22} ${c}`} animate={{ rotate: 360 }} transition={{ duration: 1.4, ease: "linear", repeat: Infinity }} style={{ originX: "54px", originY: "54px" }} />
-      ) : (
-        <circle cx="54" cy="54" r={r} fill="none" stroke="var(--dvr-accent)" strokeWidth="7" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - share)} className="transition-[stroke-dashoffset] duration-500 ease-out" />
-      )}
+    <svg viewBox="0 0 108 108" className="size-[108px]" aria-hidden>
+      {track}
+      <circle cx="54" cy="54" r={r} fill="none" stroke="var(--dvr-accent)" strokeWidth="7" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - share)} transform="rotate(-90 54 54)" className="transition-[stroke-dashoffset] duration-500 ease-out" />
     </svg>
   )
 }
@@ -59,6 +64,7 @@ export function ShaderPrep({ p }: { p: Project }) {
     { icon: Layers, label: t("dvr.prep.stepPipelines") },
     { icon: Play, label: t("dvr.prep.stepPlay") },
   ]
+  const CenterIcon = steps[Math.min(step, steps.length - 1)].icon
   const show = !!job && hidden !== job.generation
   return (
     <AnimatePresence>
@@ -77,7 +83,11 @@ export function ShaderPrep({ p }: { p: Project }) {
             <div className="relative grid place-items-center">
               <Ring share={share} />
               <div className="absolute text-center">
-                <div className="font-display text-[22px] font-extrabold tabular-nums leading-none" dir="ltr">{share === null ? "" : formatNumber(Math.floor(share * 100) / 100, { style: "percent" })}</div>
+                {share === null ? (
+                  <CenterIcon className="size-7 text-[var(--dvr-accent-text)]" strokeWidth={1.8} />
+                ) : (
+                  <div className="font-display text-[22px] font-extrabold tabular-nums leading-none" dir="ltr">{formatNumber(Math.floor(share * 100) / 100, { style: "percent" })}</div>
+                )}
               </div>
             </div>
             <div className="min-w-0">

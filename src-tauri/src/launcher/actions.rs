@@ -538,6 +538,7 @@ pub(crate) struct SettingsPatch {
     warm_pipelines: Option<bool>,
     ingame_bar: Option<bool>,
     quit_on_close: Option<bool>,
+    manual_updates: Option<bool>,
     quit_hotkey: Option<String>,
     launch_args: Option<String>,
     extra_env: Option<String>,
@@ -1480,6 +1481,9 @@ impl App {
                 if let Some(v) = patch.quit_on_close {
                     self.saved.quit_on_close = v;
                 }
+                if let Some(v) = patch.manual_updates {
+                    self.saved.manual_updates = v;
+                }
                 if let Some(v) = patch.quit_hotkey {
                     let Some(keys) = crate::quit_hotkey::Setting::from_text(&v) else {
                         return Err(msg_str!("Those keys can't close the game. Use a function key, or a key with Ctrl or Alt.").into());
@@ -1879,7 +1883,7 @@ impl App {
                 let updater::State::Downloaded(update) = &self.updater.state else {
                     return Err(msg_str!("No update is ready.").into());
                 };
-                match updater::restart_with(update) {
+                match updater::restart_with(update, false) {
                     Ok(()) => return Ok(Outcome::Exit),
                     Err(error) => {
                         self.updater.restart_error = Some(error.clone());

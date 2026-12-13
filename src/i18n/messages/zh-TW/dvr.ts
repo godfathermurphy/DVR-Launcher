@@ -131,6 +131,7 @@ export default {
     foundNone: "沒有找到其他啟動器。",
   },
   tray: {
+    updated: "DVR Launcher 已更新到 {version}",
     background: "正在背景執行",
     play: "立即遊玩",
     open: "開啟 DVR Launcher",
@@ -670,6 +671,8 @@ export default {
     ingameBarHint: "在遊戲上方顯示 FPS 與停止。",
     keepInTray: "關閉時保留在系統匣",
     keepInTrayHint: "關閉按鈕會把 DVR 隱藏到時鐘旁的系統匣。右鍵點擊圖示可遊玩、開啟頁面或結束。",
+    autoUpdate: "自動安裝 DVR 更新",
+    autoUpdateHint: "新版本會在背景下載，並在 DVR 隱藏在時鐘旁、沒有遊戲或下載執行時自動安裝。否則會等你重新啟動。",
     quit: "關閉遊戲的按鍵",
     quitHint: "像「停止」一樣，從遊戲內關閉遊戲。",
     quitOff: "無",

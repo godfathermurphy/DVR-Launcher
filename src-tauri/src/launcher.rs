@@ -188,6 +188,7 @@ pub(crate) struct Saved {
     play_on_open: bool,
     ingame_bar: bool,
     pub(crate) quit_on_close: bool,
+    manual_updates: bool,
     quit_hotkey: crate::quit_hotkey::Setting,
     warm_pipelines: bool,
     launch_args: String,
@@ -3410,6 +3411,29 @@ impl App {
             .iter()
             .any(|(r, c)| r == &p.repo && c == &remote);
         (crate::found_update::is_newer(&remote, &built) && !later).then_some(remote)
+    }
+
+    pub(crate) fn update_quietly(&mut self, ctx: &Ctx, unseen: bool) -> bool {
+        if !updater::SELF_UPDATE || self.saved.manual_updates {
+            return false;
+        }
+        self.updater.poll();
+        match &self.updater.state {
+            updater::State::Available(_) => {
+                self.updater.download(ctx);
+                false
+            }
+            updater::State::Downloaded(update) if unseen && !self.job_running().0 => {
+                match updater::restart_with(update, true) {
+                    Ok(()) => true,
+                    Err(error) => {
+                        self.updater.restart_error = Some(error);
+                        false
+                    }
+                }
+            }
+            _ => false,
+        }
     }
 
     pub(crate) fn job_running(&self) -> (bool, String) {
@@ -7382,6 +7406,50 @@ fn warm(job: &Arc<Mutex<Job>>, ctx: &Ctx, p: &Project, l: &Launch) -> Result<(),
 const SHADERS_AHEAD_MARK: &str = "shaders-ahead.txt";
 const PIPELINE_BOOK: &str = "known-pipelines.bin";
 const PIPELINES_WARMED_MARK: &str = "warmed.txt";
+const PRELOADED_MARK: &str = "preloaded.txt";
+
+fn pipelines_empty(dir: &Path) -> bool {
+    std::fs::read_dir(dir).map_or(true, |mut entries| entries.next().is_none())
+}
+
+fn preload_switches(
+    first_run: bool,
+    darner: bool,
+    already: impl Fn(&str) -> bool,
+) -> Vec<(&'static str, &'static str)> {
+    if !first_run {
+        return Vec::new();
+    }
+    [("VICTORY_PRELOAD", true), ("DARNER_PRELOAD", darner)]
+        .into_iter()
+        .filter(|(key, wanted)| *wanted && !already(key))
+        .map(|(key, _)| (key, "1"))
+        .collect()
+}
+
+#[cfg(test)]
+#[test]
+fn the_first_run_preloads_like_americas_launcher() {
+    let none = |_: &str| false;
+    assert_eq!(
+        preload_switches(true, false, none),
+        vec![("VICTORY_PRELOAD", "1")]
+    );
+    assert_eq!(
+        preload_switches(true, true, none),
+        vec![("VICTORY_PRELOAD", "1"), ("DARNER_PRELOAD", "1")]
+    );
+    assert!(preload_switches(false, true, none).is_empty());
+    let own = |key: &str| key == "VICTORY_PRELOAD";
+    assert!(preload_switches(true, false, own).is_empty());
+    let dir = std::env::temp_dir().join(format!("dvr-preload-{}", std::process::id()));
+    assert!(pipelines_empty(&dir));
+    std::fs::create_dir_all(&dir).unwrap();
+    assert!(pipelines_empty(&dir));
+    std::fs::write(dir.join(PRELOADED_MARK), "preloaded\n").unwrap();
+    assert!(!pipelines_empty(&dir));
+    let _ = std::fs::remove_dir_all(&dir);
+}
 
 fn prepare_ahead(
     job: &Arc<Mutex<Job>>,
@@ -9941,6 +10009,30 @@ fn play(
     if data != project_data && profile.is_none() {
         c.env("VICTORY_DATA_DIR", &data);
     }
+    let preload_mark = run_cache(&p.repo, &l.game_dir)
+        .join("pipelines")
+        .join(PRELOADED_MARK);
+    let preloading = profile.is_none() && {
+        let set: Vec<String> = c
+            .get_envs()
+            .map(|(key, _)| key.to_string_lossy().into_owned())
+            .collect();
+        let darner = crate::vicemods_bridge::runtime_of(&p.repo, &exe) == "darner";
+        let switches = preload_switches(
+            pipelines_empty(preload_mark.parent().unwrap_or(Path::new("."))),
+            darner,
+            |key| set.iter().any(|s| s == key),
+        );
+        for (key, value) in &switches {
+            c.env(key, value);
+        }
+        !switches.is_empty()
+    };
+    if preloading {
+        let mut j = job.lock().unwrap();
+        j.in_game_prep = true;
+        j.log.push("First run of this build: it makes every shader before the game takes your controls (VICTORY_PRELOAD=1, as Americas Launcher's Preload shaders). This can take a while once; later starts are quick.".to_owned());
+    }
     prepare_linux_runner(job, p, l, &exe, &root, &mut c)?;
     let fullscreen = l.fullscreen;
     let game_dir = l.game_dir.clone();
@@ -9989,6 +10081,12 @@ fn play(
         j.pid = None;
         j.stopped
     };
+    if preloading && result.is_ok() {
+        if let Some(dir) = preload_mark.parent() {
+            let _ = std::fs::create_dir_all(dir);
+        }
+        let _ = std::fs::write(&preload_mark, "preloaded\n");
+    }
     if let (Err(error), false) = (&result, stopped) {
         let crashes = crate::harness::crash_growth(&data, &crash_sizes);
         if !crashes.is_empty() {

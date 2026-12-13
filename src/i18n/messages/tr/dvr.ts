@@ -131,6 +131,7 @@ export default {
     foundNone: "Başka başlatıcı bulunamadı.",
   },
   tray: {
+    updated: "DVR Launcher {version} sürümüne güncellendi",
     background: "Arka planda çalışıyor",
     play: "Şimdi oyna",
     open: "DVR Launcher'ı aç",
@@ -670,6 +671,8 @@ export default {
     ingameBarHint: "Oyunun üstünde FPS ve Durdur.",
     keepInTray: "Kapatınca sistem tepsisinde kalsın",
     keepInTrayHint: "Kapat düğmesi DVR'ı saatin yanındaki tepsiye gizler. Oynamak, ekran açmak veya çıkmak için simgesine sağ tıklayın.",
+    autoUpdate: "DVR güncellemelerini kendiliğinden kur",
+    autoUpdateHint: "Yeni sürüm arka planda iner ve DVR saatin yanında gizliyken, oyun ya da indirme yokken kurulur. Aksi halde yeniden başlatmanı bekler.",
     quit: "Oyunu kapatan tuşlar",
     quitHint: "Oyunu içeriden kapat, Durdur gibi.",
     quitOff: "Yok",

@@ -384,7 +384,7 @@ fn read_counting(
 }
 
 #[cfg(windows)]
-pub fn restart_with(update: &DownloadedUpdate) -> Result<(), String> {
+pub fn restart_with(update: &DownloadedUpdate, quiet: bool) -> Result<(), String> {
     let executable = std::env::current_exe().map_err(|error| error.to_string())?;
     let staged = executable.with_extension(format!("vilauncher-{}.tmp", std::process::id()));
     let backup = executable.with_extension("vilauncher-previous.exe");
@@ -429,6 +429,7 @@ pub fn restart_with(update: &DownloadedUpdate) -> Result<(), String> {
         if let Err(error) = std::process::Command::new(&executable)
             .arg("--updated")
             .arg(format!("--after={}", std::process::id()))
+            .args(quiet.then_some("--hidden"))
             .spawn()
         {
             return Err(restore(msg!("Could not start the new version: {error}")));
@@ -463,7 +464,7 @@ fn clear_quarantine(path: &Path) {
 }
 
 #[cfg(target_os = "macos")]
-pub fn restart_with(update: &DownloadedUpdate) -> Result<(), String> {
+pub fn restart_with(update: &DownloadedUpdate, quiet: bool) -> Result<(), String> {
     fn quoted(path: &std::path::Path) -> String {
         format!("'{}'", path.display().to_string().replace('\'', "'\\''"))
     }
@@ -574,6 +575,7 @@ pub fn restart_with(update: &DownloadedUpdate) -> Result<(), String> {
         .args(["-n"])
         .arg(&bundle)
         .args(["--args", "--updated"])
+        .args(quiet.then_some("--hidden"))
         .spawn();
     let _ = fs::remove_dir_all(&staging);
     match started {
@@ -597,7 +599,7 @@ fn parent_is_read_only(parent: &std::path::Path) -> bool {
 }
 
 #[cfg(all(unix, not(target_os = "macos")))]
-pub fn restart_with(_update: &DownloadedUpdate) -> Result<(), String> {
+pub fn restart_with(_update: &DownloadedUpdate, _quiet: bool) -> Result<(), String> {
     Err(format!("Download the new version from {RELEASES}."))
 }
 

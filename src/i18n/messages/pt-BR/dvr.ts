@@ -131,6 +131,7 @@ export default {
     foundNone: "Nenhum outro launcher encontrado.",
   },
   tray: {
+    updated: "O DVR Launcher foi atualizado para {version}",
     background: "Rodando em segundo plano",
     play: "Jogar agora",
     open: "Abrir DVR Launcher",
@@ -670,6 +671,8 @@ export default {
     ingameBarHint: "FPS e Parar por cima do jogo.",
     keepInTray: "Continuar na bandeja ao fechar",
     keepInTrayHint: "Fechar esconde o DVR na bandeja perto do relógio. Clique com o botão direito no ícone para jogar, abrir uma tela ou sair.",
+    autoUpdate: "Instalar as atualizações do DVR sozinhas",
+    autoUpdateHint: "A nova versão baixa em segundo plano e instala enquanto o DVR está escondido perto do relógio, sem jogo ou download rodando. Senão, espera você reiniciar.",
     quit: "Teclas que fecham o jogo",
     quitHint: "Feche o jogo por dentro, como o Parar faz.",
     quitOff: "Nenhuma",

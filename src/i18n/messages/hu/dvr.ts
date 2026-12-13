@@ -131,6 +131,7 @@ export default {
     foundNone: "Nem találtunk más indítót.",
   },
   tray: {
+    updated: "A DVR Launcher frissült: {version}",
     background: "A háttérben fut",
     play: "Játék most",
     open: "DVR Launcher megnyitása",
@@ -670,6 +671,8 @@ export default {
     ingameBarHint: "FPS és Leállítás a játék fölött.",
     keepInTray: "Bezáráskor fusson tovább a tálcán",
     keepInTrayHint: "A bezárás az óra melletti tálcára rejti a DVR-t. Jobb kattintás az ikonjára a játékhoz, megnyitáshoz vagy kilépéshez.",
+    autoUpdate: "A DVR frissítései települjenek maguktól",
+    autoUpdateHint: "Az új verzió a háttérben letöltődik és települ, amikor a DVR az óra mellett rejtve van, és nem fut játék vagy letöltés. Különben az újraindításodra vár.",
     quit: "A játékot bezáró billentyűk",
     quitHint: "Zárd be a játékot belülről, ahogy a Leállítás teszi.",
     quitOff: "Nincs",

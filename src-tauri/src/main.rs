@@ -351,9 +351,13 @@ fn tray_do(what: String, handle: tauri::AppHandle) -> Result<(), String> {
     tray::act(&handle, &what)
 }
 
+fn start_hidden() -> bool {
+    std::env::args().any(|a| a == "--hidden")
+}
+
 #[tauri::command]
 fn main_ready(handle: tauri::AppHandle) {
-    if !SHOWN_ONCE.swap(true, Ordering::Relaxed) {
+    if !SHOWN_ONCE.swap(true, Ordering::Relaxed) && !(start_hidden() && tray::available()) {
         tray::show_main(&handle);
     }
 }
@@ -414,6 +418,7 @@ fn main() {
                 if let Some(main) = handle.get_webview_window("main") {
                     if !main.is_visible().unwrap_or(true)
                         && !SHOWN_ONCE.swap(true, Ordering::Relaxed)
+                        && !(start_hidden() && tray::available())
                     {
                         tray::show_main(&handle);
                     }
@@ -457,12 +462,24 @@ fn main() {
             let handle = tauri_app.handle().clone();
             std::thread::spawn(move || loop {
                 std::thread::sleep(std::time::Duration::from_secs(60));
-                let state = handle.state::<Shared>();
-                let mut app = state.app.lock().unwrap();
-                let ctx = app.ctx.clone();
-                app.auto_check(&ctx);
-                app.updater
-                    .check_if_due(&ctx, std::time::Duration::from_secs(5 * 60));
+                let unseen = tray::available()
+                    && handle
+                        .get_webview_window("main")
+                        .is_some_and(|w| !w.is_visible().unwrap_or(true));
+                let restarted = {
+                    let state = handle.state::<Shared>();
+                    let mut app = state.app.lock().unwrap();
+                    let ctx = app.ctx.clone();
+                    app.auto_check(&ctx);
+                    app.updater
+                        .check_if_due(&ctx, std::time::Duration::from_secs(5 * 60));
+                    app.update_quietly(&ctx, unseen)
+                };
+                if restarted {
+                    update_screen::QUITTING.store(true, Ordering::Relaxed);
+                    handle.exit(0);
+                    return;
+                }
             });
             Ok(())
         })

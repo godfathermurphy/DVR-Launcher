@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.1.6
+
+### Updates
+- A new version of DVR downloads in the background and installs by itself while DVR is hidden next to the clock with no game, download or preparation running, then starts again hidden. While you use DVR it waits for you to restart. A setting turns this off.
+- A short notice says which version DVR was updated to the next time you open it.
+
+### First start of a build
+- The first start of a VIctory or Darner build makes every shader before the game takes your controls, as Americas Launcher's Preload shaders does (VICTORY_PRELOAD, DARNER_PRELOAD): no stutter and no moving around half-ready. Builds made on larp already hold their menu until their pipelines are made. Later starts are quick, and a switch you set yourself is kept.
+
+### Look
+- The shader preparation ring turns inside its track, like Material UI's progress ring, and shows the current step in its middle.
+
 ## 0.1.5
 
 ### Updates

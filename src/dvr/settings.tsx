@@ -138,6 +138,7 @@ function PlayTab() {
   const t = useT()
   const s = useStore((x) => x.snap!.settings)
   const windows = useStore((x) => x.snap!.brand.platform === "windows")
+  const selfUpdate = useStore((x) => x.snap?.updater.self_update ?? false)
   const [args, setArgs] = useState(s.launch_args)
   useEffect(() => setArgs(s.launch_args), [s.launch_args])
   const set = (patch: Parameters<typeof patchOf>[0]) => void run({ type: "set_settings", patch })
@@ -147,6 +148,7 @@ function PlayTab() {
         <Row label={t("dvr.set.playOnOpen")}><Toggle on={s.play_on_open} onChange={(v) => set({ play_on_open: v })} label={t("dvr.set.playOnOpen")} /></Row>
         {windows && <Row label={t("dvr.set.ingameBar")} hint={t("dvr.set.ingameBarHint")}><Toggle on={s.ingame_bar} onChange={(v) => set({ ingame_bar: v })} label={t("dvr.set.ingameBar")} /></Row>}
         <Row label={t("dvr.set.keepInTray")} hint={t("dvr.set.keepInTrayHint")}><Toggle on={!s.quit_on_close} onChange={(v) => set({ quit_on_close: !v })} label={t("dvr.set.keepInTray")} /></Row>
+        {selfUpdate && <Row label={t("dvr.set.autoUpdate")} hint={t("dvr.set.autoUpdateHint")}><Toggle on={!s.manual_updates} onChange={(v) => set({ manual_updates: !v })} label={t("dvr.set.autoUpdate")} /></Row>}
         {windows && (
           <Row label={t("dvr.set.quit")} hint={t("dvr.set.quitHint")}>
             <Select value={s.quit_hotkey} onChange={(e) => set({ quit_hotkey: e.target.value })} aria-label={t("dvr.set.quit")} className="min-w-[150px]" dir="ltr">
@@ -169,7 +171,7 @@ function PlayTab() {
   )
 }
 
-function patchOf(patch: Partial<{ warm_before_play: boolean; play_on_open: boolean; ingame_bar: boolean; quit_on_close: boolean; quit_hotkey: string; warm_pipelines: boolean; launch_args: string }>) {
+function patchOf(patch: Partial<{ warm_before_play: boolean; play_on_open: boolean; ingame_bar: boolean; quit_on_close: boolean; manual_updates: boolean; quit_hotkey: string; warm_pipelines: boolean; launch_args: string }>) {
   return patch
 }
 

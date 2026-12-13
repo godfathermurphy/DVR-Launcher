@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react"
 import { Direction } from "radix-ui"
-import { Toaster } from "sonner"
+import { Toaster, toast } from "sonner"
 import { motion } from "motion/react"
 import { useShallow } from "zustand/react/shallow"
 import { Boxes, Gauge, Home, Layers, PanelLeftClose, PanelLeftOpen, Puzzle, Save, Settings } from "lucide-react"
@@ -158,6 +158,8 @@ function TopControls() {
   )
 }
 
+const SEEN_VERSION = "dvrlauncher.version.seen"
+
 const SCREENS: DvrScreen[] = ["home", "ports", "pc", "runtime", "mods", "progress", "settings"]
 
 function startScreen(): DvrScreen {
@@ -177,6 +179,25 @@ export function DvrApp() {
   useAutoplay()
   const repos = useStore(useShallow((s) => (s.snap?.list.status === "ready" ? allProjects(s.snap).map(imageKey) : [])))
   useEffect(() => void loadPortImages(repos), [repos])
+  const version = useStore((s) => s.snap?.version ?? null)
+  useEffect(() => {
+    if (!version) return
+    const seen = localStorage.getItem(SEEN_VERSION)
+    localStorage.setItem(SEEN_VERSION, version)
+    if (!seen || seen === version) return
+    const tell = () => toast.success(t("dvr.tray.updated", { version }), { duration: 8000 })
+    if (document.visibilityState === "visible") {
+      tell()
+      return
+    }
+    const once = () => {
+      if (document.visibilityState !== "visible") return
+      document.removeEventListener("visibilitychange", once)
+      tell()
+    }
+    document.addEventListener("visibilitychange", once)
+    return () => document.removeEventListener("visibilitychange", once)
+  }, [version, t])
   useEffect(() => {
     if (!ready || !inTauri) return
     requestAnimationFrame(() => requestAnimationFrame(() => {
