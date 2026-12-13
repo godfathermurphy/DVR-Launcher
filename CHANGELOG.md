@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.5
+
+### Updates
+- A running DVR checks for a new version of itself every 5 minutes, and again when you come back to its window or open it from the tray, so an update shows within minutes of its release without restarting. It never interrupts a download or an update waiting for you.
+
 ## 0.1.4
 
 ### Fixed
