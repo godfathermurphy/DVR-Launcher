@@ -76,7 +76,7 @@ function ProfileGraphics({ project: p }: { project: Project }) {
     <div className="max-w-[760px] space-y-8">
       <Group>
         <button type="button" onClick={() => setGameSettings(true)} className="group block w-full cursor-pointer text-start">
-          <Row label={t("larp.row")} hint={t("larp.rowHint")}>
+          <Row label={t("larp.row")} hint={t("larp.rowHint", { name: p.name })}>
             <ChevronRight className="size-4 text-fg-4 group-hover:text-fg rtl:rotate-180" aria-hidden />
           </Row>
         </button>

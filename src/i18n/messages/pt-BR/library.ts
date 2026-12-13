@@ -357,7 +357,7 @@ export default {
     controlsXbox: "Controle Xbox",
     controlsPlayStation: "Controle PlayStation",
     shaderHeap: "Heap de shaders da NVIDIA",
-    shaderHeapHint: "Aumenta o heap de shaders do driver da NVIDIA para esta build para {mb} MB, contra o fechamento logo após a tela de carregamento (0x887A0005). O Windows pede direitos de administrador; uma vez basta.",
+    shaderHeapHint: "Aumenta o heap de shaders do driver da NVIDIA para este build, contra o travamento logo após a tela de carregamento (0x887A0005). Builds que aceitam um tamanho recebem {mb} MB; os outros ligam o próprio heap maior. O Windows pede permissão de administrador; uma vez basta.",
     shaderHeapSet: "Definir",
     memory: "Economia de memória",
     memoryHint: "Devolve a memória ociosa ao sistema mais cedo, contra travamentos por falta de memória em PCs de 16 GB; não aumenta a taxa de quadros. Muito leve também limita as texturas, para placas de 8 GB. Compilações sem essas chaves as ignoram.",

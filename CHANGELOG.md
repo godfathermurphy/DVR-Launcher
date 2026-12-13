@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.4
+
+### Fixed
+- Setting the NVIDIA shader heap works on every build made on larp: DVR reads the build's own command first and sends a size only to builds that take one, so Vodka and other forks no longer fail with exit code 2. "Nothing to set" is no longer shown as a failure.
+- The lost graphics device finding has a Fix button that runs the build's own command, instead of a command to type by hand. It runs only when you press Fix and verify, never on its own before Play.
+- The game settings page names the port you opened (Vodka, LarpCity or any other) instead of "larp".
+
 ## 0.1.3
 
 ### Ports from anywhere

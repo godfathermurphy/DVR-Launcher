@@ -8092,26 +8092,50 @@ fn shader_heap_job(
             "This build has no command that sets the NVIDIA shader heap."
         ));
     };
-    if victory_help(&exe, subcommand).is_none() {
-        return Err(msg!("This build of larp has no nv-profile command, which sets the NVIDIA shader heap. Update it to a newer version, then try again."));
-    }
+    let Some(help) = victory_help(&exe, subcommand) else {
+        return Err(msg!("This build has no command that sets the NVIDIA shader heap. Update it to a newer version, then try again."));
+    };
     let mb = crate::launch_profile::Profile::shader_heap_mb(l.vram_gb);
+    let sized = takes_heap_size(&help);
     let dir = exe.parent().map(Path::to_path_buf).unwrap_or_default();
     let mut c = Command::new(&exe);
-    c.args([subcommand, "--mb", &mb.to_string()])
-        .current_dir(&dir);
-    job.lock().unwrap().log.push(format!(
-        "Setting the NVIDIA driver's shader heap for {} to {mb} MB ({} {subcommand} --mb {mb}), through Windows' administrator prompt.",
-        exe.display(),
-        exe.file_name().unwrap_or_default().to_string_lossy()
-    ));
+    c.arg(subcommand).current_dir(&dir);
+    if sized {
+        c.args(["--mb", &mb.to_string()]);
+    }
+    let program = exe.file_name().unwrap_or_default().to_string_lossy();
+    job.lock().unwrap().log.push(if sized {
+        format!(
+            "Setting the NVIDIA driver's shader heap for {} to {mb} MB ({program} {subcommand} --mb {mb}), through Windows' administrator prompt.",
+            exe.display()
+        )
+    } else {
+        format!(
+            "Turning on the NVIDIA driver's larger shader heap for {} ({program} {subcommand}: this build sets it without a size), through Windows' administrator prompt.",
+            exe.display()
+        )
+    });
     let status = crate::platform::run_elevated(&c, |_| {})
         .map_err(|error| format!("could not start {} as administrator: {error}", exe.display()))?
         .ok_or_else(|| {
             msg!("Setting the NVIDIA shader heap needs administrator rights, and Windows' prompt was answered No, so nothing was changed.")
         })?;
-    if !status.success() {
-        return Err(format!("{subcommand} --mb {mb} ended with {status}"));
+    match heap_outcome(sized, status.code()) {
+        HeapOutcome::Set => {}
+        HeapOutcome::NothingToDo => {
+            job.lock().unwrap().log.push(format!(
+                "{program} says there is nothing to set on this PC: the driver is not NVIDIA's own, or the setting is already there."
+            ));
+            return Ok(());
+        }
+        HeapOutcome::Failed(why) => {
+            let shown = if sized {
+                format!("{subcommand} --mb {mb}")
+            } else {
+                subcommand.to_owned()
+            };
+            return Err(format!("{shown} ended with {status}: {why}"));
+        }
     }
     let mut check = Command::new(&exe);
     check.arg(subcommand).current_dir(&dir);
@@ -8139,6 +8163,50 @@ fn shader_heap_job(
         exe.display()
     ));
     Ok(())
+}
+
+fn takes_heap_size(help: &str) -> bool {
+    help.split(|c: char| c.is_whitespace() || c == ',' || c == '=')
+        .any(|word| word == "--mb")
+}
+
+#[derive(Debug, PartialEq)]
+enum HeapOutcome {
+    Set,
+    NothingToDo,
+    Failed(&'static str),
+}
+
+fn heap_outcome(sized: bool, code: Option<i32>) -> HeapOutcome {
+    match (sized, code) {
+        (_, Some(0)) => HeapOutcome::Set,
+        (false, Some(3)) => HeapOutcome::NothingToDo,
+        (false, Some(2)) => HeapOutcome::Failed("the build still asks for administrator rights"),
+        (true, Some(2)) => HeapOutcome::Failed("the build did not take the command as written"),
+        _ => HeapOutcome::Failed("the build could not change the driver's setting"),
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn the_shader_heap_command_follows_each_builds_help() {
+    let larpcity = "Usage: larp.exe nv-profile [OPTIONS]\n\nOptions:\n      --mb <MB>  Shader heap size\n      --dxcache-mb <MB|unlimited>\n  -h, --help";
+    let vodka = "Put NVIDIA's shader heap setting into this program's driver profile\n\nUsage: vodka.exe nvprofile\n\nOptions:\n  -h, --help  Print help";
+    assert!(takes_heap_size(larpcity));
+    assert!(!takes_heap_size(vodka));
+    assert!(!takes_heap_size("--mbps is not it"));
+    assert_eq!(heap_outcome(true, Some(0)), HeapOutcome::Set);
+    assert_eq!(heap_outcome(false, Some(0)), HeapOutcome::Set);
+    assert_eq!(heap_outcome(false, Some(3)), HeapOutcome::NothingToDo);
+    assert!(matches!(
+        heap_outcome(false, Some(2)),
+        HeapOutcome::Failed(_)
+    ));
+    assert!(matches!(
+        heap_outcome(true, Some(3)),
+        HeapOutcome::Failed(_)
+    ));
+    assert!(matches!(heap_outcome(true, None), HeapOutcome::Failed(_)));
 }
 
 fn clear_shader_cache_job(
@@ -8754,6 +8822,9 @@ fn apply_finding(
         diagnose::FIX_REPO_SWITCH => fix_repo_switch(job, p, l, finding.data.as_deref()),
         diagnose::FIX_QUARANTINE => fix_quarantine(exe),
         diagnose::FIX_EXEC_BIT => fix_exec_bit(exe),
+        diagnose::FIX_SHADER_HEAP => {
+            shader_heap_job(job, ctx, p, l).map(|()| msg!("NVIDIA shader heap set").to_string())
+        }
         _ => Err(format!("There is no fix called {id}.")),
     }
     .map(Some)

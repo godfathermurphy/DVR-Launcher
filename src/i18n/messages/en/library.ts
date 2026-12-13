@@ -354,7 +354,7 @@ export default {
     controlsXbox: "Xbox controller",
     controlsPlayStation: "PlayStation controller",
     shaderHeap: "NVIDIA shader heap",
-    shaderHeapHint: "Raises the NVIDIA driver's shader heap for this build to {mb} MB, against the crash right after the loading screen (0x887A0005). Windows asks for administrator rights; once is enough.",
+    shaderHeapHint: "Raises the NVIDIA driver's shader heap for this build, against the crash right after the loading screen (0x887A0005). Builds that take a size get {mb} MB; others turn on their own larger heap. Windows asks for administrator rights; once is enough.",
     shaderHeapSet: "Set",
     memory: "Memory saver",
     memoryHint: "Gives idle memory back to the system sooner, against out-of-memory crashes on 16 GB PCs; it does not raise the frame rate. Very light also caps textures, for 8 GB cards. Builds without these switches ignore them.",

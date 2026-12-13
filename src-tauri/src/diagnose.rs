@@ -18,6 +18,7 @@ pub(crate) const FIX_DRIVER_PAGE: &str = "driver-page";
 pub(crate) const FIX_REPO_SWITCH: &str = "repo-switch";
 pub(crate) const FIX_QUARANTINE: &str = "quarantine";
 pub(crate) const FIX_EXEC_BIT: &str = "exec-bit";
+pub(crate) const FIX_SHADER_HEAP: &str = "shader-heap";
 
 pub(crate) const AGILITY_PINNED: &[(&str, &str)] = &[
     (
@@ -1568,10 +1569,10 @@ fn from_log_ids_in<S: AsRef<str>>(
     }
     if device_removed && context.larp && context.nvidia {
         found.push((LOG_NVIDIA_SHADER_HEAP, Finding {
-            title: msg_str!("NVIDIA's shader heap may be too small for larp.").to_string(),
-            detail: msg_str!("NVIDIA's driver gives a D3D12 program 512 MB for shaders, and larp fills it right after the loading screen, which ends in a lost graphics device (0x887A0005). Open PowerShell as administrator in the build's folder and run .\\larp.exe nv-profile --mb 2048 (--mb 1024 on a card with 8 to 10 GB), then Play again. .\\larp.exe nv-profile alone shows the setting.").to_string(),
-            fix: None,
-            heavy: false,
+            title: msg_str!("NVIDIA's shader heap may be too small for this build.").to_string(),
+            detail: msg_str!("NVIDIA's driver gives a D3D12 program 512 MB for shaders, and builds made on larp fill it right after the loading screen, which ends in a lost graphics device (0x887A0005). Fix turns on the larger shader heap through this build's own command, after one administrator prompt from Windows. Then Play again.").to_string(),
+            fix: Some(FIX_SHADER_HEAP),
+            heavy: true,
             data: None,
             advice: None,
         }));
@@ -2818,7 +2819,8 @@ mod tests {
             .iter()
             .find(|(id, _)| *id == LOG_NVIDIA_SHADER_HEAP)
             .unwrap();
-        assert!(finding.detail.contains("nv-profile --mb 2048"));
+        assert_eq!(finding.fix, Some(FIX_SHADER_HEAP));
+        assert!(finding.heavy);
         assert!(found.iter().any(|(id, _)| *id == LOG_DEVICE_REMOVED));
     }
 

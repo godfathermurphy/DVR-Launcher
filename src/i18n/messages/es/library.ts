@@ -357,7 +357,7 @@ export default {
     controlsXbox: "Mando de Xbox",
     controlsPlayStation: "Mando de PlayStation",
     shaderHeap: "Montón de sombreadores de NVIDIA",
-    shaderHeapHint: "Sube el montón de sombreadores del controlador de NVIDIA para esta compilación a {mb} MB, contra el cierre justo después de la pantalla de carga (0x887A0005). Windows pide permisos de administrador; basta con una vez.",
+    shaderHeapHint: "Amplía el heap de shaders del controlador NVIDIA para este build, contra el cierre justo después de la pantalla de carga (0x887A0005). Los builds que aceptan un tamaño reciben {mb} MB; los demás activan su propio heap más grande. Windows pide permisos de administrador; basta una vez.",
     shaderHeapSet: "Establecer",
     memory: "Ahorro de memoria",
     memoryHint: "Devuelve antes al sistema la memoria sin usar, contra los cierres por falta de memoria en PC de 16 GB; no aumenta los fotogramas por segundo. Muy ligero también limita las texturas, para tarjetas de 8 GB. Las compilaciones sin estas opciones las ignoran.",

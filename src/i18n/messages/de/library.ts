@@ -359,7 +359,7 @@ export default {
     "controlsXbox": "Xbox-Controller",
     "controlsPlayStation": "PlayStation-Controller",
     "shaderHeap": "NVIDIA-Shader-Heap",
-    "shaderHeapHint": "Erhöht den Shader-Heap des NVIDIA-Treibers für diesen Build auf {mb} MB, gegen den Absturz direkt nach dem Ladebildschirm (0x887A0005). Windows fragt nach Administratorrechten; einmal reicht.",
+    "shaderHeapHint": "Vergrößert den Shader-Heap des NVIDIA-Treibers für diesen Build, gegen den Absturz direkt nach dem Ladebildschirm (0x887A0005). Builds, die eine Größe annehmen, bekommen {mb} MB; andere schalten ihren eigenen größeren Heap ein. Windows fragt nach Administratorrechten; einmal reicht.",
     "shaderHeapSet": "Setzen",
     "memory": "Speichersparmodus",
     "memoryHint": "Gibt ungenutzten Speicher früher an das System zurück, um Abstürze durch Speichermangel auf PCs mit 16 GB RAM zu vermeiden. Die Bildrate steigt dadurch nicht. „Sehr sparsam“ begrenzt zusätzlich die Texturgröße für 8-GB-Grafikkarten. Builds, die diese Umgebungsvariablen nicht unterstützen, ignorieren sie.",

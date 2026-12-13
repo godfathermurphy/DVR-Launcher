@@ -124,7 +124,7 @@ export function LarpGameSettings({ project: p, back }: { project: Project; back(
   const leftover = (view?.options ?? []).filter((o) => o.section === "picture" && !grouped.has(o.key))
   const groups = [...GROUPS, { id: "more", keys: leftover.map((o) => o.key) }]
   const untested = (view?.options ?? []).filter((o) => o.section === "untested" && (isUntested(o.key) || view?.from_source))
-  const note = !view ? null : running ? t("larp.running") : !view.exists ? t("larp.missing") : null
+  const note = !view ? null : running ? t("larp.running") : !view.exists ? t("larp.missing", { name: p.name }) : null
 
   return (
     <div className="max-w-[760px] space-y-8">
@@ -133,7 +133,7 @@ export function LarpGameSettings({ project: p, back }: { project: Project; back(
           <ChevronLeft className="size-4" /> {t("common.back")}
         </button>
         <h3 className="mt-4 text-lead font-semibold text-fg">{t("larp.title")}</h3>
-        <p className="mt-1 text-secondary text-fg-3">{t("larp.description")}</p>
+        <p className="mt-1 text-secondary text-fg-3">{t("larp.description", { name: p.name })}</p>
         {note && <p className="mt-3 text-body text-fg-2">{note}</p>}
       </div>
       <AutoTuneCard project={p} />
@@ -154,9 +154,9 @@ export function LarpGameSettings({ project: p, back }: { project: Project; back(
             )
           })}
           {untested.length > 0 && (
-            <Group title={more ? t("larp.untested") : undefined}>
+            <Group title={more ? t("larp.untested", { name: p.name }) : undefined}>
               <button type="button" onClick={() => setMore((v) => !v)} aria-expanded={more} className="group block w-full cursor-pointer text-start">
-                <Row label={more ? t("larp.showLess") : t("larp.showMore", { count: untested.length })} hint={t("larp.untestedHint")}>
+                <Row label={more ? t("larp.showLess") : t("larp.showMore", { count: untested.length })} hint={t("larp.untestedHint", { name: p.name })}>
                   <ChevronDown className={cn("size-4 text-fg-4 transition-transform duration-150 group-hover:text-fg motion-reduce:transition-none", more && "rotate-180")} aria-hidden />
                 </Row>
               </button>
