@@ -1,6 +1,10 @@
 export default {
   tagline: "Drunk Vibes",
   nav: {
+    myPorts: "بورتاتي",
+    collapse: "صغّر القائمة",
+    expand: "كبّر القائمة",
+    played: "لعبت {time}",
     home: "الرئيسية",
     ports: "البورتات",
     pc: "جهازي",
@@ -61,6 +65,7 @@ export default {
     good: "اللي يشتغل",
     issues: "مشاكل معروفة",
     makeCurrent: "خلّه الحالي",
+    back: "رجوع للبورتات",
     source: "افتح صفحته",
   },
   pc: {
@@ -111,7 +116,7 @@ export default {
     foundNone: "ما لقينا لانشرات ثانية.",
   },
   board: {
-    labScore: "درجة المختبرين {n}/100",
+    labScore: "درجة المختبرين {n}",
     works: "يشتغل عند {n}%",
     retired: "متوقف",
     takenDown: "انحذف من GitHub",
@@ -319,9 +324,18 @@ export default {
   },
   art: { alt: "صورة {name}" },
   modsHub: {
+    library: {
+      lead: "{count} مود وأداة شغّالة على بورتات الـPC، مفحوصة ومرتّبة من كتالوج dazacode: كل واحد له صفحته المصدرية، ودرجة ثقة من A لـ D، وعلامة إذا ملفاته لها بصمة SHA-256. تتحدث تلقائياً.",
+      trust: "درجة {grade}",
+      trustHint: "A: مصدر حي وملفات بصماتها منشورة · D: يحتاج حذر",
+      checked: "ملفاته موقّعة SHA-256",
+      loading: "جاري تحميل المكتبة…",
+      failed: "ما قدرنا نحمّل المكتبة الحين. جرّب بعدين.",
+      source: "المصدر: github.com/dazacode/gta6-mods-catalog",
+    },
     title: "مركز المودات",
     lead: "مودات معروفة بس، كل مود من صاحبه. DVR يفتح لك صفحة صاحب المود وما يعيد رفع أي شي. مود القصة بس: ما فيه غش للأونلاين.",
-    tabs: { arabic: "التعريب", menus: "المنيو والترينرات", graphics: "الرسوميات", story: "متعة القصة", tools: "أدوات", online: "الأونلاين", manager: "Vice Mods VI" },
+    tabs: { arabic: "التعريب", menus: "المنيو والترينرات", graphics: "الرسوميات", story: "متعة القصة", tools: "أدوات", online: "الأونلاين", manager: "Vice Mods VI", library: "مكتبة المودات" },
     open: "افتح صفحته",
     latest: "آخر إصدار {tag}",
     noRelease: "ما له إصدار للحين: نزّله من صفحته",
@@ -519,6 +533,7 @@ export default {
   larpWords: { borderless: "بدون إطار", windowed: "نافذة", rcas: "RCAS", cas: "CAS" },
   larpLaunch: "ينطبق بالتشغيل الجاي",
   tune: {
+    measured: "مبني على آخر جلسة لك: {fps} فريم، أقل 1% {low}، ذاكرة الكرت {vram}، حمل الكرت {busy}، خلال {minutes} دقيقة.",
     title: "أفضل إعدادات لجهازك",
     lead: "تنختار من كرتك وذاكرتك ومعالجك قبل كل تشغيل. أي إعداد تغيّره بنفسك يبقى على اختيارك.",
     on: "تلقائي",
@@ -529,6 +544,10 @@ export default {
     yours: "اختيارك",
     hags: "جدولة كرت الشاشة بالعتاد مطفية بالويندوز، فتوليد إطارات DLSS ما يشتغل وينستخدم FSR بداله. شغّلها من إعدادات الرسومات بالويندوز وأعد التشغيل.",
     why: {
+      measuredVram: "ذاكرة الكرت امتلت بآخر جلسة",
+      measuredSlowGpu: "الكرت كان على آخره والفريمات قليلة",
+      measuredSlowCpu: "المعالج كان هو الحد والفريمات قليلة",
+      measuredRoom: "فيه مجال لجودة أعلى",
       vramLow: "ذاكرة الكرت أقل من 7 جيجا",
       ramLow: "الرام أقل من 16 جيجا",
       rtx: "كرت RTX",

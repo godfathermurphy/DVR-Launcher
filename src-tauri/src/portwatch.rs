@@ -5,7 +5,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 pub(crate) const TRACKER_URL: &str = "https://portwatch-vi.xyz/data/tracker.json";
 pub(crate) const COMMUNITY_URL: &str = "https://portwatch-vi.xyz/data/community.json";
-const KEEP_SECS: u64 = 3 * 3600;
+const KEEP_SECS: u64 = 30 * 60;
 const LIMIT: u64 = 6_000_000;
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -93,6 +93,112 @@ fn file(dir: &Path) -> PathBuf {
 
 fn community_file(dir: &Path) -> PathBuf {
     dir.join("portwatch-community.json")
+}
+
+pub(crate) const CARDS: [&str; 3] = ["NVIDIA", "AMD", "Intel"];
+
+fn card_word(word: &str) -> Option<&'static str> {
+    match word.trim().to_ascii_lowercase().as_str() {
+        "nvidia" | "geforce" => Some("NVIDIA"),
+        "amd" | "radeon" => Some("AMD"),
+        "intel" | "arc" => Some("Intel"),
+        _ => None,
+    }
+}
+
+pub(crate) fn cards_from_name(name: &str) -> Vec<&'static str> {
+    let lower = name.to_ascii_lowercase();
+    let words: Vec<&str> = lower
+        .split(|c: char| !c.is_ascii_alphanumeric())
+        .filter(|w| !w.is_empty())
+        .collect();
+    let has = |list: &[&str]| words.iter().any(|w| list.contains(w));
+    let mut out = Vec::new();
+    if has(&["nvidia", "rtx", "nv", "geforce", "cuda"]) || lower.contains("nvictory") {
+        out.push("NVIDIA");
+    }
+    if has(&[
+        "amd", "radeon", "rdna", "rdna2", "rdna3", "rx580", "7900xtx",
+    ]) {
+        out.push("AMD");
+    }
+    if has(&["intel", "arc", "b580", "a770"]) {
+        out.push("Intel");
+    }
+    out
+}
+
+pub(crate) fn parse_cards(tracker: &[u8], community: &[u8]) -> BTreeMap<String, Vec<String>> {
+    let mut out: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    if let Ok(v) = serde_json::from_slice::<serde_json::Value>(tracker) {
+        for e in v["efforts"].as_array().into_iter().flatten() {
+            let Some(repo) = e["repo"].as_str().filter(|r| !r.trim().is_empty()) else {
+                continue;
+            };
+            let cards: Vec<String> = e["gpu"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(|g| g.as_str().and_then(card_word))
+                .map(str::to_owned)
+                .collect();
+            if !cards.is_empty() {
+                out.insert(key(repo), cards);
+            }
+        }
+    }
+    if let Ok(v) = serde_json::from_slice::<serde_json::Value>(community) {
+        for b in v["builds"].as_object().into_iter().flat_map(|m| m.values()) {
+            let Some(repo) = b["repo"].as_str().filter(|r| !r.trim().is_empty()) else {
+                continue;
+            };
+            let k = key(repo);
+            if out.contains_key(&k) {
+                continue;
+            }
+            let reports: Vec<(&'static str, u64)> = b["byVendor"]
+                .as_object()
+                .into_iter()
+                .flatten()
+                .filter_map(|(name, x)| Some((card_word(name)?, x["reports"].as_u64()?)))
+                .collect();
+            let total: u64 = reports.iter().map(|(_, n)| n).sum();
+            let cards: Vec<String> = CARDS
+                .iter()
+                .filter(|card| {
+                    reports
+                        .iter()
+                        .any(|(c, n)| c == *card && *n >= 5 && *n * 100 >= total * 12)
+                })
+                .map(|c| (*c).to_owned())
+                .collect();
+            if !cards.is_empty() {
+                out.insert(k, cards);
+            }
+        }
+    }
+    out
+}
+
+type CardCache = Option<(Option<std::time::SystemTime>, BTreeMap<String, Vec<String>>)>;
+static CARD_CACHE: std::sync::Mutex<CardCache> = std::sync::Mutex::new(None);
+
+pub(crate) fn cards(dir: &Path) -> BTreeMap<String, Vec<String>> {
+    let stamp = [file(dir), community_file(dir)]
+        .iter()
+        .filter_map(|p| std::fs::metadata(p).and_then(|m| m.modified()).ok())
+        .max();
+    let mut cache = CARD_CACHE.lock().unwrap();
+    if let Some((at, map)) = cache.as_ref() {
+        if *at == stamp {
+            return map.clone();
+        }
+    }
+    let tracker = std::fs::read(file(dir)).unwrap_or_default();
+    let community = std::fs::read(community_file(dir)).unwrap_or_default();
+    let map = parse_cards(&tracker, &community);
+    *cache = Some((stamp, map.clone()));
+    map
 }
 
 pub(crate) fn key(repo: &str) -> String {
@@ -230,6 +336,46 @@ pub(crate) fn refresh(dir: PathBuf, changed: impl Fn() + Send + 'static) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn each_port_gets_the_cards_it_runs_on() {
+        let tracker = br#"{"efforts":[
+          {"repo":"Belobug/VIctory-Belobug-AMD","gpu":["AMD"]},
+          {"repo":"https://github.com/x/Xbox2Windows","gpu":["NVIDIA","AMD","Intel"]},
+          {"repo":"a/none","gpu":[]}
+        ]}"#;
+        let community = br#"{"builds":{
+          "larp":{"repo":"larpcity/larp","byVendor":{"NVIDIA":{"reports":567},"AMD":{"reports":101}}},
+          "nv":{"repo":"x/VIctory-NVIDIA","byVendor":{"NVIDIA":{"reports":530},"AMD":{"reports":29}}},
+          "few":{"repo":"x/few","byVendor":{"AMD":{"reports":3}}},
+          "belo":{"repo":"Belobug/VIctory-Belobug-AMD","byVendor":{"NVIDIA":{"reports":50}}}
+        }}"#;
+        let found = parse_cards(tracker, community);
+        assert_eq!(found["belobug/victory-belobug-amd"], ["AMD"]);
+        assert_eq!(found["x/xbox2windows"], ["NVIDIA", "AMD", "Intel"]);
+        assert_eq!(found["larpcity/larp"], ["NVIDIA", "AMD"]);
+        assert_eq!(found["x/victory-nvidia"], ["NVIDIA"]);
+        assert!(!found.contains_key("x/few"));
+        assert!(!found.contains_key("a/none"));
+        assert_eq!(cards_from_name("iceboerg00/larp-amd"), ["AMD"]);
+        assert_eq!(cards_from_name("MRSEEO/VIctory-Intel-Arc"), ["Intel"]);
+        assert_eq!(cards_from_name("x/Whiplash-NVIDIA"), ["NVIDIA"]);
+        assert!(cards_from_name("larpcity/larp").is_empty());
+    }
+
+    #[test]
+    #[ignore]
+    fn live_fetch() {
+        for url in [TRACKER_URL, COMMUNITY_URL] {
+            let got = fetch(url);
+            println!("{url}: {:?}", got.as_ref().map(Vec::len));
+            if let Some(body) = got {
+                let mut probe = BTreeMap::new();
+                parse_community(&body, &mut probe);
+                println!("  tracker {} community {}", parse(&body).len(), probe.len());
+            }
+        }
+    }
 
     #[test]
     fn reads_the_lab_scores_from_player_reports() {

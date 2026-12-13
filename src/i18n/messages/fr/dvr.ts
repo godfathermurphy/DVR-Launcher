@@ -1,6 +1,10 @@
 export default {
   tagline: "Drunk Vibes",
   nav: {
+    myPorts: "Mes ports",
+    collapse: "Réduire le menu",
+    expand: "Agrandir le menu",
+    played: "Joué {time}",
     home: "Accueil",
     ports: "Ports",
     pc: "Mon PC",
@@ -76,6 +80,7 @@ export default {
     good: "Ce qui marche",
     issues: "Problèmes connus",
     makeCurrent: "Mettre en actuel",
+    back: "Retour aux ports",
     source: "Ouvrir sa page",
   },
   pc: {
@@ -126,7 +131,7 @@ export default {
     foundNone: "Aucun autre launcher trouvé.",
   },
   board: {
-    labScore: "Labo {n}/100",
+    labScore: "Labo {n}",
     works: "Marche chez {n} %",
     retired: "Arrêté",
     takenDown: "Retiré de GitHub",
@@ -390,6 +395,15 @@ export default {
     alt: "Image de {name}",
   },
   modsHub: {
+    library: {
+      lead: "{count} mods et outils pour les ports PC, vérifiés et classés par le catalogue dazacode : chacun avec sa page source, une note de confiance de A à D et une marque si ses fichiers publient un SHA-256. Se met à jour seule.",
+      trust: "Note {grade}",
+      trustHint: "A : source active avec empreintes · D : prudence",
+      checked: "Fichiers avec SHA-256",
+      loading: "Chargement de la bibliothèque…",
+      failed: "Impossible de charger la bibliothèque pour le moment. Réessaie plus tard.",
+      source: "Source : github.com/dazacode/gta6-mods-catalog",
+    },
     title: "Espace mods",
     lead: "Seulement des mods connus, chacun de son propre auteur. DVR ouvre la page de l'auteur et ne remet jamais rien en ligne. Mode histoire uniquement : pas de triche pour le jeu en ligne.",
     tabs: {
@@ -400,6 +414,7 @@ export default {
       tools: "Outils",
       online: "En ligne",
       manager: "Vice Mods VI",
+      library: "Bibliothèque de mods",
     },
     open: "Ouvrir sa page",
     latest: "Dernière {tag}",
@@ -772,6 +787,7 @@ export default {
   },
   larpLaunch: "Appliqué au prochain lancement",
   tune: {
+    measured: "De ta dernière session : {fps} IPS, 1 % bas {low}, mémoire de la carte {vram}, charge {busy}, sur {minutes} min.",
     title: "Les meilleurs réglages pour ton PC",
     lead: "Choisis selon ta carte, ta mémoire et ton processeur avant chaque lancement. Modifie-en un et il reste à toi.",
     on: "Automatique",
@@ -782,6 +798,10 @@ export default {
     yours: "À toi",
     hags: "La planification GPU accélérée par le matériel est désactivée dans Windows, donc la génération d'images DLSS ne peut pas fonctionner : FSR est utilisé à la place. Active-la dans les paramètres graphiques de Windows et redémarre.",
     why: {
+      measuredVram: "La mémoire de la carte était pleine",
+      measuredSlowGpu: "La carte était au maximum et les IPS bas",
+      measuredSlowCpu: "Le processeur limitait les IPS",
+      measuredRoom: "Il y a de la marge pour plus de qualité",
       vramLow: "Moins de 7 Go de mémoire vidéo",
       ramLow: "Moins de 16 Go de mémoire",
       rtx: "Carte RTX",

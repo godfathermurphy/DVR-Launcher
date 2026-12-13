@@ -2362,6 +2362,10 @@ impl App {
             .as_deref()
             .and_then(crate::launch_profile::for_program)
             .is_some_and(|profile| profile.id == "larp");
+        let measured = crate::auto_tune::read_measured(&crate::auto_tune::measured_path(
+            &workspace(),
+            &slug(repo),
+        ));
         let defs = self
             .larp_schema(repo)
             .unwrap_or_else(crate::larp_settings::static_defs);
@@ -2384,7 +2388,8 @@ impl App {
             "on": !self.saved.auto_tune_off,
             "applies": larp,
             "series_s": if console_auto { crate::auto_tune::series_s(&facts) } else { None },
-            "picks": crate::auto_tune::picks(&facts, &defs),
+            "picks": crate::auto_tune::tuned(&facts, &defs, measured.as_ref()),
+            "measured": measured,
             "mine": mine,
             "hags_off": facts.hags_on == Some(false),
         }))

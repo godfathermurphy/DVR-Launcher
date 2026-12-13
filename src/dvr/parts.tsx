@@ -95,7 +95,7 @@ export function MainButton({ p, compact = false }: { p: Project; compact?: boole
     case "queued":
       return <div className={cn(base, "bg-white/[0.06] text-fg-2")}>{t("library.action.queued")}</div>
     case "nothing":
-      return <div className={cn(base, "bg-white/[0.06] text-fg-2")}><Check className="size-5" />{t("library.action.built")}</div>
+      return p.installed ? <div className={cn(base, "bg-white/[0.06] text-fg-2")}><Check className="size-5" />{t("library.action.built")}</div> : null
     default:
       return <div className={cn(base, "bg-white/[0.06] text-fg-2")}><Loader2 className="size-5 animate-spin" />{t("dvr.ready.busy")}</div>
   }

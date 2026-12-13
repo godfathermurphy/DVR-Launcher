@@ -1,6 +1,10 @@
 export default {
   tagline: "Drunk Vibes",
   nav: {
+    myPorts: "Portlarım",
+    collapse: "Menüyü daralt",
+    expand: "Menüyü genişlet",
+    played: "Oynanan {time}",
     home: "Ana sayfa",
     ports: "Portlar",
     pc: "Bilgisayarım",
@@ -76,6 +80,7 @@ export default {
     good: "Neler çalışıyor",
     issues: "Bilinen sorunlar",
     makeCurrent: "Geçerli yap",
+    back: "Portlara dön",
     source: "Sayfasını aç",
   },
   pc: {
@@ -126,7 +131,7 @@ export default {
     foundNone: "Başka başlatıcı bulunamadı.",
   },
   board: {
-    labScore: "Lab {n}/100",
+    labScore: "Lab {n}",
     works: "%{n} kişide çalışıyor",
     retired: "Bırakıldı",
     takenDown: "GitHub'dan kaldırıldı",
@@ -390,6 +395,15 @@ export default {
     alt: "{name} görseli",
   },
   modsHub: {
+    library: {
+      lead: "PC portlarında çalışan {count} mod ve araç, dazacode kataloğu tarafından kontrol edilip sıralandı: her birinin kaynak sayfası, A–D güven notu ve dosyaları SHA-256 yayınlıyorsa bir işareti var. Kendi kendine güncellenir.",
+      trust: "Not {grade}",
+      trustHint: "A: yayınlanmış özetli canlı kaynak · D: dikkat",
+      checked: "Dosyalar SHA-256 ile",
+      loading: "Kütüphane yükleniyor…",
+      failed: "Kütüphane şu an yüklenemedi. Daha sonra tekrar dene.",
+      source: "Kaynak: github.com/dazacode/gta6-mods-catalog",
+    },
     title: "Mod merkezi",
     lead: "Yalnızca bilinen modlar, her biri kendi yazarından. DVR yazarın sayfasını açar ve hiçbir şeyi yeniden yüklemez. Yalnızca hikâye modu: çevrimiçi için hile yok.",
     tabs: {
@@ -400,6 +414,7 @@ export default {
       tools: "Araçlar",
       online: "Çevrimiçi",
       manager: "Vice Mods VI",
+      library: "Mod kütüphanesi",
     },
     open: "Sayfasını aç",
     latest: "En yeni {tag}",
@@ -772,6 +787,7 @@ export default {
   },
   larpLaunch: "Sonraki açılışta kullanılır",
   tune: {
+    measured: "Son oturumundan: {fps} FPS, %1 düşük {low}, kart belleği {vram}, kart yükü {busy}, {minutes} dk boyunca.",
     title: "Bilgisayarın için en iyi ayarlar",
     lead: "Her açılıştan önce kartına, belleğine ve işlemcine göre seçilir. Herhangi birini değiştir, seninki olarak kalır.",
     on: "Otomatik",
@@ -782,6 +798,10 @@ export default {
     yours: "Seninki",
     hags: "Windows'ta donanım hızlandırmalı GPU zamanlaması kapalı, bu yüzden DLSS kare oluşturma çalışamaz: yerine FSR kullanılır. Windows grafik ayarlarından aç ve yeniden başlat.",
     why: {
+      measuredVram: "Kart belleği son oturumda doldu",
+      measuredSlowGpu: "Kart sınırdaydı ve kare düşüktü",
+      measuredSlowCpu: "İşlemci kareleri sınırladı",
+      measuredRoom: "Daha yüksek kalite için yer var",
       vramLow: "7 GB'tan az video belleği",
       ramLow: "16 GB'tan az bellek",
       rtx: "RTX kart",

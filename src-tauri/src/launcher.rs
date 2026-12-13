@@ -2126,6 +2126,18 @@ fn project_data(repo: &str) -> PathBuf {
         .unwrap_or_else(|| project_state(repo))
 }
 
+fn fill_cards(list: &mut [Project]) {
+    let known = crate::portwatch::cards(&workspace().join("bench"));
+    for p in list.iter_mut().filter(|p| p.gpu.is_empty()) {
+        if let Some(cards) = known.get(&crate::portwatch::key(&p.repo)) {
+            p.gpu = cards.clone();
+            continue;
+        }
+        let named = crate::portwatch::cards_from_name(&format!("{} {}", p.repo, p.name));
+        p.gpu = named.into_iter().map(str::to_owned).collect();
+    }
+}
+
 pub(crate) fn found_data_dir(program_dir: &Path) -> PathBuf {
     found_beside(program_dir, "data")
 }
@@ -3225,6 +3237,7 @@ impl App {
         v.extend(self.kept_missing(list));
         mark_taken_down(&mut v, &self.taken_down);
         self.use_found_programs(&mut v);
+        fill_cards(&mut v);
         for p in v.iter_mut().filter(|p| p.is_git()) {
             if let Some(chosen) = self.chosen_branch(&p.repo) {
                 p.branch = Some(chosen.to_owned());
@@ -7141,7 +7154,17 @@ fn auto_tune_larp(
     }
     let defs = crate::larp_schema::for_repo(&repo_dir(&p.repo))
         .unwrap_or_else(crate::larp_settings::static_defs);
-    let picks = crate::auto_tune::picks(&facts, &defs);
+    let measured = crate::auto_tune::read_measured(&crate::auto_tune::measured_path(
+        &workspace(),
+        &slug(&p.repo),
+    ));
+    if let Some(m) = &measured {
+        said.push(format!(
+            "from the last session's {:.0} fps over {:.0} min",
+            m.fps, m.minutes
+        ));
+    }
+    let picks = crate::auto_tune::tuned(&facts, &defs, measured.as_ref());
     let path = data.join(crate::larp_settings::FILE);
     let text = match std::fs::read_to_string(&path) {
         Ok(text) => text,
@@ -10716,6 +10739,20 @@ fn run_with_output(
     if let Some(session) = &j.session {
         let summary = session.summary();
         j.log.push(summary);
+    }
+    if let (Some(repo), Some(measured)) = (j.repo.clone(), j.live.measured()) {
+        crate::auto_tune::write_measured(
+            &crate::auto_tune::measured_path(&workspace(), &slug(&repo)),
+            &measured,
+        );
+        j.log.push(format!(
+            "Measured for the next start: {:.1} fps (1% low {}), card memory peak {}, card load {}, over {:.0} min.",
+            measured.fps,
+            measured.low.map_or("-".into(), |l| format!("{l:.1}")),
+            measured.vram.map_or("-".into(), |v| format!("{:.0}%", v * 100.0)),
+            measured.busy.map_or("-".into(), |b| format!("{b:.0}%")),
+            measured.minutes
+        ));
     }
     drop(j);
     let status = status?;

@@ -32,8 +32,17 @@ export async function refreshBoard(attempt = 0) {
   }
 }
 
+let ticking = false
+
 export function useLeaderboard() {
   const state = useBoard()
+  useEffect(() => {
+    if (ticking) return
+    ticking = true
+    setInterval(() => {
+      if (!useBoard.getState().loading) void refreshBoard()
+    }, 5 * 60 * 1000)
+  }, [])
   const listed = useStore((s) => s.snap?.list.items.length ?? 0)
   useEffect(() => {
     if (listed > 0 && !useBoard.getState().loading) void refreshBoard()
@@ -81,7 +90,7 @@ function Row({ r, i, onOpen }: { r: BoardRow; i: number; onOpen?: (repo: string)
           {r.installed && <span className="shrink-0 rounded bg-[#35d49a]/12 px-1.5 py-0.5 text-[10.5px] text-[#8fe9c5]">{t("dvr.board.installed")}</span>}
         </div>
         <div className="mt-1.5 flex flex-wrap gap-1.5">
-          {r.lab !== null && <Stat icon={Trophy} tone="good" text={t("dvr.board.labScore", { n: r.lab })} />}
+          {r.lab !== null && <Stat icon={Trophy} tone="good" text={t("dvr.board.labScore", { n: `\u2066${r.lab}/100\u2069` })} />}
           {r.works !== null && <Stat icon={ShieldCheck} text={t("dvr.board.works", { n: r.works })} />}
           {r.downloads ? <Stat icon={Download} text={t("dvr.board.downloads", { n: compact(r.downloads, locale) })} /> : null}
           {r.pcs > 0 && <Stat icon={Gamepad2} text={t("dvr.board.pcs", { n: r.pcs })} />}
@@ -110,7 +119,9 @@ export function topForYou(board: Board | null, n: number) {
   return board ? board.yours.rows.filter((r) => r.fits && !r.taken_down).slice(0, n) : []
 }
 
-export function Leaderboard({ limit = 10, onOpen }: { limit?: number; onOpen?: (repo: string) => void }) {
+export type BoardTab = "yours" | "NVIDIA" | "AMD" | "Intel"
+
+export function Leaderboard({ limit = 10, onOpen, onTab }: { limit?: number; onOpen?: (repo: string) => void; onTab?: (tab: BoardTab) => void }) {
   const t = useT()
   const { data, loading } = useLeaderboard()
   const [tab, setTab] = useState<Tab>("yours")
@@ -119,7 +130,7 @@ export function Leaderboard({ limit = 10, onOpen }: { limit?: number; onOpen?: (
   const rows = useMemo(() => {
     if (!data) return []
     const b = tab === "yours" ? data.yours : data.boards.find((x) => x.vendor === tab)
-    return (b?.rows ?? []).slice(0, limit)
+    return (b?.rows ?? []).filter((r) => r.fits).slice(0, limit)
   }, [data, tab, limit])
   const tabs: Tab[] = ["yours", "NVIDIA", "AMD", "Intel"]
   return (
@@ -137,7 +148,7 @@ export function Leaderboard({ limit = 10, onOpen }: { limit?: number; onOpen?: (
         {tabs.map((x) => {
           const brand: Brand | null = x === "yours" ? null : (x.toLowerCase() as Brand)
           return (
-            <button key={x} type="button" onClick={() => setTab(x)} className={cn("flex h-9 items-center gap-2 rounded-lg px-3 text-[13px] transition", tab === x ? "bg-white/[0.12] text-fg" : "text-fg-3 hover:text-fg")}>
+            <button key={x} type="button" onClick={() => { setTab(x); onTab?.(x) }} className={cn("flex h-9 items-center gap-2 rounded-lg px-3 text-[13px] transition", tab === x ? "bg-white/[0.12] text-fg" : "text-fg-3 hover:text-fg")}>
               {brand ? <BrandMark brand={brand} className="text-[15px]" /> : yourMaker ? <BrandMark brand={yourMaker} className="text-[15px]" /> : <Gpu className="size-4" />}
               {x === "yours" ? (data?.card ? t("dvr.board.yoursCard", { card: shortChip(data.card) ?? data.card }) : t("dvr.board.yours")) : <span dir="ltr">{x}</span>}
             </button>

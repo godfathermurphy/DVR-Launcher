@@ -221,6 +221,17 @@ function AutoTuneCard({ project: p }: { project: Project }) {
               ))}
             </ul>
           )}
+          {view.measured && (
+            <p className="mt-3 text-[12.5px] text-fg-3" dir="auto">
+              {t("dvr.tune.measured", {
+                fps: view.measured.fps.toFixed(1),
+                low: view.measured.low != null ? view.measured.low.toFixed(1) : "—",
+                vram: view.measured.vram != null ? `${Math.round(view.measured.vram * 100)}%` : "—",
+                busy: view.measured.busy != null ? `${Math.round(view.measured.busy)}%` : "—",
+                minutes: Math.round(view.measured.minutes),
+              })}
+            </p>
+          )}
           {view.hags_off && <p className="mt-3 text-[12.5px] text-[#f6cf7f]">{t("dvr.tune.hags")}</p>}
         </>
       )}

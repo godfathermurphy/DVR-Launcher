@@ -1,6 +1,10 @@
 export default {
   tagline: "Drunk Vibes",
   nav: {
+    myPorts: "我的移植",
+    collapse: "收合選單",
+    expand: "展開選單",
+    played: "已玩 {time}",
     home: "首頁",
     ports: "移植版",
     pc: "我的電腦",
@@ -76,6 +80,7 @@ export default {
     good: "可用功能",
     issues: "已知問題",
     makeCurrent: "設為目前",
+    back: "返回移植列表",
     source: "開啟其頁面",
   },
   pc: {
@@ -126,7 +131,7 @@ export default {
     foundNone: "沒有找到其他啟動器。",
   },
   board: {
-    labScore: "實驗室 {n}/100",
+    labScore: "實驗室 {n}",
     works: "{n}% 能執行",
     retired: "已停更",
     takenDown: "已從 GitHub 下架",
@@ -390,6 +395,15 @@ export default {
     alt: "{name} 圖片",
   },
   modsHub: {
+    library: {
+      lead: "{count} 個適用於 PC 移植版的模組和工具，由 dazacode 目錄檢查並排序：每個都有來源頁面、A 到 D 的信任等級，以及檔案是否提供 SHA-256 的標記。會自動更新。",
+      trust: "等級 {grade}",
+      trustHint: "A：活躍來源且公布校驗值 · D：需謹慎",
+      checked: "檔案帶 SHA-256",
+      loading: "正在載入模組庫…",
+      failed: "現在無法載入模組庫，請稍後再試。",
+      source: "來源：github.com/dazacode/gta6-mods-catalog",
+    },
     title: "模組中心",
     lead: "只收錄知名模組，每個都來自其作者。DVR 會開啟作者的頁面，從不重新上傳任何內容。僅限劇情模式：不提供線上作弊。",
     tabs: {
@@ -400,6 +414,7 @@ export default {
       tools: "工具",
       online: "線上",
       manager: "Vice Mods VI",
+      library: "模組庫",
     },
     open: "開啟其頁面",
     latest: "最新 {tag}",
@@ -772,6 +787,7 @@ export default {
   },
   larpLaunch: "下次啟動時生效",
   tune: {
+    measured: "來自你上次的遊戲：{fps} 幀，1% 低幀 {low}，顯示記憶體 {vram}，顯示卡負載 {busy}，共 {minutes} 分鐘。",
     title: "適合你電腦的最佳設定",
     lead: "每次啟動前依你的顯示卡、記憶體與處理器挑選。你改過的任何一項都會保留你的選擇。",
     on: "自動",
@@ -782,6 +798,10 @@ export default {
     yours: "你的",
     hags: "Windows 中的硬體加速 GPU 排程已關閉，因此 DLSS 影格生成無法執行：改用 FSR。請在 Windows 圖形設定中開啟它並重新啟動。",
     why: {
+      measuredVram: "上次顯示記憶體已滿",
+      measuredSlowGpu: "顯示卡滿載且幀率低",
+      measuredSlowCpu: "處理器限制了幀率",
+      measuredRoom: "還有提升畫質的空間",
       vramLow: "顯示記憶體低於 7 GB",
       ramLow: "記憶體低於 16 GB",
       rtx: "RTX 顯示卡",

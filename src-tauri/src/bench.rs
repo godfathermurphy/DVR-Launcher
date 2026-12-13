@@ -10,7 +10,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 pub(crate) const BENCH_REPO: &str = "dazacode/vilauncher-bench";
 pub(crate) const AGGREGATE_URL: &str = "https://dazacode.github.io/vilauncher-bench/aggregate.json";
 pub(crate) const VERSION: u32 = 1;
-const REFRESH: Duration = Duration::from_secs(6 * 3600);
+const REFRESH: Duration = Duration::from_secs(3600);
 const RETRY: Duration = Duration::from_secs(30 * 60);
 const AGGREGATE_LIMIT: u64 = 8_000_000;
 const PROJECT_SALT: &str = "vilauncher-bench-v1:";

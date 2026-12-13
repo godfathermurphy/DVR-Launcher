@@ -1,6 +1,10 @@
 export default {
   tagline: "Drunk Vibes",
   nav: {
+    myPorts: "My ports",
+    collapse: "Collapse the menu",
+    expand: "Expand the menu",
+    played: "Played {time}",
     home: "Home",
     ports: "Ports",
     pc: "My PC",
@@ -61,6 +65,7 @@ export default {
     good: "What works",
     issues: "Known issues",
     makeCurrent: "Make current",
+    back: "Back to ports",
     source: "Open its page",
   },
   pc: {
@@ -111,7 +116,7 @@ export default {
     foundNone: "No other launchers found.",
   },
   board: {
-    labScore: "Lab {n}/100",
+    labScore: "Lab {n}",
     works: "Works for {n}%",
     retired: "Retired",
     takenDown: "Taken down on GitHub",
@@ -319,9 +324,18 @@ export default {
   },
   art: { alt: "{name} artwork" },
   modsHub: {
+    library: {
+      lead: "{count} mods and tools that work on PC ports, checked and ranked by the dazacode catalog: each has its source page, a trust grade from A to D, and a mark when its files publish a SHA-256. Updates by itself.",
+      trust: "Grade {grade}",
+      trustHint: "A: live source with published digests · D: take care",
+      checked: "Files carry SHA-256",
+      loading: "Loading the library…",
+      failed: "The library could not load right now. Try again later.",
+      source: "Source: github.com/dazacode/gta6-mods-catalog",
+    },
     title: "Mods hub",
     lead: "Well-known mods only, each from its own author. DVR opens the author's page and never re-uploads anything. Story mode only: no cheats for online play.",
-    tabs: { arabic: "Arabic", menus: "Menus and trainers", graphics: "Graphics", story: "Story fun", tools: "Tools", online: "Online", manager: "Vice Mods VI" },
+    tabs: { arabic: "Arabic", menus: "Menus and trainers", graphics: "Graphics", story: "Story fun", tools: "Tools", online: "Online", manager: "Vice Mods VI", library: "Mod library" },
     open: "Open its page",
     latest: "Latest {tag}",
     noRelease: "No release yet: get it from its page",
@@ -519,6 +533,7 @@ export default {
   larpWords: { borderless: "Borderless", windowed: "Windowed", rcas: "RCAS", cas: "CAS" },
   larpLaunch: "Used at the next start",
   tune: {
+    measured: "From your last session: {fps} fps, 1% low {low}, card memory {vram}, card load {busy}, over {minutes} min.",
     title: "Best settings for your PC",
     lead: "Picked from your card, memory and processor before each start. Change any of them and it stays yours.",
     on: "Automatic",
@@ -529,6 +544,10 @@ export default {
     yours: "Yours",
     hags: "Hardware-accelerated GPU scheduling is off in Windows, so DLSS frame generation cannot run: FSR is used instead. Turn it on in Windows graphics settings and restart.",
     why: {
+      measuredVram: "Card memory filled up last session",
+      measuredSlowGpu: "The card was maxed out and frames were low",
+      measuredSlowCpu: "The processor held frames back",
+      measuredRoom: "There is room for higher quality",
       vramLow: "Under 7 GB of video memory",
       ramLow: "Under 16 GB of memory",
       rtx: "RTX card",

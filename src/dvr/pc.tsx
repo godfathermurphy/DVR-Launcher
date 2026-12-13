@@ -8,13 +8,16 @@ import { assess, type Level } from "@/lib/compat"
 import { UPLOAD_HEAPS_BUILD } from "@/lib/hardware"
 import { act } from "@/lib/api"
 import { allProjects, useStore } from "@/lib/store"
-import type { Hardware, PcCheck, SystemInfo } from "@/lib/types"
+import type { FoundSpot, Hardware, PcCheck, SystemInfo } from "@/lib/types"
 import { BrandMark, brandOf, shortChip, type Brand } from "./brands"
 import { cn } from "@/lib/utils"
 import { Card } from "./parts"
 import { useRuntimes } from "./runtimes"
 
 const LEVEL_ORDER: Record<Level, number> = { good: 0, close: 1, concern: 2, unknown: 3 }
+
+const NO_SPOTS: FoundSpot[] = []
+const NO_KITS: { id: string; from: string }[] = []
 
 function LevelIcon({ level }: { level: Level }) {
   if (level === "good") return <CheckCircle2 className="size-4 shrink-0 text-[#35d49a]" />
@@ -93,8 +96,8 @@ function memoryLine(hw: Hardware | undefined, t: ReturnType<typeof useT>) {
 
 function FoundElsewhere() {
   const t = useT()
-  const spots = useStore((s) => s.snap?.found_elsewhere ?? [])
-  const kits = useStore((s) => s.snap?.kits_elsewhere ?? [])
+  const spots = useStore((s) => s.snap?.found_elsewhere ?? NO_SPOTS)
+  const kits = useStore((s) => s.snap?.kits_elsewhere ?? NO_KITS)
   const runtimes = useRuntimes().data?.runtimes ?? []
   if (spots.length === 0 && kits.length === 0) return null
   const kitName = (id: string) => runtimes.find((r) => r.id === id)?.name ?? id

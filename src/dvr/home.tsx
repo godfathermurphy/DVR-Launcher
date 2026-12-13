@@ -54,9 +54,10 @@ function UpdateTools({ p }: { p: Project }) {
   )
 }
 
-function Hero({ onScreen }: { onScreen: (s: DvrScreen) => void }) {
+export function Hero({ onScreen, port, top }: { onScreen: (s: DvrScreen) => void; port?: Project; top?: React.ReactNode }) {
   const t = useT()
-  const p = usePlayed()
+  const played = usePlayed()
+  const p = port ?? played
   const system = useStore((s) => s.snap?.system ?? null)
   const spot = useStore((s) => s.snap?.found_elsewhere?.find((f) => f.repo === p?.repo) ?? null)
   if (!p) {
@@ -75,6 +76,7 @@ function Hero({ onScreen }: { onScreen: (s: DvrScreen) => void }) {
   const version = p.release || p.kind === "local" ? p.built : shortCommit(p.built)
   return (
     <section className="relative flex min-h-[580px] flex-1 items-end overflow-hidden">
+      {top && <div className="absolute inset-x-0 top-0 z-20 flex items-center gap-2 px-8 pt-14">{top}</div>}
       <PortArt key={p.repo} p={p} big className="absolute inset-0" avatar={false} />
       <div className="absolute inset-0 bg-[linear-gradient(90deg,rgb(var(--dvr-ground-rgb)/0.92)_0%,rgb(var(--dvr-ground-rgb)/0.55)_45%,transparent_75%)] rtl:bg-[linear-gradient(270deg,rgb(var(--dvr-ground-rgb)/0.92)_0%,rgb(var(--dvr-ground-rgb)/0.55)_45%,transparent_75%)]" />
       <div className="absolute inset-0 bg-[linear-gradient(0deg,var(--dvr-ground)_0%,transparent_45%)]" />
@@ -98,7 +100,7 @@ function Hero({ onScreen }: { onScreen: (s: DvrScreen) => void }) {
         </div>
         <div className="mt-8 flex items-center gap-2.5">
           <div className="flex w-[320px]"><MainButton p={p} /></div>
-          <button type="button" onClick={() => onScreen("ports")} aria-label={t("dvr.ready.change")} title={t("dvr.ready.change")} className="grid size-14 place-items-center rounded-[14px] bg-white/[0.08] text-fg backdrop-blur transition hover:bg-white/[0.14]"><Layers className="size-5" /></button>
+          {!port && <button type="button" onClick={() => onScreen("ports")} aria-label={t("dvr.ready.change")} title={t("dvr.ready.change")} className="grid size-14 place-items-center rounded-[14px] bg-white/[0.08] text-fg backdrop-blur transition hover:bg-white/[0.14]"><Layers className="size-5" /></button>}
           <button type="button" onClick={() => onScreen("mods")} aria-label={t("dvr.nav.mods")} title={t("dvr.nav.mods")} className="grid size-14 place-items-center rounded-[14px] bg-white/[0.08] text-fg backdrop-blur transition hover:bg-white/[0.14]"><Puzzle className="size-5" /></button>
           <UpdateTools p={p} />
           <Kebab project={p} />
@@ -152,11 +154,13 @@ function LarpTips({ p }: { p: Project }) {
   )
 }
 
-function Details() {
-  const p = usePlayed()
+export function Details({ port, before }: { port?: Project; before?: React.ReactNode }) {
+  const played = usePlayed()
+  const p = port ?? played
   if (!p) return null
   return (
     <section className="space-y-4 px-10 pb-10">
+      {before}
       <ShaderPrep p={p} />
       <LarpTips p={p} />
       <div className="rounded-2xl bg-white/[0.035] p-5">

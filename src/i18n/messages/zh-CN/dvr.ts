@@ -1,6 +1,10 @@
 export default {
   tagline: "Drunk Vibes",
   nav: {
+    myPorts: "我的移植",
+    collapse: "收起菜单",
+    expand: "展开菜单",
+    played: "已玩 {time}",
     home: "首页",
     ports: "移植版",
     pc: "我的电脑",
@@ -76,6 +80,7 @@ export default {
     good: "可用功能",
     issues: "已知问题",
     makeCurrent: "设为当前",
+    back: "返回移植列表",
     source: "打开其页面",
   },
   pc: {
@@ -126,7 +131,7 @@ export default {
     foundNone: "没有找到其他启动器。",
   },
   board: {
-    labScore: "实验室 {n}/100",
+    labScore: "实验室 {n}",
     works: "{n}% 能运行",
     retired: "已停更",
     takenDown: "已从 GitHub 下架",
@@ -390,6 +395,15 @@ export default {
     alt: "{name} 图片",
   },
   modsHub: {
+    library: {
+      lead: "{count} 个适用于 PC 移植版的模组和工具，由 dazacode 目录检查并排序：每个都有源页面、A 到 D 的信任等级，以及文件是否提供 SHA-256 的标记。会自动更新。",
+      trust: "等级 {grade}",
+      trustHint: "A：活跃来源且公布校验值 · D：需谨慎",
+      checked: "文件带 SHA-256",
+      loading: "正在加载模组库…",
+      failed: "现在无法加载模组库，请稍后再试。",
+      source: "来源：github.com/dazacode/gta6-mods-catalog",
+    },
     title: "模组中心",
     lead: "只收录知名模组，每个都来自其作者。DVR 打开作者的页面，从不重新上传任何内容。仅限剧情模式：不提供线上作弊。",
     tabs: {
@@ -400,6 +414,7 @@ export default {
       tools: "工具",
       online: "线上",
       manager: "Vice Mods VI",
+      library: "模组库",
     },
     open: "打开其页面",
     latest: "最新 {tag}",
@@ -772,6 +787,7 @@ export default {
   },
   larpLaunch: "下次启动时生效",
   tune: {
+    measured: "来自你上次的游戏：{fps} 帧，1% 低帧 {low}，显存 {vram}，显卡负载 {busy}，共 {minutes} 分钟。",
     title: "适合你电脑的最佳设置",
     lead: "每次启动前根据你的显卡、内存和处理器挑选。你改过的任何一项都会保留你的选择。",
     on: "自动",
@@ -782,6 +798,10 @@ export default {
     yours: "你的",
     hags: "Windows 中的硬件加速 GPU 计划已关闭，因此 DLSS 帧生成无法运行：改用 FSR。请在 Windows 图形设置中开启它并重启。",
     why: {
+      measuredVram: "上次显存已满",
+      measuredSlowGpu: "显卡满载且帧率低",
+      measuredSlowCpu: "处理器限制了帧率",
+      measuredRoom: "还有提升画质的余量",
       vramLow: "显存低于 7 GB",
       ramLow: "内存低于 16 GB",
       rtx: "RTX 显卡",

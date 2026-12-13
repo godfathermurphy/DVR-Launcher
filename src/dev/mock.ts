@@ -1475,3 +1475,9 @@ function mockSwitchGuide(): SwitchGuide {
     suggested: (state.specVram ?? 8) <= 8.5 ? [{ name: "KLBF_8GB_SAFE", value: "1" }, { name: "VICTORY_TEXTURE_MIP_DROP", value: "1" }] : [],
   }
 }
+
+export const mockCatalog = [
+  { id: "a", name: "save-garage", summary: "Free, open-source save editor for GTA VI story mode.", category: "tools", kind: "tool", version: "v1.4.0", license: "MIT", repo: "https://github.com/NotHGM/save-garage", trust: "A", checked: true },
+  { id: "b", name: "gta6-ps5-to-victory", summary: "Transfer your PS5 save to PC.", category: "scripts", kind: "utility", version: "v0.3.1", license: "MIT", repo: "https://github.com/Noamb15/gta6-ps5-to-victory", trust: "A", checked: false },
+  { id: "c", name: "vicehook", summary: "Script hook, .asi plugin loader and trainer.", category: "tools", kind: "framework", version: null, license: "GPL-3.0", repo: "https://github.com/0x000NULL/vicehook", trust: "B", checked: true },
+]

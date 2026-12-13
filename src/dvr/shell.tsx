@@ -3,7 +3,7 @@ import { Direction } from "radix-ui"
 import { Toaster } from "sonner"
 import { motion } from "motion/react"
 import { useShallow } from "zustand/react/shallow"
-import { Boxes, Gauge, Home, Layers, Puzzle, Save, Settings } from "lucide-react"
+import { Boxes, Gauge, Home, Layers, PanelLeftClose, PanelLeftOpen, Puzzle, Save, Settings } from "lucide-react"
 import { WindowControls } from "@/components/shell/window-controls"
 import { Tooltip, TooltipProvider } from "@/components/ui/tooltip"
 import { Dialogs } from "@/features/dialogs/dialogs"
@@ -17,6 +17,7 @@ import { isRtl, useLocale, useT } from "@/i18n"
 import { act, getBackend, openLink, platformName } from "@/lib/api"
 import { allProjects, run, scheduleRefresh, useStore } from "@/lib/store"
 import { cn } from "@/lib/utils"
+import type { FoundSpot } from "@/lib/types"
 import { imageKey, loadPortImages, PortArt } from "./art"
 import { DISCORD_INVITE, DiscordMark } from "./brands"
 import { DvrHome } from "./home"
@@ -42,43 +43,100 @@ const NAV: { id: DvrScreen; icon: typeof Home }[] = [
   { id: "settings", icon: Settings },
 ]
 
+const RAIL_KEY = "dvrlauncher.rail.small"
+const NO_SPOTS: FoundSpot[] = []
+
 function Rail({ screen, onScreen }: { screen: DvrScreen; onScreen: (s: DvrScreen) => void }) {
   const t = useT()
   const ports = useStore(useShallow((s) => (s.snap ? allProjects(s.snap).filter((p) => p.installed) : [])))
   const selected = useStore((s) => s.snap?.selected ?? null)
+  const playing = useStore((s) => (s.snap?.job.running && s.snap.job.stage_kind === "playing" ? s.snap.job.repo : null))
+  const spots = useStore((s) => s.snap?.found_elsewhere ?? NO_SPOTS)
+  const [small, setSmall] = useState(() => localStorage.getItem(RAIL_KEY) === "1")
+  const toggle = () => {
+    setSmall(!small)
+    localStorage.setItem(RAIL_KEY, small ? "0" : "1")
+  }
+  const label = (text: string, node: React.ReactNode) => (small ? <Tooltip label={text} side="right">{node}</Tooltip> : node)
+  const sub = (repo: string, update: string | null, playtime: string | null) => {
+    if (playing === repo) return <span className="text-[#7ee6bf]">{t("dvr.ready.running")}</span>
+    if (update) return <span className="text-[var(--dvr-accent-text)]">{t("dvr.update.available")}</span>
+    if (playtime) return t("dvr.nav.played", { time: playtime })
+    const spot = spots.find((f) => f.repo === repo)
+    if (spot) return spot.launcher ? t("dvr.home.from", { launcher: spot.launcher }) : t("dvr.home.fromPc")
+    return null
+  }
   return (
-    <nav aria-label={t("dvr.nav.label")} className="relative z-40 flex w-[68px] shrink-0 flex-col items-center gap-1 border-e border-white/[0.06] bg-black/30 py-3 backdrop-blur-xl">
-      <button type="button" onClick={() => onScreen("home")} aria-label={t("dvr.nav.home")} className="mb-3">
-        <img src="/logo.png" alt="" width={38} height={38} draggable={false} className="rounded-[11px]" />
-      </button>
+    <nav aria-label={t("dvr.nav.label")} className={cn("relative z-40 flex shrink-0 flex-col gap-1 border-e border-white/[0.06] bg-black/30 py-3 backdrop-blur-xl transition-[width] duration-200", small ? "w-[68px] items-center" : "w-[236px] px-3")}>
+      <div className={cn("mb-3 flex items-center", small ? "flex-col gap-2" : "gap-2.5 px-1")}>
+        <button type="button" onClick={() => onScreen("home")} aria-label={t("dvr.nav.home")} className="shrink-0">
+          <img src="/logo.png" alt="" width={38} height={38} draggable={false} className="rounded-[11px]" />
+        </button>
+        {!small && (
+          <div className="min-w-0 flex-1 leading-tight">
+            <div className="truncate font-display text-[15px] font-extrabold tracking-tight" dir="ltr">DVR Launcher</div>
+            <div className="truncate text-[11px] text-fg-3">{t("dvr.tagline")}</div>
+          </div>
+        )}
+        <button type="button" onClick={toggle} aria-label={small ? t("dvr.nav.expand") : t("dvr.nav.collapse")} title={small ? t("dvr.nav.expand") : t("dvr.nav.collapse")} className="grid size-8 shrink-0 place-items-center rounded-lg text-fg-3 transition hover:bg-white/[0.06] hover:text-fg">
+          {small ? <PanelLeftOpen className="size-4 rtl:-scale-x-100" /> : <PanelLeftClose className="size-4 rtl:-scale-x-100" />}
+        </button>
+      </div>
       {NAV.map(({ id, icon: Icon }) => {
         const on = id === screen
+        const text = t(`dvr.nav.${id}`)
         return (
-          <Tooltip key={id} label={t(`dvr.nav.${id}`)} side="right">
-            <button type="button" onClick={() => onScreen(id)} aria-label={t(`dvr.nav.${id}`)} aria-current={on ? "page" : undefined} className={cn("relative grid size-11 place-items-center rounded-xl transition-colors", on ? "text-fg" : "text-fg-3 hover:bg-white/[0.05] hover:text-fg")}>
-              {on && <motion.span layoutId="dvr-rail-on" transition={{ type: "spring", stiffness: 460, damping: 36 }} className="absolute inset-0 rounded-xl bg-white/[0.08]" />}
-              {on && <motion.span layoutId="dvr-rail-bar" transition={{ type: "spring", stiffness: 460, damping: 36 }} className="absolute -start-3 top-2.5 h-6 w-[3px] rounded-full bg-[var(--dvr-accent)]" />}
-              <Icon className="relative size-[19px]" strokeWidth={1.8} aria-hidden />
-            </button>
-          </Tooltip>
+          <div key={id} className={small ? "" : "w-full"}>
+            {label(
+              text,
+              <button type="button" onClick={() => onScreen(id)} aria-label={text} aria-current={on ? "page" : undefined} className={cn("relative flex items-center rounded-xl transition-colors", small ? "size-11 justify-center" : "h-10 w-full gap-3 px-3", on ? "text-fg" : "text-fg-3 hover:bg-white/[0.05] hover:text-fg")}>
+                {on && <motion.span layoutId="dvr-rail-on" transition={{ type: "spring", stiffness: 460, damping: 36 }} className="absolute inset-0 rounded-xl bg-white/[0.08]" />}
+                {on && <motion.span layoutId="dvr-rail-bar" transition={{ type: "spring", stiffness: 460, damping: 36 }} className={cn("absolute top-2.5 h-5 w-[3px] rounded-full bg-[var(--dvr-accent)]", small ? "-start-3" : "-start-3")} />}
+                <Icon className="relative size-[19px] shrink-0" strokeWidth={1.8} aria-hidden />
+                {!small && <span className="relative truncate text-[14px] font-medium">{text}</span>}
+              </button>,
+            )}
+          </div>
         )
       })}
-      {ports.length > 0 && <span className="my-2 h-px w-7 bg-white/10" />}
-      <div className="flex min-h-0 flex-col items-center gap-2 overflow-y-auto [scrollbar-width:none]">
-        {ports.map((p) => (
-          <Tooltip key={p.repo} label={p.name} side="right">
-            <button type="button" onClick={() => { void run({ type: "select", repo: p.repo }); onScreen("home") }} aria-label={p.name} className={cn("relative size-10 shrink-0 overflow-hidden rounded-xl ring-2 transition", p.repo === selected ? "ring-[var(--dvr-accent)]" : "ring-transparent opacity-70 hover:opacity-100")}>
-              <PortArt p={p} className="absolute inset-0" avatar={false} />
-              {p.update && <span className="absolute end-1 top-1 size-2 rounded-full bg-[var(--dvr-accent)] ring-2 ring-black" />}
+      {ports.length > 0 && (small ? <span className="my-2 h-px w-7 bg-white/10" /> : <div className="mt-4 mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-fg-4">{t("dvr.nav.myPorts")}</div>)}
+      <div className={cn("flex min-h-0 flex-col overflow-y-auto [scrollbar-width:none]", small ? "items-center gap-2" : "gap-1")}>
+        {ports.map((p) => {
+          const on = p.repo === selected
+          const open = () => { void run({ type: "select", repo: p.repo }); onScreen("home") }
+          if (small) {
+            return (
+              <Tooltip key={p.repo} label={p.name} side="right">
+                <button type="button" onClick={open} aria-label={p.name} className={cn("relative size-10 shrink-0 overflow-hidden rounded-xl ring-2 transition", on ? "ring-[var(--dvr-accent)]" : "ring-transparent opacity-70 hover:opacity-100")}>
+                  <PortArt p={p} className="absolute inset-0" avatar={false} />
+                  {(p.update || playing === p.repo) && <span className={cn("absolute end-1 top-1 size-2 rounded-full ring-2 ring-black", playing === p.repo ? "bg-[#35d49a]" : "bg-[var(--dvr-accent)]")} />}
+                </button>
+              </Tooltip>
+            )
+          }
+          const line = sub(p.repo, p.update, p.playtime)
+          return (
+            <button key={p.repo} type="button" onClick={open} className={cn("group flex w-full items-center gap-3 rounded-xl p-1.5 text-start transition", on ? "bg-white/[0.08]" : "hover:bg-white/[0.05]")}>
+              <span className={cn("relative size-10 shrink-0 overflow-hidden rounded-[10px] ring-2 transition", on ? "ring-[var(--dvr-accent)]" : "ring-transparent")}>
+                <PortArt p={p} className="absolute inset-0" avatar={false} />
+              </span>
+              <span className="min-w-0 flex-1 leading-tight">
+                <span className={cn("block truncate text-[13.5px] font-semibold", on ? "text-fg" : "text-fg-2 group-hover:text-fg")}><bdi>{p.name}</bdi></span>
+                {line && <span className="mt-0.5 block truncate text-[11.5px] text-fg-3" dir="auto">{line}</span>}
+              </span>
             </button>
-          </Tooltip>
-        ))}
+          )
+        })}
       </div>
-      <Tooltip label={t("dvr.set.discordServer")} side="right">
-        <button type="button" onClick={() => openLink(DISCORD_INVITE)} aria-label={t("dvr.set.discordServer")} className="mt-auto grid size-11 shrink-0 place-items-center rounded-xl text-[#8f98ff] transition hover:bg-[#5865f2] hover:text-white">
-          <DiscordMark className="size-[22px]" />
-        </button>
-      </Tooltip>
+      <div className={cn("mt-auto pt-2", small ? "" : "w-full")}>
+        {label(
+          t("dvr.set.discordServer"),
+          <button type="button" onClick={() => openLink(DISCORD_INVITE)} aria-label={t("dvr.set.discordServer")} className={cn("flex shrink-0 items-center rounded-xl text-[#8f98ff] transition hover:bg-[#5865f2] hover:text-white", small ? "size-11 justify-center" : "h-10 w-full gap-3 px-3")}>
+            <DiscordMark className="size-[20px] shrink-0" />
+            {!small && <span className="truncate text-[13.5px] font-medium">{t("dvr.set.discordServer")}</span>}
+          </button>,
+        )}
+      </div>
     </nav>
   )
 }
@@ -127,11 +185,11 @@ export function DvrApp() {
           <Rail screen={screen} onScreen={setScreen} />
           <div className="relative flex min-w-0 flex-1 flex-col">
           <TopBar />
-          <div className={cn("relative min-h-0 flex-1 overflow-y-auto", screen === "home" ? "" : "pt-11")}>
+          <div data-dvr-scroll className={cn("relative min-h-0 flex-1 overflow-y-auto", screen === "home" ? "" : "pt-11")}>
             {!ready ? null : screen === "home" ? (
               <DvrHome onScreen={setScreen} />
             ) : screen === "ports" ? (
-              <DvrPorts />
+              <DvrPorts onScreen={setScreen} />
             ) : screen === "pc" ? (
               <DvrPc />
             ) : screen === "runtime" ? (

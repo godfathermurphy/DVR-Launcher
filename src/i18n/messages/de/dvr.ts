@@ -1,6 +1,10 @@
 export default {
   tagline: "Drunk Vibes",
   nav: {
+    myPorts: "Meine Ports",
+    collapse: "Menü einklappen",
+    expand: "Menü ausklappen",
+    played: "Gespielt: {time}",
     home: "Start",
     ports: "Ports",
     pc: "Mein PC",
@@ -76,6 +80,7 @@ export default {
     good: "Was funktioniert",
     issues: "Bekannte Probleme",
     makeCurrent: "Als aktuell wählen",
+    back: "Zurück zu den Ports",
     source: "Seite öffnen",
   },
   pc: {
@@ -126,7 +131,7 @@ export default {
     foundNone: "Keine anderen Launcher gefunden.",
   },
   board: {
-    labScore: "Lab {n}/100",
+    labScore: "Lab {n}",
     works: "Läuft bei {n} %",
     retired: "Eingestellt",
     takenDown: "Auf GitHub entfernt",
@@ -390,6 +395,15 @@ export default {
     alt: "Bild von {name}",
   },
   modsHub: {
+    library: {
+      lead: "{count} Mods und Tools für PC-Ports, geprüft und bewertet vom dazacode-Katalog: jeweils mit Quellseite, Vertrauensnote A bis D und einem Zeichen, wenn die Dateien SHA-256 haben. Aktualisiert sich selbst.",
+      trust: "Note {grade}",
+      trustHint: "A: aktive Quelle mit Prüfsummen · D: Vorsicht",
+      checked: "Dateien mit SHA-256",
+      loading: "Bibliothek wird geladen…",
+      failed: "Die Bibliothek konnte gerade nicht laden. Später erneut versuchen.",
+      source: "Quelle: github.com/dazacode/gta6-mods-catalog",
+    },
     title: "Mod-Zentrale",
     lead: "Nur bekannte Mods, jede von ihrem eigenen Autor. DVR öffnet die Seite des Autors und lädt nie etwas erneut hoch. Nur Story-Modus: keine Cheats für das Online-Spiel.",
     tabs: {
@@ -400,6 +414,7 @@ export default {
       tools: "Werkzeuge",
       online: "Online",
       manager: "Vice Mods VI",
+      library: "Mod-Bibliothek",
     },
     open: "Seite öffnen",
     latest: "Neueste {tag}",
@@ -772,6 +787,7 @@ export default {
   },
   larpLaunch: "Gilt beim nächsten Start",
   tune: {
+    measured: "Aus deiner letzten Sitzung: {fps} FPS, 1 % Tief {low}, Grafikspeicher {vram}, Kartenlast {busy}, über {minutes} Min.",
     title: "Beste Einstellungen für deinen PC",
     lead: "Vor jedem Start aus Karte, Speicher und Prozessor gewählt. Ändere eine davon, und sie bleibt deine.",
     on: "Automatisch",
@@ -782,6 +798,10 @@ export default {
     yours: "Deine",
     hags: "Hardwarebeschleunigte GPU-Planung ist in Windows aus, daher kann DLSS Frame Generation nicht laufen: Stattdessen wird FSR genutzt. Schalte sie in den Windows-Grafikeinstellungen ein und starte neu.",
     why: {
+      measuredVram: "Grafikspeicher war in der letzten Sitzung voll",
+      measuredSlowGpu: "Die Karte war ausgelastet und die Bildrate niedrig",
+      measuredSlowCpu: "Der Prozessor hat gebremst",
+      measuredRoom: "Platz für höhere Qualität",
       vramLow: "Unter 7 GB Videospeicher",
       ramLow: "Unter 16 GB Arbeitsspeicher",
       rtx: "RTX-Karte",

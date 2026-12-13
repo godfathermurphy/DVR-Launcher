@@ -1,34 +1,30 @@
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { Leaderboard, useBoardPercent } from "./leaderboard"
 import { useShallow } from "zustand/react/shallow"
-import { AnimatePresence, motion } from "motion/react"
-import { Plus, AlertTriangle, CheckCircle2, ExternalLink, Gauge, Search, Sparkles, Star, X } from "lucide-react"
+import { motion } from "motion/react"
+import { Plus, ArrowLeft, Check, ExternalLink, Gauge, Search, Star } from "lucide-react"
 import { useT } from "@/i18n"
 import { openUrl } from "@/lib/api"
 import { matchesCard } from "@/lib/compat"
 import { allProjects, run, useStore } from "@/lib/store"
 import type { Project } from "@/lib/types"
-import { BrandChip, BrandMark, brandOf } from "./brands"
+import { BrandChip, BrandMark, brandOf, GitHubMark, isGitHub } from "./brands"
 import { cn } from "@/lib/utils"
-import { MainButton, Select } from "./parts"
+import { Select } from "./parts"
 import { PortArt } from "./art"
 import { allParts, PartState, partsFor, useRuntimes } from "./runtimes"
-import { openWhatsNew } from "./updates"
+import { Details, Hero } from "./home"
+import type { DvrScreen } from "./shell"
 
 type Filter = "all" | "fits" | "installed" | "updates"
+type Card = "all" | "NVIDIA" | "AMD" | "Intel"
+const CARD_LIST: Card[] = ["NVIDIA", "AMD", "Intel"]
+
+function madeFor(p: Project, card: Card) {
+  return card === "all" || p.gpu.some((g) => g.toLowerCase().includes(card.toLowerCase()))
+}
 type Sort = "best" | "stars" | "fps" | "name"
 
-function Fit({ p }: { p: Project }) {
-  const t = useT()
-  const system = useStore((s) => s.snap?.system ?? null)
-  const fit = matchesCard(p, system)
-  if (fit === null) return null
-  return fit ? (
-    <span className="inline-flex items-center gap-1 rounded-md bg-[#35d49a]/12 px-2 py-0.5 text-[11px] text-[#7ee6bf]"><CheckCircle2 className="size-3" />{t("dvr.ports.fits")}</span>
-  ) : (
-    <span className="inline-flex items-center gap-1 rounded-md bg-[#f2b33d]/12 px-2 py-0.5 text-[11px] text-[#f6cf7f]"><AlertTriangle className="size-3" />{p.gpu.length ? <MadeFor text={t("dvr.ports.madeFor", { makers: "\u0000" })} makers={p.gpu} /> : t("dvr.ports.otherCard")}</span>
-  )
-}
 
 export function MadeFor({ text, makers }: { text: string; makers: string[] }) {
   const [before, after = ""] = text.split("\u0000")
@@ -94,59 +90,31 @@ function Needs({ p }: { p: Project }) {
   )
 }
 
-function Detail({ p, onClose }: { p: Project; onClose: () => void }) {
+
+function scroller() {
+  return document.querySelector<HTMLElement>("[data-dvr-scroll]")
+}
+
+function PortPage({ p, onBack, onScreen }: { p: Project; onBack: () => void; onScreen: (s: DvrScreen) => void }) {
   const t = useT()
   const selected = useStore((s) => s.snap?.selected === p.repo)
+  useEffect(() => {
+    scroller()?.scrollTo({ top: 0 })
+  }, [p.repo])
+  const pill = "flex h-10 items-center gap-2 rounded-xl bg-black/45 px-3.5 text-[13.5px] font-semibold text-fg backdrop-blur transition hover:bg-black/65"
+  const top = (
+    <>
+      <button type="button" onClick={onBack} className={pill}><ArrowLeft className="size-4 rtl:-scale-x-100" />{t("dvr.ports.back")}</button>
+      <span className="flex-1" />
+      {p.installed && !selected && <button type="button" onClick={() => void run({ type: "select", repo: p.repo })} className={pill}><Check className="size-4" />{t("dvr.ports.makeCurrent")}</button>}
+      {p.web_url && <button type="button" onClick={() => void openUrl(p.web_url!)} className={pill}>{isGitHub(p.web_url) ? <GitHubMark className="size-4" /> : <ExternalLink className="size-4" />}{isGitHub(p.web_url) ? "GitHub" : t("dvr.ports.source")}</button>}
+    </>
+  )
   return (
-    <motion.aside
-      initial={{ opacity: 0, x: 24 }}
-      animate={{ opacity: 1, x: 0 }}
-      exit={{ opacity: 0, x: 24 }}
-      transition={{ duration: 0.22 }}
-      className="sticky top-4 flex max-h-[calc(100vh-200px)] flex-col overflow-hidden rounded-[20px] border border-white/[0.09] bg-[#140d1c]/95"
-    >
-      <div className="relative h-[150px] shrink-0 border-b border-white/[0.07]">
-        <PortArt p={p} big className="absolute inset-0" />
-        <button type="button" onClick={onClose} aria-label={t("dvr.ports.close")} className="absolute start-2.5 top-2.5 grid size-8 place-items-center rounded-lg bg-black/40 text-fg-2 backdrop-blur hover:bg-black/60 hover:text-fg"><X className="size-4" /></button>
-        <div className="absolute inset-x-4 bottom-3 min-w-0">
-          <div className="truncate font-display text-[22px] font-extrabold rtl:text-right" dir="ltr">{p.name}</div>
-          <div className="truncate text-[12px] text-fg-2 rtl:text-right" dir="ltr">{p.repo}</div>
-          <div className="mt-1.5 flex flex-wrap gap-1.5"><Fit p={p} /></div>
-        </div>
-      </div>
-      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4 text-[13px]">
-        {p.update && p.installed && (
-          <button type="button" onClick={() => openWhatsNew(p.repo)} className="flex w-full items-center gap-2 rounded-xl border border-[rgb(var(--dvr-accent-rgb)/0.40)] bg-[rgb(var(--dvr-accent-rgb)/0.10)] p-2.5 text-start hover:bg-[rgb(var(--dvr-accent-rgb)/0.20)]">
-            <span className="size-2 rounded-full bg-[var(--dvr-accent-text)]" />
-            <span className="flex-1 text-[12.5px]">{t("dvr.update.available")}</span>
-            <span className="text-[12px] font-semibold text-[var(--dvr-accent-text)]">{t("dvr.update.whatsNew")}</span>
-          </button>
-        )}
-        <Needs p={p} />
-        {p.summary && <p className="leading-relaxed text-fg-2" dir="auto">{p.summary}</p>}
-        {p.highlights.length > 0 && (
-          <div>
-            <div className="mb-1.5 flex items-center gap-1.5 text-[12px] text-fg-3"><Sparkles className="size-3.5 text-[var(--dvr-accent-text)]" />{t("dvr.ports.good")}</div>
-            <ul className="space-y-1 text-fg-2">{p.highlights.slice(0, 5).map((h) => <li key={h} dir="auto">• {h}</li>)}</ul>
-          </div>
-        )}
-        {p.blockers.length > 0 && (
-          <div>
-            <div className="mb-1.5 flex items-center gap-1.5 text-[12px] text-fg-3"><AlertTriangle className="size-3.5 text-[#f2b33d]" />{t("dvr.ports.issues")}</div>
-            <ul className="space-y-1 text-fg-2">{p.blockers.slice(0, 5).map((h) => <li key={h} dir="auto">• {h}</li>)}</ul>
-          </div>
-        )}
-      </div>
-      <div className="flex gap-2 border-t border-white/[0.07] p-3">
-        {!p.listing.nuked && <MainButton p={p} compact />}
-        {!selected && (
-          <button type="button" onClick={() => void run({ type: "select", repo: p.repo })} className="h-10 rounded-[14px] border border-white/10 px-3 text-[13px] hover:bg-white/[0.07]">{t("dvr.ports.makeCurrent")}</button>
-        )}
-        {p.web_url && (
-          <button type="button" onClick={() => void openUrl(p.web_url!)} aria-label={t("dvr.ports.source")} className="grid size-10 place-items-center rounded-[14px] border border-white/10 hover:bg-white/[0.07]"><ExternalLink className="size-4" /></button>
-        )}
-      </div>
-    </motion.aside>
+    <motion.div key={p.repo} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.25 }} className="-mt-11 flex min-h-full flex-col">
+      <Hero onScreen={onScreen} port={p} top={top} />
+      <Details port={p} before={p.installed ? null : <div className="rounded-2xl bg-white/[0.035] p-5"><Needs p={p} /></div>} />
+    </motion.div>
   )
 }
 
@@ -156,10 +124,16 @@ export function openPortLater(repo: string) {
   pendingOpen = repo
 }
 
-export function DvrPorts() {
+export function DvrPorts({ onScreen }: { onScreen: (s: DvrScreen) => void }) {
   const t = useT()
+  const back = useRef(0)
   const [query, setQuery] = useState("")
   const [filter, setFilter] = useState<Filter>("all")
+  const [card, setCard] = useState<Card>("all")
+  const yourCard = useStore((s) => {
+    const vendor = s.snap?.system?.gpus[0]?.vendor
+    return vendor === "NVIDIA" || vendor === "AMD" || vendor === "Intel" ? vendor : null
+  })
   const [sort, setSort] = useState<Sort>("best")
   const percent = useBoardPercent()
   const [open, setOpen] = useState<string | null>(() => {
@@ -175,10 +149,20 @@ export function DvrPorts() {
     return items
       .filter((p) => !q || p.name.toLowerCase().includes(q) || p.repo.toLowerCase().includes(q))
       .filter((p) => (filter === "fits" ? matchesCard(p, system) === true : filter === "installed" ? p.installed : filter === "updates" ? !!p.update : true))
+      .filter((p) => madeFor(p, card))
       .slice()
       .sort((a, b) => (Number(!!a.listing.nuked) - Number(!!b.listing.nuked)) || (sort === "name" ? a.name.localeCompare(b.name) : sort === "fps" ? (b.fps ?? -1) - (a.fps ?? -1) : sort === "best" && percent.size > 0 ? (percent.get(b.repo) ?? -1) - (percent.get(a.repo) ?? -1) : (b.listing.stars ?? -1) - (a.listing.stars ?? -1)))
-  }, [items, query, filter, sort, system, percent])
+  }, [items, query, filter, sort, system, percent, card])
   const detail = items.find((p) => p.repo === open) ?? null
+  const show = (repo: string) => {
+    back.current = scroller()?.scrollTop ?? 0
+    setOpen(repo)
+  }
+  const leave = () => {
+    setOpen(null)
+    requestAnimationFrame(() => scroller()?.scrollTo({ top: back.current }))
+  }
+  if (detail) return <PortPage p={detail} onBack={leave} onScreen={onScreen} />
   const chip = (on: boolean) => cn("h-9 rounded-lg px-3 text-[13px] transition", on ? "bg-white/[0.12] text-fg" : "text-fg-3 hover:text-fg")
   return (
     <div className="p-8 pt-4">
@@ -190,25 +174,29 @@ export function DvrPorts() {
         {(["all", "fits", "installed", "updates"] as Filter[]).map((f) => (
           <button key={f} type="button" className={chip(filter === f)} onClick={() => setFilter(f)}>{t(`dvr.ports.filter.${f}`)}</button>
         ))}
+        <span className="mx-1 h-6 w-px bg-white/10" />
+        {CARD_LIST.map((c) => (
+          <button key={c} type="button" onClick={() => setCard(card === c ? "all" : c)} aria-pressed={card === c} className={cn(chip(card === c), "flex items-center gap-1.5")}>
+            <BrandMark brand={c.toLowerCase() as "nvidia" | "amd" | "intel"} className="text-[14px]" />
+            {c === "NVIDIA" && <span dir="ltr" className="text-[12px] font-semibold">NVIDIA</span>}
+          </button>
+        ))}
         <button type="button" onClick={() => useStore.getState().open({ kind: "import" })} className="flex h-9 items-center gap-1.5 rounded-lg bg-white/[0.08] px-3 text-[13px] text-fg transition hover:bg-white/[0.14]"><Plus className="size-4" />{t("dvr.ports.add")}</button>
         <Select value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label={t("dvr.ports.sortLabel")} className="min-w-[150px]">
           {(["best", "stars", "fps", "name"] as Sort[]).map((s) => <option key={s} value={s}>{s === "best" ? t("dvr.board.sortBest") : t(`dvr.ports.sort.${s}`)}</option>)}
         </Select>
       </div>
-      {!query && filter === "all" && !detail && (
+      {!query && filter === "all" && (
         <div className="mb-5">
-          <Leaderboard limit={8} onOpen={(repo) => setOpen(repo)} />
+          <Leaderboard limit={8} onOpen={show} onTab={(tab) => setCard(tab === "yours" ? (yourCard ?? "all") : tab)} />
         </div>
       )}
-      <div className={cn("grid gap-4", detail ? "grid-cols-[1fr_360px]" : "grid-cols-1")}>
-        <div className={cn("grid content-start gap-3", detail ? "grid-cols-[repeat(auto-fill,minmax(240px,1fr))]" : "grid-cols-[repeat(auto-fill,minmax(280px,1fr))]")}>
-          {shown.length === 0 ? (
-            <p className="col-span-full py-16 text-center text-fg-3">{t("dvr.ports.empty")}</p>
-          ) : (
-            shown.map((p) => <PortCard key={p.repo} p={p} current={p.repo === selected} onOpen={() => setOpen(p.repo)} />)
-          )}
-        </div>
-        <AnimatePresence>{detail && <Detail key={detail.repo} p={detail} onClose={() => setOpen(null)} />}</AnimatePresence>
+      <div className="grid content-start gap-3 grid-cols-[repeat(auto-fill,minmax(280px,1fr))]">
+        {shown.length === 0 ? (
+          <p className="col-span-full py-16 text-center text-fg-3">{t("dvr.ports.empty")}</p>
+        ) : (
+          shown.map((p) => <PortCard key={p.repo} p={p} current={p.repo === selected} onOpen={() => show(p.repo)} />)
+        )}
       </div>
     </div>
   )

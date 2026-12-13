@@ -255,6 +255,13 @@ async fn dvr_mod_releases(repos: Vec<String>) -> Result<Vec<dvr_mods::Release>, 
 }
 
 #[tauri::command]
+async fn dvr_mods_catalog() -> Result<Vec<dvr_mods::CatalogMod>, String> {
+    tauri::async_runtime::spawn_blocking(dvr_mods::catalog)
+        .await
+        .map_err(|_| "unavailable".to_string())
+}
+
+#[tauri::command]
 async fn dvr_port_images(repos: Vec<String>) -> Result<Vec<dvr_mods::PortImage>, String> {
     tauri::async_runtime::spawn_blocking(move || dvr_mods::port_images(&repos))
         .await
@@ -380,6 +387,9 @@ fn main() {
             std::thread::spawn(move || loop {
                 std::thread::sleep(std::time::Duration::from_secs(20 * 60));
                 handle.state::<Shared>().app.lock().unwrap().quiet_refresh();
+                let bench = launcher::workspace().join("bench");
+                portwatch::refresh(bench.clone(), || {});
+                let _ = bench::aggregate(&bench, || {});
             });
             let handle = tauri_app.handle().clone();
             std::thread::spawn(move || loop {
@@ -399,6 +409,7 @@ fn main() {
             project_update_notes,
             project_versions,
             dvr_mod_releases,
+            dvr_mods_catalog,
             dvr_launcher_releases,
             dvr_port_images,
             build_activity_feed,

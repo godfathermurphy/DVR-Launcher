@@ -1,17 +1,17 @@
 import { useEffect, useMemo, useState } from "react"
 import { create } from "zustand"
 import { AnimatePresence, motion } from "motion/react"
-import { Check, Download, ExternalLink, Gamepad2, Globe, Languages, LayoutGrid, Loader2, Palette, Play, Puzzle, RefreshCw, ShieldCheck, Sparkles, Star, Trash2, Wrench } from "lucide-react"
+import { BookOpen, Check, Download, ExternalLink, Gamepad2, Globe, Languages, LayoutGrid, Loader2, Palette, Play, Puzzle, RefreshCw, ShieldCheck, Sparkles, Star, Trash2, Wrench } from "lucide-react"
 import { ModsView } from "@/features/library/mods-view"
 import { useT } from "@/i18n"
 import { act, inTauri, openUrl } from "@/lib/api"
 import { run, useStore } from "@/lib/store"
 import type { DvrFamily, DvrModState, DvrModsView, ReshadeLook } from "@/lib/types"
-import { BrandMark } from "./brands"
+import { BrandMark, GitHubMark, isGitHub } from "./brands"
 import { cn } from "@/lib/utils"
 import { usePlayed } from "./parts"
 
-type Tab = "arabic" | "menus" | "graphics" | "story" | "tools" | "online" | "manager"
+type Tab = "arabic" | "menus" | "graphics" | "story" | "tools" | "online" | "manager" | "library"
 type DescKey = "tetn5" | "muarrab" | "kerosene" | "menyoo" | "worldsmith" | "achievements" | "larpTrainer" | "hdrLarp" | "controllerIcons" | "protagonistSwap" | "modmee" | "openInteriors" | "vise" | "mfgUnlocker" | "sixm" | "coop4" | "gotTwoApples"
 
 interface Mod {
@@ -55,7 +55,65 @@ const TABS: { id: Tab; icon: typeof Puzzle }[] = [
   { id: "tools", icon: Wrench },
   { id: "online", icon: Globe },
   { id: "manager", icon: Gamepad2 },
+  { id: "library", icon: BookOpen },
 ]
+
+interface CatalogMod { id: string; name: string; summary: string; category: string; kind: string; version: string | null; license: string | null; repo: string; trust: string; checked: boolean }
+
+const useCatalog = create<{ list: CatalogMod[] | null; failed: boolean }>(() => ({ list: null, failed: false }))
+
+async function loadCatalog() {
+  if (useCatalog.getState().list) return
+  if (!inTauri) {
+    useCatalog.setState({ list: (await import("@/dev/mock")).mockCatalog })
+    return
+  }
+  try {
+    const { invoke } = await import("@tauri-apps/api/core")
+    useCatalog.setState({ list: await invoke<CatalogMod[]>("dvr_mods_catalog"), failed: false })
+  } catch {
+    useCatalog.setState({ failed: true })
+  }
+}
+
+const TRUST_TONE: Record<string, string> = { A: "bg-[#35d49a]/15 text-[#8fe9c5]", B: "bg-[#5fb4ff]/15 text-[#a9d6ff]", C: "bg-[#f2b33d]/15 text-[#f6cf7f]", D: "bg-[#ff6b7a]/15 text-[#ffb3bb]" }
+
+function Library() {
+  const t = useT()
+  const { list, failed } = useCatalog()
+  useEffect(() => void loadCatalog(), [])
+  if (failed && !list) return <p className="py-10 text-center text-[13px] text-fg-3">{t("dvr.modsHub.library.failed")}</p>
+  if (!list) return <p className="py-10 text-center text-[13px] text-fg-3">{t("dvr.modsHub.library.loading")}</p>
+  return (
+    <>
+      <p className="mb-4 max-w-[760px] text-[13px] leading-relaxed text-fg-3">{t("dvr.modsHub.library.lead", { count: list.length })}</p>
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-3">
+        {list.map((m) => (
+          <div key={m.id} className="flex flex-col rounded-2xl border border-white/[0.07] bg-white/[0.025] p-4">
+            <div className="flex items-start gap-3">
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-[15px] font-semibold" dir="ltr">{m.name}</div>
+                <div className="mt-0.5 truncate text-[11.5px] text-fg-4" dir="ltr">{m.repo.replace(/^https:\/\/(www\.)?github\.com\//, "")}</div>
+              </div>
+              <span className={cn("shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-bold", TRUST_TONE[m.trust] ?? TRUST_TONE.D)} title={t("dvr.modsHub.library.trustHint")}>{t("dvr.modsHub.library.trust", { grade: m.trust })}</span>
+            </div>
+            <p className="mt-2.5 line-clamp-3 flex-1 text-[12.5px] leading-relaxed text-fg-2" dir="auto">{m.summary}</p>
+            <div className="mt-3 flex flex-wrap items-center gap-1.5 text-[11px] text-fg-3">
+              {m.version && <span className="rounded bg-white/[0.06] px-1.5 py-0.5" dir="ltr">{m.version}</span>}
+              {m.license && <span className="rounded bg-white/[0.06] px-1.5 py-0.5" dir="ltr">{m.license}</span>}
+              {m.checked && <span className="inline-flex items-center gap-1 rounded bg-[#35d49a]/10 px-1.5 py-0.5 text-[#8fe9c5]"><ShieldCheck className="size-3" />{t("dvr.modsHub.library.checked")}</span>}
+            </div>
+            <button type="button" onClick={() => void openUrl(m.repo)} className="mt-3 flex h-9 items-center justify-center gap-2 rounded-xl border border-white/10 text-[13px] font-semibold text-fg transition hover:bg-white/[0.07]">
+              {isGitHub(m.repo) ? <GitHubMark className="size-4" /> : <ExternalLink className="size-4" />}
+              {isGitHub(m.repo) ? "GitHub" : t("dvr.modsHub.open")}
+            </button>
+          </div>
+        ))}
+      </div>
+      <p className="mt-4 text-[11.5px] text-fg-4">{t("dvr.modsHub.library.source")}</p>
+    </>
+  )
+}
 
 interface Release { repo: string; tag: string; date: string | null; url: string; asset: string | null; size: number | null; digest: string | null }
 
@@ -303,6 +361,8 @@ export function DvrMods() {
         <motion.div key={tab} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }}>
           {tab === "manager" ? (
             <div className="overflow-hidden rounded-[20px] border border-white/[0.08]"><ModsView /></div>
+          ) : tab === "library" ? (
+            <Library />
           ) : (
             <>
               {tab === "online" && <p className="mb-4 text-[13px] text-fg-3">{t("dvr.modsHub.soonLead")}</p>}

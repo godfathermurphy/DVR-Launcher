@@ -61,6 +61,7 @@ export interface AutoTuneView {
   picks: AutoTunePick[]
   mine: string[]
   hags_off: boolean
+  measured?: { fps: number; low: number | null; vram: number | null; busy: number | null; minutes: number } | null
 }
 export type RuntimeControls = "auto" | "keyboard" | "xbox" | "playstation"
 

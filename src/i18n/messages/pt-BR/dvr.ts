@@ -1,6 +1,10 @@
 export default {
   tagline: "Drunk Vibes",
   nav: {
+    myPorts: "Meus ports",
+    collapse: "Recolher o menu",
+    expand: "Expandir o menu",
+    played: "Jogado {time}",
     home: "Início",
     ports: "Ports",
     pc: "Meu PC",
@@ -76,6 +80,7 @@ export default {
     good: "O que funciona",
     issues: "Problemas conhecidos",
     makeCurrent: "Tornar atual",
+    back: "Voltar aos ports",
     source: "Abrir a página",
   },
   pc: {
@@ -126,7 +131,7 @@ export default {
     foundNone: "Nenhum outro launcher encontrado.",
   },
   board: {
-    labScore: "Lab {n}/100",
+    labScore: "Lab {n}",
     works: "Funciona para {n}%",
     retired: "Encerrado",
     takenDown: "Removido do GitHub",
@@ -390,6 +395,15 @@ export default {
     alt: "Imagem de {name}",
   },
   modsHub: {
+    library: {
+      lead: "{count} mods e ferramentas para ports de PC, verificados e classificados pelo catálogo dazacode: cada um com sua página, nota de confiança de A a D e um selo quando os arquivos têm SHA-256. Atualiza sozinha.",
+      trust: "Nota {grade}",
+      trustHint: "A: fonte ativa com hashes publicados · D: cuidado",
+      checked: "Arquivos com SHA-256",
+      loading: "Carregando a biblioteca…",
+      failed: "Não deu para carregar a biblioteca agora. Tente mais tarde.",
+      source: "Fonte: github.com/dazacode/gta6-mods-catalog",
+    },
     title: "Central de mods",
     lead: "Só mods conhecidos, cada um do próprio autor. O DVR abre a página do autor e nunca reenvia nada. Só modo história: nada de trapaça no online.",
     tabs: {
@@ -400,6 +414,7 @@ export default {
       tools: "Ferramentas",
       online: "Online",
       manager: "Vice Mods VI",
+      library: "Biblioteca de mods",
     },
     open: "Abrir a página",
     latest: "Mais recente {tag}",
@@ -772,6 +787,7 @@ export default {
   },
   larpLaunch: "Vale no próximo início",
   tune: {
+    measured: "Da sua última sessão: {fps} FPS, 1% mínimo {low}, memória da placa {vram}, uso {busy}, em {minutes} min.",
     title: "As melhores configurações para o seu PC",
     lead: "Escolhidas pela sua placa, memória e processador antes de cada início. Mude qualquer uma e ela fica do seu jeito.",
     on: "Automático",
@@ -782,6 +798,10 @@ export default {
     yours: "Sua",
     hags: "O agendamento de GPU acelerado por hardware está desligado no Windows, então a geração de quadros DLSS não roda: o FSR é usado no lugar. Ligue nas configurações de gráficos do Windows e reinicie.",
     why: {
+      measuredVram: "A memória da placa encheu na última sessão",
+      measuredSlowGpu: "A placa estava no máximo e os FPS baixos",
+      measuredSlowCpu: "O processador limitava os FPS",
+      measuredRoom: "Há espaço para mais qualidade",
       vramLow: "Menos de 7 GB de memória de vídeo",
       ramLow: "Menos de 16 GB de memória",
       rtx: "Placa RTX",

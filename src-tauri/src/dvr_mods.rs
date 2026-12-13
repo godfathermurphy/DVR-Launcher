@@ -439,6 +439,114 @@ pub(crate) fn port_images(repos: &[String]) -> Vec<PortImage> {
         .collect()
 }
 
+const CATALOG_URL: &str =
+    "https://raw.githubusercontent.com/dazacode/gta6-mods-catalog/main/data/index.json";
+const CATALOG_KEEP_SECS: u64 = 6 * 60 * 60;
+
+#[derive(Clone, Serialize, Debug, PartialEq)]
+pub(crate) struct CatalogMod {
+    pub id: String,
+    pub name: String,
+    pub summary: String,
+    pub category: String,
+    pub kind: String,
+    pub version: Option<String>,
+    pub license: Option<String>,
+    pub repo: String,
+    pub trust: String,
+    pub checked: bool,
+}
+
+const ELSEWHERE: &[&str] = &["macos", "apple silicon", "linux", "ps5", "metal"];
+const SKIPPED: &[&str] = &["ports", "research"];
+
+pub(crate) fn parse_catalog(body: &[u8]) -> Vec<CatalogMod> {
+    let Ok(v) = serde_json::from_slice::<serde_json::Value>(body) else {
+        return Vec::new();
+    };
+    let text = |e: &serde_json::Value, key: &str| e[key].as_str().map(str::to_owned);
+    let mut out: Vec<CatalogMod> = v["entries"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|e| e["status"].as_str() == Some("verified"))
+        .filter(|e| {
+            e["targets"].as_array().is_some_and(|t| {
+                t.iter()
+                    .any(|x| matches!(x.as_str(), Some("pc-port" | "pc")))
+            })
+        })
+        .filter_map(|e| {
+            let name = text(e, "name")?;
+            let summary = text(e, "summary").unwrap_or_default();
+            let category = text(e, "category").unwrap_or_default();
+            let kind = text(e, "kind").unwrap_or_default();
+            let repo = text(e, "repo").filter(|r| r.starts_with("https://"))?;
+            let words = format!("{name} {summary}").to_lowercase();
+            if SKIPPED.contains(&category.as_str())
+                || kind == "launcher"
+                || ELSEWHERE.iter().any(|w| words.contains(w))
+            {
+                return None;
+            }
+            Some(CatalogMod {
+                id: text(e, "id")?,
+                name,
+                summary,
+                category,
+                kind,
+                version: text(e, "version"),
+                license: text(e, "license"),
+                repo,
+                trust: text(e, "trust").unwrap_or_else(|| "D".into()),
+                checked: e["artifacts"]
+                    .as_array()
+                    .is_some_and(|a| a.iter().any(|x| x["sha256"].is_string())),
+            })
+        })
+        .collect();
+    out.sort_by(|a, b| a.trust.cmp(&b.trust).then_with(|| a.name.cmp(&b.name)));
+    out
+}
+
+pub(crate) fn catalog() -> Vec<CatalogMod> {
+    let path = image_cache_path().with_file_name("mods-catalog.json");
+    let fresh = std::fs::metadata(&path)
+        .and_then(|m| m.modified())
+        .ok()
+        .and_then(|t| t.elapsed().ok())
+        .is_some_and(|age| age.as_secs() < CATALOG_KEEP_SECS);
+    let kept = std::fs::read(&path).ok();
+    if fresh {
+        if let Some(found) = kept.as_deref().map(parse_catalog).filter(|f| !f.is_empty()) {
+            return found;
+        }
+    }
+    let fetched = ureq::get(CATALOG_URL)
+        .set("User-Agent", crate::brand::USER_AGENT)
+        .timeout(Duration::from_secs(20))
+        .call()
+        .ok()
+        .and_then(|r| {
+            use std::io::Read;
+            let mut body: Vec<u8> = Vec::new();
+            r.into_reader()
+                .take(8 << 20)
+                .read_to_end(&mut body)
+                .ok()
+                .map(|_| body)
+        })
+        .filter(|body: &Vec<u8>| !parse_catalog(body).is_empty());
+    if let Some(body) = fetched {
+        if let Some(dir) = path.parent() {
+            let _ = std::fs::create_dir_all(dir);
+        }
+        let _ = std::fs::write(&path, &body);
+        return parse_catalog(&body);
+    }
+    kept.as_deref().map(parse_catalog).unwrap_or_default()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -496,5 +604,21 @@ mod tests {
         assert_eq!(r.tag, "v0.5");
         assert_eq!(r.asset.as_deref(), Some("GTA6-Arabic-v0.5.zip"));
         assert!(r.digest.unwrap().starts_with("sha256:"));
+    }
+
+    #[test]
+    fn the_catalog_keeps_pc_mods_that_are_checked() {
+        let body = br#"{"entries":[
+          {"id":"a","name":"Save Garage","summary":"Save editor","category":"tools","kind":"tool","targets":["pc-port"],"status":"verified","repo":"https://github.com/x/save","trust":"A","artifacts":[{"sha256":"ab"}]},
+          {"id":"b","name":"Port","summary":"a port","category":"ports","kind":"tool","targets":["pc-port"],"status":"verified","repo":"https://github.com/x/port","trust":"A"},
+          {"id":"c","name":"Mac thing","summary":"runs on Apple Silicon","category":"tools","kind":"tool","targets":["pc-port"],"status":"verified","repo":"https://github.com/x/mac","trust":"A"},
+          {"id":"d","name":"Menu","summary":"trainer","category":"scripts","kind":"menu","targets":["pc"],"status":"placeholder","repo":"https://github.com/x/menu","trust":"B"},
+          {"id":"e","name":"Trainer","summary":"trainer","category":"scripts","kind":"menu","targets":["pc"],"status":"verified","repo":"https://github.com/x/trainer","trust":"B"}
+        ]}"#;
+        let found = parse_catalog(body);
+        let names: Vec<&str> = found.iter().map(|m| m.name.as_str()).collect();
+        assert_eq!(names, ["Save Garage", "Trainer"]);
+        assert!(found[0].checked);
+        assert!(!found[1].checked);
     }
 }

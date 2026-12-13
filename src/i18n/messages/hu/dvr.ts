@@ -1,6 +1,10 @@
 export default {
   tagline: "Drunk Vibes",
   nav: {
+    myPorts: "Portjaim",
+    collapse: "Menü összecsukása",
+    expand: "Menü kibontása",
+    played: "Játszva: {time}",
     home: "Kezdőlap",
     ports: "Portok",
     pc: "Gépem",
@@ -76,6 +80,7 @@ export default {
     good: "Mi működik",
     issues: "Ismert hibák",
     makeCurrent: "Legyen a jelenlegi",
+    back: "Vissza a portokhoz",
     source: "Oldal megnyitása",
   },
   pc: {
@@ -126,7 +131,7 @@ export default {
     foundNone: "Nem találtunk más indítót.",
   },
   board: {
-    labScore: "Labor {n}/100",
+    labScore: "Labor {n}",
     works: "{n}%-nál működik",
     retired: "Megszűnt",
     takenDown: "Eltávolítva a GitHubról",
@@ -390,6 +395,15 @@ export default {
     alt: "{name} képe",
   },
   modsHub: {
+    library: {
+      lead: "{count} mod és eszköz PC-portokhoz, a dazacode katalógus ellenőrzésével és rangsorával: mindegyikhez forrásoldal, A–D bizalmi jegy és jel, ha a fájloknak SHA-256 van. Magától frissül.",
+      trust: "Jegy: {grade}",
+      trustHint: "A: élő forrás közzétett ellenőrzőösszeggel · D: óvatosan",
+      checked: "Fájlok SHA-256-tal",
+      loading: "Könyvtár betöltése…",
+      failed: "A könyvtár most nem töltött be. Próbáld később.",
+      source: "Forrás: github.com/dazacode/gta6-mods-catalog",
+    },
     title: "Modközpont",
     lead: "Csak ismert modok, mindegyik a saját szerzőjétől. A DVR a szerző oldalát nyitja meg, és soha semmit nem tölt fel újra. Csak történet mód: nincs csalás online játékhoz.",
     tabs: {
@@ -400,6 +414,7 @@ export default {
       tools: "Eszközök",
       online: "Online",
       manager: "Vice Mods VI",
+      library: "Mod-könyvtár",
     },
     open: "Oldal megnyitása",
     latest: "Legújabb {tag}",
@@ -772,6 +787,7 @@ export default {
   },
   larpLaunch: "A következő indításkor érvényes",
   tune: {
+    measured: "Az utolsó játékmenetből: {fps} FPS, 1% mélypont {low}, kártyamemória {vram}, terhelés {busy}, {minutes} perc alatt.",
     title: "A legjobb beállítások a gépedhez",
     lead: "Minden indítás előtt a kártyád, memóriád és processzorod alapján választva. Bármelyiket módosítod, a tiéd marad.",
     on: "Automatikus",
@@ -782,6 +798,10 @@ export default {
     yours: "A tiéd",
     hags: "A hardveresen gyorsított GPU-ütemezés ki van kapcsolva a Windowsban, így a DLSS képkocka-generálás nem futhat: helyette FSR-t használunk. Kapcsold be a Windows grafikus beállításaiban, és indítsd újra.",
     why: {
+      measuredVram: "A kártya memóriája megtelt",
+      measuredSlowGpu: "A kártya maximumon volt, kevés FPS",
+      measuredSlowCpu: "A processzor fogta vissza",
+      measuredRoom: "Van hely jobb minőségre",
       vramLow: "7 GB alatti videomemória",
       ramLow: "16 GB alatti memória",
       rtx: "RTX kártya",

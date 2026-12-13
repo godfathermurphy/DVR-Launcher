@@ -31,6 +31,114 @@ pub(crate) struct Record {
 
 pub(crate) const RECORD: &str = "dvr-auto.json";
 
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub(crate) struct Measured {
+    pub fps: f64,
+    pub low: Option<f64>,
+    pub vram: Option<f64>,
+    pub busy: Option<f64>,
+    pub minutes: f64,
+}
+
+pub(crate) fn measured_path(workspace: &Path, slug: &str) -> PathBuf {
+    workspace
+        .join("bench")
+        .join("measured")
+        .join(format!("{slug}.json"))
+}
+
+pub(crate) fn read_measured(path: &Path) -> Option<Measured> {
+    serde_json::from_str(&std::fs::read_to_string(path).ok()?).ok()
+}
+
+pub(crate) fn write_measured(path: &Path, m: &Measured) {
+    if let Some(dir) = path.parent() {
+        let _ = std::fs::create_dir_all(dir);
+    }
+    if let Ok(text) = serde_json::to_string(m) {
+        let _ = std::fs::write(path, text);
+    }
+}
+
+fn step<'a>(ladder: &[&'a str], from: &str, by: isize) -> Option<&'a str> {
+    let at = ladder.iter().position(|v| *v == from)? as isize + by;
+    (0..ladder.len() as isize)
+        .contains(&at)
+        .then(|| ladder[at as usize])
+}
+
+const MODES: &[&str] = &[
+    "native",
+    "ultra quality",
+    "quality",
+    "balanced",
+    "performance",
+    "ultra performance",
+];
+const TEXTURES: &[&str] = &["full", "1 level down", "2 levels down"];
+
+pub(crate) fn tuned(f: &Facts, defs: &[Def], m: Option<&Measured>) -> Vec<Pick> {
+    let mut out = picks(f, defs);
+    if let Some(m) = m {
+        adjust(&mut out, m, defs);
+    }
+    out
+}
+
+fn adjust(out: &mut Vec<Pick>, m: &Measured, defs: &[Def]) {
+    let set = |out: &mut Vec<Pick>, key: &str, value: &str, why: &'static str| {
+        let ok = defs
+            .iter()
+            .any(|d| d.key == key && !d.launch_only && d.choices.iter().any(|c| c == value));
+        if !ok {
+            return;
+        }
+        out.retain(|p| p.key != key);
+        out.push(Pick {
+            key: key.to_owned(),
+            value: value.to_owned(),
+            why,
+        });
+    };
+    let now = |out: &Vec<Pick>, key: &str, default: &str| {
+        out.iter()
+            .find(|p| p.key == key)
+            .map_or_else(|| default.to_owned(), |p| p.value.clone())
+    };
+    if m.vram.is_some_and(|v| v >= 0.92) {
+        let texture = now(out, "texture_detail", "full");
+        if let Some(next) = step(TEXTURES, &texture, 1) {
+            set(out, "texture_detail", next, "measuredVram");
+        }
+    }
+    let upscaled = out.iter().any(|p| p.key == "upscaler" && p.value != "off");
+    let gpu_bound = m.busy.is_none_or(|b| b >= 85.0);
+    let cpu_bound = m.busy.is_some_and(|b| b < 60.0);
+    if m.fps < 28.0 {
+        if gpu_bound && upscaled {
+            let mode = now(out, "upscaler_mode", "balanced");
+            if let Some(next) = step(MODES, &mode, 1) {
+                set(out, "upscaler_mode", next, "measuredSlowGpu");
+            }
+        }
+        if cpu_bound {
+            set(out, "crowd_density", "75%", "measuredSlowCpu");
+            set(out, "traffic_density", "75%", "measuredSlowCpu");
+            set(out, "draw_scale", "80%", "measuredSlowCpu");
+        }
+    } else if m.fps >= 50.0
+        && m.low.is_none_or(|l| l >= 42.0)
+        && m.busy.is_some_and(|b| b < 75.0)
+        && m.vram.is_none_or(|v| v < 0.85)
+        && upscaled
+    {
+        let mode = now(out, "upscaler_mode", "balanced");
+        if let Some(next) = step(MODES, &mode, -1).filter(|n| *n != "native") {
+            set(out, "upscaler_mode", next, "measuredRoom");
+        }
+    }
+}
+
 fn rtx_generation(gpu: &str) -> Option<u32> {
     let lower = gpu.to_ascii_lowercase();
     let at = lower.find("rtx")?;
@@ -376,5 +484,68 @@ mod tests {
         let (out3, done3) = apply(&hand, &picks2, &mut record, &defs);
         assert!(out3.contains("upscaler = off"));
         assert!(done3.is_empty());
+    }
+
+    fn larp() -> Vec<Def> {
+        let mut defs = vodka();
+        defs[1] = def(
+            "upscaler_mode",
+            &[
+                "native",
+                "quality",
+                "balanced",
+                "performance",
+                "ultra performance",
+            ],
+        );
+        defs
+    }
+
+    fn rtx_4060() -> Facts {
+        Facts {
+            vendor: Some(Vendor::Nvidia),
+            gpu: "NVIDIA GeForce RTX 4060".into(),
+            vram_gb: 8.0,
+            threads: 16,
+            ram_gb: 32.0,
+            hags_on: Some(true),
+            ..Facts::default()
+        }
+    }
+
+    fn session(fps: f64, low: f64, vram: f64, busy: f64) -> Measured {
+        Measured {
+            fps,
+            low: Some(low),
+            vram: Some(vram),
+            busy: Some(busy),
+            minutes: 20.0,
+        }
+    }
+
+    #[test]
+    fn a_full_card_and_a_slow_session_tighten_the_settings() {
+        let p = tuned(&rtx_4060(), &larp(), Some(&session(22.0, 15.0, 0.97, 98.0)));
+        assert_eq!(get(&p, "texture_detail"), Some("1 level down"));
+        assert_eq!(get(&p, "upscaler_mode"), Some("ultra performance"));
+        assert_eq!(get(&p, "crowd_density"), None);
+        assert!(p.iter().any(|x| x.why == "measuredVram"));
+    }
+
+    #[test]
+    fn a_waiting_card_points_at_the_processor() {
+        let p = tuned(&rtx_4060(), &larp(), Some(&session(22.0, 15.0, 0.5, 40.0)));
+        assert_eq!(get(&p, "crowd_density"), Some("75%"));
+        assert_eq!(get(&p, "traffic_density"), Some("75%"));
+        assert_eq!(get(&p, "draw_scale"), Some("80%"));
+        assert_eq!(get(&p, "upscaler_mode"), Some("performance"));
+    }
+
+    #[test]
+    fn room_to_spare_raises_the_picture() {
+        let p = tuned(&rtx_4060(), &larp(), Some(&session(60.0, 50.0, 0.6, 55.0)));
+        assert_eq!(get(&p, "upscaler_mode"), Some("balanced"));
+        let same = tuned(&rtx_4060(), &larp(), None);
+        assert_eq!(get(&same, "upscaler_mode"), Some("performance"));
     }
 }

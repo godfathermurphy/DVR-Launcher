@@ -1,6 +1,10 @@
 export default {
   tagline: "Drunk Vibes",
   nav: {
+    myPorts: "Moje porty",
+    collapse: "Zwiń menu",
+    expand: "Rozwiń menu",
+    played: "Grano {time}",
     home: "Start",
     ports: "Porty",
     pc: "Mój PC",
@@ -76,6 +80,7 @@ export default {
     good: "Co działa",
     issues: "Znane problemy",
     makeCurrent: "Ustaw jako bieżący",
+    back: "Wróć do portów",
     source: "Otwórz stronę",
   },
   pc: {
@@ -126,7 +131,7 @@ export default {
     foundNone: "Nie znaleziono innych launcherów.",
   },
   board: {
-    labScore: "Lab {n}/100",
+    labScore: "Lab {n}",
     works: "Działa u {n}%",
     retired: "Wycofany",
     takenDown: "Usunięty z GitHuba",
@@ -390,6 +395,15 @@ export default {
     alt: "Grafika {name}",
   },
   modsHub: {
+    library: {
+      lead: "{count} modów i narzędzi dla portów PC, sprawdzonych i ocenionych przez katalog dazacode: każdy ze stroną źródłową, oceną zaufania od A do D i znakiem, gdy pliki mają SHA-256. Aktualizuje się sama.",
+      trust: "Ocena {grade}",
+      trustHint: "A: aktywne źródło z sumami · D: ostrożnie",
+      checked: "Pliki z SHA-256",
+      loading: "Ładowanie biblioteki…",
+      failed: "Nie udało się teraz wczytać biblioteki. Spróbuj później.",
+      source: "Źródło: github.com/dazacode/gta6-mods-catalog",
+    },
     title: "Centrum modów",
     lead: "Tylko znane mody, każdy od własnego autora. DVR otwiera stronę autora i nigdy niczego nie wrzuca ponownie. Tylko tryb fabularny: żadnych cheatów do gry online.",
     tabs: {
@@ -400,6 +414,7 @@ export default {
       tools: "Narzędzia",
       online: "Online",
       manager: "Vice Mods VI",
+      library: "Biblioteka modów",
     },
     open: "Otwórz stronę",
     latest: "Najnowsza {tag}",
@@ -772,6 +787,7 @@ export default {
   },
   larpLaunch: "Działa od następnego startu",
   tune: {
+    measured: "Z ostatniej sesji: {fps} FPS, 1% najniższych {low}, pamięć karty {vram}, obciążenie {busy}, przez {minutes} min.",
     title: "Najlepsze ustawienia dla twojego PC",
     lead: "Dobierane według karty, pamięci i procesora przed każdym startem. Zmień dowolne, a zostanie twoje.",
     on: "Automatycznie",
@@ -782,6 +798,10 @@ export default {
     yours: "Twoje",
     hags: "Sprzętowo przyspieszone planowanie GPU jest wyłączone w Windows, więc generowanie klatek DLSS nie działa: zamiast niego używany jest FSR. Włącz je w ustawieniach grafiki Windows i uruchom ponownie.",
     why: {
+      measuredVram: "Pamięć karty się zapełniła",
+      measuredSlowGpu: "Karta była na maksa, mało klatek",
+      measuredSlowCpu: "Procesor ograniczał klatki",
+      measuredRoom: "Jest miejsce na wyższą jakość",
       vramLow: "Poniżej 7 GB pamięci wideo",
       ramLow: "Poniżej 16 GB pamięci",
       rtx: "Karta RTX",
