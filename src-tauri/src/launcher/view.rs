@@ -967,7 +967,13 @@ impl App {
             owner,
             gpu: p.gpu.clone(),
             fps: p.fps,
-            personal_fps: stats.as_ref().and_then(|stats| stats.average_fps),
+            personal_fps: stats
+                .as_ref()
+                .and_then(|stats| stats.average_fps)
+                .or_else(|| {
+                    self.found_program_of(p)
+                        .and_then(|exe| found_log_fps(Path::new(exe)))
+                }),
             playtime: stats.map(|stats| stats.playtime),
             sessions,
             build_job: self

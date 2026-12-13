@@ -4,11 +4,17 @@ use crate::versions;
 impl App {
     pub(crate) fn versions_source(&self, repo: &str) -> Option<versions::Source> {
         let p = self.all_projects().into_iter().find(|p| p.repo == repo)?;
-        if !p.is_git() || p.is_source_archive() || is_download(&p) || p.listing.nuked.is_some() {
+        let found = self.found_program_of(&p).is_some();
+        if (!p.is_git() && !found)
+            || p.is_source_archive()
+            || is_download(&p)
+            || p.listing.nuked.is_some()
+        {
             return None;
         }
-        let from_release = release::read(&target_dir(repo))
-            .is_some_and(|r| r.kind != release::Kind::Repo && r.kind != release::Kind::Source);
+        let from_release = found
+            || release::read(&target_dir(repo))
+                .is_some_and(|r| r.kind != release::Kind::Repo && r.kind != release::Kind::Source);
         Some(versions::Source {
             github: p
                 .listing
@@ -32,7 +38,7 @@ impl App {
             .ok_or(msg_str!(
                 "That version is not in this project's list. Open the list again and pick it there."
             ))?;
-        if !project_installed(repo) {
+        if !project_installed(repo) && self.found_program_of(&p).is_none() {
             return Err(msg_str!("Install the project first.").into());
         }
         let running = |app: &App| {

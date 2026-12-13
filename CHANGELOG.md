@@ -4,10 +4,17 @@
 
 ### Fixed
 - The first start no longer ignores every click: the welcome now waits for the notice you accept first, which was hidden under it.
+- A release with builds for several cards (NVIDIA, AMD, Intel Arc) now installs the one made for your card, not the first in the list.
+- Frame rates from LarpCity and other forks are read from the game's log, so sessions show your FPS.
+- The Start menu shortcut carries the app icon.
 
 ### Your other launchers
 - Ports you already have from Americas Launcher, VILauncher and Mandyhub are found and used where they are, with their version, your saves and your settings. LarpCity from Americas Launcher is found with its build notes.
 - The game folder is taken from those launchers when DVR has none.
+- A port found in another launcher plays with its own shader cache, so it does not prepare its shaders again, and shows its real version, where it came from and your FPS from its earlier sessions.
+- Check for updates and older versions work on those ports too: an update or a step back is unpacked in their own folder, with the release made for your card, keeping your saves, cache, settings and mods.
+- Mods already in those ports, such as World Smith Trainer, show as installed.
+- The "your PC" card falls back to your own FPS, then to PortWatch reports from cards of the same make, when no one with your exact card has reported yet.
 - DLSS, FSR, XeSS and SDL3 files already on your PC are reused when their SHA-256 matches the pinned version, so nothing is downloaded twice.
 
 ### Your story

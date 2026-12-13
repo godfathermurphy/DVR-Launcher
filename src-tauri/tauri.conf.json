@@ -60,6 +60,7 @@
         "headerImage": "installer/header.bmp",
         "sidebarImage": "installer/sidebar.bmp",
         "installerIcon": "icons/icon.ico",
+        "installerHooks": "installer/hooks.nsh",
         "languages": ["English", "Arabic", "German", "Spanish", "French", "PortugueseBR", "Russian", "Polish", "Turkish", "Farsi", "SimpChinese", "TradChinese"],
         "displayLanguageSelector": false
       },

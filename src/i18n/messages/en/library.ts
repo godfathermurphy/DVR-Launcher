@@ -304,6 +304,8 @@ export default {
       noFps: "No frame rate shared yet by players with a card like yours",
       source: "From the author's report and players' sessions",
       sourceAuthor: "From the author's report",
+      sourceYours: "From your own sessions on this PC",
+      sourceBoard: "From players with a card of the same make (PortWatch)",
     },
     mark: {
       good: "Fine",

@@ -29,7 +29,6 @@ export function Brand({ size = "md" }: { size?: "md" | "lg" }) {
       />
       <span className="flex items-baseline leading-none">
         <span className={cn("font-display font-extrabold tracking-[-0.02em] text-fg", lg ? "text-[24px]" : "text-[17px]")}>DVR</span>
-        {/* i18n-ignore: the name "DVR Launcher", in two styles */}
         <span className={cn("ml-1 font-script text-accent-fg", lg ? "text-[29px]" : "text-[21px]")}>Launcher</span>
       </span>
       {theme === "paws" && <PawPrint aria-hidden className="ml-1 size-3.5 text-accent-fg" />}

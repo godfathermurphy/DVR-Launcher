@@ -307,6 +307,8 @@ export default {
       noFps: "Aucun joueur avec une carte comme la vôtre n’a encore partagé sa fréquence d’images",
       source: "D’après le rapport de l’auteur et les sessions des joueurs",
       sourceAuthor: "D’après le rapport de l’auteur",
+      sourceYours: "De tes propres sessions sur ce PC",
+      sourceBoard: "De joueurs avec une carte de la même marque (PortWatch)",
     },
     mark: {
       good: "Correct",

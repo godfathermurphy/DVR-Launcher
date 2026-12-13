@@ -31,6 +31,7 @@ export default {
     madeFor: "Für {makers}-Karten gemacht",
   },
   home: {
+    from: "aus {launcher}",
     fps: "FPS",
     stars: "Sterne",
     version: "Version",
@@ -426,6 +427,7 @@ export default {
     remove: "Entfernen",
     working: "Läuft",
     installedOn: "{tag} auf {port}",
+    foundOn: "Schon installiert auf {port}",
     checked: "SHA-256 geprüft",
     newer: "{tag} ist erschienen",
     reason: {

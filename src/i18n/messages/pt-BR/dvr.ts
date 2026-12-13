@@ -31,6 +31,7 @@ export default {
     madeFor: "Feito para placas {makers}",
   },
   home: {
+    from: "do {launcher}",
     fps: "FPS",
     stars: "Estrelas",
     version: "Versão",
@@ -426,6 +427,7 @@ export default {
     remove: "Remover",
     working: "Trabalhando",
     installedOn: "{tag} no {port}",
+    foundOn: "Já instalado no {port}",
     checked: "SHA-256 conferido",
     newer: "Saiu a {tag}",
     reason: {

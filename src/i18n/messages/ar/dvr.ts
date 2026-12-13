@@ -30,7 +30,7 @@ export default {
     otherCard: "مصمم لكرت ثاني",
     madeFor: "مصمم لكروت {makers}",
   },
-  home: { fps: "إطار", stars: "نجمة", version: "النسخة", all: "الكل" },
+  home: { from: "من {launcher}", fps: "إطار", stars: "نجمة", version: "النسخة", all: "الكل" },
   ports: {
     add: "أضف بورت",
     search: "ابحث في البورتات",
@@ -330,6 +330,7 @@ export default {
     remove: "شيل",
     working: "يشتغل",
     installedOn: "{tag} على {port}",
+    foundOn: "مركّب من قبل على {port}",
     checked: "تأكدنا من SHA-256",
     newer: "نزلت {tag}",
     reason: {

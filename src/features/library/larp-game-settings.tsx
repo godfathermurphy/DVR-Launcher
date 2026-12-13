@@ -66,12 +66,12 @@ const WORDS: Record<string, ValueWord> = {
 }
 
 const PRODUCTS: Record<string, string> = {
-  dlss: "DLSS", // i18n-ignore
-  fsr: "FSR", // i18n-ignore
-  dittosr: "DittoSR", // i18n-ignore
-  xess: "XeSS", // i18n-ignore
-  ditto: "DittoSR", // i18n-ignore
-  mvfg: "MVFG", // i18n-ignore
+  dlss: "DLSS",
+  fsr: "FSR",
+  dittosr: "DittoSR",
+  xess: "XeSS",
+  ditto: "DittoSR",
+  mvfg: "MVFG",
 }
 
 export function LarpGameSettings({ project: p, back }: { project: Project; back(): void }) {

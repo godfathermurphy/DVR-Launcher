@@ -6,7 +6,7 @@ import { openLink } from "@/lib/api"
 import { run, useStore } from "@/lib/store"
 import type { Project } from "@/lib/types"
 import { githubVersionLinks } from "@/lib/version-links"
-import { VersionsList } from "./versions-list"
+import { VersionsList, foundPort } from "./versions-list"
 
 export function ChangesTab({ project: p }: { project: Project }) {
   const t = useT()
@@ -26,7 +26,7 @@ export function ChangesTab({ project: p }: { project: Project }) {
         <div><dt className="text-fg-3">{t("library.changes.previous")}</dt><dd className={mono(p.previous_build !== null)}>{p.previous_build === null ? "—" : value(p.previous_build)}</dd></div>
       </dl>
       <div className="flex flex-wrap gap-2">
-        {p.kind === "git" && !p.listing.nuked && <Button disabled={p.checking || busy} onClick={() => void run({ type: "check_repo", repo: p.repo })}>{t("library.menu.checkUpdates")}</Button>}
+        {(p.kind === "git" || foundPort(p)) && !p.listing.nuked && <Button disabled={p.checking || busy} onClick={() => void run({ type: "check_repo", repo: p.repo })}>{t("library.menu.checkUpdates")}</Button>}
         {links?.compare && <Button onClick={() => browse(links.compare!)}>{t("library.changes.compare")}</Button>}
         {links && <Button variant="ghost" onClick={() => browse(links.releases)}>{t("library.changes.releases")}</Button>}
         {p.kind === "git" && p.previous_build !== null && <Button variant="ghost" disabled={busy} onClick={() => setConfirm(true)}>{t("library.note.restore")}</Button>}

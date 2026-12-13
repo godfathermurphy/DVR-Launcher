@@ -168,7 +168,6 @@ export function ActivityTab({ project }: { project: Project }) {
             variant="ghost"
             disabled={!lines.length}
             onClick={async () => {
-              // i18n-ignore
               const path = await saveFile(t("library.activity.exportTitle"), "dvr-launcher.log", [{ name: t("library.activity.exportFilter"), extensions: ["log", "txt"] }])
               if (path) void run({ type: "export_log", path, repo: project.repo }, t("library.activity.exported"))
             }}

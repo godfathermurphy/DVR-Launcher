@@ -31,6 +31,7 @@ export default {
     madeFor: "{makers} kártyákhoz készült",
   },
   home: {
+    from: "innen: {launcher}",
     fps: "FPS",
     stars: "Csillagok",
     version: "Verzió",
@@ -426,6 +427,7 @@ export default {
     remove: "Eltávolítás",
     working: "Folyamatban",
     installedOn: "{tag} ezen: {port}",
+    foundOn: "Már telepítve ezen: {port}",
     checked: "SHA-256 ellenőrizve",
     newer: "Megjelent: {tag}",
     reason: {

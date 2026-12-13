@@ -467,7 +467,7 @@ impl Drop for Session {
 
 pub(crate) fn renderer_fps(line: &str) -> Option<f64> {
     let (prefix, rest) = line.split_once(" fps, ")?;
-    if !prefix.contains("victory_gpu::host") {
+    if !prefix.contains("_gpu::host") {
         return None;
     }
     let (ms, _) = rest.split_once(" ms/frame")?;
@@ -719,6 +719,14 @@ mod tests {
         assert_eq!(
             renderer_fps("victory_gpu::host: 0.0 fps, 0.0 ms/frame"),
             Some(0.0)
+        );
+    }
+
+    #[test]
+    fn larp_and_other_forks_are_read_too() {
+        assert_eq!(
+            renderer_fps("2026-12-12T23:55:48Z INFO larp_gpu::host: 31.1 fps, 32.1 ms/frame (0.4 ms preparing), 10 draws/frame"),
+            Some(31.1)
         );
     }
 }

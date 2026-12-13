@@ -306,6 +306,8 @@ export default {
       noFps: "还没有使用与你相似显卡的玩家分享帧率",
       source: "根据作者的报告和玩家的游戏记录",
       sourceAuthor: "根据作者的报告",
+      sourceYours: "来自你在这台电脑上的游戏记录",
+      sourceBoard: "来自同品牌显卡玩家的报告（PortWatch）",
     },
     mark: {
       good: "没问题",

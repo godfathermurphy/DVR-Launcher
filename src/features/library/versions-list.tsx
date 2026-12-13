@@ -17,11 +17,19 @@ export function sameCommit(a: string | null | undefined, b: string | null | unde
   return x.startsWith(y) || y.startsWith(x)
 }
 
+const bare = (tag: string | null | undefined) => tag?.trim().replace(/^v/i, "") ?? ""
+
+export function foundPort(p: Project) {
+  return p.kind === "local" && /^[\w.-]+\/[\w.-]+$/.test(p.repo)
+}
+
 export function isInstalled(p: Project, kind: ProjectVersions["kind"], v: Version) {
+  if (kind === "releases" && foundPort(p)) return !!v.tag && bare(v.tag) === bare(p.built)
   return kind === "releases" ? !!v.tag && v.tag === p.release?.tag : sameCommit(v.commit, p.built)
 }
 
 export function hasVersions(p: Project) {
+  if (foundPort(p)) return p.installed && !p.listing.nuked
   return p.kind === "git" && p.installed && !p.listing.nuked && !p.repo.startsWith("archive://") && !p.release?.source && p.release?.kind !== "source"
 }
 

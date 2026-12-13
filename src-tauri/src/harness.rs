@@ -64,7 +64,7 @@ pub(crate) fn builtin() -> Vec<Scenario> {
         Scenario {
             pass_markers: vec![
                 "first frame presented".into(),
-                r"victory_gpu::host.*\d fps, ".into(),
+                r"_gpu::host.*\d fps, ".into(),
             ],
             ..base(
                 "smoke",

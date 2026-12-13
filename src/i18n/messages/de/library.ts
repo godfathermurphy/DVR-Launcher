@@ -314,7 +314,9 @@ export default {
       "fps": "Etwa {fps} auf Karten wie deiner",
       "noFps": "Spieler mit einer Karte wie deiner haben noch keine Bildrate geteilt",
       "source": "Laut Bericht des Autors und den Sitzungen der Spieler",
-      "sourceAuthor": "Laut Bericht des Autors"
+      "sourceAuthor": "Laut Bericht des Autors",
+      "sourceYours": "Aus deinen eigenen Sitzungen auf diesem PC",
+      "sourceBoard": "Von Spielern mit einer Karte desselben Herstellers (PortWatch)"
     }
   },
   "graphics": {

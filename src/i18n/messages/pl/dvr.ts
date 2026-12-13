@@ -31,6 +31,7 @@ export default {
     madeFor: "Zrobiony dla kart {makers}",
   },
   home: {
+    from: "z {launcher}",
     fps: "FPS",
     stars: "Gwiazdki",
     version: "Wersja",
@@ -426,6 +427,7 @@ export default {
     remove: "Usuń",
     working: "Trwa praca",
     installedOn: "{tag} w {port}",
+    foundOn: "Już zainstalowany w {port}",
     checked: "SHA-256 sprawdzony",
     newer: "Wyszła {tag}",
     reason: {

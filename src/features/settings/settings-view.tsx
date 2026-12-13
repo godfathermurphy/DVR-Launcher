@@ -209,7 +209,6 @@ export function SettingsView() {
             dir="ltr"
             value={args}
             onChange={(e) => setArgs(e.target.value)}
-            // i18n-ignore
             placeholder="--strict -- -title-argument"
             className="font-mono text-secondary"
             aria-label={t("settings.shaders.args")}
@@ -220,7 +219,6 @@ export function SettingsView() {
             dir="ltr"
             value={env}
             onChange={(e) => setEnv(e.target.value)}
-            // i18n-ignore
             placeholder="VICTORY_NAME=value"
             rows={3}
             className="font-mono text-secondary"

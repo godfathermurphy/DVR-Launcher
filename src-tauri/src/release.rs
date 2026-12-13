@@ -437,13 +437,84 @@ fn kind_of(name: &str, words: &[String], os: Os) -> Option<Kind> {
     }
 }
 
+static CARD: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
+
+pub(crate) fn set_card(vendor: crate::system::Vendor) {
+    use crate::system::Vendor;
+    let code = match vendor {
+        Vendor::Nvidia => 1,
+        Vendor::Amd => 2,
+        Vendor::Intel => 3,
+        _ => 0,
+    };
+    CARD.store(code, std::sync::atomic::Ordering::Relaxed);
+}
+
+fn card() -> u8 {
+    CARD.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+fn card_of(words: &[String]) -> u8 {
+    let has = |list: &[&str]| words.iter().any(|w| list.contains(&w.as_str()));
+    if has(&["amd", "radeon"]) {
+        2
+    } else if has(&["arc", "intel"]) {
+        3
+    } else if has(&["nvidia", "geforce", "rtx", "cuda"]) {
+        1
+    } else {
+        0
+    }
+}
+
+fn card_rank(card: u8, made_for: u8) -> u8 {
+    match (card, made_for) {
+        (_, 0) => 1,
+        (mine, theirs) if mine == theirs => 0,
+        (0, 1) => 1,
+        (0, _) => 2,
+        _ => 3,
+    }
+}
+
+fn is_patch(words: &[String]) -> bool {
+    words.iter().any(|w| w == "update" || w == "patch")
+}
+
 pub(crate) fn choose<'a>(assets: &'a [Asset], pc: &Pc) -> Option<(&'a Asset, Kind)> {
+    choose_for(assets, pc, card(), false)
+}
+
+pub(crate) fn choose_update<'a>(assets: &'a [Asset], pc: &Pc) -> Option<(&'a Asset, Kind)> {
+    choose_for(assets, pc, card(), true)
+}
+
+fn choose_for<'a>(
+    assets: &'a [Asset],
+    pc: &Pc,
+    card: u8,
+    patch: bool,
+) -> Option<(&'a Asset, Kind)> {
     assets
         .iter()
         .enumerate()
         .filter_map(|(at, asset)| {
             let ((variant_rank, arch_rank, kind_rank), kind) = rank(&asset.name, pc)?;
-            Some(((variant_rank, arch_rank, kind_rank, at), asset, kind))
+            let words = words(&asset.name);
+            let card_rank = card_rank(card, card_of(&words));
+            let patch_rank = u8::from(is_patch(&words) != patch);
+            Some((
+                (
+                    card_rank,
+                    variant_rank,
+                    arch_rank,
+                    kind_rank,
+                    patch_rank,
+                    at,
+                ),
+                asset,
+                kind,
+            ))
         })
         .min_by_key(|(rank, _, _)| *rank)
         .map(|(_, asset, kind)| (asset, kind))
@@ -1309,5 +1380,57 @@ mod tests {
         write(&dir, &record).unwrap();
         assert_eq!(read(&dir), Some(record));
         let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn each_card_gets_its_own_build_and_an_update_takes_the_patch() {
+        let assets: Vec<Asset> = [
+            "larp-v1.3.1-amd-windows-amd-FULL.zip",
+            "larp-v1.3.1-amd-windows-amd-UPDATE.zip",
+            "larp-v1.3.1-arc-windows-arc-FULL.zip",
+            "larp-v1.3.1-arc-windows-arc-UPDATE.zip",
+            "larp-v1.3.1-linux-linux-FULL.zip",
+            "larp-v1.3.1-windows-FULL.zip",
+            "larp-v1.3.1-windows-UPDATE.zip",
+            "SHA256SUMS.txt",
+        ]
+        .iter()
+        .map(|name| Asset {
+            name: (*name).into(),
+            url: String::new(),
+            size: 1,
+            digest: None,
+        })
+        .collect();
+        let pc = Pc {
+            os: Os::Windows,
+            arm: false,
+            windows10: false,
+        };
+        let pick = |card, patch| choose_for(&assets, &pc, card, patch).map(|(a, _)| a.name.clone());
+        assert_eq!(
+            pick(1, false).as_deref(),
+            Some("larp-v1.3.1-windows-FULL.zip")
+        );
+        assert_eq!(
+            pick(1, true).as_deref(),
+            Some("larp-v1.3.1-windows-UPDATE.zip")
+        );
+        assert_eq!(
+            pick(2, false).as_deref(),
+            Some("larp-v1.3.1-amd-windows-amd-FULL.zip")
+        );
+        assert_eq!(
+            pick(2, true).as_deref(),
+            Some("larp-v1.3.1-amd-windows-amd-UPDATE.zip")
+        );
+        assert_eq!(
+            pick(3, true).as_deref(),
+            Some("larp-v1.3.1-arc-windows-arc-UPDATE.zip")
+        );
+        assert_eq!(
+            pick(0, false).as_deref(),
+            Some("larp-v1.3.1-windows-FULL.zip")
+        );
     }
 }

@@ -20,7 +20,7 @@ export function backupName(b: Pick<SaveBackup, "at" | "reason">): string {
 }
 
 export async function chooseXboxFolder(): Promise<string | null> {
-  if (!inTauri) return "C:\\Users\\player\\Saves\\wgs" // i18n-ignore
+  if (!inTauri) return "C:\\Users\\player\\Saves\\wgs"
   return pickFolder(translate("saveImport.pick"))
 }
 

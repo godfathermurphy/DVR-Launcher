@@ -26,8 +26,8 @@ import { run, useStore } from "@/lib/store"
 import type { Graphics, Project, RuntimeControls } from "@/lib/types"
 
 const CONSOLES = [
-  { value: "x", label: "Series X" }, // i18n-ignore
-  { value: "s", label: "Series S" }, // i18n-ignore
+  { value: "x", label: "Series X" },
+  { value: "s", label: "Series S" },
 ] as const
 
 export function GraphicsTab({ project: p }: { project: Project }) {

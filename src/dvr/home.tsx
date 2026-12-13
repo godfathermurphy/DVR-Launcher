@@ -1,7 +1,10 @@
 import { useShallow } from "zustand/react/shallow"
 import { useBoardPercent, useTopForYou } from "./leaderboard"
 import { motion } from "motion/react"
-import { Layers, Puzzle, Sparkles, Star } from "lucide-react"
+import { useState } from "react"
+import { History, Layers, Puzzle, RefreshCw, Sparkles, Star } from "lucide-react"
+import { Dialog } from "@/components/ui/dialog"
+import { VersionsList, foundPort, hasVersions } from "@/features/library/versions-list"
 import { useT } from "@/i18n"
 import { matchesCard } from "@/lib/compat"
 import { shortCommit } from "@/lib/format"
@@ -26,10 +29,35 @@ function Stat({ value, label }: { value: string; label: string }) {
   )
 }
 
+const iconBtn = "grid size-14 place-items-center rounded-[14px] bg-white/[0.08] text-fg backdrop-blur transition hover:bg-white/[0.14] disabled:opacity-40"
+
+function UpdateTools({ p }: { p: Project }) {
+  const t = useT()
+  const busy = useStore((s) => !!s.snap?.job.running || (s.snap?.active_builds ?? 0) > 0)
+  const [versions, setVersions] = useState(false)
+  const canCheck = (p.kind === "git" || foundPort(p)) && p.installed && !p.listing.nuked
+  return (
+    <>
+      {canCheck && (
+        <button type="button" disabled={p.checking || busy} onClick={() => void run({ type: "check_repo", repo: p.repo })} aria-label={t("library.menu.checkUpdates")} title={t("library.menu.checkUpdates")} className={iconBtn}>
+          <RefreshCw className={cn("size-5", p.checking && "animate-spin")} />
+        </button>
+      )}
+      {hasVersions(p) && (
+        <button type="button" onClick={() => setVersions(true)} aria-label={t("versions.title")} title={t("versions.title")} className={iconBtn}><History className="size-5" /></button>
+      )}
+      <Dialog open={versions} onOpenChange={setVersions} title={t("versions.title")} className="max-w-[640px]">
+        <VersionsList project={p} />
+      </Dialog>
+    </>
+  )
+}
+
 function Hero({ onScreen }: { onScreen: (s: DvrScreen) => void }) {
   const t = useT()
   const p = usePlayed()
   const system = useStore((s) => s.snap?.system ?? null)
+  const spot = useStore((s) => s.snap?.found_elsewhere?.find((f) => f.repo === p?.repo) ?? null)
   if (!p) {
     return (
       <section className="relative flex min-h-[560px] flex-1 items-end overflow-hidden">
@@ -43,7 +71,7 @@ function Hero({ onScreen }: { onScreen: (s: DvrScreen) => void }) {
     )
   }
   const fits = matchesCard(p, system)
-  const version = p.release ? p.built : shortCommit(p.built)
+  const version = p.release || p.kind === "local" ? p.built : shortCommit(p.built)
   return (
     <section className="relative flex min-h-[580px] flex-1 items-end overflow-hidden">
       <PortArt key={p.repo} p={p} big className="absolute inset-0" avatar={false} />
@@ -52,6 +80,7 @@ function Hero({ onScreen }: { onScreen: (s: DvrScreen) => void }) {
       <motion.div key={p.repo} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease: "easeOut" }} className="relative w-full max-w-[640px] p-10 pb-12">
         <div className="flex flex-wrap items-center gap-2 text-[12px]">
           {p.gpu.map((g) => <BrandChip key={g} text={g} className={cn("h-7 rounded-md px-2.5 text-[13px] font-semibold", fits === false ? "bg-[#f2b33d]/15 text-[#f6cf7f] ring-1 ring-[#f2b33d]/35" : "bg-white/10 text-fg")} />)}
+          {spot && foundPort(p) && <span className="inline-flex h-7 items-center rounded-md bg-white/10 px-2.5 text-[12.5px] font-semibold text-fg" dir="auto">{t("dvr.home.from", { launcher: spot.launcher })}</span>}
           {p.update && (
             <button type="button" onClick={() => openWhatsNew(p.repo)} className="inline-flex items-center gap-1.5 rounded-md bg-[var(--dvr-accent)] px-2 py-1 font-semibold text-white">
               <Sparkles className="size-3.5" />{t("dvr.update.available")}
@@ -61,6 +90,7 @@ function Hero({ onScreen }: { onScreen: (s: DvrScreen) => void }) {
         <h1 className="mt-4 font-display text-[64px] font-extrabold leading-[0.95] tracking-tight"><bdi>{p.name}</bdi></h1>
         <p className="mt-3 text-[14px] text-fg-2"><bdi>{p.owner ?? p.repo.split("/")[0]}</bdi>{p.activity?.updated_ago ? <> · <bdi>{p.activity.updated_ago}</bdi></> : null}</p>
         <div className="mt-7 flex gap-8">
+          {p.personal_fps != null && <Stat value={p.personal_fps.toFixed(1)} label={t("library.hero.personalFps")} />}
           <Stat value={p.fps != null ? String(Math.round(p.fps)) : "—"} label={t("dvr.home.fps")} />
           <Stat value={p.listing.stars != null ? String(p.listing.stars) : "—"} label={t("dvr.home.stars")} />
           <Stat value={version ?? "—"} label={t("dvr.home.version")} />
@@ -69,6 +99,7 @@ function Hero({ onScreen }: { onScreen: (s: DvrScreen) => void }) {
           <div className="flex w-[320px]"><MainButton p={p} /></div>
           <button type="button" onClick={() => onScreen("ports")} aria-label={t("dvr.ready.change")} title={t("dvr.ready.change")} className="grid size-14 place-items-center rounded-[14px] bg-white/[0.08] text-fg backdrop-blur transition hover:bg-white/[0.14]"><Layers className="size-5" /></button>
           <button type="button" onClick={() => onScreen("mods")} aria-label={t("dvr.nav.mods")} title={t("dvr.nav.mods")} className="grid size-14 place-items-center rounded-[14px] bg-white/[0.08] text-fg backdrop-blur transition hover:bg-white/[0.14]"><Puzzle className="size-5" /></button>
+          <UpdateTools p={p} />
           <Kebab project={p} />
         </div>
       </motion.div>

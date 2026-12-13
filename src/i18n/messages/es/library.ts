@@ -307,6 +307,8 @@ export default {
       noFps: "Aún no hay jugadores con una tarjeta como la tuya que hayan compartido su tasa de fotogramas",
       source: "Según el informe del autor y las sesiones de los jugadores",
       sourceAuthor: "Según el informe del autor",
+      sourceYours: "De tus propias sesiones en este PC",
+      sourceBoard: "De jugadores con una tarjeta de la misma marca (PortWatch)",
     },
     mark: {
       good: "Bien",

@@ -184,7 +184,6 @@ function GtaArt() {
 function GtaTitle() {
   return (
     <div className="opacity-[calc(1-var(--squish,0)*2.2)]">
-      {/* i18n-ignore: the game's name */}
       <img src="/gta6/logo.png" alt="Grand Theft Auto VI" className="h-[76px] w-[100px] drop-shadow-[0_6px_18px_rgb(30_10_50/0.45)]" draggable={false} />
     </div>
   )

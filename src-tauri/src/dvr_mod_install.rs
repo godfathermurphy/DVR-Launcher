@@ -479,6 +479,35 @@ fn read_manifest(port_key: &str, id: &str) -> Option<Installed> {
     serde_json::from_str(&text).ok()
 }
 
+fn found_in_place(recipe: &Recipe, port: &Port) -> Option<Installed> {
+    let plan = recipe.plans.iter().find(|p| p.family == port.family)?;
+    let mut files = Vec::new();
+    for place in plan.places {
+        let name = match (place.take, place.rename) {
+            (Take::Raw, Some(name)) => name,
+            _ => return None,
+        };
+        let path = port.dir(place.dest)?.join(name);
+        if !path.is_file() {
+            return None;
+        }
+        files.push(path);
+    }
+    if files.is_empty() {
+        return None;
+    }
+    Some(Installed {
+        id: recipe.id.to_string(),
+        tag: "found".into(),
+        sha256: String::new(),
+        verified: false,
+        family: port.family,
+        files,
+        backups: Vec::new(),
+        tool: None,
+    })
+}
+
 fn job_key(port_key: &str, id: &str) -> String {
     format!("{port_key}/{id}")
 }
@@ -500,7 +529,10 @@ pub(crate) fn view(port: Option<&Port>, nvidia: bool) -> View {
                 needs: r.needs,
                 tool: r.kind == Kind::Tool,
                 fits,
-                installed: key.as_deref().and_then(|k| read_manifest(k, r.id)),
+                installed: key
+                    .as_deref()
+                    .and_then(|k| read_manifest(k, r.id))
+                    .or_else(|| port.and_then(|p| found_in_place(r, p))),
                 job: key.and_then(|k| jobs.get(&job_key(&k, r.id)).cloned()),
             }
         })
@@ -940,7 +972,9 @@ fn save(key: &str, installed: Installed) -> Result<(), String> {
 
 fn uninstall(recipe: &Recipe, port: &Port) -> Result<(), String> {
     let key = port.key();
-    let installed = read_manifest(&key, recipe.id).ok_or("Not installed.")?;
+    let installed = read_manifest(&key, recipe.id)
+        .or_else(|| found_in_place(recipe, port))
+        .ok_or("Not installed.")?;
     let dependents: Vec<&str> = RECIPES
         .iter()
         .filter(|r| r.needs == Some(recipe.id) && read_manifest(&key, r.id).is_some())

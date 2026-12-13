@@ -167,3 +167,11 @@ export function useBoardPercent() {
   const { data } = useLeaderboard()
   return useMemo(() => new Map((data?.yours.rows ?? []).map((r) => [r.repo, r.percent] as const)), [data])
 }
+
+export function useBoardFps(repo: string) {
+  const { data } = useLeaderboard()
+  return useMemo(() => {
+    const row = data?.yours.rows.find((r) => r.repo === repo)
+    return row?.fps_yours ?? row?.fps ?? null
+  }, [data, repo])
+}

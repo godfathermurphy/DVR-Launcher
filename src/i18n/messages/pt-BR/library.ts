@@ -307,6 +307,8 @@ export default {
       noFps: "Nenhum jogador com uma placa como a sua compartilhou a taxa de quadros ainda",
       source: "Com base no relatório do autor e nas sessões dos jogadores",
       sourceAuthor: "Com base no relatório do autor",
+      sourceYours: "Das suas próprias sessões neste PC",
+      sourceBoard: "De jogadores com placa da mesma marca (PortWatch)",
     },
     mark: {
       good: "Tudo certo",

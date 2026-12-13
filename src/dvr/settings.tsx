@@ -149,9 +149,7 @@ function PlayTab() {
         {windows && (
           <Row label={t("dvr.set.quit")} hint={t("dvr.set.quitHint")}>
             <Select value={s.quit_hotkey} onChange={(e) => set({ quit_hotkey: e.target.value })} aria-label={t("dvr.set.quit")} className="min-w-[150px]" dir="ltr">
-              {/* i18n-ignore: key names */}
               <option value="Alt+F4">{"Alt+F4"}</option>
-              {/* i18n-ignore: key names */}
               <option value="Ctrl+Shift+Q">{"Ctrl+Shift+Q"}</option>
               <option value="off">{t("dvr.set.quitOff")}</option>
             </Select>

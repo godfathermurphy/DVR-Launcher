@@ -90,7 +90,6 @@ export function UpdateScreen() {
         />
         <span dir="ltr" className="mt-3 flex h-7 items-baseline leading-none" aria-label="DVR Launcher">
           <span className="font-display text-[21px] font-extrabold tracking-[-0.02em] text-[#fff3f6]">DVR</span>
-          {/* i18n-ignore: the name "DVR Launcher", in two styles */}
           <span className="ml-1 font-script text-[26px] text-[#c58bff]">Launcher</span>
         </span>
 

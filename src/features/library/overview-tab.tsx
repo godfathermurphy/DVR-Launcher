@@ -1,6 +1,7 @@
 import { AlertTriangle, Check, ChevronDown, ExternalLink, Minus } from "lucide-react"
 import { useMemo, useState } from "react"
 import { Button } from "@/components/ui/button"
+import { useBoardFps } from "@/dvr/leaderboard"
 import { ClassPicker, CommunityDetails, CommunityFinePrint, CommunityLevel, CommunityNumbers, communityMain, DetailRow, DetailSection, useCommunity } from "@/features/bench/community-panel"
 import { fps } from "@/features/bench/format"
 import { Group, Row } from "@/components/ui/group"
@@ -23,7 +24,7 @@ export function OverviewTab({ project: p }: { project: Project }) {
   const alias = useAlias()(p)
   const built = shortCommit(p.built)
   return (
-    <div className="grid gap-12 xl:grid-cols-[minmax(0,1fr)_340px]">
+    <div className="grid gap-12 xl:grid-cols-[minmax(0,1fr)_340px] 2xl:grid-cols-[minmax(0,1fr)_420px]">
       <div className="min-w-0 space-y-8">
         {p.update && <ProjectUpdateCard key={JSON.stringify([p.repo, p.branch, p.built, p.update])} project={p} />}
         {p.custom && p.kind === "git" && (
@@ -207,7 +208,10 @@ function YourPc({ project: p }: { project: Project }) {
   const offerFilter = system && a.level === "concern" && matchesCard(p, system) === false && filter !== target
   const glance = [a.gpu, a.ram, a.vram, cpu]
   const main = communityMain(community)
-  const med = main?.fps?.med ?? null
+  const boardFps = useBoardFps(p.repo)
+  const reported = main?.fps?.med ?? null
+  const from = reported != null ? "community" : p.personal_fps != null ? "yours" : boardFps != null ? "board" : "author"
+  const med = reported ?? p.personal_fps ?? boardFps
   const v = verdict(a.level, med)
   return (
     <section className="space-y-2.5">
@@ -235,7 +239,7 @@ function YourPc({ project: p }: { project: Project }) {
                   {med == null ? t("library.pc.verdict.noFps") : t("library.pc.verdict.fps", { fps: fps(med) })}
                 </p>
                 <p className="text-caption text-fg-4">
-                  {main ? t("library.pc.verdict.source") : t("library.pc.verdict.sourceAuthor")}
+                  {from === "yours" ? t("library.pc.verdict.sourceYours") : from === "board" ? t("library.pc.verdict.sourceBoard") : main ? t("library.pc.verdict.source") : t("library.pc.verdict.sourceAuthor")}
                   {main && (
                     <>
                       {" · "}

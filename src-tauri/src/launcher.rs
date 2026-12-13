@@ -1540,8 +1540,11 @@ impl App {
 }
 
 pub(crate) fn dev_program(p: &Project) -> Option<PathBuf> {
-    standalone_program(p)
-        .ok()
+    p.local_exe
+        .as_ref()
+        .map(PathBuf::from)
+        .filter(|exe| exe.is_file())
+        .or_else(|| standalone_program(p).ok())
         .or_else(|| Some(installed_exe(&p.repo)))
         .filter(|exe| exe.is_file())
         .map(|exe| crate::platform::program_for(&exe).0)
@@ -2006,6 +2009,8 @@ static CACHE_DIR: Mutex<Option<PathBuf>> = Mutex::new(None);
 static SAVES_DIR: Mutex<Option<PathBuf>> = Mutex::new(None);
 static FOUND_DATA: Mutex<std::collections::BTreeMap<String, PathBuf>> =
     Mutex::new(std::collections::BTreeMap::new());
+static FOUND_CACHE: Mutex<std::collections::BTreeMap<String, PathBuf>> =
+    Mutex::new(std::collections::BTreeMap::new());
 
 fn set_cache_dir(dir: &str) {
     let d = dir.trim();
@@ -2089,7 +2094,12 @@ fn cache_root() -> PathBuf {
 }
 
 fn project_cache(repo: &str) -> PathBuf {
-    cache_root().join(slug(repo))
+    FOUND_CACHE
+        .lock()
+        .unwrap()
+        .get(&project_key(repo))
+        .cloned()
+        .unwrap_or_else(|| cache_root().join(slug(repo)))
 }
 
 fn run_cache(repo: &str, game_dir: &Path) -> PathBuf {
@@ -2116,11 +2126,55 @@ fn project_data(repo: &str) -> PathBuf {
 }
 
 pub(crate) fn found_data_dir(program_dir: &Path) -> PathBuf {
-    let beside = program_dir.join("data");
+    found_beside(program_dir, "data")
+}
+
+pub(crate) fn found_cache_dir(program_dir: &Path) -> Option<PathBuf> {
+    let dir = found_beside(program_dir, "cache");
+    dir.is_dir().then_some(dir)
+}
+
+type FpsCache = std::collections::BTreeMap<PathBuf, (std::time::SystemTime, Option<f64>)>;
+static FOUND_FPS: Mutex<FpsCache> = Mutex::new(std::collections::BTreeMap::new());
+
+pub(crate) fn found_log_fps(exe: &Path) -> Option<f64> {
+    let log = found_beside(exe.parent()?, "logs").join("play.log");
+    let meta = std::fs::metadata(&log).ok()?;
+    if meta.len() > 32 * 1024 * 1024 {
+        return None;
+    }
+    let when = meta.modified().ok()?;
+    if let Some((at, fps)) = FOUND_FPS.lock().unwrap().get(&log) {
+        if *at == when {
+            return *fps;
+        }
+    }
+    let text = std::fs::read(&log).ok()?;
+    let fps = log_fps(&String::from_utf8_lossy(&text));
+    FOUND_FPS.lock().unwrap().insert(log, (when, fps));
+    fps
+}
+
+pub(crate) fn log_fps(text: &str) -> Option<f64> {
+    let mut readings: Vec<f64> = text
+        .lines()
+        .filter_map(|line| crate::play_stats::renderer_fps(&crate::telemetry::strip_ansi(line)))
+        .filter(|fps| *fps >= 1.0)
+        .skip(3)
+        .collect();
+    if readings.len() < 3 {
+        return None;
+    }
+    readings.sort_by(f64::total_cmp);
+    Some(readings[readings.len() / 2])
+}
+
+fn found_beside(program_dir: &Path, name: &str) -> PathBuf {
+    let beside = program_dir.join(name);
     if beside.is_dir() {
         return beside;
     }
-    match program_dir.parent().map(|up| up.join("data")) {
+    match program_dir.parent().map(|up| up.join(name)) {
         Some(above)
             if above.is_dir()
                 && program_dir
@@ -3081,6 +3135,9 @@ impl App {
         let (system, system_ctx) = (app.system.clone(), ctx.clone());
         std::thread::spawn(move || {
             let info = crate::system::detect();
+            if let Some(gpu) = crate::system::main_gpu(&info.gpus) {
+                release::set_card(gpu.vendor);
+            }
             *system.lock().unwrap() = Some(info);
             system_ctx.request_repaint();
         });
@@ -3180,18 +3237,23 @@ impl App {
 
     fn use_found_programs(&self, projects: &mut [Project]) {
         let mut data = std::collections::BTreeMap::new();
+        let mut cache = std::collections::BTreeMap::new();
         for p in projects.iter_mut().filter(|p| p.is_git()) {
             let key = project_key(&p.repo);
             if let Some(exe) = self.saved.found_programs.get(&key) {
                 if !repo_dir(&p.repo).exists() {
                     p.local_exe = Some(exe.clone());
                     if let Some(dir) = Path::new(exe).parent() {
-                        data.insert(key, found_data_dir(dir));
+                        data.insert(key.clone(), found_data_dir(dir));
+                        if let Some(found) = found_cache_dir(dir) {
+                            cache.insert(key, found);
+                        }
                     }
                 }
             }
         }
         *FOUND_DATA.lock().unwrap() = data;
+        *FOUND_CACHE.lock().unwrap() = cache;
     }
 
     fn kept_missing(&self, list: &[Project]) -> Vec<Project> {
@@ -4608,6 +4670,16 @@ fn update_found(
     let (found, asset, kind) = release_for(job, p, l)?.ok_or_else(|| {
         String::from(msg_str!("Its latest release has no download for this PC, so the build found on this PC was not updated."))
     })?;
+    let in_bin = folder
+        .file_name()
+        .is_some_and(|name| name.to_string_lossy().eq_ignore_ascii_case("bin"));
+    let folder = match folder.parent() {
+        Some(root) if in_bin => root.to_path_buf(),
+        _ => folder,
+    };
+    let (asset, kind) =
+        release::choose_update(&found.assets, &release::Pc::this(l.hardware.os_build))
+            .map_or((asset, kind), |(patch, kind)| (patch.clone(), kind));
     if kind != release::Kind::Zip {
         return Err(msg_str!("Its latest release is not a ZIP, so it cannot be unpacked over the build found on this PC. Download it from the release page instead.").into());
     }
@@ -4659,7 +4731,13 @@ fn update_found(
         .map(|name| name.to_string_lossy().into_owned())
         .unwrap_or_default();
     let backup = crate::found_update::backup_dir(&folder, &crate::found_update::stamp_now());
-    let placed = crate::found_update::extract_over(&file, &folder, &program, &backup);
+    let placed = crate::found_update::extract_over_in(
+        &file,
+        &folder,
+        &program,
+        in_bin.then_some("bin"),
+        &backup,
+    );
     let _ = std::fs::remove_file(&file);
     let placed = placed?;
     say(format!(
@@ -10964,4 +11042,17 @@ fn a_drive_dropping_out_mid_build_is_named() {
     let other = vec!["The system cannot find the path specified. (os error 3)".to_owned()];
     assert!(!drive_dropped(&other));
     assert!(!drive_dropped(&["  (os error 4331)".to_owned()]));
+}
+
+#[test]
+fn a_found_build_log_gives_its_median_frame_rate() {
+    let mut log =
+        String::from("\u{1b}[2m2026\u{1b}[0m INFO larp_gpu::host: 2.0 fps, 500 ms/frame\n");
+    for fps in [30.0, 30.0, 30.0, 24.0, 25.0, 26.0, 60.0] {
+        log.push_str(&format!(
+            "INFO larp_gpu::host: {fps} fps, 33.3 ms/frame (0.3 ms preparing)\n"
+        ));
+    }
+    assert_eq!(log_fps(&log), Some(26.0));
+    assert_eq!(log_fps("nothing here"), None);
 }

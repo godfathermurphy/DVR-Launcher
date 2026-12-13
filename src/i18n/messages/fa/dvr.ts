@@ -31,6 +31,7 @@ export default {
     madeFor: "برای کارت‌های {makers} ساخته شده",
   },
   home: {
+    from: "از {launcher}",
     fps: "فریم",
     stars: "ستاره",
     version: "نسخه",
@@ -426,6 +427,7 @@ export default {
     remove: "حذف",
     working: "در حال کار",
     installedOn: "{tag} روی {port}",
+    foundOn: "از قبل روی {port} نصب است",
     checked: "SHA-256 بررسی شد",
     newer: "{tag} منتشر شد",
     reason: {

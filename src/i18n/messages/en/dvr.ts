@@ -30,7 +30,7 @@ export default {
     otherCard: "Made for another card",
     madeFor: "Made for {makers} cards",
   },
-  home: { fps: "FPS", stars: "Stars", version: "Version", all: "All ports" },
+  home: { from: "from {launcher}", fps: "FPS", stars: "Stars", version: "Version", all: "All ports" },
   ports: {
     add: "Add a port",
     search: "Search ports",
@@ -330,6 +330,7 @@ export default {
     remove: "Remove",
     working: "Working",
     installedOn: "{tag} on {port}",
+    foundOn: "Already installed on {port}",
     checked: "SHA-256 checked",
     newer: "{tag} is out",
     reason: {

@@ -220,7 +220,6 @@ function ImportDialog({ open, folder, onClose }: { open: boolean; folder?: strin
                 setPicked(null)
               }}
               onKeyDown={(e) => e.key === "Enter" && link.trim() && !checking && void submit()}
-              // i18n-ignore
               placeholder="https://github.com/owner/project"
               aria-label={t("dialogs.import.link")}
               className="h-10 pl-9"
@@ -587,7 +586,6 @@ function SaveRowActions({ option, folder, slots, onFolder, onFavorite, onSlots, 
             {exportable && (
               <MenuItem
                 onSelect={async () => {
-                  // i18n-ignore
                   const path = await saveFile(t("dialogs.saves.exportTitle"), "DVR Launcher Save.zip", [{ name: t("dialogs.saves.exportType"), extensions: ["zip"] }])
                   if (path) void run({ type: "export_save", source: exportable, path }, t("dialogs.saves.exported"))
                 }}

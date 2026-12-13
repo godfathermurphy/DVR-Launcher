@@ -306,6 +306,8 @@ export default {
       noFps: "還沒有使用與你相似顯示卡的玩家分享影格率",
       source: "根據作者的報告和玩家的遊戲紀錄",
       sourceAuthor: "根據作者的報告",
+      sourceYours: "來自你在這台電腦上的遊戲記錄",
+      sourceBoard: "來自同品牌顯示卡玩家的回報（PortWatch）",
     },
     mark: {
       good: "沒問題",

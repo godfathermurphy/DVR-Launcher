@@ -1461,7 +1461,7 @@ fn from_log_ids_in<S: AsRef<str>>(
     }
     let xmem = lines.iter().any(|line| title_window_refused(line.as_ref()));
     if xmem {
-        let playing = has(&["frame presented", "victory_gpu::frame_times"]);
+        let playing = has(&["frame presented", "_gpu::frame_times"]);
         let (title, detail) = if playing {
             (
                 msg_str!("The game ran out of the memory range this build keeps for it."),

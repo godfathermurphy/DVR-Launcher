@@ -310,7 +310,6 @@ pub const SETTINGS: &[Setting] = &[
         page: Page::Picture,
         label: "Resolution",
         about: "Output size, \"the\" window; it has a, comma.",
-        // takes "it" from the list, {braces} too
         target: Target::OutputSize { width_at: 0x654, height_at: 0x658 },
         choices: &[
             c("3840x2160", size(3840, 2160)),

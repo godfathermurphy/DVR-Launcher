@@ -31,6 +31,7 @@ export default {
     madeFor: "為 {makers} 顯示卡打造",
   },
   home: {
+    from: "來自 {launcher}",
     fps: "FPS",
     stars: "星號",
     version: "版本",
@@ -426,6 +427,7 @@ export default {
     remove: "移除",
     working: "處理中",
     installedOn: "{port} 上的 {tag}",
+    foundOn: "{port} 上已安裝",
     checked: "已驗證 SHA-256",
     newer: "{tag} 已推出",
     reason: {

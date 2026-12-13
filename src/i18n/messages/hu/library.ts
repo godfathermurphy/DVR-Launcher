@@ -307,6 +307,8 @@ export default {
       noFps: "A tiédhez hasonló kártyájú játékosok még nem osztottak meg képkockasebességet",
       source: "A szerző jelentése és a játékosok munkamenetei alapján",
       sourceAuthor: "A szerző jelentése alapján",
+      sourceYours: "A saját játékmeneteidből ezen a gépen",
+      sourceBoard: "Azonos gyártójú kártyát használó játékosoktól (PortWatch)",
     },
     mark: {
       good: "Megfelelő",

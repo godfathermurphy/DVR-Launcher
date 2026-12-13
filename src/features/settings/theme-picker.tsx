@@ -213,7 +213,7 @@ function ImportRow({ full }: { full: boolean }) {
         value={code}
         onChange={(e) => setCode(e.target.value)}
         onKeyDown={(e) => e.key === "Enter" && add()}
-        placeholder="VITHEME1:…" // i18n-ignore
+        placeholder="VITHEME1:…"
         aria-label={t("settings.theme.import")}
         spellCheck={false}
         className="w-56 font-mono text-caption"

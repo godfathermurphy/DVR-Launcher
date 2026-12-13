@@ -5,7 +5,8 @@ use std::sync::Mutex;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 const KEEP_SECS: u64 = 24 * 3600;
-const PER_RUN: usize = 40;
+const PER_RUN: usize = 12;
+const KEEP_FOR_PLAYER: u64 = 35;
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize, PartialEq)]
 pub(crate) struct Count {
@@ -117,7 +118,7 @@ pub(crate) fn refresh(dir: PathBuf, repos: Vec<String>, changed: impl Fn() + Sen
                 Ok((total, left)) => {
                     counts.insert(repo, Count { total, at: now() });
                     wrote = true;
-                    if left.is_some_and(|l| l < 5) {
+                    if left.is_some_and(|l| l < KEEP_FOR_PLAYER) {
                         break;
                     }
                 }

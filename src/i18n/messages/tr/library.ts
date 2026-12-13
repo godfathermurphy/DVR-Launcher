@@ -308,7 +308,9 @@ export default {
       "fps": "Seninkine benzer kartlarda yaklaşık {fps}",
       "noFps": "Seninkine benzer karta sahip oyuncular henüz kare hızı paylaşmadı",
       "source": "Yapımcının raporu ve oyuncuların oturumlarından",
-      "sourceAuthor": "Yapımcının raporundan"
+      "sourceAuthor": "Yapımcının raporundan",
+      "sourceYours": "Bu bilgisayardaki kendi oturumlarından",
+      "sourceBoard": "Aynı marka karta sahip oyunculardan (PortWatch)"
     },
     "mark": {
       "good": "Yeterli",

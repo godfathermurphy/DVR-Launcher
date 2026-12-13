@@ -31,6 +31,7 @@ export default {
     madeFor: "{makers} kartları için yapılmış",
   },
   home: {
+    from: "{launcher} kaynaklı",
     fps: "FPS",
     stars: "Yıldız",
     version: "Sürüm",
@@ -426,6 +427,7 @@ export default {
     remove: "Kaldır",
     working: "Çalışıyor",
     installedOn: "{port} üzerinde {tag}",
+    foundOn: "{port} üzerinde zaten kurulu",
     checked: "SHA-256 doğrulandı",
     newer: "{tag} çıktı",
     reason: {

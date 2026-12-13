@@ -20,7 +20,7 @@ function Shared() {
   const shared = useStore((s) => s.snap?.settings.saves_shared ?? false)
   const dir = useStore((s) => s.snap?.settings.saves_dir ?? "")
   const turnOn = async () => {
-    const folder = inTauri ? await pickFolder(t("dvr.progress.pickShared")) : "C:\\DVR\\Saves" // i18n-ignore
+    const folder = inTauri ? await pickFolder(t("dvr.progress.pickShared")) : "C:\\DVR\\Saves"
     if (folder) void run({ type: "choose_saves_dir", path: folder })
   }
   return (
@@ -85,7 +85,7 @@ function Bring({ repo }: { repo: string }) {
   }, [repo])
   const name = (s: SaveSource) => (s.kind === "fork" || s.kind === "folder" ? s.name : t(`saveImport.transfer.kinds.${s.kind}`))
   const pick = async () => {
-    const folder = inTauri ? await pickFolder(t("dvr.progress.pickSource")) : "C:\\Games\\Ignition" // i18n-ignore
+    const folder = inTauri ? await pickFolder(t("dvr.progress.pickSource")) : "C:\\Games\\Ignition"
     if (!folder) return
     const found = await run<{ sources: SaveSource[] }>({ type: "save_transfer_scan", repo, folder })
     const one = found?.sources[0]

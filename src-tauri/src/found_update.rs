@@ -73,6 +73,16 @@ fn read_version_of(program: &Path) -> Option<String> {
 
 pub(crate) fn version_of(exe: &Path) -> Option<String> {
     let folder = exe.parent()?;
+    let in_bin = folder
+        .file_name()
+        .is_some_and(|name| name.to_string_lossy().eq_ignore_ascii_case("bin"));
+    let noted = std::iter::once(folder)
+        .chain(folder.parent().filter(|_| in_bin))
+        .find_map(crate::elsewhere::build_note)
+        .and_then(|note| crate::elsewhere::version_of(&note));
+    if let Some(version) = noted {
+        return Some(version);
+    }
     if let Some(version) = read_version_of(exe) {
         return Some(version);
     }
@@ -176,10 +186,21 @@ fn extension_of(path: &Path) -> String {
         .unwrap_or_default()
 }
 
+#[cfg(test)]
 pub(crate) fn extract_over(
     zip: &Path,
     folder: &Path,
     program: &str,
+    backup: &Path,
+) -> Result<Placed, String> {
+    extract_over_in(zip, folder, program, None, backup)
+}
+
+pub(crate) fn extract_over_in(
+    zip: &Path,
+    folder: &Path,
+    program: &str,
+    program_in: Option<&str>,
     backup: &Path,
 ) -> Result<Placed, String> {
     let file = std::fs::File::open(zip).map_err(|error| error.to_string())?;
@@ -205,11 +226,19 @@ pub(crate) fn extract_over(
             }
         }
     }
-    let Some(top) = top else {
+    let Some(mut top) = top else {
         return Err(format!(
             "The release has no {program}, the program this build plays, so it was not unpacked over the folder."
         ));
     };
+    if let Some(sub) = program_in {
+        if top
+            .file_name()
+            .is_some_and(|name| name.to_string_lossy().eq_ignore_ascii_case(sub))
+        {
+            top = top.parent().map(Path::to_path_buf).unwrap_or_default();
+        }
+    }
     let mut placed = Placed::default();
     for index in 0..archive.len() {
         let mut entry = archive.by_index(index).map_err(|error| error.to_string())?;

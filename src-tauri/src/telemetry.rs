@@ -124,7 +124,7 @@ impl Observer {
         } else {
             0.0
         };
-        if line.contains("victory_gpu::") {
+        if line.contains("_gpu::") {
             self.renderer = true;
         }
         self.known_problems(line);

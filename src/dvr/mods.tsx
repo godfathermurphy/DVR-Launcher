@@ -133,6 +133,7 @@ function InstallBar({ m, state, repo, latest, refresh }: { m: Mod; state: DvrMod
   const busy = state.job?.state === "running"
   const failed = state.job?.state === "failed" ? state.job.error : null
   const installed = state.installed
+  const found = installed?.tag === "found"
   const outdated = !!installed && !!latest && installed.tag !== latest
   const go = (remove = false) => {
     if (!repo) return
@@ -150,9 +151,9 @@ function InstallBar({ m, state, repo, latest, refresh }: { m: Mod; state: DvrMod
       </div>
       {installed && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px]">
-          <span className="inline-flex items-center gap-1 text-[#7ee6bf]"><Check className="size-3.5" />{t("dvr.modsHub.installedOn", { tag: installed.tag, port: portName })}</span>
+          <span className="inline-flex items-center gap-1 text-[#7ee6bf]"><Check className="size-3.5" />{found ? t("dvr.modsHub.foundOn", { port: portName }) : t("dvr.modsHub.installedOn", { tag: installed.tag, port: portName })}</span>
           {installed.verified && <span className="inline-flex items-center gap-1 text-[#7ee6bf]"><ShieldCheck className="size-3.5" />{t("dvr.modsHub.checked")}</span>}
-          {outdated && <span className="text-[var(--dvr-accent-text)]">{t("dvr.modsHub.newer", { tag: latest! })}</span>}
+          {outdated && !found && <span className="text-[var(--dvr-accent-text)]">{t("dvr.modsHub.newer", { tag: latest! })}</span>}
         </div>
       )}
       {failed && <p className="text-[12px] text-[#ff9aa4]" dir="auto">{errorText(t, failed)}</p>}

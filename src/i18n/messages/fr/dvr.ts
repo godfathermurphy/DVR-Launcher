@@ -31,6 +31,7 @@ export default {
     madeFor: "Fait pour les cartes {makers}",
   },
   home: {
+    from: "depuis {launcher}",
     fps: "IPS",
     stars: "Étoiles",
     version: "Version",
@@ -426,6 +427,7 @@ export default {
     remove: "Retirer",
     working: "En cours",
     installedOn: "{tag} sur {port}",
+    foundOn: "Déjà installé sur {port}",
     checked: "SHA-256 vérifié",
     newer: "{tag} est sorti",
     reason: {

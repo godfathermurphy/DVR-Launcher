@@ -1,7 +1,6 @@
 #!/usr/bin/env node
-//    titles, and English sentences anywhere. Write `// i18n-ignore` on the line
 
-import { readdir, readFile } from "node:fs/promises"
+import { readdir, readFile, writeFile } from "node:fs/promises"
 import { dirname, join, relative, sep } from "node:path"
 import { fileURLToPath, pathToFileURL } from "node:url"
 
@@ -164,6 +163,10 @@ async function sourceFiles(dir, out = []) {
   return out
 }
 
+const NAMES_FILE = join(ROOT, "scripts", "i18n-names.json")
+const NAMES = JSON.parse(await readFile(NAMES_FILE, "utf8").catch(() => "{}"))
+const COLLECT = process.argv.includes("--collect")
+const found = {}
 let codeProblems = 0
 for (const file of await sourceFiles(join(ROOT, "src"))) {
   const code = await readFile(file, "utf8")
@@ -180,7 +183,8 @@ for (const file of await sourceFiles(join(ROOT, "src"))) {
     }
     return lo + 1
   }
-  const ignored = (line) => /i18n-ignore/.test(lines[line - 1] ?? "") || /i18n-ignore/.test(lines[line - 2] ?? "")
+  const where = relative(ROOT, file).split(sep).join("/")
+  const allowed = new Set(NAMES[where] ?? [])
   let ast
   try {
     ast = parseAst(code, { lang: file.endsWith(".tsx") ? "tsx" : "ts" })
@@ -195,7 +199,11 @@ for (const file of await sourceFiles(join(ROOT, "src"))) {
     const text = textOf(node).replace(/\s+/g, " ").trim()
     if (!text || naturalWords(text).length === 0) return
     const line = lineOf(node.start ?? 0)
-    if (ignored(line)) return
+    if (allowed.has(text)) return
+    if (COLLECT) {
+      ;(found[where] ??= []).includes(text) || found[where].push(text)
+      return
+    }
     codeProblems++
     errors.push(`${relative(ROOT, file).split(sep).join("/")}:${line}: ${why}: ${JSON.stringify(text.slice(0, 80))}`)
   }
@@ -269,4 +277,8 @@ console.log(
   `i18n: ${messageCount} messages in ${namespaces.length} namespaces, ${locales.length} languages (${locales.join(", ")}); ` +
     `${errors.length} problem(s)${codeProblems ? ` (${codeProblems} in the code)` : ""}, ${warnings.length} warning(s).`,
 )
+if (COLLECT) {
+  const sorted = Object.fromEntries(Object.keys(found).sort().map((k) => [k, [...new Set([...(NAMES[k] ?? []), ...found[k]])].sort()]))
+  await writeFile(NAMES_FILE, JSON.stringify({ ...NAMES, ...sorted }, null, 2) + "\n")
+}
 process.exit(errors.length ? 1 : 0)

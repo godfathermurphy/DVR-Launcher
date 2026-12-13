@@ -31,6 +31,7 @@ export default {
     madeFor: "Сделан для видеокарт {makers}",
   },
   home: {
+    from: "из {launcher}",
     fps: "FPS",
     stars: "Звёзды",
     version: "Версия",
@@ -426,6 +427,7 @@ export default {
     remove: "Удалить",
     working: "Работает",
     installedOn: "{tag} в {port}",
+    foundOn: "Уже установлен в {port}",
     checked: "SHA-256 проверен",
     newer: "Вышла {tag}",
     reason: {

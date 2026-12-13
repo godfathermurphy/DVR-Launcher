@@ -31,7 +31,6 @@ export function LaunchTab({ project: p }: { project: Project }) {
             <Input
               value={branch}
               onChange={(e) => setBranch(e.target.value)}
-              // i18n-ignore
               placeholder={p.branch ?? "main"}
               className="font-mono text-secondary"
               aria-label={t("library.launch.branchLabel")}
@@ -48,7 +47,6 @@ export function LaunchTab({ project: p }: { project: Project }) {
           <Input
             value={args}
             onChange={(e) => setArgs(e.target.value)}
-            // i18n-ignore
             placeholder={p.standalone ? t("library.launch.programArgs") : "--strict -- -windowed"}
             className="font-mono text-secondary"
             aria-label={t("library.launch.argsLabel")}
@@ -84,7 +82,6 @@ export function LaunchTab({ project: p }: { project: Project }) {
             <Textarea
               value={switches}
               onChange={(e) => setSwitches(e.target.value)}
-              // i18n-ignore
               placeholder="VICTORY_NAME=value"
               className="font-mono text-secondary"
               rows={4}
@@ -255,7 +252,6 @@ function Presets({ project: p }: { project: Project }) {
             <MenuContent align="end">
               <MenuItem
                 onSelect={async () => {
-                  // i18n-ignore
                   const path = await saveFile(t("library.presets.exportTitle"), "launch-preset.json", [{ name: t("library.presets.exportFilter"), extensions: ["json"] }])
                   if (path) void run({ type: "export_preset", name: selectedName, path }, t("library.presets.exported"))
                 }}

@@ -306,6 +306,8 @@ export default {
       noFps: "Gracze z kartą taką jak Twoja nie udostępnili jeszcze liczby klatek",
       source: "Na podstawie raportu autora i sesji graczy",
       sourceAuthor: "Na podstawie raportu autora",
+      sourceYours: "Z twoich własnych sesji na tym PC",
+      sourceBoard: "Od graczy z kartą tego samego producenta (PortWatch)",
     },
     mark: {
       good: "W porządku",
