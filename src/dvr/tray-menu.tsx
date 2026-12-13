@@ -33,7 +33,9 @@ export function TrayMenu() {
     let off: (() => void) | undefined
     let offOpen: (() => void) | undefined
     void getBackend().then(async (b) => {
-      off = await b.onChange(scheduleRefresh)
+      off = await b.onChange(() => {
+        if (document.hasFocus()) scheduleRefresh()
+      })
       scheduleRefresh()
     })
     if (inTauri) {

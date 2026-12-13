@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.1.7
+
+### Best settings for your PC
+- A clear "Choose the best settings for me" button on Home, under Play, and at the top of a port's game settings. It checks your graphics card, its memory, your memory, processor threads and display, then shows every change (now, best, and why) before anything is written. Apply keeps a copy of your settings, and Undo brings them back.
+- The proposals follow LarpCity's recommended settings table, built from 170 player reports: Series S up to 12 GB of card memory, balanced upscaling on 8 GB cards and quality on bigger ones, one texture level down on 8 GB cards, 1440p on a 1440p screen with 10 GB or more, 2x frame generation only on RTX 40/50 and Radeon with 10 GB or more. Ultra performance upscaling and one screen-space sample (blocky sun shadows) are undone, never proposed.
+- DVR no longer changes a port's game settings on its own before each start; only the console follows your card's memory.
+- Advice with each check: update LarpCity to 1.3.1 on cards under 10 GB (it fixes the frame-rate collapse), let the first shader build finish, and notes for RTX 20/30, 16 GB of memory and 8 threads.
+
+### Fixed
+- The stream budget DVR passes is the layer's own share of the card's memory (2600 MB on an 8 GB card) instead of 1500 MB on small cards, under which the game can crash with "TileHeap full".
+- The window refreshes at most five times a second while a game prepares shaders, and the tray menu no longer refreshes while it is closed, so the window stays responsive under a full processor.
+
+### Look
+- A neon Vice City wordmark on the welcome screen, at the bottom of the side bar and on the update screen, and a neon DVR mark under About, from React Bits' Neon Logo: it melts under the cursor and flares on a click, and draws nothing while it rests.
+
 ## 0.1.6
 
 ### Updates

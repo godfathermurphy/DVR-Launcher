@@ -5,6 +5,7 @@ import { act, getBackend } from "@/lib/api"
 import { scheduleRefresh, useStore } from "@/lib/store"
 import { cn } from "@/lib/utils"
 import { phaseOf, shareOf, shouldDownload, shouldRestart, troubleOf, type Phase } from "./screen"
+import { DvrNeon, ViceCityNeon } from "@/components/fx/dvr-neon"
 
 const FULL_BEAT_MS = 900
 
@@ -65,7 +66,7 @@ export function UpdateScreen() {
   return (
     <div data-tauri-drag-region className="drag dvr-ground relative flex h-full flex-col overflow-hidden px-7 pt-6 pb-7 text-fg select-none">
       <div className="pointer-events-none flex items-center gap-3">
-        <img src="/logo.png" alt="" width={40} height={40} draggable={false} className="rounded-[11px]" />
+        <DvrNeon size={56} className="-my-2" />
         <div className="min-w-0 flex-1 leading-tight">
           <div className="truncate font-display text-[15px] font-extrabold tracking-tight" dir="ltr">DVR Launcher</div>
           <div className="truncate text-[11.5px] text-fg-3">{t("dvr.tagline")}</div>
@@ -84,7 +85,11 @@ export function UpdateScreen() {
         </button>
       )}
 
-      <div className="pointer-events-none mt-auto animate-[fade-in_300ms_ease-out]">
+      <div className="pointer-events-none flex flex-1 items-center justify-center py-2">
+        <ViceCityNeon width={260} />
+      </div>
+
+      <div className="pointer-events-none animate-[fade-in_300ms_ease-out]">
         <div className="flex items-end justify-between gap-4">
           <p role="status" aria-live="polite" className="font-display text-[21px] font-extrabold leading-tight">
             {error ? t("shell.update.unfinished") : t(line)}

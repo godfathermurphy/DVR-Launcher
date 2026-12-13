@@ -37,8 +37,6 @@ pub(crate) struct Profile {
     pub mfg_var: Option<&'static str>,
     pub replacements: Option<(&'static str, &'static str)>,
     pub stream_budget: &'static str,
-    pub stream_budgets: &'static [(u32, u32)],
-    pub default_stream_budget: u32,
     pub controls: &'static [(Controls, &'static [(&'static str, &'static str)])],
     pub shader_heap_command: Option<&'static str>,
     pub skip_intro: &'static [&'static str],
@@ -71,8 +69,6 @@ pub(crate) const PROFILES: &[Profile] = &[Profile {
     mfg_var: Some("LARP_MFG_UNLOCKER"),
     replacements: Some(("LARP_SHADER_REPLACE", "shader-replace")),
     stream_budget: "--stream-budget",
-    stream_budgets: &[(7, 1500), (11, 2500), (u32::MAX, 3000)],
-    default_stream_budget: 2000,
     controls: &[
         (
             Controls::Keyboard,
@@ -313,13 +309,9 @@ impl Profile {
     }
 
     pub(crate) fn stream_budget_mb(&self, vram_gb: Option<f64>) -> u32 {
-        let Some(vram) = vram_gb.filter(|gb| *gb > 0.0) else {
-            return self.default_stream_budget;
-        };
-        self.stream_budgets
-            .iter()
-            .find(|(below, _)| vram < f64::from(*below))
-            .map_or(self.default_stream_budget, |(_, mb)| *mb)
+        vram_gb
+            .filter(|gb| *gb > 0.0)
+            .map_or(2500, |gb| (gb * 1024.0 / 3.0 / 100.0).floor() as u32 * 100)
     }
 
     pub(crate) fn shader_heap_mb(vram_gb: Option<f64>) -> u32 {
@@ -607,7 +599,7 @@ mod tests {
                 "--console",
                 "series-s",
                 "--stream-budget",
-                "2000",
+                "2500",
                 "--fast",
                 "--",
                 "-title"
@@ -626,13 +618,12 @@ mod tests {
     #[test]
     fn the_stream_budget_follows_the_cards_video_memory() {
         let p = larp();
-        assert_eq!(p.stream_budget_mb(None), 2000);
-        assert_eq!(p.stream_budget_mb(Some(0.0)), 2000);
-        assert_eq!(p.stream_budget_mb(Some(6.0)), 1500);
-        assert_eq!(p.stream_budget_mb(Some(7.8)), 2500);
-        assert_eq!(p.stream_budget_mb(Some(10.0)), 2500);
-        assert_eq!(p.stream_budget_mb(Some(11.9)), 3000);
-        assert_eq!(p.stream_budget_mb(Some(24.0)), 3000);
+        assert_eq!(p.stream_budget_mb(None), 2500);
+        assert_eq!(p.stream_budget_mb(Some(0.0)), 2500);
+        assert_eq!(p.stream_budget_mb(Some(6.0)), 2000);
+        assert_eq!(p.stream_budget_mb(Some(7910.0 / 1024.0)), 2600);
+        assert_eq!(p.stream_budget_mb(Some(12.0)), 4000);
+        assert_eq!(p.stream_budget_mb(Some(24.0)), 8100);
         assert_eq!(Profile::shader_heap_mb(Some(8.0)), 1024);
         assert_eq!(Profile::shader_heap_mb(Some(11.9)), 2048);
         assert_eq!(Profile::shader_heap_mb(None), 1024);
@@ -659,7 +650,7 @@ mod tests {
             "",
             &[],
         );
-        assert_eq!(args(&command)[5..7], ["--stream-budget", "2500"]);
+        assert_eq!(args(&command)[5..7], ["--stream-budget", "2700"]);
         let _ = std::fs::remove_dir_all(&root);
     }
 

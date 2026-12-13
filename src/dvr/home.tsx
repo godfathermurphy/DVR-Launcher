@@ -20,6 +20,7 @@ import { openWhatsNew } from "./updates"
 import { openPortLater } from "./ports"
 import { Kebab } from "@/features/library/library-view"
 import { ProjectTabs } from "@/features/library/project-tabs"
+import { BestSettingsButton } from "./best-settings"
 
 function Stat({ value, label }: { value: string; label: string }) {
   return (
@@ -109,6 +110,7 @@ export function Hero({ onScreen, port, top }: { onScreen: (s: DvrScreen) => void
           <UpdateTools p={p} />
           <Kebab project={p} />
         </div>
+        {p.installed && p.launch_profile === "larp" && <BestSettingsButton p={p} quiet className="mt-3 w-[320px]" />}
         <LivePanel p={p} />
       </motion.div>
     </section>

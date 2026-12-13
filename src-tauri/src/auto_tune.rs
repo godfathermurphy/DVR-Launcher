@@ -13,6 +13,7 @@ pub(crate) struct Facts {
     pub ram_gb: f64,
     pub mfg_unlocker: bool,
     pub hags_on: Option<bool>,
+    pub display: Option<(u32, u32)>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -67,75 +68,111 @@ fn step<'a>(ladder: &[&'a str], from: &str, by: isize) -> Option<&'a str> {
         .then(|| ladder[at as usize])
 }
 
-const MODES: &[&str] = &[
-    "native",
-    "ultra quality",
-    "quality",
-    "balanced",
-    "performance",
-    "ultra performance",
-];
 const TEXTURES: &[&str] = &["full", "1 level down", "2 levels down"];
 
-pub(crate) fn tuned(f: &Facts, defs: &[Def], m: Option<&Measured>) -> Vec<Pick> {
-    let mut out = picks(f, defs);
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) enum Tier {
+    Small,
+    Gb6,
+    Gb8,
+    Gb12,
+    Gb16,
+}
+
+pub(crate) fn tier(vram_gb: f64) -> Option<Tier> {
+    let mb = vram_gb * 1024.0;
+    (mb > 0.0).then_some(if mb < 5500.0 {
+        Tier::Small
+    } else if mb < 7000.0 {
+        Tier::Gb6
+    } else if mb < 9000.0 {
+        Tier::Gb8
+    } else if mb < 13500.0 {
+        Tier::Gb12
+    } else {
+        Tier::Gb16
+    })
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Family {
+    Rtx(u32),
+    Radeon(u32),
+    ArcB,
+    Other,
+}
+
+fn number_after(name: &str, tag: &str) -> Option<u32> {
+    let rest = &name[name.find(tag)? + tag.len()..];
+    let digits: String = rest
+        .trim_start()
+        .chars()
+        .take_while(char::is_ascii_digit)
+        .collect();
+    digits.parse().ok()
+}
+
+pub(crate) fn family(f: &Facts) -> Family {
+    let name = f.gpu.to_ascii_uppercase();
+    match f.vendor {
+        Some(Vendor::Nvidia) => rtx_generation(&f.gpu).map_or(Family::Other, Family::Rtx),
+        Some(Vendor::Amd) => match number_after(&name, "RX") {
+            Some(n) if n >= 9000 => Family::Radeon(4),
+            Some(n) if n >= 7000 => Family::Radeon(3),
+            Some(n) if n >= 6000 => Family::Radeon(2),
+            _ => Family::Other,
+        },
+        Some(Vendor::Intel)
+            if name.contains("ARC")
+                && name.split(|c: char| !c.is_ascii_alphanumeric()).any(|w| {
+                    w.len() >= 4 && w.starts_with('B') && w[1..].chars().all(|c| c.is_ascii_digit())
+                }) =>
+        {
+            Family::ArcB
+        }
+        _ => Family::Other,
+    }
+}
+
+pub(crate) fn tuned(
+    f: &Facts,
+    defs: &[Def],
+    m: Option<&Measured>,
+    now: &dyn Fn(&str) -> String,
+) -> Vec<Pick> {
+    let mut out = picks(f, defs, now);
     if let Some(m) = m {
-        adjust(&mut out, m, defs);
+        adjust(&mut out, m, defs, now);
     }
     out
 }
 
-fn adjust(out: &mut Vec<Pick>, m: &Measured, defs: &[Def]) {
-    let set = |out: &mut Vec<Pick>, key: &str, value: &str, why: &'static str| {
-        let ok = defs
-            .iter()
-            .any(|d| d.key == key && !d.launch_only && d.choices.iter().any(|c| c == value));
-        if !ok {
-            return;
-        }
-        out.retain(|p| p.key != key);
-        out.push(Pick {
-            key: key.to_owned(),
-            value: value.to_owned(),
-            why,
-        });
-    };
-    let now = |out: &Vec<Pick>, key: &str, default: &str| {
-        out.iter()
-            .find(|p| p.key == key)
-            .map_or_else(|| default.to_owned(), |p| p.value.clone())
-    };
-    if m.vram.is_some_and(|v| v >= 0.92) {
-        let texture = now(out, "texture_detail", "full");
-        if let Some(next) = step(TEXTURES, &texture, 1) {
-            set(out, "texture_detail", next, "measuredVram");
-        }
+fn adjust(out: &mut Vec<Pick>, m: &Measured, defs: &[Def], now: &dyn Fn(&str) -> String) {
+    if !m.vram.is_some_and(|v| v >= 0.92) {
+        return;
     }
-    let upscaled = out.iter().any(|p| p.key == "upscaler" && p.value != "off");
-    let gpu_bound = m.busy.is_none_or(|b| b >= 85.0);
-    let cpu_bound = m.busy.is_some_and(|b| b < 60.0);
-    if m.fps < 28.0 {
-        if gpu_bound && upscaled {
-            let mode = now(out, "upscaler_mode", "balanced");
-            if let Some(next) = step(MODES, &mode, 1) {
-                set(out, "upscaler_mode", next, "measuredSlowGpu");
-            }
-        }
-        if cpu_bound {
-            set(out, "crowd_density", "75%", "measuredSlowCpu");
-            set(out, "traffic_density", "75%", "measuredSlowCpu");
-            set(out, "draw_scale", "80%", "measuredSlowCpu");
-        }
-    } else if m.fps >= 50.0
-        && m.low.is_none_or(|l| l >= 42.0)
-        && m.busy.is_some_and(|b| b < 75.0)
-        && m.vram.is_none_or(|v| v < 0.85)
-        && upscaled
+    let texture = out
+        .iter()
+        .find(|p| p.key == "texture_detail")
+        .map_or_else(|| now("texture_detail"), |p| p.value.clone());
+    let texture = if texture == crate::larp_settings::DEFAULT {
+        "full".to_owned()
+    } else {
+        texture
+    };
+    let Some(next) = step(TEXTURES, &texture, 1) else {
+        return;
+    };
+    if defs
+        .iter()
+        .any(|d| d.key == "texture_detail" && !d.launch_only && d.choices.iter().any(|c| c == next))
     {
-        let mode = now(out, "upscaler_mode", "balanced");
-        if let Some(next) = step(MODES, &mode, -1).filter(|n| *n != "native") {
-            set(out, "upscaler_mode", next, "measuredRoom");
-        }
+        out.retain(|p| p.key != "texture_detail");
+        out.push(Pick {
+            key: "texture_detail".to_owned(),
+            value: next.to_owned(),
+            why: "measuredVram",
+        });
     }
 }
 
@@ -153,25 +190,19 @@ fn rtx_generation(gpu: &str) -> Option<u32> {
     Some(if lower.contains("ada") { 40 } else { 30 })
 }
 
-fn top_card(f: &Facts) -> bool {
-    let lower = f.gpu.to_ascii_lowercase();
-    f.vram_gb >= 15.5
-        && ["4080", "4090", "5080", "5090", "7900", "9070"]
-            .iter()
-            .any(|m| lower.contains(m))
-}
-
 pub(crate) fn series_s(f: &Facts) -> Option<bool> {
-    (f.vram_gb > 0.0).then_some(f.vram_gb < 11.0)
+    tier(f.vram_gb).map(|t| t <= Tier::Gb12)
 }
 
-pub(crate) fn picks(f: &Facts, defs: &[Def]) -> Vec<Pick> {
+pub(crate) fn picks(f: &Facts, defs: &[Def], now: &dyn Fn(&str) -> String) -> Vec<Pick> {
     let mut out: Vec<Pick> = Vec::new();
     let mut want = |key: &str, value: &str, why: &'static str| {
         let Some(def) = defs.iter().find(|d| d.key == key && !d.launch_only) else {
             return false;
         };
-        if !def.choices.iter().any(|c| c == value) || out.iter().any(|p| p.key == key) {
+        let offered =
+            value == crate::larp_settings::DEFAULT || def.choices.iter().any(|c| c == value);
+        if !offered || out.iter().any(|p| p.key == key) {
             return false;
         }
         out.push(Pick {
@@ -181,69 +212,150 @@ pub(crate) fn picks(f: &Facts, defs: &[Def]) -> Vec<Pick> {
         });
         true
     };
-    let rtx = (f.vendor == Some(Vendor::Nvidia))
-        .then(|| rtx_generation(&f.gpu))
-        .flatten();
-    let arc = f.vendor == Some(Vendor::Intel) && f.gpu.to_ascii_lowercase().contains("arc");
-    if f.vram_gb > 0.0 && f.vram_gb < 7.0 {
-        want("texture_detail", "2 levels down", "vramLow");
-    } else if f.ram_gb > 0.0 && f.ram_gb < 15.0 {
-        want("texture_detail", "1 level down", "ramLow");
-    }
-    let upscaler = if rtx.is_some() {
-        want("upscaler", "dlss", "rtx").then_some("dlss")
-    } else if arc && want("upscaler", "xess", "arc") {
-        Some("xess")
-    } else {
-        want("upscaler", "fsr", "fsrAny").then_some("fsr")
+    let is = |key: &str, value: &str| now(key).eq_ignore_ascii_case(value);
+    let unset = |key: &str| is(key, crate::larp_settings::DEFAULT) || is(key, "off");
+    let family = family(f);
+    let Some(tier) = tier(f.vram_gb) else {
+        return out;
     };
-    if upscaler.is_some() {
-        if top_card(f) {
-            want("upscaler_mode", "balanced", "topCard");
-        } else {
-            want("upscaler_mode", "performance", "speedFirst");
+    if unset("upscaler") {
+        match family {
+            Family::Rtx(_) => {
+                want("upscaler", "dlss", "rtx");
+            }
+            Family::ArcB => {
+                if !want("upscaler", "xess", "arc") {
+                    want("upscaler", "fsr", "fsrAny");
+                }
+            }
+            _ => {
+                want("upscaler", "fsr", "fsrAny");
+            }
         }
     }
-    let room = f.vram_gb >= 8.0;
-    let native_fg = rtx.is_some_and(|g| g >= 40);
-    let unlocked_fg = rtx.is_some_and(|g| (20..40).contains(&g)) && f.mfg_unlocker;
-    let dlss_fg_blocked = f.hags_on == Some(false);
-    if room && (native_fg || unlocked_fg) && !dlss_fg_blocked {
-        if want(
-            "frame_generator",
-            "dlss",
-            if native_fg { "fgNative" } else { "fgUnlocker" },
-        ) {
-            want(
-                "frame_generation",
-                "2x",
-                if native_fg { "fgNative" } else { "fgUnlocker" },
-            );
+    match tier {
+        Tier::Gb8 => {
+            want("upscaler_mode", "balanced", "modeBalanced");
         }
-    } else if room {
-        let why = if dlss_fg_blocked && (native_fg || unlocked_fg) {
-            "fgNoHags"
-        } else {
-            "fgAny"
-        };
-        let generator = if arc && want("frame_generator", "xess", "arc") {
-            true
-        } else {
-            want("frame_generator", "fsr", why)
-        };
-        if generator {
-            want("frame_generation", "2x", why);
+        Tier::Gb12 | Tier::Gb16 => {
+            want("upscaler_mode", "quality", "modeQuality");
         }
+        _ if is("upscaler_mode", "ultra performance") => {
+            want("upscaler_mode", "performance", "noUltraPerf");
+        }
+        _ => {}
+    }
+    match tier {
+        Tier::Small | Tier::Gb6 => {
+            want("texture_detail", "2 levels down", "tex2");
+        }
+        Tier::Gb8 => {
+            want("texture_detail", "1 level down", "tex1");
+        }
+        _ => {}
+    }
+    let wide = f.display.is_some_and(|(w, h)| h >= 1440 && w * 9 == h * 16);
+    if tier <= Tier::Gb8 {
+        if is("resolution", "3840x2160") {
+            want("resolution", "1920x1080", "res1080");
+        }
+    } else if wide {
+        want("resolution", "2560x1440", "res1440");
+    }
+    let own_frame_generation =
+        matches!(family, Family::Rtx(g) if g >= 40) || matches!(family, Family::Radeon(_));
+    if tier >= Tier::Gb12
+        && own_frame_generation
+        && is("frame_generation", crate::larp_settings::DEFAULT)
+    {
+        want("frame_generation", "2x", "fg2x");
+    }
+    if is("ssro_sample_count", "1") {
+        want("ssro_sample_count", crate::larp_settings::DEFAULT, "ssro");
     }
     if f.threads > 0 && f.threads <= 8 {
         want("crowd_density", "75%", "cpuLight");
         want("traffic_density", "75%", "cpuLight");
         want("draw_scale", "80%", "cpuLight");
-    } else if f.threads > 0 && f.threads <= 12 {
-        want("crowd_density", "85%", "cpuMid");
-        want("traffic_density", "85%", "cpuMid");
-        want("draw_scale", "90%", "cpuMid");
     }
+    out
+}
+
+pub(crate) fn changes(picks: &[Pick], now: &dyn Fn(&str) -> String) -> Vec<(Pick, String)> {
+    picks
+        .iter()
+        .filter_map(|p| {
+            let from = now(&p.key);
+            (!from.eq_ignore_ascii_case(&p.value)).then(|| (p.clone(), from))
+        })
+        .collect()
+}
+
+pub(crate) fn backup_path(settings: &Path) -> PathBuf {
+    settings.with_file_name("settings.before-dvr.ini")
+}
+
+pub(crate) fn apply_all(
+    text: &str,
+    picks: &[Pick],
+    record: &mut Record,
+    defs: &[Def],
+) -> (String, Vec<Pick>) {
+    let mut text = text.to_owned();
+    let mut done = Vec::new();
+    for pick in picks {
+        if let Ok(changed) = crate::larp_settings::change_from(&text, &pick.key, &pick.value, defs)
+        {
+            text = changed;
+            record.set.insert(pick.key.clone(), pick.value.clone());
+            record.mine.remove(&pick.key);
+            done.push(pick.clone());
+        }
+    }
+    (text, done)
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub(crate) struct Advice {
+    pub key: &'static str,
+    pub value: Option<String>,
+}
+
+pub(crate) fn larpcity_version(build_txt: &str) -> Option<(u32, u32, u32)> {
+    let first = build_txt.lines().next()?;
+    if !first.contains("LarpCity") {
+        return None;
+    }
+    let at = first.find(" v")? + 2;
+    let mut parts = first[at..]
+        .split(|c: char| !c.is_ascii_digit() && c != '.')
+        .next()?
+        .split('.')
+        .map(|n| n.parse::<u32>().ok());
+    Some((
+        parts.next()??,
+        parts.next()??,
+        parts.next().flatten().unwrap_or(0),
+    ))
+}
+
+pub(crate) fn advice(f: &Facts, larpcity: Option<(u32, u32, u32)>) -> Vec<Advice> {
+    let mut out = Vec::new();
+    let mut say = |key: &'static str, value: Option<String>| out.push(Advice { key, value });
+    let tier = tier(f.vram_gb);
+    if larpcity.is_some_and(|v| v < (1, 3, 1)) && tier.is_some_and(|t| t <= Tier::Gb8) {
+        say("update", Some("v1.3.1".to_owned()));
+    }
+    if matches!(family(f), Family::Rtx(g) if g < 40) {
+        say("noFg", None);
+    }
+    if f.ram_gb > 0.0 && f.ram_gb <= 16.5 {
+        say("ram16", None);
+    }
+    if f.threads > 0 && f.threads <= 8 {
+        say("cpu8", None);
+    }
+    say("firstBuild", None);
     out
 }
 
@@ -270,38 +382,6 @@ pub(crate) fn mark_mine(settings: &Path, key: &str) {
     }
 }
 
-pub(crate) fn apply(
-    text: &str,
-    picks: &[Pick],
-    record: &mut Record,
-    defs: &[Def],
-) -> (String, Vec<Pick>) {
-    let mut text = text.to_owned();
-    let mut done = Vec::new();
-    for pick in picks {
-        if record.mine.contains(&pick.key) {
-            continue;
-        }
-        let now = crate::larp_settings::current(&text, &pick.key);
-        let ours = record.set.get(&pick.key).is_some_and(|v| *v == now);
-        if !now.eq_ignore_ascii_case(crate::larp_settings::DEFAULT) && !ours {
-            continue;
-        }
-        if now != pick.value {
-            if let Ok(changed) =
-                crate::larp_settings::change_from(&text, &pick.key, &pick.value, defs)
-            {
-                text = changed;
-            } else {
-                continue;
-            }
-        }
-        record.set.insert(pick.key.clone(), pick.value.clone());
-        done.push(pick.clone());
-    }
-    (text, done)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -318,234 +398,242 @@ mod tests {
         }
     }
 
-    fn vodka() -> Vec<Def> {
+    fn larp() -> Vec<Def> {
         vec![
-            def("upscaler", &["off", "dlss", "fsr", "xess"]),
+            def("upscaler", &["off", "dlss", "fsr", "dittosr"]),
             def(
                 "upscaler_mode",
-                &["native", "quality", "balanced", "performance"],
+                &[
+                    "native",
+                    "ultra quality",
+                    "quality",
+                    "balanced",
+                    "performance",
+                    "ultra performance",
+                ],
             ),
             def("frame_generation", &["off", "2x", "3x", "4x"]),
-            def("frame_generator", &["dlss", "fsr", "xess"]),
+            def("frame_generator", &["dlss", "fsr", "mvfg"]),
             def("texture_detail", &["full", "1 level down", "2 levels down"]),
-            def("crowd_density", &["75%", "85%", "100%"]),
-            def("traffic_density", &["75%", "85%", "100%"]),
-            def("draw_scale", &["80%", "90%", "100%"]),
+            def("resolution", &["3840x2160", "2560x1440", "1920x1080"]),
+            def("ssro_sample_count", &["1", "2", "4", "8"]),
         ]
+    }
+
+    fn vodka() -> Vec<Def> {
+        let mut defs = larp();
+        defs.push(def("crowd_density", &["75%", "85%", "100%"]));
+        defs.push(def("traffic_density", &["75%", "85%", "100%"]));
+        defs.push(def("draw_scale", &["80%", "90%", "100%"]));
+        defs
     }
 
     fn get<'a>(p: &'a [Pick], key: &str) -> Option<&'a str> {
         p.iter().find(|p| p.key == key).map(|p| p.value.as_str())
     }
 
+    fn fresh(_: &str) -> String {
+        "default".to_owned()
+    }
+
+    fn card(gpu: &str, vendor: Vendor, vram_gb: f64) -> Facts {
+        Facts {
+            vendor: Some(vendor),
+            gpu: gpu.into(),
+            vram_gb,
+            threads: 20,
+            ram_gb: 32.0,
+            hags_on: Some(true),
+            display: Some((2560, 1440)),
+            ..Facts::default()
+        }
+    }
+
     #[test]
     fn rtx_generations_are_read_from_the_name() {
         assert_eq!(rtx_generation("NVIDIA GeForce RTX 4060"), Some(40));
-        assert_eq!(rtx_generation("NVIDIA GeForce RTX 5090"), Some(50));
+        assert_eq!(rtx_generation("NVIDIA GeForce RTX 5050"), Some(50));
         assert_eq!(
             rtx_generation("NVIDIA GeForce RTX 3070 Laptop GPU"),
             Some(30)
         );
-        assert_eq!(rtx_generation("NVIDIA GeForce RTX 2060 SUPER"), Some(20));
         assert_eq!(rtx_generation("NVIDIA RTX 4000 Ada Generation"), Some(40));
         assert_eq!(rtx_generation("NVIDIA GeForce GTX 1080"), None);
     }
 
     #[test]
-    fn an_rtx_40_gets_dlss_and_its_own_frame_generation() {
-        let f = Facts {
-            vendor: Some(Vendor::Nvidia),
-            gpu: "NVIDIA GeForce RTX 4060".into(),
-            vram_gb: 8.0,
-            threads: 16,
-            ram_gb: 32.0,
-            hags_on: Some(true),
-            ..Facts::default()
-        };
-        let p = picks(&f, &vodka());
+    fn memory_tiers_follow_the_larpcity_table() {
+        assert_eq!(tier(7910.0 / 1024.0), Some(Tier::Gb8));
+        assert_eq!(tier(6.0), Some(Tier::Gb6));
+        assert_eq!(tier(12.0), Some(Tier::Gb12));
+        assert_eq!(tier(16.0), Some(Tier::Gb16));
+        assert_eq!(tier(0.0), None);
+        let s = |gb| series_s(&card("NVIDIA GeForce RTX 4070", Vendor::Nvidia, gb));
+        assert_eq!(s(8.0), Some(true));
+        assert_eq!(s(12.0), Some(true));
+        assert_eq!(s(16.0), Some(false));
+    }
+
+    #[test]
+    fn an_8_gb_card_gets_the_pinned_preset_without_frame_generation() {
+        let f = card("NVIDIA GeForce RTX 5050", Vendor::Nvidia, 7910.0 / 1024.0);
+        let p = picks(&f, &larp(), &fresh);
         assert_eq!(get(&p, "upscaler"), Some("dlss"));
-        assert_eq!(get(&p, "upscaler_mode"), Some("performance"));
-        assert_eq!(get(&p, "frame_generator"), Some("dlss"));
+        assert_eq!(get(&p, "upscaler_mode"), Some("balanced"));
+        assert_eq!(get(&p, "texture_detail"), Some("1 level down"));
+        assert_eq!(get(&p, "frame_generation"), None);
+        assert_eq!(get(&p, "frame_generator"), None);
+        assert_eq!(get(&p, "resolution"), None);
+        let at_4k = |key: &str| {
+            if key == "resolution" {
+                "3840x2160".to_owned()
+            } else {
+                "default".to_owned()
+            }
+        };
+        assert_eq!(
+            get(&picks(&f, &larp(), &at_4k), "resolution"),
+            Some("1920x1080")
+        );
+    }
+
+    #[test]
+    fn bigger_cards_get_quality_1440p_and_their_own_frame_generation() {
+        let f = card("NVIDIA GeForce RTX 4070", Vendor::Nvidia, 12.0);
+        let p = picks(&f, &larp(), &fresh);
+        assert_eq!(get(&p, "upscaler_mode"), Some("quality"));
+        assert_eq!(get(&p, "resolution"), Some("2560x1440"));
         assert_eq!(get(&p, "frame_generation"), Some("2x"));
         assert_eq!(get(&p, "texture_detail"), None);
-        assert_eq!(get(&p, "crowd_density"), None);
-        assert_eq!(series_s(&f), Some(true));
-    }
-
-    #[test]
-    fn without_gpu_scheduling_dlss_frame_generation_gives_way_to_fsr() {
-        let f = Facts {
-            vendor: Some(Vendor::Nvidia),
-            gpu: "NVIDIA GeForce RTX 4090".into(),
-            vram_gb: 24.0,
-            threads: 32,
-            ram_gb: 64.0,
-            hags_on: Some(false),
-            ..Facts::default()
-        };
-        let p = picks(&f, &vodka());
-        assert_eq!(get(&p, "upscaler_mode"), Some("balanced"));
-        assert_eq!(get(&p, "frame_generator"), Some("fsr"));
-        assert_eq!(series_s(&f), Some(false));
-    }
-
-    #[test]
-    fn an_rtx_30_needs_the_unlocker_for_dlss_frame_generation() {
-        let mut f = Facts {
-            vendor: Some(Vendor::Nvidia),
-            gpu: "NVIDIA GeForce RTX 3080".into(),
-            vram_gb: 10.0,
-            threads: 12,
-            ram_gb: 16.0,
-            ..Facts::default()
-        };
-        assert_eq!(get(&picks(&f, &vodka()), "frame_generator"), Some("fsr"));
-        assert_eq!(get(&picks(&f, &vodka()), "crowd_density"), Some("85%"));
-        f.mfg_unlocker = true;
-        assert_eq!(get(&picks(&f, &vodka()), "frame_generator"), Some("dlss"));
-    }
-
-    #[test]
-    fn small_cards_and_weak_processors_are_eased() {
-        let f = Facts {
-            vendor: Some(Vendor::Amd),
-            gpu: "AMD Radeon RX 6600".into(),
-            vram_gb: 6.0,
-            threads: 8,
-            ram_gb: 16.0,
-            ..Facts::default()
-        };
-        let p = picks(&f, &vodka());
-        assert_eq!(get(&p, "upscaler"), Some("fsr"));
-        assert_eq!(get(&p, "texture_detail"), Some("2 levels down"));
-        assert_eq!(get(&p, "frame_generation"), None);
-        assert_eq!(get(&p, "crowd_density"), Some("75%"));
-        assert_eq!(get(&p, "draw_scale"), Some("80%"));
-    }
-
-    #[test]
-    fn only_what_the_build_offers_is_picked() {
-        let f = Facts {
-            vendor: Some(Vendor::Intel),
-            gpu: "Intel(R) Arc(TM) A770 Graphics".into(),
-            vram_gb: 16.0,
-            threads: 16,
-            ram_gb: 32.0,
-            ..Facts::default()
-        };
-        let larpcity = vec![
-            def("upscaler", &["off", "dlss", "fsr", "dittosr"]),
-            def("frame_generator", &["dlss", "fsr", "mvfg"]),
-            def("frame_generation", &["off", "2x"]),
-        ];
-        let p = picks(&f, &larpcity);
-        assert_eq!(get(&p, "upscaler"), Some("fsr"));
-        assert_eq!(get(&p, "frame_generator"), Some("fsr"));
-        assert_eq!(get(&p, "upscaler_mode"), None);
-        assert_eq!(get(&picks(&f, &vodka()), "upscaler"), Some("xess"));
-    }
-
-    #[test]
-    fn a_players_own_choice_is_never_overwritten() {
-        let defs = vodka();
-        let picks = vec![
-            Pick {
-                key: "upscaler".into(),
-                value: "dlss".into(),
-                why: "rtx",
-            },
-            Pick {
-                key: "upscaler_mode".into(),
-                value: "performance".into(),
-                why: "speedFirst",
-            },
-            Pick {
-                key: "frame_generation".into(),
-                value: "2x".into(),
-                why: "fgNative",
-            },
-        ];
-        let text = "[picture]\nupscaler = default\nupscaler_mode = quality\n";
-        let mut record = Record::default();
-        record.mine.insert("frame_generation".into());
-        let (out, done) = apply(text, &picks, &mut record, &defs);
-        assert!(out.contains("upscaler = dlss"));
-        assert!(out.contains("upscaler_mode = quality"));
-        assert!(!out.contains("frame_generation"));
-        assert_eq!(done.len(), 1);
-        let picks2 = vec![Pick {
-            key: "upscaler".into(),
-            value: "fsr".into(),
-            why: "fsrAny",
-        }];
-        let (out2, _) = apply(&out, &picks2, &mut record, &defs);
-        assert!(out2.contains("upscaler = fsr"));
-        let hand = out2.replace("upscaler = fsr", "upscaler = off");
-        let (out3, done3) = apply(&hand, &picks2, &mut record, &defs);
-        assert!(out3.contains("upscaler = off"));
-        assert!(done3.is_empty());
-    }
-
-    fn larp() -> Vec<Def> {
-        let mut defs = vodka();
-        defs[1] = def(
-            "upscaler_mode",
-            &[
-                "native",
-                "quality",
-                "balanced",
-                "performance",
-                "ultra performance",
-            ],
+        let rtx30 = card("NVIDIA GeForce RTX 3080 Ti", Vendor::Nvidia, 12.0);
+        assert_eq!(
+            get(&picks(&rtx30, &larp(), &fresh), "frame_generation"),
+            None
         );
-        defs
-    }
-
-    fn rtx_4060() -> Facts {
-        Facts {
-            vendor: Some(Vendor::Nvidia),
-            gpu: "NVIDIA GeForce RTX 4060".into(),
-            vram_gb: 8.0,
-            threads: 16,
-            ram_gb: 32.0,
-            hags_on: Some(true),
-            ..Facts::default()
-        }
-    }
-
-    fn session(fps: f64, low: f64, vram: f64, busy: f64) -> Measured {
-        Measured {
-            fps,
-            low: Some(low),
-            vram: Some(vram),
-            busy: Some(busy),
-            minutes: 20.0,
-        }
+        let set = |key: &str| {
+            if key == "frame_generation" {
+                "3x".to_owned()
+            } else {
+                "default".to_owned()
+            }
+        };
+        assert_eq!(get(&picks(&f, &larp(), &set), "frame_generation"), None);
     }
 
     #[test]
-    fn a_full_card_and_a_slow_session_tighten_the_settings() {
-        let p = tuned(&rtx_4060(), &larp(), Some(&session(22.0, 15.0, 0.97, 98.0)));
-        assert_eq!(get(&p, "texture_detail"), Some("1 level down"));
-        assert_eq!(get(&p, "upscaler_mode"), Some("ultra performance"));
-        assert_eq!(get(&p, "crowd_density"), None);
-        assert!(p.iter().any(|x| x.why == "measuredVram"));
-    }
-
-    #[test]
-    fn a_waiting_card_points_at_the_processor() {
-        let p = tuned(&rtx_4060(), &larp(), Some(&session(22.0, 15.0, 0.5, 40.0)));
-        assert_eq!(get(&p, "crowd_density"), Some("75%"));
-        assert_eq!(get(&p, "traffic_density"), Some("75%"));
-        assert_eq!(get(&p, "draw_scale"), Some("80%"));
+    fn harmful_values_are_undone_and_never_proposed() {
+        let f = card("AMD Radeon RX 6600", Vendor::Amd, 6.0);
+        let now = |key: &str| match key {
+            "upscaler_mode" => "ultra performance".to_owned(),
+            "ssro_sample_count" => "1".to_owned(),
+            "upscaler" => "dittosr".to_owned(),
+            _ => "default".to_owned(),
+        };
+        let p = picks(&f, &larp(), &now);
         assert_eq!(get(&p, "upscaler_mode"), Some("performance"));
+        assert_eq!(get(&p, "ssro_sample_count"), Some("default"));
+        assert_eq!(get(&p, "texture_detail"), Some("2 levels down"));
+        assert_eq!(get(&p, "upscaler"), None);
+        for gb in [6.0, 8.0, 12.0, 24.0] {
+            let p = tuned(
+                &card("NVIDIA GeForce RTX 4060", Vendor::Nvidia, gb),
+                &larp(),
+                Some(&Measured {
+                    fps: 15.0,
+                    low: Some(9.0),
+                    vram: Some(0.99),
+                    busy: Some(99.0),
+                    minutes: 30.0,
+                }),
+                &fresh,
+            );
+            assert!(
+                p.iter().all(|x| x.value != "ultra performance"),
+                "{gb}: {p:?}"
+            );
+        }
     }
 
     #[test]
-    fn room_to_spare_raises_the_picture() {
-        let p = tuned(&rtx_4060(), &larp(), Some(&session(60.0, 50.0, 0.6, 55.0)));
-        assert_eq!(get(&p, "upscaler_mode"), Some("balanced"));
-        let same = tuned(&rtx_4060(), &larp(), None);
-        assert_eq!(get(&same, "upscaler_mode"), Some("performance"));
+    fn a_full_card_drops_texture_detail_one_more_level() {
+        let f = card("NVIDIA GeForce RTX 4060", Vendor::Nvidia, 8.0);
+        let full = Measured {
+            fps: 25.0,
+            low: Some(18.0),
+            vram: Some(0.97),
+            busy: Some(90.0),
+            minutes: 20.0,
+        };
+        let p = tuned(&f, &larp(), Some(&full), &fresh);
+        assert_eq!(get(&p, "texture_detail"), Some("2 levels down"));
+        assert!(p.iter().any(|x| x.why == "measuredVram"));
+        let calm = Measured {
+            vram: Some(0.6),
+            ..full
+        };
+        assert_eq!(
+            get(&tuned(&f, &larp(), Some(&calm), &fresh), "texture_detail"),
+            Some("1 level down")
+        );
+    }
+
+    #[test]
+    fn weak_processors_are_eased_only_where_the_build_has_the_options() {
+        let mut f = card("NVIDIA GeForce RTX 3060", Vendor::Nvidia, 12.0);
+        f.threads = 8;
+        assert_eq!(
+            get(&picks(&f, &vodka(), &fresh), "crowd_density"),
+            Some("75%")
+        );
+        assert_eq!(get(&picks(&f, &larp(), &fresh), "crowd_density"), None);
+        f.threads = 12;
+        assert_eq!(get(&picks(&f, &vodka(), &fresh), "crowd_density"), None);
+    }
+
+    #[test]
+    fn changes_list_only_what_differs_and_apply_records_it() {
+        let defs = larp();
+        let text = "[picture]\nupscaler = dlss\nupscaler_mode = performance\n";
+        let now = |key: &str| crate::larp_settings::current(text, key);
+        let f = card("NVIDIA GeForce RTX 4060", Vendor::Nvidia, 8.0);
+        let p = picks(&f, &defs, &now);
+        let list = changes(&p, &now);
+        assert!(list.iter().all(|(pick, _)| pick.key != "upscaler"));
+        assert!(list
+            .iter()
+            .any(|(pick, from)| pick.key == "upscaler_mode" && from == "performance"));
+        let mut record = Record::default();
+        record.mine.insert("upscaler_mode".into());
+        let picked: Vec<Pick> = list.into_iter().map(|(pick, _)| pick).collect();
+        let (out, done) = apply_all(text, &picked, &mut record, &defs);
+        assert!(out.contains("upscaler_mode = balanced"));
+        assert!(out.contains("texture_detail = 1 level down"));
+        assert_eq!(done.len(), picked.len());
+        assert!(!record.mine.contains("upscaler_mode"));
+        assert_eq!(
+            record.set.get("upscaler_mode").map(String::as_str),
+            Some("balanced")
+        );
+    }
+
+    #[test]
+    fn advice_names_the_larpcity_update_for_small_cards() {
+        let f = card("NVIDIA GeForce RTX 5050", Vendor::Nvidia, 7.7);
+        let v = larpcity_version("LarpCity v1.3.0 - Windows NVIDIA (UPDATE)\nBranch: x\n");
+        assert_eq!(v, Some((1, 3, 0)));
+        let keys = |a: Vec<Advice>| a.into_iter().map(|a| a.key).collect::<Vec<_>>();
+        assert!(keys(advice(&f, v)).contains(&"update"));
+        assert!(!keys(advice(&f, Some((1, 3, 1)))).contains(&"update"));
+        assert!(!keys(advice(
+            &card("NVIDIA GeForce RTX 4080", Vendor::Nvidia, 16.0),
+            v
+        ))
+        .contains(&"update"));
+        assert_eq!(larpcity_version("Vodka build 3\n"), None);
+        assert!(keys(advice(
+            &card("NVIDIA GeForce RTX 3070", Vendor::Nvidia, 8.0),
+            None
+        ))
+        .contains(&"noFg"));
     }
 }

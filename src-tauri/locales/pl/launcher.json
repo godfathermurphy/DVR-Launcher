@@ -433,5 +433,7 @@
   "Its latest release has no download for this PC, so the build found on this PC was not updated.": "Najnowsze wydanie nie ma pliku do pobrania dla tego komputera, więc kompilacja znaleziona na tym komputerze nie została zaktualizowana.",
   "Its latest release is not a ZIP, so it cannot be unpacked over the build found on this PC. Download it from the release page instead.": "Najnowsze wydanie nie jest plikiem ZIP, więc nie można go rozpakować na kompilację znalezioną na tym komputerze. Pobierz je ze strony wydania.",
   "Could not add the save: {error}": "Nie udało się dodać zapisu: {error}",
-  "Could not read the save list: {error}": "Nie udało się odczytać listy zapisów: {error}"
+  "Could not read the save list: {error}": "Nie udało się odczytać listy zapisów: {error}",
+  "This port has no game settings file for DVR to change.": "Ten port nie ma pliku ustawień gry, który DVR mógłby zmienić.",
+  "There is nothing to undo: DVR has not changed these settings.": "Nie ma czego cofać: DVR nie zmienił tych ustawień."
 }

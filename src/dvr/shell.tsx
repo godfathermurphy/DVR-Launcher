@@ -32,6 +32,7 @@ import { UpdateBell, UpdateWatch, WhatsNewSheet } from "./updates"
 import { usePlayed } from "./parts"
 import { StoryGuard } from "./story"
 import { Welcome } from "./welcome"
+import { ViceCityNeon } from "@/components/fx/dvr-neon"
 
 export type DvrScreen = "home" | "ports" | "pc" | "runtime" | "mods" | "progress" | "settings"
 
@@ -132,6 +133,7 @@ function Rail({ screen, onScreen }: { screen: DvrScreen; onScreen: (s: DvrScreen
         })}
       </div>
       <div className={cn("mt-auto pt-2", small ? "" : "w-full")}>
+        {!small && <ViceCityNeon width={150} className="mx-auto mb-1 opacity-90" />}
         {label(
           t("dvr.set.discordServer"),
           <button type="button" onClick={() => openLink(DISCORD_INVITE)} aria-label={t("dvr.set.discordServer")} className={cn("flex shrink-0 items-center rounded-xl text-[#8f98ff] transition hover:bg-[#5865f2] hover:text-white", small ? "size-11 justify-center" : "h-10 w-full gap-3 px-3")}>

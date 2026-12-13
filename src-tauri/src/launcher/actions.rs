@@ -315,6 +315,12 @@ pub(crate) enum Action {
     AutoTune {
         repo: String,
     },
+    ApplyAutoTune {
+        repo: String,
+    },
+    UndoAutoTune {
+        repo: String,
+    },
     PcChecks,
     SetAutoTune {
         on: bool,
@@ -549,6 +555,14 @@ pub(crate) enum Outcome {
     Exit,
     OpenUpdateScreen,
     CloseUpdateScreen,
+}
+
+struct TuneInputs {
+    facts: crate::auto_tune::Facts,
+    defs: Vec<crate::larp_schema::Def>,
+    path: Option<std::path::PathBuf>,
+    larp: bool,
+    version: Option<(u32, u32, u32)>,
 }
 
 impl App {
@@ -1549,6 +1563,8 @@ impl App {
             }
             Action::LarpSettings { repo } => json!(self.larp_settings(&repo)?),
             Action::AutoTune { repo } => self.auto_tune_view(&repo)?,
+            Action::ApplyAutoTune { repo } => self.apply_auto_tune(&repo)?,
+            Action::UndoAutoTune { repo } => self.undo_auto_tune(&repo)?,
             Action::PcChecks => Value::Null,
             Action::SetAutoTune { on } => {
                 self.saved.auto_tune_off = !on;
@@ -2355,10 +2371,15 @@ impl App {
             ram_gb: system.ram_gb.unwrap_or(0.0),
             mfg_unlocker: false,
             hags_on: None,
+            display: system
+                .hardware
+                .screen
+                .as_ref()
+                .map(|screen| (screen.width, screen.height)),
         }
     }
 
-    fn auto_tune_view(&self, repo: &str) -> Result<Value, String> {
+    fn tune_inputs(&self, repo: &str) -> Result<TuneInputs, String> {
         let p = self.project(repo)?;
         let mut facts = self.tune_facts();
         let exe = dev_program(&p);
@@ -2371,37 +2392,136 @@ impl App {
             .as_deref()
             .and_then(crate::launch_profile::for_program)
             .is_some_and(|profile| profile.id == "larp");
+        let version = exe
+            .as_deref()
+            .and_then(std::path::Path::parent)
+            .into_iter()
+            .flat_map(|bin| {
+                [
+                    bin.to_path_buf(),
+                    bin.parent()
+                        .map(std::path::Path::to_path_buf)
+                        .unwrap_or_default(),
+                ]
+            })
+            .find_map(|dir| std::fs::read_to_string(dir.join("BUILD.txt")).ok())
+            .and_then(|text| crate::auto_tune::larpcity_version(&text));
+        let defs = self
+            .larp_schema(repo)
+            .unwrap_or_else(crate::larp_settings::static_defs);
+        Ok(TuneInputs {
+            facts,
+            defs,
+            path: self.larp_settings_file(repo).ok(),
+            larp,
+            version,
+        })
+    }
+
+    fn auto_tune_view(&self, repo: &str) -> Result<Value, String> {
+        let TuneInputs {
+            facts,
+            defs,
+            path,
+            larp,
+            version,
+        } = self.tune_inputs(repo)?;
+        let text = path
+            .as_deref()
+            .and_then(|path| std::fs::read_to_string(path).ok())
+            .unwrap_or_default();
+        let now = |key: &str| crate::larp_settings::current(&text, key);
         let measured = crate::auto_tune::read_measured(&crate::auto_tune::measured_path(
             &workspace(),
             &slug(repo),
         ));
-        let defs = self
-            .larp_schema(repo)
-            .unwrap_or_else(crate::larp_settings::static_defs);
+        let picks = crate::auto_tune::tuned(&facts, &defs, measured.as_ref(), &now);
+        let changes: Vec<Value> = crate::auto_tune::changes(&picks, &now)
+            .into_iter()
+            .map(|(pick, from)| json!({ "key": pick.key, "from": from, "to": pick.value, "why": pick.why }))
+            .collect();
         let console_auto = !self.saved.console_chosen
             && self
                 .saved
                 .project_launch
                 .get(&project_key(repo))
                 .is_none_or(|launch| launch.graphics.is_none());
-        let mine: Vec<String> = self
-            .larp_settings_file(repo)
-            .map(|path| {
-                crate::auto_tune::read_record(&path)
-                    .mine
-                    .into_iter()
-                    .collect()
-            })
-            .unwrap_or_default();
+        let undo = path
+            .as_deref()
+            .is_some_and(|path| crate::auto_tune::backup_path(path).is_file());
         Ok(json!({
             "on": !self.saved.auto_tune_off,
             "applies": larp,
+            "gpu": facts.gpu,
+            "vram_gb": facts.vram_gb,
+            "ram_gb": facts.ram_gb,
+            "threads": facts.threads,
+            "display": facts.display,
             "series_s": if console_auto { crate::auto_tune::series_s(&facts) } else { None },
-            "picks": crate::auto_tune::tuned(&facts, &defs, measured.as_ref()),
+            "changes": changes,
+            "advice": crate::auto_tune::advice(&facts, version),
             "measured": measured,
-            "mine": mine,
+            "undo": undo,
             "hags_off": facts.hags_on == Some(false),
         }))
+    }
+
+    fn apply_auto_tune(&mut self, repo: &str) -> Result<Value, String> {
+        refuse_while_job(self.job_running().0)?;
+        let TuneInputs {
+            facts,
+            defs,
+            path,
+            larp,
+            ..
+        } = self.tune_inputs(repo)?;
+        let path = path
+            .filter(|_| larp)
+            .ok_or_else(|| msg!("This port has no game settings file for DVR to change."))?;
+        let text = match std::fs::read_to_string(&path) {
+            Ok(text) => text,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => String::new(),
+            Err(error) => return Err(format!("Could not read {}: {error}", path.display())),
+        };
+        let now = |key: &str| crate::larp_settings::current(&text, key);
+        let measured = crate::auto_tune::read_measured(&crate::auto_tune::measured_path(
+            &workspace(),
+            &slug(repo),
+        ));
+        let picks: Vec<crate::auto_tune::Pick> = crate::auto_tune::changes(
+            &crate::auto_tune::tuned(&facts, &defs, measured.as_ref(), &now),
+            &now,
+        )
+        .into_iter()
+        .map(|(pick, _)| pick)
+        .collect();
+        if !picks.is_empty() {
+            let mut record = crate::auto_tune::read_record(&path);
+            let (changed, _) = crate::auto_tune::apply_all(&text, &picks, &mut record, &defs);
+            if let Some(dir) = path.parent() {
+                std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+            }
+            std::fs::write(crate::auto_tune::backup_path(&path), &text)
+                .map_err(|e| e.to_string())?;
+            crate::larp_settings::write(&path, &changed).map_err(|e| e.to_string())?;
+            crate::auto_tune::write_record(&path, &record).map_err(|e| e.to_string())?;
+        }
+        self.saved.auto_tune_off = false;
+        self.auto_tune_view(repo)
+    }
+
+    fn undo_auto_tune(&mut self, repo: &str) -> Result<Value, String> {
+        refuse_while_job(self.job_running().0)?;
+        let path = self.tune_inputs(repo)?.path;
+        let path =
+            path.ok_or_else(|| msg!("This port has no game settings file for DVR to change."))?;
+        let backup = crate::auto_tune::backup_path(&path);
+        let text = std::fs::read_to_string(&backup)
+            .map_err(|_| msg!("There is nothing to undo: DVR has not changed these settings."))?;
+        crate::larp_settings::write(&path, &text).map_err(|e| e.to_string())?;
+        let _ = std::fs::remove_file(&backup);
+        let _ = crate::auto_tune::write_record(&path, &crate::auto_tune::Record::default());
+        self.auto_tune_view(repo)
     }
 
     pub(crate) fn hardware(&self) -> crate::known_problems::Hardware {

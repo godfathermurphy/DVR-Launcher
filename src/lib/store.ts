@@ -122,6 +122,9 @@ export function keepUnchanged<T>(prev: T, next: T): T {
 let queued = false
 let inFlight = false
 let again = false
+let lastStart = 0
+
+const MIN_GAP_MS = 200
 
 export function scheduleRefresh() {
   if (inFlight) {
@@ -130,9 +133,11 @@ export function scheduleRefresh() {
   }
   if (queued) return
   queued = true
-  requestAnimationFrame(() => {
+  const wait = Math.max(0, lastStart + MIN_GAP_MS - performance.now())
+  const start = () => requestAnimationFrame(() => {
     queued = false
     inFlight = true
+    lastStart = performance.now()
     void useStore
       .getState()
       .refresh()
@@ -145,6 +150,8 @@ export function scheduleRefresh() {
         }
       })
   })
+  if (wait > 0) setTimeout(start, wait)
+  else start()
 }
 
 export async function run<T = unknown>(action: Action, success?: string): Promise<T | undefined> {

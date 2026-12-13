@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils"
 import type { DvrScreen } from "./shell"
 import { DvrReleases } from "./releases"
 import { openWelcome } from "./welcome"
+import { DvrNeon } from "@/components/fx/dvr-neon"
 
 type Tab = "general" | "look" | "play" | "folders" | "network" | "releases" | "advanced" | "about"
 
@@ -258,7 +259,7 @@ function About() {
         <img src="/gta6/art/vice-city.webp" alt="" className="absolute inset-0 size-full object-cover opacity-25" draggable={false} />
         <div className="absolute inset-0 bg-[linear-gradient(180deg,rgb(20_13_28/0.5),rgb(20_13_28/0.95))]" />
         <div className="relative flex items-center gap-4">
-          <img src="/logo.png" alt="" width={64} height={64} className="rounded-[18px] shadow-[0_0_40px_rgb(var(--dvr-accent-rgb)/0.5)]" />
+          <DvrNeon size={84} className="-my-2" />
           <div>
             <div className="font-display text-[24px] font-extrabold rtl:text-right" dir="ltr">DVR Launcher <span className="text-[14px] font-normal text-fg-3">{snap.version}</span></div>
             <div className="text-[13px] text-fg-2">{t("dvr.set.aboutLead")}</div>

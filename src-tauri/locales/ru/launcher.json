@@ -433,5 +433,7 @@
   "Its latest release has no download for this PC, so the build found on this PC was not updated.": "В последнем релизе нет загрузки для этого ПК, поэтому сборка, найденная на этом ПК, не обновлена.",
   "Its latest release is not a ZIP, so it cannot be unpacked over the build found on this PC. Download it from the release page instead.": "Последний релиз — не ZIP, поэтому его нельзя распаковать поверх сборки, найденной на этом ПК. Скачайте его со страницы релиза.",
   "Could not add the save: {error}": "Не удалось добавить сохранение: {error}",
-  "Could not read the save list: {error}": "Не удалось прочитать список сохранений: {error}"
+  "Could not read the save list: {error}": "Не удалось прочитать список сохранений: {error}",
+  "This port has no game settings file for DVR to change.": "У этого порта нет файла настроек игры, который DVR мог бы изменить.",
+  "There is nothing to undo: DVR has not changed these settings.": "Нечего отменять: DVR не менял эти настройки."
 }

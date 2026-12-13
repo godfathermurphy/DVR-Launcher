@@ -433,5 +433,7 @@
   "Its latest release has no download for this PC, so the build found on this PC was not updated.": "其最新發行沒有適用於這台電腦的下載，因此未更新在這台電腦上找到的版本。",
   "Its latest release is not a ZIP, so it cannot be unpacked over the build found on this PC. Download it from the release page instead.": "其最新發行不是 ZIP，無法解壓覆蓋在這台電腦上找到的版本。請改從發行頁面下載。",
   "Could not add the save: {error}": "無法新增存檔：{error}",
-  "Could not read the save list: {error}": "無法讀取存檔清單：{error}"
+  "Could not read the save list: {error}": "無法讀取存檔清單：{error}",
+  "This port has no game settings file for DVR to change.": "此移植版沒有可供 DVR 修改的遊戲設定檔。",
+  "There is nothing to undo: DVR has not changed these settings.": "沒有可復原的內容：DVR 未變更這些設定。"
 }

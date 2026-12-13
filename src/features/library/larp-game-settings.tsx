@@ -6,20 +6,19 @@ import { useT } from "@/i18n"
 import dvrMessages from "@/i18n/messages/en/dvr"
 import larpMessages from "@/i18n/messages/en/larp"
 import { run, useStore } from "@/lib/store"
-import type { AutoTuneView, LarpOption, LarpSettingsView, Project } from "@/lib/types"
+import type { LarpOption, LarpSettingsView, Project } from "@/lib/types"
 import { cn } from "@/lib/utils"
+import { BestSettingsCard } from "@/dvr/best-settings"
 
 type PictureKey = keyof typeof larpMessages.picture
 type UntestedKey = keyof typeof larpMessages.untestedOptions
 type ValueWord = keyof typeof larpMessages.values
 
 type ExtraKey = keyof typeof dvrMessages.larpx
-type WhyKey = keyof typeof dvrMessages.tune.why
 
-const isPicture = (key: string): key is PictureKey => key in larpMessages.picture
-const isUntested = (key: string): key is UntestedKey => key in larpMessages.untestedOptions
-const isExtra = (key: string): key is ExtraKey => key in dvrMessages.larpx
-const isWhy = (key: string): key is WhyKey => key in dvrMessages.tune.why
+export const isPicture = (key: string): key is PictureKey => key in larpMessages.picture
+export const isUntested = (key: string): key is UntestedKey => key in larpMessages.untestedOptions
+export const isExtra = (key: string): key is ExtraKey => key in dvrMessages.larpx
 
 const GROUPS: { id: string; keys: string[] }[] = [
   { id: "upscaling", keys: ["resolution", "upscaler", "upscaler_mode", "upscaler_sharpening", "upscaler_sharpener", "frame_generation", "frame_generator", "ray_reconstruction", "reflex", "antilag2", "frame_rate", "sync_interval"] },
@@ -44,7 +43,7 @@ const DEFAULTS: Partial<Record<PictureKey, string>> = {
   first_person: "off",
 }
 
-const WORDS: Record<string, ValueWord> = {
+export const WORDS: Record<string, ValueWord> = {
   off: "off",
   on: "on",
   boost: "boost",
@@ -65,7 +64,7 @@ const WORDS: Record<string, ValueWord> = {
   "screen edges": "screenEdges",
 }
 
-const PRODUCTS: Record<string, string> = {
+export const PRODUCTS: Record<string, string> = {
   dlss: "DLSS",
   fsr: "FSR",
   dittosr: "DittoSR",
@@ -136,7 +135,7 @@ export function LarpGameSettings({ project: p, back }: { project: Project; back(
         <p className="mt-1 text-secondary text-fg-3">{t("larp.description", { name: p.name })}</p>
         {note && <p className="mt-3 text-body text-fg-2">{note}</p>}
       </div>
-      <AutoTuneCard project={p} />
+      <BestSettingsCard project={p} onChanged={load} />
       {view && (
         <>
           {groups.map((group) => {
@@ -171,70 +170,5 @@ export function LarpGameSettings({ project: p, back }: { project: Project; back(
         </>
       )}
     </div>
-  )
-}
-
-function AutoTuneCard({ project: p }: { project: Project }) {
-  const t = useT()
-  const [view, setView] = useState<AutoTuneView | null>(null)
-  const load = useCallback(() => {
-    void run<AutoTuneView>({ type: "auto_tune", repo: p.repo }).then((found) => found && setView(found))
-  }, [p.repo])
-  useEffect(load, [load])
-  if (!view) return null
-  const toggle = async () => {
-    await run({ type: "set_auto_tune", on: !view.on })
-    load()
-  }
-  const name = (key: string) => (isPicture(key) ? t(`larp.picture.${key}.label`) : isExtra(key) ? t(`dvr.larpx.${key}.label`) : key)
-  const value = (v: string) => {
-    const word = WORDS[v.toLowerCase()]
-    return word ? t(`larp.values.${word}`) : (PRODUCTS[v.toLowerCase()] ?? v)
-  }
-  const rows: { key: string; label: string; value: string; why: string; mine: boolean }[] = [
-    ...(view.series_s === null ? [] : [{ key: "console", label: t("dvr.tune.console"), value: view.series_s ? "Series S" : "Series X", why: t(`dvr.tune.why.${view.series_s ? "seriesS" : "seriesX"}`), mine: false }]),
-    ...view.picks.map((pick) => ({ key: pick.key, label: name(pick.key), value: value(pick.value), why: isWhy(pick.why) ? t(`dvr.tune.why.${pick.why}`) : "", mine: view.mine.includes(pick.key) })),
-  ]
-  return (
-    <section className="rounded-2xl border border-[var(--dvr-accent-line,rgb(255_255_255/0.1))] bg-[rgb(var(--dvr-accent-rgb,140_90_255)/0.06)] p-5">
-      <div className="flex items-start justify-between gap-4">
-        <div className="min-w-0">
-          <h4 className="text-[15px] font-semibold text-fg">{t("dvr.tune.title")}</h4>
-          <p className="mt-1 text-[12.5px] text-fg-3">{view.applies ? t("dvr.tune.lead") : t("dvr.tune.notHere")}</p>
-        </div>
-        <button type="button" role="switch" aria-checked={view.on} onClick={() => void toggle()} className={cn("h-8 shrink-0 rounded-full px-3.5 text-[12.5px] font-semibold transition", view.on ? "bg-[var(--dvr-accent,#8b5cf6)] text-white" : "bg-white/[0.08] text-fg-2 hover:bg-white/[0.14]")}>
-          {view.on ? t("dvr.tune.on") : t("dvr.tune.off")}
-        </button>
-      </div>
-      {view.on && view.applies && (
-        <>
-          {rows.length === 0 ? (
-            <p className="mt-4 text-[13px] text-fg-3">{t("dvr.tune.nothing")}</p>
-          ) : (
-            <ul className="mt-4 divide-y divide-white/[0.06] overflow-hidden rounded-xl bg-black/20">
-              {rows.map((r) => (
-                <li key={r.key} className={cn("flex items-center gap-3 px-3.5 py-2.5 text-[13px]", r.mine && "opacity-60")}>
-                  <span className="min-w-0 flex-1 truncate text-fg-2">{r.label}</span>
-                  <span className="hidden text-[11.5px] text-fg-4 sm:inline">{r.why}</span>
-                  <span className="shrink-0 rounded-md bg-white/[0.07] px-2 py-0.5 font-semibold text-fg" dir="ltr">{r.mine ? t("dvr.tune.yours") : r.value}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-          {view.measured && (
-            <p className="mt-3 text-[12.5px] text-fg-3" dir="auto">
-              {t("dvr.tune.measured", {
-                fps: view.measured.fps.toFixed(1),
-                low: view.measured.low != null ? view.measured.low.toFixed(1) : "—",
-                vram: view.measured.vram != null ? `${Math.round(view.measured.vram * 100)}%` : "—",
-                busy: view.measured.busy != null ? `${Math.round(view.measured.busy)}%` : "—",
-                minutes: Math.round(view.measured.minutes),
-              })}
-            </p>
-          )}
-          {view.hags_off && <p className="mt-3 text-[12.5px] text-[#f6cf7f]">{t("dvr.tune.hags")}</p>}
-        </>
-      )}
-    </section>
   )
 }

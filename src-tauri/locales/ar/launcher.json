@@ -433,5 +433,7 @@
   "Its latest release has no download for this PC, so the build found on this PC was not updated.": "آخر إصدار له ما فيه تحميل لهالجهاز، فالبيلد اللي لقيناه بهالجهاز ما تحدّث.",
   "Its latest release is not a ZIP, so it cannot be unpacked over the build found on this PC. Download it from the release page instead.": "آخر إصدار له مو ZIP، فما ينفك فوق البيلد اللي لقيناه بهالجهاز. حمّله من صفحة الإصدار بداله.",
   "Could not add the save: {error}": "ما قدرنا نضيف الحفظ: {error}",
-  "Could not read the save list: {error}": "ما قدرنا نقرأ قائمة الحفظات: {error}"
+  "Could not read the save list: {error}": "ما قدرنا نقرأ قائمة الحفظات: {error}",
+  "This port has no game settings file for DVR to change.": "هذا البورت ما فيه ملف إعدادات لعبة يقدر DVR يغيّره.",
+  "There is nothing to undo: DVR has not changed these settings.": "ما فيه شي ترجعه: DVR ما غيّر هالإعدادات."
 }

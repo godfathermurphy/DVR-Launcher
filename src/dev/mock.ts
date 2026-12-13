@@ -601,18 +601,28 @@ function larpSettingsView(repo: string): LarpSettingsView {
 }
 
 function autoTuneView(repo: string): AutoTuneView {
+  const applied = state.larpSettings.get(repo)?.has("upscaler_mode") ?? false
   return {
     on: !state.autoTuneOff,
     applies: true,
+    gpu: "NVIDIA GeForce RTX 5050",
+    vram_gb: 7.7,
+    ram_gb: 32,
+    threads: 20,
+    display: [2560, 1440],
     series_s: true,
-    picks: [
-      { key: "upscaler", value: "dlss", why: "rtx" },
-      { key: "upscaler_mode", value: "performance", why: "speedFirst" },
-      { key: "frame_generator", value: "dlss", why: "fgNative" },
-      { key: "frame_generation", value: "2x", why: "fgNative" },
-      { key: "crowd_density", value: "85%", why: "cpuMid" },
+    changes: applied
+      ? []
+      : [
+          { key: "upscaler_mode", from: "performance", to: "balanced", why: "modeBalanced" },
+          { key: "texture_detail", from: "default", to: "1 level down", why: "tex1" },
+          { key: "ssro_sample_count", from: "1", to: "default", why: "ssro" },
+        ],
+    advice: [
+      { key: "update", value: "v1.3.1" },
+      { key: "firstBuild", value: null },
     ],
-    mine: state.larpSettings.get(repo)?.has("crowd_density") ? ["crowd_density"] : [],
+    undo: applied,
     hags_off: params.get("hags") === "off",
   }
 }
@@ -884,6 +894,15 @@ async function act(a: Action): Promise<unknown> {
     case "larp_settings":
       return larpSettingsView(a.repo)
     case "auto_tune":
+      return autoTuneView(a.repo)
+    case "apply_auto_tune": {
+      const set = state.larpSettings.get(a.repo) ?? new Map()
+      set.set("upscaler_mode", "balanced")
+      state.larpSettings.set(a.repo, set)
+      return autoTuneView(a.repo)
+    }
+    case "undo_auto_tune":
+      state.larpSettings.get(a.repo)?.delete("upscaler_mode")
       return autoTuneView(a.repo)
     case "pc_checks":
       return [

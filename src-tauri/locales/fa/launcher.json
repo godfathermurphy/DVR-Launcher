@@ -433,5 +433,7 @@
   "Its latest release has no download for this PC, so the build found on this PC was not updated.": "آخرین انتشار آن دانلودی برای این رایانه ندارد، پس بیلدی که روی این رایانه پیدا شد به‌روز نشد.",
   "Its latest release is not a ZIP, so it cannot be unpacked over the build found on this PC. Download it from the release page instead.": "آخرین انتشار آن فایل ZIP نیست، پس نمی‌توان آن را روی بیلدی که روی این رایانه پیدا شد باز کرد. آن را از صفحهٔ انتشار دانلود کنید.",
   "Could not add the save: {error}": "افزودن ذخیره ممکن نشد: {error}",
-  "Could not read the save list: {error}": "خواندن فهرست ذخیره‌ها ممکن نشد: {error}"
+  "Could not read the save list: {error}": "خواندن فهرست ذخیره‌ها ممکن نشد: {error}",
+  "This port has no game settings file for DVR to change.": "این پورت فایل تنظیمات بازی ندارد که DVR بتواند تغییرش دهد.",
+  "There is nothing to undo: DVR has not changed these settings.": "چیزی برای بازگرداندن نیست: DVR این تنظیمات را تغییر نداده است."
 }

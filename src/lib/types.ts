@@ -48,18 +48,30 @@ export interface PcCheck {
   value: string | null
 }
 
-export interface AutoTunePick {
+export interface AutoTuneChange {
   key: string
-  value: string
+  from: string
+  to: string
   why: string
+}
+
+export interface AutoTuneAdvice {
+  key: string
+  value: string | null
 }
 
 export interface AutoTuneView {
   on: boolean
   applies: boolean
+  gpu: string
+  vram_gb: number
+  ram_gb: number
+  threads: number
+  display: [number, number] | null
   series_s: boolean | null
-  picks: AutoTunePick[]
-  mine: string[]
+  changes: AutoTuneChange[]
+  advice: AutoTuneAdvice[]
+  undo: boolean
   hags_off: boolean
   measured?: { fps: number; low: number | null; vram: number | null; busy: number | null; minutes: number } | null
 }
@@ -885,6 +897,8 @@ export type Action =
   | { type: "set_script_option"; repo: string; option: keyof ScriptOptions; enabled: boolean }
   | { type: "larp_settings"; repo: string }
   | { type: "auto_tune"; repo: string }
+  | { type: "apply_auto_tune"; repo: string }
+  | { type: "undo_auto_tune"; repo: string }
   | { type: "set_auto_tune"; on: boolean }
   | { type: "pc_checks" }
   | { type: "set_larp_setting"; repo: string; key: string; value: string }

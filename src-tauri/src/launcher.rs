@@ -7163,64 +7163,15 @@ fn replacement_places(repo: &str, profile: &crate::launch_profile::Profile) -> V
     ]
 }
 
-fn auto_tune_larp(
-    job: &Arc<Mutex<Job>>,
-    p: &Project,
-    l: &mut Launch,
-    exe: &Path,
-    data: &Path,
-    mut facts: crate::auto_tune::Facts,
-) {
-    facts.mfg_unlocker = exe
-        .parent()
-        .is_some_and(|dir| dir.join("mfg").join("MFGUnlocker.dll").is_file());
-    facts.hags_on = crate::dvr_runtimes::hags_on();
-    let mut said = Vec::new();
-    if l.console_auto {
-        if let Some(series_s) = crate::auto_tune::series_s(&facts) {
-            l.series_s = series_s;
-            said.push(format!(
-                "console {}",
-                if series_s { "Series S" } else { "Series X" }
-            ));
-        }
+fn auto_tune_larp(job: &Arc<Mutex<Job>>, l: &mut Launch, facts: crate::auto_tune::Facts) {
+    if !l.console_auto {
+        return;
     }
-    let defs = crate::larp_schema::for_repo(&repo_dir(&p.repo))
-        .unwrap_or_else(crate::larp_settings::static_defs);
-    let measured = crate::auto_tune::read_measured(&crate::auto_tune::measured_path(
-        &workspace(),
-        &slug(&p.repo),
-    ));
-    if let Some(m) = &measured {
-        said.push(format!(
-            "from the last session's {:.0} fps over {:.0} min",
-            m.fps, m.minutes
-        ));
-    }
-    let picks = crate::auto_tune::tuned(&facts, &defs, measured.as_ref());
-    let path = data.join(crate::larp_settings::FILE);
-    let text = match std::fs::read_to_string(&path) {
-        Ok(text) => text,
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => String::new(),
-        Err(_) => return,
-    };
-    let mut record = crate::auto_tune::read_record(&path);
-    let (changed, done) = crate::auto_tune::apply(&text, &picks, &mut record, &defs);
-    let saved = (changed == text || {
-        path.parent()
-            .is_some_and(|dir| std::fs::create_dir_all(dir).is_ok())
-            && crate::larp_settings::write(&path, &changed).is_ok()
-    }) && crate::auto_tune::write_record(&path, &record).is_ok();
-    if saved {
-        said.extend(
-            done.iter()
-                .map(|pick| format!("{} {}", pick.key, pick.value)),
-        );
-    }
-    if !said.is_empty() {
+    if let Some(series_s) = crate::auto_tune::series_s(&facts) {
+        l.series_s = series_s;
         job.lock().unwrap().log.push(format!(
-            "Best settings for this PC: {}. Change any of them in the port's game settings and it stays yours.",
-            said.join(", ")
+            "Console for this PC's card memory: {} (LarpCity's table: Series S up to 12 GB).",
+            if series_s { "Series S" } else { "Series X" }
         ));
     }
 }
@@ -9963,7 +9914,7 @@ fn play(
     let crash_sizes = crate::harness::crash_sizes(&data);
     if let (Some(profile), Some(facts)) = (profile, l.auto.clone()) {
         if profile.id == "larp" {
-            auto_tune_larp(job, p, l, &exe, &data, facts);
+            auto_tune_larp(job, l, facts);
         }
     }
     let mut c = if let Some(profile) = profile {
