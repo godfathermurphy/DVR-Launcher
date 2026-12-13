@@ -95,6 +95,7 @@ export function PortArt({ p, big = false, className, avatar = true }: { p: Proje
   const banner = useImages((s) => s.banners[key] ?? null)
   const forgeFace = useImages((s) => s.faces[key] ?? null)
   const [bannerBroken, setBannerBroken] = useState(false)
+  const [bannerIn, setBannerIn] = useState(false)
   const [faceBroken, setFaceBroken] = useState(false)
   const [faceIn, setFaceIn] = useState(false)
   const [artBroken, setArtBroken] = useState(false)
@@ -103,8 +104,8 @@ export function PortArt({ p, big = false, className, avatar = true }: { p: Proje
   const mode = banner && !bannerBroken ? "banner" : !big && face && !faceBroken ? "owner" : "game"
   return (
     <div className={cn("relative overflow-hidden bg-[linear-gradient(160deg,rgb(var(--dvr-accent-2-rgb)/0.35),#120a19)]", className)}>
-      {mode !== "banner" && !artBroken && <img src={artFor(p.repo, big)} alt={mode === "game" ? alt : ""} draggable={false} loading="lazy" onError={() => setArtBroken(true)} className={cn("absolute inset-0 size-full object-cover transition-opacity duration-500", mode === "owner" && faceIn ? "opacity-0" : "opacity-100")} />}
-      {mode === "banner" && <img src={banner!} alt={alt} draggable={false} loading="lazy" onError={() => setBannerBroken(true)} className="absolute inset-0 size-full object-cover" />}
+      {!artBroken && <img src={artFor(p.repo, big)} alt={mode === "game" ? alt : ""} draggable={false} decoding="async" onError={() => setArtBroken(true)} className={cn("absolute inset-0 size-full object-cover transition-opacity duration-500", (mode === "owner" && faceIn) || (mode === "banner" && bannerIn) ? "opacity-0" : "opacity-100")} />}
+      {mode === "banner" && <img src={banner!} alt={alt} draggable={false} decoding="async" onLoad={() => setBannerIn(true)} onError={() => setBannerBroken(true)} className={cn("absolute inset-0 size-full object-cover transition-opacity duration-500", bannerIn ? "opacity-100" : "opacity-0")} />}
       {mode === "owner" && (
         <>
           <img src={face!} alt="" aria-hidden draggable={false} crossOrigin="anonymous" onError={() => setFaceBroken(true)} onLoad={(e) => (isIdenticon(e.currentTarget) ? setFaceBroken(true) : setFaceIn(true))} className={cn("absolute inset-0 size-full scale-150 object-cover blur-2xl saturate-150 transition-opacity duration-500", faceIn ? "opacity-60" : "opacity-0")} />

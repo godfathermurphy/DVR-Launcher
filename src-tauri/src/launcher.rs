@@ -187,6 +187,7 @@ pub(crate) struct Saved {
     warm_before_play: bool,
     play_on_open: bool,
     ingame_bar: bool,
+    pub(crate) quit_on_close: bool,
     quit_hotkey: crate::quit_hotkey::Setting,
     warm_pipelines: bool,
     launch_args: String,
@@ -2127,14 +2128,22 @@ fn project_data(repo: &str) -> PathBuf {
 }
 
 fn fill_cards(list: &mut [Project]) {
-    let known = crate::portwatch::cards(&workspace().join("bench"));
+    let bench = workspace().join("bench");
+    let known = crate::portwatch::cards(&bench);
+    let counts = crate::downloads::load(&bench);
     for p in list.iter_mut().filter(|p| p.gpu.is_empty()) {
         if let Some(cards) = known.get(&crate::portwatch::key(&p.repo)) {
             p.gpu = cards.clone();
             continue;
         }
         let named = crate::portwatch::cards_from_name(&format!("{} {}", p.repo, p.name));
-        p.gpu = named.into_iter().map(str::to_owned).collect();
+        if !named.is_empty() {
+            p.gpu = named.into_iter().map(str::to_owned).collect();
+            continue;
+        }
+        if let Some(c) = crate::downloads::github_repo(&p.repo).and_then(|r| counts.get(&r)) {
+            p.gpu = c.cards.clone();
+        }
     }
 }
 

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import { toast } from "sonner"
-import { Button } from "@/components/ui/button"
+import { cn } from "@/lib/utils"
 import { Spinner } from "@/components/ui/spinner"
 import { intlLocale, useT } from "@/i18n"
 import { openLink } from "@/lib/api"
@@ -35,18 +35,16 @@ export function LauncherUpdate() {
       <Card>
         <p className="text-caption text-fg-2">{t("shell.update.out", { tag })}</p>
         <div className="mt-2 flex flex-wrap gap-1.5">
-          <Button size="sm" variant="primary" onClick={() => void run({ type: "update_now" })}>{t("common.update")}</Button>
-          <Button
-            size="sm"
-            variant="ghost"
+          <Btn primary onClick={() => void run({ type: "update_now" })}>{t("common.update")}</Btn>
+          <Btn
             onClick={() => {
               localStorage.setItem(LATER, tag)
               rerender((n) => n + 1)
             }}
           >
             {t("common.later")}
-          </Button>
-          <Button size="sm" variant="ghost" onClick={() => openLink(u.releases)}>{t("shell.update.notes")}</Button>
+          </Btn>
+          <Btn onClick={() => openLink(u.releases)}>{t("shell.update.notes")}</Btn>
         </div>
       </Card>
     )
@@ -64,7 +62,7 @@ export function LauncherUpdate() {
         <p className="text-caption text-fg-2">{t("shell.update.ready", { tag })}</p>
         {u.restart_error && <p className="mt-1 text-caption text-fg-3">{u.restart_error}</p>}
         <div className="mt-2">
-          <Button size="sm" variant="primary" onClick={() => void run({ type: "update_now" })}>{t("shell.update.restart")}</Button>
+          <Btn primary onClick={() => void run({ type: "update_now" })}>{t("shell.update.restart")}</Btn>
         </div>
       </Card>
     )
@@ -76,8 +74,8 @@ export function LauncherUpdate() {
         <p className="text-caption text-fg-2">{t("shell.update.failed", { tag })}</p>
         {updateError(u, t) && <p className="mt-1 text-caption text-fg-3">{updateError(u, t)}</p>}
         <div className="mt-2 flex flex-wrap gap-1.5">
-          <Button size="sm" variant="primary" onClick={() => void run({ type: "update_now" })}>{t("common.retry")}</Button>
-          <Button size="sm" variant="ghost" onClick={() => openLink(u.releases)}>{t("shell.update.page")}</Button>
+          <Btn primary onClick={() => void run({ type: "update_now" })}>{t("common.retry")}</Btn>
+          <Btn onClick={() => openLink(u.releases)}>{t("shell.update.page")}</Btn>
         </div>
       </Card>
     )
@@ -94,5 +92,14 @@ export function updateError(u: Snapshot["updater"], t: ReturnType<typeof useT>):
 }
 
 function Card({ children }: { children: React.ReactNode }) {
-  return <div className="rounded-lg border border-line bg-fill-2 px-3 py-2.5">{children}</div>
+  return (
+    <div className="flex gap-3 rounded-2xl border border-white/10 bg-[#140d1c]/95 p-3.5 shadow-[0_18px_48px_-12px_rgb(0_0_0/0.75)] backdrop-blur-xl [&_.text-caption]:text-[12.5px]">
+      <img src="/logo.png" alt="" width={34} height={34} draggable={false} className="size-[34px] shrink-0 rounded-[10px]" />
+      <div className="min-w-0 flex-1">{children}</div>
+    </div>
+  )
+}
+
+function Btn({ primary, className, ...rest }: React.ButtonHTMLAttributes<HTMLButtonElement> & { primary?: boolean }) {
+  return <button type="button" {...rest} className={cn("h-8 rounded-lg px-3 text-[12.5px] font-semibold transition", primary ? "dvr-primary" : "text-fg-2 hover:bg-white/[0.07] hover:text-fg", className)} />
 }

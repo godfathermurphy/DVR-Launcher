@@ -76,6 +76,7 @@ mod switch_guide;
 mod system;
 mod telemetry;
 mod tools;
+mod tray;
 mod update_notes;
 mod update_screen;
 mod updater;
@@ -86,6 +87,7 @@ mod vicemods_status;
 
 pub(crate) use launcher::{default_workspace, hide_window};
 use launcher::{Action, App};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 use tauri::{Emitter, Manager};
 
@@ -262,6 +264,13 @@ async fn dvr_mods_catalog() -> Result<Vec<dvr_mods::CatalogMod>, String> {
 }
 
 #[tauri::command]
+async fn dvr_mod_images(repos: Vec<String>) -> Result<Vec<dvr_mods::PortImage>, String> {
+    tauri::async_runtime::spawn_blocking(move || dvr_mods::mod_images(&repos))
+        .await
+        .map_err(|_| "unavailable".to_string())
+}
+
+#[tauri::command]
 async fn dvr_port_images(repos: Vec<String>) -> Result<Vec<dvr_mods::PortImage>, String> {
     tauri::async_runtime::spawn_blocking(move || dvr_mods::port_images(&repos))
         .await
@@ -322,17 +331,57 @@ async fn ingame_bar_do(what: String, handle: tauri::AppHandle) -> Result<(), Str
     }
 }
 
+static SHOWN_ONCE: AtomicBool = AtomicBool::new(false);
+
+fn wait_for_previous() {
+    let Some(pid) = std::env::args().find_map(|a| {
+        a.strip_prefix("--after=")
+            .and_then(|p| p.parse::<u32>().ok())
+    }) else {
+        return;
+    };
+    let until = std::time::Instant::now() + std::time::Duration::from_secs(20);
+    while platform::process_alive(pid) && std::time::Instant::now() < until {
+        std::thread::sleep(std::time::Duration::from_millis(100));
+    }
+}
+
+#[tauri::command]
+fn tray_do(what: String, handle: tauri::AppHandle) -> Result<(), String> {
+    tray::act(&handle, &what)
+}
+
+#[tauri::command]
+fn main_ready(handle: tauri::AppHandle) {
+    if !SHOWN_ONCE.swap(true, Ordering::Relaxed) {
+        tray::show_main(&handle);
+    }
+}
+
 fn main() {
     platform::init_environment();
     proxy::apply(settings_store::load().proxy_url());
     cli::run_if_asked();
+    wait_for_previous();
     launcher::migrate_old_folders();
     tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, _, _| {
+            tray::show_main(app);
+        }))
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(
             tauri_plugin_window_state::Builder::default()
-                .with_denylist(&[splash::LABEL, update_screen::LABEL, ingame_bar::LABEL])
+                .with_state_flags(
+                    tauri_plugin_window_state::StateFlags::all()
+                        - tauri_plugin_window_state::StateFlags::VISIBLE,
+                )
+                .with_denylist(&[
+                    splash::LABEL,
+                    update_screen::LABEL,
+                    ingame_bar::LABEL,
+                    tray::LABEL,
+                ])
                 .build(),
         )
         .plugin(tauri_plugin_opener::init())
@@ -356,6 +405,20 @@ fn main() {
             if let Some(window) = tauri_app.get_webview_window("main") {
                 glass(&window);
             }
+            if let Err(error) = tray::init(tauri_app.handle()) {
+                eprintln!("tray: {error}");
+            }
+            let handle = tauri_app.handle().clone();
+            std::thread::spawn(move || {
+                std::thread::sleep(std::time::Duration::from_secs(5));
+                if let Some(main) = handle.get_webview_window("main") {
+                    if !main.is_visible().unwrap_or(true)
+                        && !SHOWN_ONCE.swap(true, Ordering::Relaxed)
+                    {
+                        tray::show_main(&handle);
+                    }
+                }
+            });
             let handle = tauri_app.handle().clone();
             std::thread::spawn(move || loop {
                 std::thread::sleep(std::time::Duration::from_secs(2));
@@ -401,6 +464,21 @@ fn main() {
             });
             Ok(())
         })
+        .on_window_event(|window, event| {
+            if window.label() != "main" {
+                return;
+            }
+            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                let quit = window
+                    .try_state::<Shared>()
+                    .and_then(|s| s.app.try_lock().ok().map(|a| a.saved.quit_on_close))
+                    .unwrap_or(false);
+                if !quit && tray::available() {
+                    api.prevent_close();
+                    let _ = window.hide();
+                }
+            }
+        })
         .invoke_handler(tauri::generate_handler![
             snapshot,
             act,
@@ -412,17 +490,23 @@ fn main() {
             dvr_mods_catalog,
             dvr_launcher_releases,
             dvr_port_images,
+            dvr_mod_images,
             build_activity_feed,
             probe_link,
             window_look,
             ingame_bar_info,
-            ingame_bar_do
+            ingame_bar_do,
+            tray_do,
+            main_ready
         ])
         .build(tauri::generate_context!())
         .expect("DVR Launcher could not start")
-        .run(|_, event| {
-            if let tauri::RunEvent::Exit = event {
-                git_locks::stop_all();
+        .run(|app, event| match event {
+            tauri::RunEvent::Exit => git_locks::stop_all(),
+            #[cfg(target_os = "macos")]
+            tauri::RunEvent::Reopen { .. } => tray::show_main(app),
+            _ => {
+                let _ = app;
             }
         });
 }

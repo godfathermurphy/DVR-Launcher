@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import { Leaderboard, useBoardPercent } from "./leaderboard"
 import { useShallow } from "zustand/react/shallow"
 import { motion } from "motion/react"
-import { Plus, ArrowLeft, Check, ExternalLink, Gauge, Search, Star } from "lucide-react"
+import { Plus, ArrowLeft, Check, ExternalLink, Gauge, HardDriveDownload, Search, Star } from "lucide-react"
 import { useT } from "@/i18n"
 import { openUrl } from "@/lib/api"
 import { matchesCard } from "@/lib/compat"
@@ -50,7 +50,7 @@ function PortCard({ p, current, onOpen }: { p: Project; current: boolean; onOpen
     <motion.button layout type="button" onClick={onOpen} className={cn("group relative aspect-[16/10] overflow-hidden rounded-2xl text-start ring-2 transition", current ? "ring-[var(--dvr-accent)]" : "ring-transparent hover:ring-white/20")}>
       <PortArt p={p} className="absolute inset-0 transition duration-500 group-hover:scale-[1.04]" avatar={false} />
       <div className="absolute inset-x-0 top-0 flex items-center gap-1.5 p-3">
-        {p.installed && <span className="size-2 rounded-full bg-[#35d49a]" title={t("dvr.ports.installed")} />}
+        {p.installed && <span className="inline-flex h-7 items-center gap-1.5 rounded-lg bg-black/55 px-2.5 text-[12px] font-semibold text-[#8fe9c5] ring-1 ring-[#35d49a]/35 backdrop-blur"><HardDriveDownload className="size-3.5" aria-hidden />{t("dvr.ports.installed")}</span>}
         {p.update && <span className="rounded-md bg-[var(--dvr-accent)] px-1.5 py-0.5 text-[10.5px] font-semibold text-white">{t("dvr.ports.updateReady")}</span>}
         {p.listing.nuked && <span className="rounded-md bg-[#ff5f6d]/80 px-1.5 py-0.5 text-[10.5px] font-semibold text-white">{t("dvr.ports.removed")}</span>}
         <span className="ms-auto flex gap-1">

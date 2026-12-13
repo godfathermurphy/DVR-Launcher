@@ -394,7 +394,14 @@ fn look_up_forge(repo: &str, host: &str, name: &str) -> PortImage {
 }
 
 pub(crate) fn port_images(repos: &[String]) -> Vec<PortImage> {
-    let path = image_cache_path();
+    images_in(image_cache_path(), repos)
+}
+
+pub(crate) fn mod_images(repos: &[String]) -> Vec<PortImage> {
+    images_in(image_cache_path().with_file_name("mod-images.json"), repos)
+}
+
+fn images_in(path: std::path::PathBuf, repos: &[String]) -> Vec<PortImage> {
     let mut cache: ImageCache = std::fs::read_to_string(&path)
         .ok()
         .and_then(|t| serde_json::from_str(&t).ok())
@@ -455,10 +462,62 @@ pub(crate) struct CatalogMod {
     pub repo: String,
     pub trust: String,
     pub checked: bool,
+    pub updated: Option<String>,
 }
 
-const ELSEWHERE: &[&str] = &["macos", "apple silicon", "linux", "ps5", "metal"];
+const MAC_ONLY: &[&str] = &["macos", "apple silicon", "metal", " mac "];
+const RUNTIME_WORDS: &[&str] = &[
+    "runtime",
+    "recompilation",
+    "compatibility",
+    "boot",
+    "dlls",
+    "sdk",
+    "workspace",
+    "emulat",
+];
 const SKIPPED: &[&str] = &["ports", "research"];
+const FILE_KINDS: &[&str] = &["tool", "utility", "graphics", "audio", "patch"];
+
+fn windows_listed(words: &str) -> bool {
+    [
+        "windows,",
+        "windows and",
+        "windows &",
+        "windows /",
+        "and windows",
+        ", windows",
+        "& windows",
+        "for windows",
+        "on windows",
+    ]
+    .iter()
+    .any(|w| words.contains(w))
+}
+
+fn other_platform_only(words: &str) -> bool {
+    let padded = format!(" {words} ");
+    let elsewhere = MAC_ONLY.iter().any(|w| padded.contains(w)) || words.contains("linux");
+    elsewhere && !windows_listed(words)
+}
+
+fn for_pc(e: &serde_json::Value, words: &str) -> bool {
+    let targets: Vec<&str> = e["targets"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|x| x.as_str())
+        .collect();
+    if targets.iter().any(|t| matches!(*t, "pc-port" | "pc")) {
+        return true;
+    }
+    let kind = e["kind"].as_str().unwrap_or("");
+    targets.contains(&"xbox")
+        && FILE_KINDS.contains(&kind)
+        && !words.trim().is_empty()
+        && !RUNTIME_WORDS.iter().any(|w| words.contains(w))
+        && (!words.contains("ps5") || words.contains("xbox"))
+}
 
 pub(crate) fn parse_catalog(body: &[u8]) -> Vec<CatalogMod> {
     let Ok(v) = serde_json::from_slice::<serde_json::Value>(body) else {
@@ -470,12 +529,6 @@ pub(crate) fn parse_catalog(body: &[u8]) -> Vec<CatalogMod> {
         .into_iter()
         .flatten()
         .filter(|e| e["status"].as_str() == Some("verified"))
-        .filter(|e| {
-            e["targets"].as_array().is_some_and(|t| {
-                t.iter()
-                    .any(|x| matches!(x.as_str(), Some("pc-port" | "pc")))
-            })
-        })
         .filter_map(|e| {
             let name = text(e, "name")?;
             let summary = text(e, "summary").unwrap_or_default();
@@ -483,9 +536,11 @@ pub(crate) fn parse_catalog(body: &[u8]) -> Vec<CatalogMod> {
             let kind = text(e, "kind").unwrap_or_default();
             let repo = text(e, "repo").filter(|r| r.starts_with("https://"))?;
             let words = format!("{name} {summary}").to_lowercase();
+            let about = summary.to_lowercase();
             if SKIPPED.contains(&category.as_str())
                 || kind == "launcher"
-                || ELSEWHERE.iter().any(|w| words.contains(w))
+                || !for_pc(e, &about)
+                || other_platform_only(&words)
             {
                 return None;
             }
@@ -502,6 +557,7 @@ pub(crate) fn parse_catalog(body: &[u8]) -> Vec<CatalogMod> {
                 checked: e["artifacts"]
                     .as_array()
                     .is_some_and(|a| a.iter().any(|x| x["sha256"].is_string())),
+                updated: text(e, "updated"),
             })
         })
         .collect();
@@ -620,5 +676,26 @@ mod tests {
         assert_eq!(names, ["Save Garage", "Trainer"]);
         assert!(found[0].checked);
         assert!(!found[1].checked);
+    }
+
+    #[test]
+    fn the_catalog_keeps_pc_tools_that_name_other_systems() {
+        let body = br#"{"entries":[
+          {"id":"1","name":"save-garage","summary":"Save editor for GTA VI story mode: PS5 saves through the console's own Data Transfer","category":"tools","kind":"tool","targets":["ps5-jailbreak","xbox","pc-port"],"status":"verified","repo":"https://github.com/x/1","trust":"A"},
+          {"id":"2","name":"gta6-ps5-to-victory","summary":"transfer your PS5 save to PC","category":"scripts","kind":"utility","targets":["ps5-jailbreak","xbox","pc-port"],"status":"verified","repo":"https://github.com/x/2","trust":"A"},
+          {"id":"3","name":"openRAGE","summary":"OpenIV alternative for Windows, Linux and Mac.","category":"tools","kind":"tool","targets":["ps5-jailbreak","pc-port"],"status":"verified","repo":"https://github.com/x/3","trust":"A"},
+          {"id":"4","name":"nativ64","summary":"Windows host APIs reimplemented natively on Linux","category":"tools","kind":"tool","targets":["xbox","pc-port"],"status":"verified","repo":"https://github.com/x/4","trust":"A"},
+          {"id":"5","name":"VIvid","summary":"GTA VI running natively on Apple Silicon, with Rust and Metal","category":"tools","kind":"tool","targets":["xbox","pc-port"],"status":"verified","repo":"https://github.com/x/5","trust":"A"},
+          {"id":"6","name":"SixNG","summary":"Asset extractor for your own GTA VI install (Xbox Series, RPF9)","category":"tools","kind":"tool","targets":["xbox"],"status":"verified","repo":"https://github.com/x/6","trust":"A"},
+          {"id":"7","name":"vesper","summary":"DirectX 12 compatibility and renderer-porting runtime for Xbox Series titles","category":"tools","kind":"tool","targets":["xbox"],"status":"verified","repo":"https://github.com/x/7","trust":"A"},
+          {"id":"8","name":"gta6-mnk-mod","summary":"Mouse & keyboard for GTA VI on PS5 (chiaki-ng Remote Play)","category":"tools","kind":"tool","targets":["ps5-jailbreak","xbox"],"status":"verified","repo":"https://github.com/x/8","trust":"A"},
+          {"id":"9","name":"VI-Patch","summary":"VI patches for PS5","category":"scripts","kind":"patch","targets":["ps5-jailbreak"],"status":"verified","repo":"https://github.com/x/9","trust":"A","updated":"2026-12-01"}
+        ]}"#;
+        let mut names: Vec<String> = parse_catalog(body).into_iter().map(|m| m.name).collect();
+        names.sort();
+        assert_eq!(
+            names,
+            ["SixNG", "gta6-ps5-to-victory", "openRAGE", "save-garage"]
+        );
     }
 }

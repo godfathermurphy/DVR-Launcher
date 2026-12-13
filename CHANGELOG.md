@@ -1,5 +1,43 @@
 # Changelog
 
+## 0.1.3
+
+### Ports from anywhere
+- Ports are found in any launcher folder or on any drive, including Americas Launcher sources such as Vodka, MiniXS, Darner and FoxHound, and play with their own shader cache and saves.
+- Updates and older versions of those ports pick the release made for your card.
+
+### Playing
+- Shader preparation shows its real progress and the card closes when it is done.
+- Live frame rate and memory while you play, and a button to close the game.
+- Settings tune themselves from your own sessions: after each session the measured result is kept and the next start adjusts to it.
+
+### Ports
+- Every port shows the cards it is made for (NVIDIA, AMD, Intel), and the list and grid filter by card. Ports without reports take their cards from their release file names.
+- A full page for each port with a back button and a GitHub link.
+- The local game art shows at once while the port's own picture loads.
+
+### Look
+- A wider sidebar with names and your ports with their state, and a button to make it small.
+- The window buttons and the notification bell sit at the top right of the window in every language.
+- Full screen layout, and the home screen shows the port you played last.
+- The window opens at its final size, without the "choose a port" screen flashing first.
+- Sort and language menus open as dark DVR menus instead of the plain system list.
+- Installed ports carry an "Installed" badge with an icon.
+- The update window and the update card wear the DVR look.
+
+### Tray
+- Closing the window keeps DVR running next to the clock. Its icon opens the launcher; a right click opens a DVR menu with your last port and a Play button, shortcuts to every screen, and a full quit. A setting turns this off.
+- Opening DVR again brings back the running window instead of starting a second copy.
+
+### Mods
+- A mods library tab from the community catalog, with types (tools, scripts and menus, graphics, audio, vehicles, maps), search, the newest first, and a picture for each mod from its page.
+- PC tools that mention other systems are no longer hidden: Save Garage, PS5 to Victory, openRAGE and more. Xbox file tools such as extractors and texture viewers show too; ports and runtimes stay in the ports list.
+
+### Leaderboard
+- Pick a source: DVR (all sources), PortWatch Lab, community tests, GitHub downloads, GitHub stars or tracker FPS, each ranked by its own numbers.
+- Refreshes in the background, and "Updated" shows when it was last fetched.
+- GitHub answers are kept on disk, so the last data shows when GitHub limits requests.
+
 ## 0.1.2
 
 ### Fixed

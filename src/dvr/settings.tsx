@@ -146,6 +146,7 @@ function PlayTab() {
       <Block>
         <Row label={t("dvr.set.playOnOpen")}><Toggle on={s.play_on_open} onChange={(v) => set({ play_on_open: v })} label={t("dvr.set.playOnOpen")} /></Row>
         {windows && <Row label={t("dvr.set.ingameBar")} hint={t("dvr.set.ingameBarHint")}><Toggle on={s.ingame_bar} onChange={(v) => set({ ingame_bar: v })} label={t("dvr.set.ingameBar")} /></Row>}
+        <Row label={t("dvr.set.keepInTray")} hint={t("dvr.set.keepInTrayHint")}><Toggle on={!s.quit_on_close} onChange={(v) => set({ quit_on_close: !v })} label={t("dvr.set.keepInTray")} /></Row>
         {windows && (
           <Row label={t("dvr.set.quit")} hint={t("dvr.set.quitHint")}>
             <Select value={s.quit_hotkey} onChange={(e) => set({ quit_hotkey: e.target.value })} aria-label={t("dvr.set.quit")} className="min-w-[150px]" dir="ltr">
@@ -168,7 +169,7 @@ function PlayTab() {
   )
 }
 
-function patchOf(patch: Partial<{ warm_before_play: boolean; play_on_open: boolean; ingame_bar: boolean; quit_hotkey: string; warm_pipelines: boolean; launch_args: string }>) {
+function patchOf(patch: Partial<{ warm_before_play: boolean; play_on_open: boolean; ingame_bar: boolean; quit_on_close: boolean; quit_hotkey: string; warm_pipelines: boolean; launch_args: string }>) {
   return patch
 }
 

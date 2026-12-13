@@ -377,6 +377,7 @@ export interface Snapshot {
     warm_before_play: boolean
     play_on_open: boolean
     ingame_bar: boolean
+    quit_on_close?: boolean
     quit_hotkey: string
     warm_pipelines: boolean
     launch_args: string
@@ -871,7 +872,7 @@ export type Action =
   | { type: "find_game_files" }
   | {
       type: "set_settings"
-      patch: Partial<{ warm_before_play: boolean; play_on_open: boolean; ingame_bar: boolean; quit_hotkey: string; warm_pipelines: boolean; launch_args: string; extra_env: string; proxy_url: string }>
+      patch: Partial<{ warm_before_play: boolean; play_on_open: boolean; ingame_bar: boolean; quit_on_close: boolean; quit_hotkey: string; warm_pipelines: boolean; launch_args: string; extra_env: string; proxy_url: string }>
     }
   | { type: "set_default_graphics"; graphics: Graphics }
   | { type: "set_project_graphics"; repo: string; graphics: Graphics | null }
@@ -1116,6 +1117,10 @@ export interface BoardRow {
   fits: boolean
   installed: boolean
   notes: BoardNote[]
+  bench_fps?: number | null
+  bench_pcs?: number
+  listed_fps?: number | null
+  commits7d?: number | null
 }
 
 export interface Leaderboard {
@@ -1124,6 +1129,7 @@ export interface Leaderboard {
   tier: string | null
   card: string | null
   generated: string | null
+  refreshed?: number | null
   fetching: boolean
 }
 

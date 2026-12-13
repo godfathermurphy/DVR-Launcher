@@ -3,9 +3,10 @@ import { create } from "zustand"
 import { AnimatePresence, motion } from "motion/react"
 import { BookOpen, Check, Download, ExternalLink, Gamepad2, Globe, Languages, LayoutGrid, Loader2, Palette, Play, Puzzle, RefreshCw, ShieldCheck, Sparkles, Star, Trash2, Wrench } from "lucide-react"
 import { ModsView } from "@/features/library/mods-view"
-import { useT } from "@/i18n"
+import { useShallow } from "zustand/react/shallow"
+import { useLocale, useT } from "@/i18n"
 import { act, inTauri, openUrl } from "@/lib/api"
-import { run, useStore } from "@/lib/store"
+import { allProjects, run, useStore } from "@/lib/store"
 import type { DvrFamily, DvrModState, DvrModsView, ReshadeLook } from "@/lib/types"
 import { BrandMark, GitHubMark, isGitHub } from "./brands"
 import { cn } from "@/lib/utils"
@@ -58,7 +59,69 @@ const TABS: { id: Tab; icon: typeof Puzzle }[] = [
   { id: "library", icon: BookOpen },
 ]
 
-interface CatalogMod { id: string; name: string; summary: string; category: string; kind: string; version: string | null; license: string | null; repo: string; trust: string; checked: boolean }
+interface CatalogMod { id: string; name: string; summary: string; category: string; kind: string; version: string | null; license: string | null; repo: string; trust: string; checked: boolean; updated?: string | null }
+
+const CATS = ["all", "tools", "scripts", "graphics", "audio", "vehicles", "maps"] as const
+type Cat = (typeof CATS)[number]
+const CAT_NAME = { all: "catAll", tools: "catTools", scripts: "catScripts", graphics: "catGraphics", audio: "catAudio", vehicles: "catVehicles", maps: "catMaps" } as const
+
+function repoKey(repo: string) {
+  return repo.trim().replace(/^https?:\/\/(www\.)?github\.com\//i, "").replace(/\.git$/i, "").replace(/\/+$/, "").toLowerCase()
+}
+
+const useModImages = create<{ asked: boolean; banners: Record<string, string>; faces: Record<string, string> }>(() => ({ asked: false, banners: {}, faces: {} }))
+
+function imageRepo(repo: string) {
+  return /^https?:\/\/(www\.)?github\.com\//i.test(repo) ? repoKey(repo) : repo.trim().replace(/\/+$/, "")
+}
+
+async function loadModImages(repos: string[]) {
+  if (useModImages.getState().asked || repos.length === 0 || !inTauri) return
+  useModImages.setState({ asked: true })
+  try {
+    const { invoke } = await import("@tauri-apps/api/core")
+    const list = await invoke<{ repo: string; banner: string | null; avatar: string | null }[]>("dvr_mod_images", { repos })
+    const banners: Record<string, string> = {}
+    const faces: Record<string, string> = {}
+    for (const i of list) {
+      if (i.banner) banners[i.repo.toLowerCase()] = i.banner
+      if (i.avatar?.startsWith("data:image/")) faces[i.repo.toLowerCase()] = i.avatar
+    }
+    useModImages.setState({ banners, faces })
+  } catch {
+    useModImages.setState({ asked: false })
+  }
+}
+
+function ModArt({ repo, name }: { repo: string; name: string }) {
+  const key = imageRepo(repo).toLowerCase()
+  const banner = useModImages((s) => s.banners[key] ?? null)
+  const forged = useModImages((s) => s.faces[key] ?? null)
+  const [broken, setBroken] = useState(false)
+  const [faceIn, setFaceIn] = useState(false)
+  const owner = /^https?:\/\/(www\.)?github\.com\/([\w.-]+)\//i.exec(repo)?.[2]
+  const face = owner ? `https://avatars.githubusercontent.com/${owner}?s=160` : forged
+  return (
+    <div className="relative h-[112px] shrink-0 overflow-hidden bg-[linear-gradient(160deg,rgb(var(--dvr-accent-2-rgb)/0.35),#120a19)]">
+      {banner && !broken ? (
+        <img src={banner} alt="" draggable={false} decoding="async" onError={() => setBroken(true)} className="absolute inset-0 size-full object-cover" />
+      ) : face ? (
+        <>
+          <img src={face} alt="" aria-hidden draggable={false} onLoad={() => setFaceIn(true)} className={cn("absolute inset-0 size-full scale-150 object-cover blur-2xl saturate-150 transition-opacity duration-500", faceIn ? "opacity-50" : "opacity-0")} />
+          <img src={face} alt={name} draggable={false} className={cn("absolute start-4 top-1/2 size-16 -translate-y-1/2 rounded-2xl object-cover shadow-[0_12px_30px_-10px_rgb(0_0_0/0.8)] ring-1 ring-white/15 transition-opacity duration-500", faceIn ? "opacity-100" : "opacity-0")} />
+        </>
+      ) : (
+        <div className="absolute inset-0 grid place-items-center"><Puzzle className="size-8 text-white/30" /></div>
+      )}
+      <div className="absolute inset-x-0 bottom-0 h-10 bg-[linear-gradient(0deg,rgb(20_13_28/0.9),transparent)]" />
+    </div>
+  )
+}
+
+function dayOf(date: string | null | undefined, locale: string) {
+  const at = date ? Date.parse(date) : NaN
+  return Number.isNaN(at) ? null : new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", year: "numeric" }).format(at)
+}
 
 const useCatalog = create<{ list: CatalogMod[] | null; failed: boolean }>(() => ({ list: null, failed: false }))
 
@@ -80,16 +143,51 @@ const TRUST_TONE: Record<string, string> = { A: "bg-[#35d49a]/15 text-[#8fe9c5]"
 
 function Library() {
   const t = useT()
-  const { list, failed } = useCatalog()
+  const locale = useLocale()
+  const { list: all, failed } = useCatalog()
+  const ports = useStore(useShallow((s) => (s.snap ? allProjects(s.snap).map((p) => repoKey(p.repo)) : [])))
+  const [cat, setCat] = useState<Cat>("all")
+  const [query, setQuery] = useState("")
   useEffect(() => void loadCatalog(), [])
-  if (failed && !list) return <p className="py-10 text-center text-[13px] text-fg-3">{t("dvr.modsHub.library.failed")}</p>
-  if (!list) return <p className="py-10 text-center text-[13px] text-fg-3">{t("dvr.modsHub.library.loading")}</p>
+  const list = useMemo(() => {
+    const own = new Set(ports)
+    return (all ?? [])
+      .filter((m) => !own.has(repoKey(m.repo)))
+      .sort((a, b) => (b.updated ?? "").localeCompare(a.updated ?? "") || a.trust.localeCompare(b.trust) || a.name.localeCompare(b.name))
+  }, [all, ports])
+  const counts = useMemo(() => {
+    const c: Record<string, number> = { all: list.length }
+    for (const m of list) c[m.category] = (c[m.category] ?? 0) + 1
+    return c
+  }, [list])
+  useEffect(() => {
+    if (list.length) void loadModImages(list.map((m) => imageRepo(m.repo)))
+  }, [list])
+  const shown = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    return list.filter((m) => (cat === "all" || m.category === cat) && (!q || `${m.name} ${m.summary} ${m.repo}`.toLowerCase().includes(q)))
+  }, [list, cat, query])
+  if (failed && !all) return <p className="py-10 text-center text-[13px] text-fg-3">{t("dvr.modsHub.library.failed")}</p>
+  if (!all) return <p className="py-10 text-center text-[13px] text-fg-3">{t("dvr.modsHub.library.loading")}</p>
   return (
     <>
       <p className="mb-4 max-w-[760px] text-[13px] leading-relaxed text-fg-3">{t("dvr.modsHub.library.lead", { count: list.length })}</p>
+      <div className="mb-4 flex flex-wrap items-center gap-1.5">
+        {CATS.filter((c) => c === "all" || counts[c]).map((c) => (
+          <button key={c} type="button" aria-pressed={cat === c} onClick={() => setCat(c)} className={cn("flex h-8 items-center gap-1.5 rounded-lg border px-3 text-[12.5px] transition", cat === c ? "border-[rgb(var(--dvr-accent-rgb)/0.55)] bg-[rgb(var(--dvr-accent-rgb)/0.14)] text-fg" : "border-white/[0.08] text-fg-3 hover:border-white/[0.16] hover:text-fg")}>
+            {t(`dvr.modsHub.library.${CAT_NAME[c]}`)}
+            <span className="text-[11px] tabular-nums text-fg-4">{counts[c] ?? 0}</span>
+          </button>
+        ))}
+        <span className="ms-auto text-[11.5px] text-fg-4">{t("dvr.modsHub.library.newest")}</span>
+        <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("dvr.modsHub.library.search")} aria-label={t("dvr.modsHub.library.search")} className="h-8 w-[220px] rounded-lg border border-white/10 bg-[#140d1c] px-3 text-[12.5px] text-fg outline-none placeholder:text-fg-4 focus-visible:border-[var(--dvr-accent)]" />
+      </div>
+      {shown.length === 0 && <p className="py-10 text-center text-[13px] text-fg-3">{t("dvr.modsHub.library.none")}</p>}
       <div className="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-3">
-        {list.map((m) => (
-          <div key={m.id} className="flex flex-col rounded-2xl border border-white/[0.07] bg-white/[0.025] p-4">
+        {shown.map((m) => (
+          <div key={m.id} className="flex flex-col overflow-hidden rounded-2xl border border-white/[0.07] bg-white/[0.025]">
+            <ModArt repo={m.repo} name={m.name} />
+            <div className="flex flex-1 flex-col p-4 pt-3">
             <div className="flex items-start gap-3">
               <div className="min-w-0 flex-1">
                 <div className="truncate text-[15px] font-semibold" dir="ltr">{m.name}</div>
@@ -101,12 +199,14 @@ function Library() {
             <div className="mt-3 flex flex-wrap items-center gap-1.5 text-[11px] text-fg-3">
               {m.version && <span className="rounded bg-white/[0.06] px-1.5 py-0.5" dir="ltr">{m.version}</span>}
               {m.license && <span className="rounded bg-white/[0.06] px-1.5 py-0.5" dir="ltr">{m.license}</span>}
+              {dayOf(m.updated, locale) && <span className="rounded bg-white/[0.06] px-1.5 py-0.5">{t("dvr.modsHub.library.updated", { date: dayOf(m.updated, locale) ?? "" })}</span>}
               {m.checked && <span className="inline-flex items-center gap-1 rounded bg-[#35d49a]/10 px-1.5 py-0.5 text-[#8fe9c5]"><ShieldCheck className="size-3" />{t("dvr.modsHub.library.checked")}</span>}
             </div>
             <button type="button" onClick={() => void openUrl(m.repo)} className="mt-3 flex h-9 items-center justify-center gap-2 rounded-xl border border-white/10 text-[13px] font-semibold text-fg transition hover:bg-white/[0.07]">
               {isGitHub(m.repo) ? <GitHubMark className="size-4" /> : <ExternalLink className="size-4" />}
               {isGitHub(m.repo) ? "GitHub" : t("dvr.modsHub.open")}
             </button>
+            </div>
           </div>
         ))}
       </div>

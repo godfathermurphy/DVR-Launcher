@@ -60,6 +60,10 @@ export function Hero({ onScreen, port, top }: { onScreen: (s: DvrScreen) => void
   const p = port ?? played
   const system = useStore((s) => s.snap?.system ?? null)
   const spot = useStore((s) => s.snap?.found_elsewhere?.find((f) => f.repo === p?.repo) ?? null)
+  const listing = useStore((s) => s.snap?.list.status === "loading")
+  if (!p && listing) {
+    return <section aria-busy className="relative flex min-h-[560px] flex-1 items-end overflow-hidden bg-[radial-gradient(120%_80%_at_80%_0%,rgb(var(--dvr-accent-rgb)/0.10),transparent_60%)]" />
+  }
   if (!p) {
     return (
       <section className="relative flex min-h-[560px] flex-1 items-end overflow-hidden">

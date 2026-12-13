@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type ReactNode, type SelectHTMLAttributes } from "react"
+import { Children, isValidElement, useEffect, useRef, useState, type OptionHTMLAttributes, type ReactNode } from "react"
+import { Select as RSelect } from "radix-ui"
 import { useShallow } from "zustand/react/shallow"
 import { Check, ChevronDown, Cpu, Download, Loader2, Play, Settings2, Square } from "lucide-react"
 import { actionState, startPlay } from "@/features/library/primary-action"
@@ -8,14 +9,38 @@ import { run, useAlias, useSelected, useStore } from "@/lib/store"
 import { cn } from "@/lib/utils"
 import { installWithRuntimes } from "./runtimes"
 
-export function Select({ className, children, dir, ...rest }: SelectHTMLAttributes<HTMLSelectElement>) {
+const EMPTY = "__dvr_empty__"
+
+interface SelectProps {
+  value: string
+  onChange: (e: { target: { value: string } }) => void
+  children: ReactNode
+  className?: string
+  dir?: "ltr" | "rtl"
+  "aria-label"?: string
+}
+
+export function Select({ value, onChange, children, className, dir, "aria-label": label }: SelectProps) {
+  const options = Children.toArray(children).flatMap((c) => (isValidElement<OptionHTMLAttributes<HTMLOptionElement>>(c) ? [{ value: String(c.props.value ?? ""), label: c.props.children as ReactNode, lang: c.props.lang }] : []))
   return (
-    <span dir={dir} className={cn("relative inline-flex", className)}>
-      <select {...rest} dir={dir} className="h-9 w-full cursor-pointer appearance-none rounded-xl border border-white/10 bg-[#140d1c] ps-3.5 pe-9 text-[13px] text-fg-2 outline-none transition hover:border-white/20 hover:text-fg focus-visible:border-[var(--dvr-accent)] [&>option]:bg-[#140d1c] [&>option]:text-fg">
-        {children}
-      </select>
-      <ChevronDown aria-hidden className="pointer-events-none absolute end-3 top-1/2 size-4 -translate-y-1/2 text-fg-3" />
-    </span>
+    <RSelect.Root value={value === "" ? EMPTY : value} onValueChange={(v) => onChange({ target: { value: v === EMPTY ? "" : v } })} dir={dir}>
+      <RSelect.Trigger aria-label={label} dir={dir} className={cn("group inline-flex h-9 items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#140d1c] ps-3.5 pe-3 text-[13px] text-fg-2 outline-none transition hover:border-white/20 hover:text-fg focus-visible:border-[var(--dvr-accent)] data-[state=open]:border-[var(--dvr-accent)] data-[state=open]:text-fg", className)}>
+        <span className="truncate"><RSelect.Value /></span>
+        <RSelect.Icon><ChevronDown aria-hidden className="size-4 text-fg-3 transition-transform duration-200 group-data-[state=open]:rotate-180" /></RSelect.Icon>
+      </RSelect.Trigger>
+      <RSelect.Portal>
+        <RSelect.Content position="popper" sideOffset={6} dir={dir} className="z-[100] max-h-[min(360px,var(--radix-select-content-available-height))] min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-xl border border-white/10 bg-[#1a1124]/95 p-1 shadow-[0_18px_48px_-12px_rgb(0_0_0/0.75)] backdrop-blur-xl">
+          <RSelect.Viewport>
+            {options.map((o) => (
+              <RSelect.Item key={o.value} value={o.value === "" ? EMPTY : o.value} lang={o.lang} className="relative flex h-9 cursor-pointer select-none items-center rounded-lg ps-3 pe-8 text-[13px] text-fg-2 outline-none transition-colors data-[highlighted]:bg-white/[0.08] data-[highlighted]:text-fg data-[state=checked]:text-fg">
+                <RSelect.ItemText>{o.label}</RSelect.ItemText>
+                <RSelect.ItemIndicator className="absolute end-2.5 inline-flex items-center"><Check className="size-3.5 text-[var(--dvr-accent-text)]" /></RSelect.ItemIndicator>
+              </RSelect.Item>
+            ))}
+          </RSelect.Viewport>
+        </RSelect.Content>
+      </RSelect.Portal>
+    </RSelect.Root>
   )
 }
 

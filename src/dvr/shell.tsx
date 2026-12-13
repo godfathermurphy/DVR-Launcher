@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { Direction } from "radix-ui"
 import { Toaster } from "sonner"
 import { motion } from "motion/react"
@@ -14,7 +14,8 @@ import { LauncherUpdate } from "@/features/shared/launcher-update"
 import { JobCard } from "@/components/shell/job-card"
 import { OfflineStrip } from "@/components/shell/offline-strip"
 import { isRtl, useLocale, useT } from "@/i18n"
-import { act, getBackend, openLink, platformName } from "@/lib/api"
+import { act, getBackend, inTauri, openLink, platformName } from "@/lib/api"
+import { startPlay } from "@/features/library/primary-action"
 import { allProjects, run, scheduleRefresh, useStore } from "@/lib/store"
 import { cn } from "@/lib/utils"
 import type { FoundSpot } from "@/lib/types"
@@ -28,6 +29,7 @@ import { DvrProgress } from "./progress"
 import { DvrRuntime, RuntimeGate } from "./runtimes"
 import { DvrSettings } from "./settings"
 import { UpdateBell, UpdateWatch, WhatsNewSheet } from "./updates"
+import { usePlayed } from "./parts"
 import { StoryGuard } from "./story"
 import { Welcome } from "./welcome"
 
@@ -67,7 +69,8 @@ function Rail({ screen, onScreen }: { screen: DvrScreen; onScreen: (s: DvrScreen
     return null
   }
   return (
-    <nav aria-label={t("dvr.nav.label")} className={cn("relative z-40 flex shrink-0 flex-col gap-1 border-e border-white/[0.06] bg-black/30 py-3 backdrop-blur-xl transition-[width] duration-200", small ? "w-[68px] items-center" : "w-[236px] px-3")}>
+    <nav aria-label={t("dvr.nav.label")} className={cn("relative z-40 flex shrink-0 flex-col gap-1 border-e border-white/[0.06] bg-black/30 py-3 backdrop-blur-xl transition-[width] duration-200 rtl:pt-12", small ? "w-[68px] items-center" : "w-[236px] px-3")}>
+      <div data-tauri-drag-region className="drag absolute inset-x-0 top-0 hidden h-11 rtl:block" />
       <div className={cn("mb-3 flex items-center", small ? "flex-col gap-2" : "gap-2.5 px-1")}>
         <button type="button" onClick={() => onScreen("home")} aria-label={t("dvr.nav.home")} className="shrink-0">
           <img src="/logo.png" alt="" width={38} height={38} draggable={false} className="rounded-[11px]" />
@@ -142,13 +145,15 @@ function Rail({ screen, onScreen }: { screen: DvrScreen; onScreen: (s: DvrScreen
 }
 
 function TopBar() {
+  return <div data-tauri-drag-region="deep" className="drag absolute inset-x-0 top-0 z-30 h-11" />
+}
+
+function TopControls() {
   const mac = (useStore((s) => s.snap?.brand.platform) ?? platformName()) === "macos"
   return (
-    <div dir="ltr" data-tauri-drag-region="deep" className="drag absolute inset-x-0 top-0 z-30 flex h-11 items-center justify-end gap-2 px-3">
-      <div className="flex items-center gap-1.5 [-webkit-app-region:no-drag]">
-        <UpdateBell />
-        {!mac && <WindowControls />}
-      </div>
+    <div dir="ltr" className="absolute top-0 right-0 z-50 flex h-11 items-center gap-1.5 pe-3 ps-2 [-webkit-app-region:no-drag]">
+      <UpdateBell />
+      {!mac && <WindowControls />}
     </div>
   )
 }
@@ -165,10 +170,51 @@ export function DvrApp() {
   const rtl = isRtl(useLocale())
   const ready = useStore((s) => s.snap !== null)
   const [screen, setScreen] = useState<DvrScreen>(startScreen)
+  const played = usePlayed()
+  const playedRef = useRef(played)
+  playedRef.current = played
   useSharePrompt()
   useAutoplay()
   const repos = useStore(useShallow((s) => (s.snap?.list.status === "ready" ? allProjects(s.snap).map(imageKey) : [])))
   useEffect(() => void loadPortImages(repos), [repos])
+  useEffect(() => {
+    if (!ready || !inTauri) return
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      void import("@tauri-apps/api/core").then(({ invoke }) => invoke("main_ready").catch(() => undefined))
+    }))
+  }, [ready])
+  useEffect(() => {
+    if (!inTauri) return
+    let off: (() => void) | undefined
+    let live = true
+    const tray = (what: string) => void import("@tauri-apps/api/core").then(({ invoke }) => invoke("tray_do", { what })).catch(() => undefined)
+    void import("@tauri-apps/api/event").then(async ({ listen }) => {
+      const stop = await listen<string>("dvr://tray", (e) => {
+        const what = e.payload
+        if (what === "play") {
+          const p = playedRef.current
+          if (!p?.installed) {
+            tray("ports")
+            return
+          }
+          void startPlay(p.repo)
+            .then(() => {
+              if (useStore.getState().dialog) tray("open")
+            })
+            .catch(() => tray("open"))
+          return
+        }
+        const asked = SCREENS.find((s) => s === what)
+        if (asked) setScreen(asked)
+      })
+      if (live) off = stop
+      else stop()
+    })
+    return () => {
+      live = false
+      off?.()
+    }
+  }, [])
   useEffect(() => {
     let off: (() => void) | undefined
     void getBackend().then(async (b) => {
@@ -208,6 +254,7 @@ export function DvrApp() {
           </div>
           {ready && <OfflineStrip />}
           </div>
+          <TopControls />
         </div>
         <Dialogs />
         <ShareDialog />

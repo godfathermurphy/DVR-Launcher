@@ -410,6 +410,7 @@ pub fn restart_with(update: &DownloadedUpdate) -> Result<(), String> {
             .map_err(|error| restore(msg!("Could not put the update in place: {error}")))?;
         if let Err(error) = std::process::Command::new(&executable)
             .arg("--updated")
+            .arg(format!("--after={}", std::process::id()))
             .spawn()
         {
             return Err(restore(msg!("Could not start the new version: {error}")));

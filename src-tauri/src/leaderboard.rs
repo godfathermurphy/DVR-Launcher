@@ -38,6 +38,10 @@ pub(crate) struct Row {
     pub fits: bool,
     pub installed: bool,
     pub notes: Vec<&'static str>,
+    pub bench_fps: Option<f64>,
+    pub bench_pcs: u32,
+    pub listed_fps: Option<f64>,
+    pub commits7d: Option<u64>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
@@ -251,6 +255,13 @@ pub(crate) fn board(
                 fits,
                 installed: e.installed,
                 notes,
+                bench_fps: same_vendor
+                    .fps()
+                    .or(all.fps())
+                    .map(|f| (f * 10.0).round() / 10.0),
+                bench_pcs: all.pcs,
+                listed_fps: e.listed_fps.map(|f| (f * 10.0).round() / 10.0),
+                commits7d: e.commits7d,
             }
         })
         .collect();

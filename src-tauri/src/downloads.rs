@@ -12,6 +12,8 @@ const KEEP_FOR_PLAYER: u64 = 35;
 pub(crate) struct Count {
     pub total: u64,
     pub at: u64,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub cards: Vec<String>,
 }
 
 static RUNNING: Mutex<bool> = Mutex::new(false);
@@ -62,7 +64,23 @@ pub(crate) fn sum_downloads(releases: &serde_json::Value) -> u64 {
         .unwrap_or(0)
 }
 
-fn fetch(repo: &str) -> Result<(u64, Option<u64>), String> {
+pub(crate) fn asset_cards(releases: &serde_json::Value) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for r in releases.as_array().into_iter().flatten().take(5) {
+        for a in r["assets"].as_array().into_iter().flatten() {
+            for c in crate::portwatch::cards_from_name(a["name"].as_str().unwrap_or("")) {
+                if !out.iter().any(|x| x == c) {
+                    out.push(c.to_owned());
+                }
+            }
+        }
+    }
+    out
+}
+
+type Fetched = (u64, Vec<String>, Option<u64>);
+
+fn fetch(repo: &str) -> Result<Fetched, String> {
     let url = format!("https://api.github.com/repos/{repo}/releases?per_page=30");
     let response = ureq::get(&url)
         .set("User-Agent", crate::brand::USER_AGENT)
@@ -75,14 +93,14 @@ fn fetch(repo: &str) -> Result<(u64, Option<u64>), String> {
                 .header("x-ratelimit-remaining")
                 .and_then(|v| v.parse::<u64>().ok());
             let body: serde_json::Value = r.into_json().map_err(|e| e.to_string())?;
-            Ok((sum_downloads(&body), left))
+            Ok((sum_downloads(&body), asset_cards(&body), left))
         }
-        Err(ureq::Error::Status(404 | 451, _)) => Ok((0, None)),
+        Err(ureq::Error::Status(404 | 451, _)) => Ok((0, Vec::new(), None)),
         Err(ureq::Error::Status(403, r)) => {
             let limited = r.header("x-ratelimit-remaining") == Some("0");
             let text = r.into_string().unwrap_or_default();
             if !limited && text.contains("blocked") {
-                Ok((0, None))
+                Ok((0, Vec::new(), None))
             } else {
                 Err("rate limited".into())
             }
@@ -115,8 +133,15 @@ pub(crate) fn refresh(dir: PathBuf, repos: Vec<String>, changed: impl Fn() + Sen
         let mut wrote = false;
         for repo in stale.into_iter().take(PER_RUN) {
             match fetch(&repo) {
-                Ok((total, left)) => {
-                    counts.insert(repo, Count { total, at: now() });
+                Ok((total, cards, left)) => {
+                    counts.insert(
+                        repo,
+                        Count {
+                            total,
+                            at: now(),
+                            cards,
+                        },
+                    );
                     wrote = true;
                     if left.is_some_and(|l| l < KEEP_FOR_PLAYER) {
                         break;
@@ -169,5 +194,16 @@ mod tests {
             sum_downloads(&serde_json::json!({ "message": "Not Found" })),
             0
         );
+    }
+
+    #[test]
+    fn cards_come_from_release_file_names() {
+        let body = serde_json::json!([
+            { "assets": [{ "name": "Port-AMD-v2.zip" }, { "name": "Port-NVIDIA-v2.zip" }] },
+            { "assets": [{ "name": "port-arc-b580.7z" }] }
+        ]);
+        assert_eq!(asset_cards(&body), vec!["AMD", "NVIDIA", "Intel"]);
+        let plain = serde_json::json!([{ "assets": [{ "name": "Port-v2.zip" }] }]);
+        assert!(asset_cards(&plain).is_empty());
     }
 }

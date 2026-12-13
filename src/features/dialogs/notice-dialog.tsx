@@ -57,8 +57,8 @@ export function NoticeDialog() {
               variant="ghost"
               onClick={async () => {
                 if (!inTauri) return
-                const { getCurrentWindow } = await import("@tauri-apps/api/window")
-                await getCurrentWindow().close()
+                const { invoke } = await import("@tauri-apps/api/core")
+                await invoke("tray_do", { what: "quit" })
               }}
             >
               {t("legal.notice.quit")}

@@ -537,6 +537,7 @@ pub(crate) struct SettingsPatch {
     play_on_open: Option<bool>,
     warm_pipelines: Option<bool>,
     ingame_bar: Option<bool>,
+    quit_on_close: Option<bool>,
     quit_hotkey: Option<String>,
     launch_args: Option<String>,
     extra_env: Option<String>,
@@ -1263,6 +1264,7 @@ impl App {
                     "tier": tier,
                     "card": gpu.map(|g| g.name),
                     "generated": agg.and_then(|a| a.generated.clone()),
+                    "refreshed": board_refreshed(&workspace().join("bench")),
                     "fetching": fetching,
                 })
             }
@@ -1474,6 +1476,9 @@ impl App {
                 }
                 if let Some(v) = patch.ingame_bar {
                     self.saved.ingame_bar = v;
+                }
+                if let Some(v) = patch.quit_on_close {
+                    self.saved.quit_on_close = v;
                 }
                 if let Some(v) = patch.quit_hotkey {
                     let Some(keys) = crate::quit_hotkey::Setting::from_text(&v) else {
@@ -2823,4 +2828,22 @@ fn install_allowed(saved: &Saved, p: &Project) -> Result<(), String> {
         ));
     }
     Ok(())
+}
+
+fn board_refreshed(dir: &std::path::Path) -> Option<u64> {
+    [
+        "downloads.json",
+        "portwatch.json",
+        "portwatch-community.json",
+        "aggregate.meta.json",
+    ]
+    .iter()
+    .filter_map(|f| {
+        std::fs::metadata(dir.join(f))
+            .and_then(|m| m.modified())
+            .ok()
+    })
+    .filter_map(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+    .map(|d| d.as_millis() as u64)
+    .max()
 }
