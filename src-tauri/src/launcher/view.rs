@@ -428,6 +428,7 @@ struct JobView {
     stoppable: bool,
     progress: Option<crate::progress::Progress>,
     prep: Option<&'static str>,
+    live: Option<crate::live_stats::Live>,
     log_lines: usize,
     import_error: Option<String>,
 }
@@ -436,17 +437,23 @@ pub(crate) fn prep_of(job: &Job) -> Option<&'static str> {
     if !job.running || job.failed {
         return None;
     }
-    let preparing = job.progress.view().is_some_and(|p| {
-        matches!(
-            p.phase,
-            crate::progress::Phase::Translating
-                | crate::progress::Phase::Pipelines
-                | crate::progress::Phase::Storing
-        )
+    let now = job.progress.view();
+    let finished = now.as_ref().is_some_and(|p| {
+        p.phase == crate::progress::Phase::Pipelines
+            && p.total.is_some_and(|t| t > 0 && p.done >= t)
     });
+    let preparing = !finished
+        && now.as_ref().is_some_and(|p| {
+            matches!(
+                p.phase,
+                crate::progress::Phase::Translating
+                    | crate::progress::Phase::Pipelines
+                    | crate::progress::Phase::Storing
+            )
+        });
     match stage_kind(&job.stage) {
         "warming" => Some("launcher"),
-        "playing" if job.in_game_prep || preparing => Some("game"),
+        "playing" if (job.in_game_prep && !finished) || preparing => Some("game"),
         _ => None,
     }
 }
@@ -467,6 +474,9 @@ impl From<&Job> for JobView {
             stoppable: job.running && job.stoppable,
             progress: job.running.then(|| job.progress.view()).flatten(),
             prep: prep_of(job),
+            live: (stage_kind(&job.stage) == "playing")
+                .then(|| job.live.shown())
+                .flatten(),
             log_lines: job.omitted_log_lines + job.log.len(),
             import_error: localize_opt(job.import_error.as_deref()),
         }

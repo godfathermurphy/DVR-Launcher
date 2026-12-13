@@ -427,6 +427,7 @@ export interface Snapshot {
     stoppable: boolean
     progress: JobProgress | null
     prep: "launcher" | "game" | null
+    live?: LiveStats | null
     log_lines: number
     import_error: string | null
   }
@@ -1123,4 +1124,15 @@ export interface Leaderboard {
   card: string | null
   generated: string | null
   fetching: boolean
+}
+
+export interface LiveStats {
+  fps: number | null
+  frame_ms: number | null
+  low_fps: number | null
+  vram_used_mb: number | null
+  vram_budget_mb: number | null
+  gpu_busy: number | null
+  making: number | null
+  history: number[]
 }

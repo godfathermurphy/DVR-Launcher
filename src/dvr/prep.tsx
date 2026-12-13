@@ -107,7 +107,7 @@ export function ShaderPrep({ p }: { p: Project }) {
               </ol>
               <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-[12.5px] text-fg-2">
                 {progress?.total ? <span className="tabular-nums">{t("dvr.prep.count", { done: formatNumber(progress.done), total: formatNumber(progress.total) })}</span> : null}
-                {left !== null ? <span className="inline-flex items-center gap-1.5 text-fg"><Clock className="size-3.5" />{t("dvr.prep.left", { n: left })}</span> : elapsed > 0 ? <span className="inline-flex items-center gap-1.5"><Clock className="size-3.5" />{t("dvr.prep.elapsed", { n: elapsed })}</span> : null}
+                {left !== null ? <span className="inline-flex items-center gap-1.5 text-fg"><Clock className="size-3.5" />{t("dvr.prep.left", { count: left })}</span> : elapsed > 0 ? <span className="inline-flex items-center gap-1.5"><Clock className="size-3.5" />{t("dvr.prep.elapsed", { count: elapsed })}</span> : null}
               </div>
               <ul className="mt-4 space-y-1 border-t border-white/[0.07] pt-3 text-[12px] text-fg-3">
                 <li>{t("dvr.prep.keepOpen")}</li>

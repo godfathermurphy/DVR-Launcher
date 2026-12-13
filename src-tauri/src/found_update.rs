@@ -107,6 +107,29 @@ pub(crate) fn version_of(exe: &Path) -> Option<String> {
         .iter()
         .find_map(|name| std::fs::read_to_string(folder.join(name)).ok())
         .and_then(|text| changelog_version(&text))
+        .or_else(|| folder.ancestors().take(5).find_map(git_commit))
+}
+
+pub(crate) fn git_commit(dir: &Path) -> Option<String> {
+    let git = dir.join(".git");
+    let head = std::fs::read_to_string(git.join("HEAD")).ok()?;
+    let head = head.trim();
+    let sha = match head.strip_prefix("ref: ") {
+        None => head.to_owned(),
+        Some(name) => std::fs::read_to_string(git.join(name))
+            .ok()
+            .map(|t| t.trim().to_owned())
+            .or_else(|| {
+                std::fs::read_to_string(git.join("packed-refs"))
+                    .ok()?
+                    .lines()
+                    .find_map(|line| {
+                        let (sha, refname) = line.split_once(' ')?;
+                        (refname.trim() == name).then(|| sha.to_owned())
+                    })
+            })?,
+    };
+    (sha.len() >= 7 && sha.bytes().all(|b| b.is_ascii_hexdigit())).then(|| sha[..7].to_owned())
 }
 
 pub(crate) fn sums_agree(sums: &str, name: &str, hex: &str) -> Option<bool> {
@@ -476,6 +499,27 @@ mod tests {
         std::fs::remove_file(root.join("vodka-launcher.exe")).unwrap();
         std::fs::write(root.join("CHANGELOG.md"), "## 0.4.15 — Fixed\n").unwrap();
         assert_eq!(version_of(&exe).as_deref(), Some("0.4.15"));
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn a_checkout_without_a_version_tells_its_commit() {
+        let root = std::env::temp_dir().join(format!("dvr-found-commit-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let release = root.join("target").join("release");
+        std::fs::create_dir_all(&release).unwrap();
+        std::fs::create_dir_all(root.join(".git").join("refs").join("heads")).unwrap();
+        std::fs::write(root.join(".git").join("HEAD"), "ref: refs/heads/main\n").unwrap();
+        std::fs::write(
+            root.join(".git").join("packed-refs"),
+            "# pack-refs\nf2d29fea48a9aa00000000000000000000000000 refs/heads/main\n",
+        )
+        .unwrap();
+        std::fs::write(release.join("victory.exe"), b"no version here").unwrap();
+        assert_eq!(
+            version_of(&release.join("victory.exe")).as_deref(),
+            Some("f2d29fe")
+        );
         let _ = std::fs::remove_dir_all(&root);
     }
 }

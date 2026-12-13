@@ -105,7 +105,7 @@ function FoundElsewhere() {
         {spots.map((s) => (
           <div key={s.folder} className="rounded-xl border border-white/[0.06] bg-white/[0.02] px-3 py-2.5">
             <div className="flex items-center gap-2 text-[13px] font-semibold"><CheckCircle2 className="size-4 shrink-0 text-[#7ee6bf]" /><bdi dir="ltr">{s.label}</bdi>{s.version && <span className="rounded-md bg-white/[0.06] px-1.5 py-0.5 text-[11px] text-fg-2" dir="ltr">{s.version}</span>}</div>
-            <div className="mt-1 truncate text-[11.5px] text-fg-3" dir="ltr" title={s.folder}>{s.launcher} · {s.folder}</div>
+            <div className="mt-1 truncate text-[11.5px] text-fg-3" dir="ltr" title={s.folder}>{s.launcher || t("dvr.home.fromPc")} · {s.folder}</div>
           </div>
         ))}
         {kits.map((k) => (

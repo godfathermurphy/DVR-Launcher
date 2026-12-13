@@ -50,6 +50,7 @@ impl App {
                 ..spot.clone()
             });
         }
+        changed |= self.adopt_loose(scan, &projects);
         for (name, workspace) in &scan.workspaces {
             let repos = workspace.join("repos");
             let Ok(found) = self.find_builds(&repos.display().to_string()) else {
@@ -80,6 +81,8 @@ impl App {
                     folder: f.folder.clone(),
                     program: f.program.clone().unwrap_or_default(),
                     version: None,
+                    data: None,
+                    cache: None,
                 });
             }
         }
@@ -111,6 +114,61 @@ impl App {
             out.push((p.name.clone(), project_data(&p.repo)));
         }
         out
+    }
+
+    fn adopt_loose(&mut self, scan: &Scan, projects: &[Project]) -> bool {
+        let list: Vec<crate::find_builds::Candidate> = projects
+            .iter()
+            .filter(|p| p.is_git() || p.local_exe.is_some())
+            .map(|p| crate::find_builds::Candidate {
+                repo: &p.repo,
+                name: &p.name,
+                mirror: p.listing.mirror.as_deref(),
+            })
+            .collect();
+        let mut changed = false;
+        for loose in &scan.loose {
+            let Some(c) = elsewhere::identify(&loose.program, &list) else {
+                continue;
+            };
+            let Some(p) = projects.iter().find(|p| p.repo == c.repo) else {
+                continue;
+            };
+            let key = project_key(&p.repo);
+            if self.saved.elsewhere_ignored.contains(&key) {
+                continue;
+            }
+            let root = elsewhere::port_root(&loose.program);
+            let note = elsewhere::build_note(&root);
+            let program = loose.program.display().to_string();
+            let taken = self.saved.found_programs.contains_key(&key);
+            if !taken && !self.installed_on_disk(p) && !repo_dir(&p.repo).exists() {
+                self.saved
+                    .found_programs
+                    .insert(key.clone(), program.clone());
+                self.installed_cache.lock().unwrap().remove(&p.repo);
+                changed = true;
+            }
+            let version = note
+                .as_deref()
+                .and_then(elsewhere::version_of)
+                .or_else(|| crate::found_update::version_of(&loose.program));
+            changed |= self.remember_spot(Spot {
+                launcher: loose.launcher.clone(),
+                repo: p.repo.clone(),
+                label: note.unwrap_or_else(|| {
+                    root.file_name()
+                        .map(|n| n.to_string_lossy().into_owned())
+                        .unwrap_or_else(|| p.name.clone())
+                }),
+                folder: root.display().to_string(),
+                program,
+                version,
+                data: loose.data.as_ref().map(|d| d.display().to_string()),
+                cache: loose.cache.as_ref().map(|d| d.display().to_string()),
+            });
+        }
+        changed
     }
 
     fn remember_spot(&mut self, spot: Spot) -> bool {

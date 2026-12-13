@@ -39,6 +39,7 @@ mod larp_settings;
 mod launch_profile;
 mod launcher;
 mod leaderboard;
+mod live_stats;
 mod mods;
 mod notify;
 mod own_launcher;

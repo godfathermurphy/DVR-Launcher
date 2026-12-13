@@ -150,13 +150,23 @@ function Detail({ p, onClose }: { p: Project; onClose: () => void }) {
   )
 }
 
+let pendingOpen: string | null = null
+
+export function openPortLater(repo: string) {
+  pendingOpen = repo
+}
+
 export function DvrPorts() {
   const t = useT()
   const [query, setQuery] = useState("")
   const [filter, setFilter] = useState<Filter>("all")
   const [sort, setSort] = useState<Sort>("best")
   const percent = useBoardPercent()
-  const [open, setOpen] = useState<string | null>(null)
+  const [open, setOpen] = useState<string | null>(() => {
+    const repo = pendingOpen
+    pendingOpen = null
+    return repo
+  })
   const items = useStore(useShallow((s) => (s.snap ? allProjects(s.snap) : [])))
   const system = useStore((s) => s.snap?.system ?? null)
   const selected = useStore((s) => s.snap?.selected ?? null)
@@ -191,7 +201,7 @@ export function DvrPorts() {
         </div>
       )}
       <div className={cn("grid gap-4", detail ? "grid-cols-[1fr_360px]" : "grid-cols-1")}>
-        <div className={cn("grid content-start gap-3", detail ? "grid-cols-2" : "grid-cols-3")}>
+        <div className={cn("grid content-start gap-3", detail ? "grid-cols-[repeat(auto-fill,minmax(240px,1fr))]" : "grid-cols-[repeat(auto-fill,minmax(280px,1fr))]")}>
           {shown.length === 0 ? (
             <p className="col-span-full py-16 text-center text-fg-3">{t("dvr.ports.empty")}</p>
           ) : (

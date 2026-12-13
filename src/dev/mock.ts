@@ -160,6 +160,8 @@ const state = {
   picked: new Map<string, { built: string; previous: string }>(),
 }
 
+if (params.get("playing")) state.job = { repo: params.get("playing")!, stage: "Playing" }
+
 function mockProgress(repo: string, steps: { stage: string; phase: JobProgress["phase"]; total: number | null; ticks: number; line?: (n: number) => string }[], done: () => void) {
   let step = 0
   let tick = 0
@@ -423,7 +425,8 @@ function snapshot(): Snapshot {
       stage: state.job?.stage ?? "",
       stage_kind: stageKind(state.job?.stage ?? "", state.job?.failed),
       failed: state.job?.failed ?? false,
-      stoppable: false,
+      stoppable: state.job?.stage === "Playing",
+      live: state.job?.stage === "Playing" ? { fps: 58.4, frame_ms: 17.1, low_fps: 41.2, vram_used_mb: 6420, vram_budget_mb: 7142, gpu_busy: 92, making: 1240, history: [52, 55, 57, 60, 58, 54, 59, 61, 58, 56, 60, 58] } : null,
       progress: state.job?.progress ?? null,
       prep: !state.job ? null : stageKind(state.job.stage, state.job.failed) === "warming" ? "launcher" : params.get("prep") === "game" ? "game" : null,
       log_lines: state.log.length,

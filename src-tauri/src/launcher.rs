@@ -771,6 +771,7 @@ pub(crate) struct Job {
     stage: String,
     progress: crate::progress::Tracker,
     in_game_prep: bool,
+    live: crate::live_stats::Live,
     log: Vec<String>,
     omitted_log_lines: usize,
     imported_project: Option<Project>,
@@ -3128,6 +3129,7 @@ impl App {
         }
         set_install_dir(&app.saved.install_dir);
         set_cache_dir(&app.saved.cache_dir);
+        crate::github::set_store(workspace().join("cache").join("github"));
         empty_trash_in_background();
         set_saves_dir(&app.saved.saves_dir);
         app.updater.check(&ctx);
@@ -3243,9 +3245,18 @@ impl App {
             if let Some(exe) = self.saved.found_programs.get(&key) {
                 if !repo_dir(&p.repo).exists() {
                     p.local_exe = Some(exe.clone());
+                    let spot = self
+                        .saved
+                        .found_elsewhere
+                        .iter()
+                        .find(|s| &s.program == exe && project_key(&s.repo) == key);
+                    let spot_dir =
+                        |dir: Option<&String>| dir.map(PathBuf::from).filter(|d| d.is_dir());
                     if let Some(dir) = Path::new(exe).parent() {
-                        data.insert(key.clone(), found_data_dir(dir));
-                        if let Some(found) = found_cache_dir(dir) {
+                        let own_data = spot_dir(spot.and_then(|s| s.data.as_ref()));
+                        data.insert(key.clone(), own_data.unwrap_or_else(|| found_data_dir(dir)));
+                        let own_cache = spot_dir(spot.and_then(|s| s.cache.as_ref()));
+                        if let Some(found) = own_cache.or_else(|| found_cache_dir(dir)) {
                             cache.insert(key, found);
                         }
                     }
@@ -3665,6 +3676,7 @@ fn stage(job: &Arc<Mutex<Job>>, ctx: &Ctx, s: &str) {
     j.stage = s.to_string();
     j.progress.reset();
     j.in_game_prep = false;
+    j.live = crate::live_stats::Live::default();
     j.log.push(format!("== {s}"));
     ctx.request_repaint();
 }
@@ -10636,6 +10648,7 @@ fn run_with_output(
                 }
                 if !segment.again {
                     j.progress.observe(&line);
+                    j.live.observe(&line);
                 }
                 j.log.push(line);
                 if j.log.len() > 4000 {

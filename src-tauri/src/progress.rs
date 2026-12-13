@@ -41,6 +41,7 @@ struct Update {
     complete: bool,
     bar: bool,
     step: bool,
+    left: Option<u64>,
 }
 
 impl Update {
@@ -53,6 +54,7 @@ impl Update {
             complete: false,
             bar: false,
             step: false,
+            left: None,
         }
     }
     fn count(phase: Phase, done: u64, total: Option<u64>) -> Self {
@@ -161,6 +163,14 @@ fn shaders(t: &str, untrimmed: &str) -> Option<Update> {
 
 fn pipelines(t: &str) -> Option<Update> {
     let (p, store) = (Phase::Pipelines, Phase::Storing);
+    if t.contains("_gpu::host") {
+        if let Some(m) = pattern!(r"\((\d+) being made\)").captures(t) {
+            return Some(Update {
+                left: Some(num(&m[1])),
+                ..Update::new(p)
+            });
+        }
+    }
     if let Some(m) =
         pattern!(r"^\d+ pipelines known, .*; (\d+) to make, \d+ processes$").captures(t)
     {
@@ -276,6 +286,11 @@ impl Tracker {
         }
         if u.total.is_some() {
             p.total = u.total;
+        }
+        if let Some(left) = u.left {
+            let total = p.total.unwrap_or(left).max(left).max(p.done + left);
+            p.total = Some(total);
+            p.done = total - left;
         }
         match u.failed {
             Failed::Keep => {}
@@ -624,5 +639,20 @@ mod tests {
         let got: Vec<Segment> = Segments::new(&b"x\r"[..]).collect();
         assert_eq!(got.len(), 1);
         assert!(got[0].redraw);
+    }
+
+    #[test]
+    fn larp_counts_the_pipelines_it_still_makes() {
+        let mut tracker = Tracker::default();
+        let line = |left: u64| {
+            format!("\x1b[2m2026\x1b[0m INFO larp_gpu::host: 30.0 fps, 33.3 ms/frame, 10 draws/frame; dropped per frame: 0 without a host pipeline ({left} being made), 0 indirect executions")
+        };
+        tracker.observe(&line(60000));
+        assert_eq!(tracker.view(), at(Phase::Pipelines, 0, Some(60000), 0));
+        tracker.observe(&line(15000));
+        assert_eq!(tracker.view(), at(Phase::Pipelines, 45000, Some(60000), 0));
+        tracker.observe(&line(0));
+        assert_eq!(tracker.view(), at(Phase::Pipelines, 60000, Some(60000), 0));
+        assert!(!tracker.observe("INFO larp::mods: mod loaded (3 being made)"));
     }
 }

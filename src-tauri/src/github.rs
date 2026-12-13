@@ -16,6 +16,54 @@ pub(crate) enum Error {
 }
 
 static LIMITED_UNTIL: Mutex<u64> = Mutex::new(0);
+static STORE: Mutex<Option<std::path::PathBuf>> = Mutex::new(None);
+
+pub(crate) fn set_store(dir: std::path::PathBuf) {
+    if let Ok(text) = std::fs::read_to_string(dir.join("limited.txt")) {
+        if let Ok(until) = text.trim().parse::<u64>() {
+            limit_until(until.min(now() + MAX_WAIT));
+        }
+    }
+    *STORE.lock().unwrap() = Some(dir);
+}
+
+fn stored_path(url: &str) -> Option<std::path::PathBuf> {
+    let dir = STORE.lock().unwrap().clone()?;
+    let digest = ring::digest::digest(&ring::digest::SHA256, url.as_bytes());
+    let name: String = digest.as_ref()[..10]
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect();
+    Some(dir.join(format!("{name}.json")))
+}
+
+fn load_stored(url: &str) -> Option<(String, Vec<u8>)> {
+    let text = std::fs::read_to_string(stored_path(url)?).ok()?;
+    let v: serde_json::Value = serde_json::from_str(&text).ok()?;
+    (v["url"].as_str() == Some(url)).then_some(())?;
+    Some((
+        v["etag"].as_str()?.to_owned(),
+        v["body"].as_str()?.as_bytes().to_vec(),
+    ))
+}
+
+fn save_stored(url: &str, etag: &str, body: &[u8]) {
+    let (Some(path), Ok(body)) = (stored_path(url), std::str::from_utf8(body)) else {
+        return;
+    };
+    let text = serde_json::json!({ "url": url, "etag": etag, "body": body }).to_string();
+    if let Some(dir) = path.parent() {
+        let _ = std::fs::create_dir_all(dir);
+    }
+    let _ = std::fs::write(path, text);
+}
+
+fn remembered(url: &str) -> Option<Vec<u8>> {
+    if let Some(cached) = cache().lock().unwrap().1.get(url) {
+        return Some(cached.body.clone());
+    }
+    load_stored(url).map(|(_, body)| body)
+}
 
 struct Cached {
     etag: String,
@@ -43,6 +91,10 @@ pub(crate) fn limited_until() -> Option<u64> {
 fn limit_until(until: u64) {
     let mut limited = LIMITED_UNTIL.lock().unwrap();
     *limited = (*limited).max(until);
+    if let Some(dir) = STORE.lock().unwrap().clone() {
+        let _ = std::fs::create_dir_all(&dir);
+        let _ = std::fs::write(dir.join("limited.txt"), limited.to_string());
+    }
 }
 
 pub(crate) fn limit_of(
@@ -90,8 +142,31 @@ fn body_of(response: ureq::Response, max_bytes: u64) -> Result<Vec<u8>, Error> {
 }
 
 pub(crate) fn get(url: &str, max_bytes: u64) -> Result<Vec<u8>, Error> {
+    match fetch(url, max_bytes) {
+        Err(Error::Limited(until)) => remembered(url).ok_or(Error::Limited(until)),
+        other => other,
+    }
+}
+
+fn fetch(url: &str, max_bytes: u64) -> Result<Vec<u8>, Error> {
     if let Some(until) = limited_until() {
         return Err(Error::Limited(until));
+    }
+    let known = cache().lock().unwrap().1.contains_key(url);
+    if !known {
+        if let Some((etag, body)) = load_stored(url) {
+            let mut cache = cache().lock().unwrap();
+            let (counter, entries) = &mut *cache;
+            *counter += 1;
+            entries.insert(
+                url.to_owned(),
+                Cached {
+                    etag,
+                    body,
+                    order: *counter,
+                },
+            );
+        }
     }
     let etag = cache()
         .lock()
@@ -127,6 +202,7 @@ pub(crate) fn get(url: &str, max_bytes: u64) -> Result<Vec<u8>, Error> {
             let etag = response.header("ETag").map(str::to_owned);
             let body = body_of(response, max_bytes)?;
             if let Some(etag) = etag {
+                save_stored(url, &etag, &body);
                 let mut cache = cache().lock().unwrap();
                 let (counter, entries) = &mut *cache;
                 *counter += 1;
@@ -256,5 +332,22 @@ mod tests {
         assert_eq!(limit_of(403, headers(&left), "", now), None);
         assert_eq!(limit_of(200, headers(&left), "", now), None);
         assert_eq!(limit_of(404, headers(&[]), "", now), None);
+    }
+
+    #[test]
+    fn answers_survive_a_restart_on_disk() {
+        let dir = std::env::temp_dir().join(format!("dvr-github-store-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        *STORE.lock().unwrap() = Some(dir.clone());
+        let url = "https://api.github.com/repos/owner/name/releases/latest";
+        assert_eq!(remembered(url), None);
+        save_stored(url, "W/\"abc\"", br#"{"tag_name":"v1.3.1"}"#);
+        assert_eq!(
+            load_stored(url),
+            Some(("W/\"abc\"".to_owned(), br#"{"tag_name":"v1.3.1"}"#.to_vec()))
+        );
+        assert_eq!(remembered(url), Some(br#"{"tag_name":"v1.3.1"}"#.to_vec()));
+        assert_eq!(load_stored("https://api.github.com/other"), None);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

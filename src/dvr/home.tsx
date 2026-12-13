@@ -13,10 +13,11 @@ import { BrandChip } from "./brands"
 import { cn } from "@/lib/utils"
 import type { DvrScreen } from "./shell"
 import type { Project } from "@/lib/types"
-import { MainButton, usePlayed } from "./parts"
+import { LivePanel, MainButton, usePlayed } from "./parts"
 import { ShaderPrep } from "./prep"
 import { PortArt } from "./art"
 import { openWhatsNew } from "./updates"
+import { openPortLater } from "./ports"
 import { Kebab } from "@/features/library/library-view"
 import { ProjectTabs } from "@/features/library/project-tabs"
 
@@ -80,7 +81,7 @@ function Hero({ onScreen }: { onScreen: (s: DvrScreen) => void }) {
       <motion.div key={p.repo} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease: "easeOut" }} className="relative w-full max-w-[640px] p-10 pb-12">
         <div className="flex flex-wrap items-center gap-2 text-[12px]">
           {p.gpu.map((g) => <BrandChip key={g} text={g} className={cn("h-7 rounded-md px-2.5 text-[13px] font-semibold", fits === false ? "bg-[#f2b33d]/15 text-[#f6cf7f] ring-1 ring-[#f2b33d]/35" : "bg-white/10 text-fg")} />)}
-          {spot && foundPort(p) && <span className="inline-flex h-7 items-center rounded-md bg-white/10 px-2.5 text-[12.5px] font-semibold text-fg" dir="auto">{t("dvr.home.from", { launcher: spot.launcher })}</span>}
+          {spot && foundPort(p) && <span className="inline-flex h-7 items-center rounded-md bg-white/10 px-2.5 text-[12.5px] font-semibold text-fg" dir="auto">{spot.launcher ? t("dvr.home.from", { launcher: spot.launcher }) : t("dvr.home.fromPc")}</span>}
           {p.update && (
             <button type="button" onClick={() => openWhatsNew(p.repo)} className="inline-flex items-center gap-1.5 rounded-md bg-[var(--dvr-accent)] px-2 py-1 font-semibold text-white">
               <Sparkles className="size-3.5" />{t("dvr.update.available")}
@@ -102,6 +103,7 @@ function Hero({ onScreen }: { onScreen: (s: DvrScreen) => void }) {
           <UpdateTools p={p} />
           <Kebab project={p} />
         </div>
+        <LivePanel p={p} />
       </motion.div>
     </section>
   )
@@ -180,7 +182,7 @@ function TopPorts({ onScreen }: { onScreen: (s: DvrScreen) => void }) {
       </div>
       <div className="grid grid-cols-5 gap-3">
         {items.map((p, i) => (
-          <button key={p.repo} type="button" onClick={() => void run({ type: "select", repo: p.repo })} className={cn("group relative aspect-[4/3] overflow-hidden rounded-xl text-start ring-2 transition", p.repo === selected ? "ring-[var(--dvr-accent)]" : "ring-transparent hover:ring-white/20")}>
+          <button key={p.repo} type="button" onClick={() => { openPortLater(p.repo); onScreen("ports") }} className={cn("group relative aspect-[4/3] overflow-hidden rounded-xl text-start ring-2 transition", p.repo === selected ? "ring-[var(--dvr-accent)]" : "ring-transparent hover:ring-white/20")}>
             <PortArt p={p} className="absolute inset-0 transition duration-500 group-hover:scale-105" avatar={false} />
             <span className="absolute start-2.5 top-2 font-display text-[13px] font-bold text-white/70">{String(i + 1).padStart(2, "0")}</span>
             <div className="absolute inset-x-3 bottom-2.5 flex items-end justify-between gap-2">

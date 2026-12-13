@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode, type SelectHTMLAttributes } from "react"
 import { useShallow } from "zustand/react/shallow"
-import { ChevronDown, Cpu, Download, Loader2, Play, Settings2 } from "lucide-react"
+import { Check, ChevronDown, Cpu, Download, Loader2, Play, Settings2, Square } from "lucide-react"
 import { actionState, startPlay } from "@/features/library/primary-action"
 import { useT } from "@/i18n"
 import type { JobProgress, Project } from "@/lib/types"
-import { useAlias, useSelected, useStore } from "@/lib/store"
+import { run, useAlias, useSelected, useStore } from "@/lib/store"
 import { cn } from "@/lib/utils"
 import { installWithRuntimes } from "./runtimes"
 
@@ -34,8 +34,17 @@ export function Card({ title, icon: Icon, className, children, aside }: { title:
 
 export function usePlayed(): Project | null {
   const selected = useSelected()
-  const firstInstalled = useStore((s) => s.snap?.list.items.find((p) => p.installed) ?? null)
-  return selected?.installed ? selected : (firstInstalled ?? selected)
+  const lastPlayed = useStore((s) => {
+    const installed = s.snap?.list.items.filter((p) => p.installed) ?? []
+    const loose = new Set((s.snap?.found_elsewhere ?? []).filter((f) => !f.launcher).map((f) => f.repo))
+    const rank = (p: Project) => [p.sessions.reduce((most, r) => Math.max(most, r.at), 0), loose.has(p.repo) ? 0 : 1] as const
+    const better = (a: Project, b: Project) => {
+      const [x, y] = [rank(a), rank(b)]
+      return x[0] !== y[0] ? x[0] > y[0] : x[1] > y[1]
+    }
+    return installed.reduce<Project | null>((best, p) => (!best || better(p, best) ? p : best), null)
+  })
+  return selected?.installed ? selected : (lastPlayed ?? selected)
 }
 
 const TIMED = new Set(["compiling", "translating", "pipelines", "storing", "receiving"])
@@ -77,15 +86,76 @@ export function MainButton({ p, compact = false }: { p: Project; compact?: boole
       return <button type="button" className={cn(base, fill)} onClick={() => installWithRuntimes(p)}><Download className="size-5" />{t("dvr.ready.install")}</button>
     case "setup":
       return <button type="button" className={cn(base, fill)} onClick={() => open({ kind: "setup", repo: p.repo })}><Settings2 className="size-5" />{t("dvr.ready.settings")}</button>
+    case "stop":
+      return <PlayingButton compact={compact} />
     case "busy":
       return <BusyButton className={base} label={state.label} share={state.share} compact={compact} />
     case "waiting":
       return <div className={cn(base, "bg-white/[0.06] text-fg-2")}><Loader2 className="size-5 animate-spin" />{t("library.action.waiting")}</div>
     case "queued":
       return <div className={cn(base, "bg-white/[0.06] text-fg-2")}>{t("library.action.queued")}</div>
+    case "nothing":
+      return <div className={cn(base, "bg-white/[0.06] text-fg-2")}><Check className="size-5" />{t("library.action.built")}</div>
     default:
       return <div className={cn(base, "bg-white/[0.06] text-fg-2")}><Loader2 className="size-5 animate-spin" />{t("dvr.ready.busy")}</div>
   }
+}
+
+function useSessionClock() {
+  const start = useRef(Date.now())
+  const [now, setNow] = useState(Date.now())
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(id)
+  }, [])
+  const total = Math.max(0, Math.floor((now - start.current) / 1000))
+  const h = Math.floor(total / 3600)
+  const m = Math.floor((total % 3600) / 60)
+  const sec = total % 60
+  const two = (n: number) => String(n).padStart(2, "0")
+  return h > 0 ? `${h}:${two(m)}:${two(sec)}` : `${two(m)}:${two(sec)}`
+}
+
+function PlayingButton({ compact }: { compact: boolean }) {
+  const t = useT()
+  const clock = useSessionClock()
+  const [asked, setAsked] = useState(false)
+  const stop = () => {
+    if (!asked) {
+      setAsked(true)
+      setTimeout(() => setAsked(false), 3000)
+      return
+    }
+    setAsked(false)
+    void run({ type: "stop" })
+  }
+  return (
+    <div className={cn("relative flex flex-1 items-center gap-1.5 rounded-[14px] border border-white/[0.12] bg-white/[0.06] p-1.5 backdrop-blur", compact ? "h-10" : "h-14")}>
+      <div className="flex min-w-0 flex-1 items-center gap-3 ps-3">
+        <span className="relative grid size-2.5 shrink-0 place-items-center">
+          <span className="absolute inset-0 animate-ping rounded-full bg-[#35d49a]/60" />
+          <span className="relative size-2.5 rounded-full bg-[#35d49a]" />
+        </span>
+        <div className="min-w-0 leading-tight">
+          <div className={cn("truncate font-semibold text-fg", compact ? "text-[13px]" : "text-[15px]")}>{t("dvr.ready.running")}</div>
+          {!compact && <div className="text-[12px] tabular-nums text-fg-3" dir="ltr">{clock}</div>}
+        </div>
+      </div>
+      <button
+        type="button"
+        onClick={stop}
+        aria-label={t("dvr.ready.stop")}
+        title={t("dvr.ready.stop")}
+        className={cn(
+          "group flex h-full shrink-0 items-center gap-2 rounded-[10px] border px-3.5 text-[13px] font-semibold transition",
+          asked ? "border-[#ff6b7a]/50 bg-[#ff6b7a]/15 text-[#ffb3bb]" : "border-white/10 bg-black/25 text-fg-2 hover:border-[#ff6b7a]/40 hover:text-[#ffb3bb]",
+        )}
+      >
+        <Square className="size-3.5 fill-current" />
+        <span className={cn(compact && !asked && "sr-only")}>{asked ? t("dvr.ready.stopSure") : t("dvr.ready.stop")}</span>
+      </button>
+    </div>
+  )
 }
 
 function BusyButton({ className, label, share, compact }: { className: string; label: string; share: number | null; compact: boolean }) {
@@ -104,6 +174,47 @@ function BusyButton({ className, label, share, compact }: { className: string; l
       <Loader2 className="size-4 shrink-0 animate-spin" />
       <span className="min-w-0 truncate tabular-nums">{label}</span>
       {left !== null && <span className="shrink-0 text-[12px] font-medium text-fg-3">{t("dvr.ready.left", { n: left })}</span>}
+    </div>
+  )
+}
+
+function Spark({ values }: { values: number[] }) {
+  if (values.length < 2) return null
+  const top = Math.max(...values, 1)
+  const step = 100 / (values.length - 1)
+  const points = values.map((v, i) => `${(i * step).toFixed(2)},${(30 - (v / top) * 28).toFixed(2)}`).join(" ")
+  return (
+    <svg viewBox="0 0 100 30" preserveAspectRatio="none" className="h-10 w-full" aria-hidden>
+      <polyline points={points} fill="none" stroke="var(--dvr-accent)" strokeWidth="1.6" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
+export function LivePanel({ p }: { p: Project }) {
+  const t = useT()
+  const live = useStore((s) => (s.snap?.job.running && s.snap.job.repo === p.repo && s.snap.job.stage_kind === "playing" ? (s.snap.job.live ?? null) : null))
+  if (!live || live.fps == null) return null
+  const vram = live.vram_used_mb != null && live.vram_budget_mb ? live.vram_used_mb / live.vram_budget_mb : null
+  const cell = (label: string, value: string, tone?: "warn") => (
+    <div className="min-w-0">
+      <div className={cn("font-display text-[20px] font-bold tabular-nums leading-none", tone === "warn" ? "text-[#f6cf7f]" : "text-fg")} dir="ltr">{value}</div>
+      <div className="mt-1 truncate text-[11px] text-fg-3">{label}</div>
+    </div>
+  )
+  return (
+    <div className="mt-5 w-full max-w-[560px] rounded-2xl border border-white/[0.09] bg-black/40 p-4 backdrop-blur" role="status" aria-live="off">
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <span className="inline-flex items-center gap-2 text-[12.5px] font-semibold text-fg"><span className="size-2 animate-pulse rounded-full bg-[#35d49a]" />{t("dvr.live.title")}</span>
+        {live.making ? <span className="text-[11.5px] text-fg-3">{t("dvr.live.making", { count: live.making })}</span> : null}
+      </div>
+      <div className="grid grid-cols-5 gap-3">
+        {cell(t("dvr.live.fps"), live.fps.toFixed(1))}
+        {cell(t("dvr.live.frame"), live.frame_ms != null ? `${live.frame_ms.toFixed(1)} ms` : "—")}
+        {cell(t("dvr.live.low"), live.low_fps != null ? live.low_fps.toFixed(1) : "—", live.low_fps != null && live.low_fps < 20 ? "warn" : undefined)}
+        {cell(t("dvr.live.vram"), live.vram_used_mb != null ? `${(live.vram_used_mb / 1024).toFixed(1)} GB` : "—", vram != null && vram > 0.9 ? "warn" : undefined)}
+        {cell(t("dvr.live.busy"), live.gpu_busy != null ? `${live.gpu_busy}%` : "—")}
+      </div>
+      <div className="mt-3"><Spark values={live.history} /></div>
     </div>
   )
 }
