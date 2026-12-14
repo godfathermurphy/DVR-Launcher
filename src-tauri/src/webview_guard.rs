@@ -1,3 +1,5 @@
+#![cfg_attr(not(windows), allow(dead_code))]
+
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -129,11 +131,11 @@ pub(crate) fn watch(window: &WebviewWindow, note: Arc<dyn Fn(String) + Send + Sy
     let _ = (window, note);
 }
 
+#[cfg(windows)]
 pub(crate) fn reshow(window: &WebviewWindow) {
     if !window.is_visible().unwrap_or(false) || window.is_minimized().unwrap_or(true) {
         return;
     }
-    #[cfg(windows)]
     let _ = window.with_webview(|webview| unsafe {
         let controller = webview.controller();
         let _ = controller.SetIsVisible(false);
