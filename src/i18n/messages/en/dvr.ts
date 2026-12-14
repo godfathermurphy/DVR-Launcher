@@ -46,6 +46,12 @@ export default {
     busy: "Card load",
     making: { one: "Making {count} pipeline in the background", other: "Making {count} pipelines in the background" },
   },
+  console: {
+    title: "Console mode",
+    sHint: "Lighter on the card and its memory",
+    xHint: "More detail, for 16 GB cards and up",
+    yours: "Best for your PC",
+  },
   portOptions: {
     title: "Port options",
     rt: "Hardware ray tracing",

@@ -67,7 +67,7 @@ fn is_sha(s: &str) -> bool {
     matches!(s.len(), 40 | 64) && s.bytes().all(|b| b.is_ascii_hexdigit())
 }
 
-type Cached = (Instant, Result<Versions, String>);
+type Cached = (Instant, Versions);
 
 fn cache() -> &'static Mutex<HashMap<String, Cached>> {
     static CACHE: OnceLock<Mutex<HashMap<String, Cached>>> = OnceLock::new();
@@ -84,23 +84,25 @@ pub(crate) fn get(source: &Source) -> Result<Versions, String> {
     {
         let mut cache = cache().lock().unwrap();
         cache.retain(|_, (at, _)| at.elapsed() < KEPT);
-        if let Some((_, result)) = cache.get(&key) {
-            return result.clone();
-        }
-        if cache.len() >= 32 {
-            return Err("rateLimit".into());
+        if let Some((_, list)) = cache.get(&key) {
+            return Ok(list.clone());
         }
     }
-    let result = fetch(source);
-    if let Ok(list) = &result {
-        let ids = list.versions.iter().map(|v| v.id.clone()).collect();
-        shown().lock().unwrap().insert(key.clone(), ids);
+    let list = fetch(source)?;
+    let ids = list.versions.iter().map(|v| v.id.clone()).collect();
+    shown().lock().unwrap().insert(key.clone(), ids);
+    let mut cache = cache().lock().unwrap();
+    if cache.len() >= 32 {
+        let oldest = cache
+            .iter()
+            .min_by_key(|(_, (at, _))| *at)
+            .map(|(key, _)| key.clone());
+        if let Some(oldest) = oldest {
+            cache.remove(&oldest);
+        }
     }
-    cache()
-        .lock()
-        .unwrap()
-        .insert(key, (Instant::now(), result.clone()));
-    result
+    cache.insert(key, (Instant::now(), list.clone()));
+    Ok(list)
 }
 
 pub(crate) fn listed(source: &Source, id: &str) -> bool {
@@ -115,10 +117,15 @@ fn fetch(source: &Source) -> Result<Versions, String> {
     match (&source.github, source.releases) {
         (Some(repo), Some(pc)) => {
             let url = format!("https://api.github.com/repos/{repo}/releases?per_page={RELEASES}");
-            let body = api(&url)?;
+            let versions = match api(&url).and_then(|body| parse_releases(&body, &pc)) {
+                Err(error) if error != "unavailable" => {
+                    releases_from_web(repo, &pc).map_err(|_| error)?
+                }
+                other => other?,
+            };
             Ok(Versions {
                 kind: "releases",
-                versions: parse_releases(&body, &pc)?,
+                versions,
             })
         }
         (None, Some(_)) => Err("unavailable".into()),
@@ -128,16 +135,25 @@ fn fetch(source: &Source) -> Result<Versions, String> {
                 .as_deref()
                 .map(|b| format!("&sha={b}"))
                 .unwrap_or_default();
-            let commits = api(&format!(
+            let from_api = api(&format!(
                 "https://api.github.com/repos/{repo}/commits?per_page={COMMITS}{branch}"
-            ))?;
-            let tags = api(&format!(
-                "https://api.github.com/repos/{repo}/tags?per_page={TAGS}"
             ))
-            .unwrap_or_else(|_| b"[]".to_vec());
+            .and_then(|commits| {
+                let tags = api(&format!(
+                    "https://api.github.com/repos/{repo}/tags?per_page={TAGS}"
+                ))
+                .unwrap_or_else(|_| b"[]".to_vec());
+                parse_commits(&commits, &tags)
+            });
+            let versions = match from_api {
+                Err(error) if error != "unavailable" => {
+                    commits_from_web(repo, source).map_err(|_| error)?
+                }
+                other => other?,
+            };
             Ok(Versions {
                 kind: "commits",
-                versions: parse_commits(&commits, &tags)?,
+                versions,
             })
         }
         (None, None) => Ok(Versions {
@@ -157,6 +173,130 @@ fn api(url: &str) -> Result<Vec<u8>, String> {
         }
         .to_owned()
     })
+}
+
+fn tag_in_link(link: &str) -> Option<String> {
+    let (_, rest) = link.split_once("/releases/tag/")?;
+    let raw = rest.split(['?', '#']).next()?;
+    let tag = crate::release::percent_decode(raw);
+    crate::launcher::valid_branch(&tag).then_some(tag)
+}
+
+fn releases_from_web(repo: &str, pc: &crate::release::Pc) -> Result<Vec<Version>, String> {
+    let feed = crate::github_web::page(&format!("https://github.com/{repo}/releases.atom"))?;
+    let listed: Vec<(String, crate::github_web::Entry)> = crate::github_web::entries(&feed)
+        .into_iter()
+        .filter_map(|entry| Some((tag_in_link(&entry.link)?, entry)))
+        .take(RELEASES)
+        .collect();
+    let fits: Vec<Result<bool, String>> = std::thread::scope(|scope| {
+        let waiting: Vec<_> = listed
+            .iter()
+            .map(|(tag, _)| {
+                scope.spawn(move || {
+                    crate::release::from_web(repo, tag)
+                        .map(|release| crate::release::choose(&release.assets, pc).is_some())
+                })
+            })
+            .collect();
+        waiting
+            .into_iter()
+            .map(|handle| handle.join().unwrap_or_else(|_| Err("error".into())))
+            .collect()
+    });
+    if !fits.is_empty() && fits.iter().all(Result::is_err) {
+        return Err(fits
+            .into_iter()
+            .find_map(Result::err)
+            .unwrap_or_else(|| "error".into()));
+    }
+    Ok(listed
+        .into_iter()
+        .zip(fits)
+        .filter(|(_, fit)| *fit == Ok(true))
+        .map(|((tag, entry), _)| Version {
+            id: format!("release:{tag}"),
+            commit: None,
+            title: if entry.title == tag {
+                String::new()
+            } else {
+                entry.title
+            },
+            tag: Some(tag),
+            date: entry.updated,
+            prerelease: false,
+        })
+        .collect())
+}
+
+fn commits_of_feed(feed: &str) -> Vec<Version> {
+    crate::github_web::entries(feed)
+        .into_iter()
+        .filter_map(|entry| {
+            let sha = entry.id.rsplit('/').next()?.to_ascii_lowercase();
+            is_sha(&sha).then(|| Version {
+                id: format!("commit:{sha}"),
+                commit: Some(sha),
+                tag: None,
+                title: entry.title.lines().next().unwrap_or("").trim().to_owned(),
+                date: entry.updated,
+                prerelease: false,
+            })
+        })
+        .take(COMMITS)
+        .collect()
+}
+
+fn commits_from_web(repo: &str, source: &Source) -> Result<Vec<Version>, String> {
+    let url = match source
+        .branch
+        .as_deref()
+        .filter(|branch| crate::launcher::valid_branch(branch))
+    {
+        Some(branch) => format!("https://github.com/{repo}/commits/{branch}.atom"),
+        None => format!("https://github.com/{repo}/commits.atom"),
+    };
+    let commits = commits_of_feed(&crate::github_web::page(&url)?);
+    if commits.is_empty() {
+        return Err("error".into());
+    }
+    let tags = ls_remote(source)
+        .map(|text| refs_of_ls_remote(&text, source.branch.as_deref()).1)
+        .unwrap_or_default();
+    Ok(with_tags(commits, &tags))
+}
+
+fn with_tags(mut out: Vec<Version>, tags: &[(String, String)]) -> Vec<Version> {
+    for version in &mut out {
+        if version.tag.is_none() {
+            version.tag = tags
+                .iter()
+                .find(|(_, sha)| version.commit.as_deref() == Some(sha.as_str()))
+                .map(|(name, _)| name.clone());
+        }
+    }
+    let mut older = 0;
+    for (name, sha) in tags {
+        if older == OLDER_TAGS {
+            break;
+        }
+        if out
+            .iter()
+            .any(|v| v.commit.as_deref() == Some(sha.as_str()))
+        {
+            continue;
+        }
+        out.push(Version {
+            id: format!("tag:{name}"),
+            commit: Some(sha.clone()),
+            tag: Some(name.clone()),
+            title: String::new(),
+            date: None,
+            prerelease: false,
+        });
+        older += 1;
+    }
+    out
 }
 
 fn ls_remote(source: &Source) -> Result<String, String> {
@@ -179,35 +319,7 @@ fn ls_remote(source: &Source) -> Result<String, String> {
 }
 
 fn parse_ls_remote(text: &str, branch: Option<&str>) -> Vec<Version> {
-    let head_ref = branch.map_or("HEAD".to_owned(), |b| format!("refs/heads/{b}"));
-    let mut head = None;
-    let mut tags: Vec<(String, String)> = Vec::new();
-    for line in text.lines() {
-        let Some((sha, name)) = line.split_once('\t') else {
-            continue;
-        };
-        let (sha, name) = (sha.trim(), name.trim());
-        if !is_sha(sha) {
-            continue;
-        }
-        if name == head_ref {
-            head = Some(sha.to_ascii_lowercase());
-        } else if let Some(tag) = name.strip_prefix("refs/tags/") {
-            let (tag, peeled) = match tag.strip_suffix("^{}") {
-                Some(tag) => (tag, true),
-                None => (tag, false),
-            };
-            if !crate::launcher::valid_branch(tag) {
-                continue;
-            }
-            match tags.iter_mut().find(|(name, _)| name == tag) {
-                Some(entry) if peeled => entry.1 = sha.to_ascii_lowercase(),
-                Some(_) => {}
-                None => tags.push((tag.to_owned(), sha.to_ascii_lowercase())),
-            }
-        }
-    }
-    tags.sort_by(|a, b| newer_first(&a.0, &b.0));
+    let (head, tags) = refs_of_ls_remote(text, branch);
     let mut out: Vec<Version> = head
         .map(|sha| Version {
             id: format!("commit:{sha}"),
@@ -241,6 +353,41 @@ fn parse_ls_remote(text: &str, branch: Option<&str>) -> Vec<Version> {
     out
 }
 
+type Refs = (Option<String>, Vec<(String, String)>);
+
+fn refs_of_ls_remote(text: &str, branch: Option<&str>) -> Refs {
+    let head_ref = branch.map_or("HEAD".to_owned(), |b| format!("refs/heads/{b}"));
+    let mut head = None;
+    let mut tags: Vec<(String, String)> = Vec::new();
+    for line in text.lines() {
+        let Some((sha, name)) = line.split_once('\t') else {
+            continue;
+        };
+        let (sha, name) = (sha.trim(), name.trim());
+        if !is_sha(sha) {
+            continue;
+        }
+        if name == head_ref {
+            head = Some(sha.to_ascii_lowercase());
+        } else if let Some(tag) = name.strip_prefix("refs/tags/") {
+            let (tag, peeled) = match tag.strip_suffix("^{}") {
+                Some(tag) => (tag, true),
+                None => (tag, false),
+            };
+            if !crate::launcher::valid_branch(tag) {
+                continue;
+            }
+            match tags.iter_mut().find(|(name, _)| name == tag) {
+                Some(entry) if peeled => entry.1 = sha.to_ascii_lowercase(),
+                Some(_) => {}
+                None => tags.push((tag.to_owned(), sha.to_ascii_lowercase())),
+            }
+        }
+    }
+    tags.sort_by(|a, b| newer_first(&a.0, &b.0));
+    (head, tags)
+}
+
 fn numbers(tag: &str) -> Vec<u64> {
     tag.split(|c: char| !c.is_ascii_digit())
         .filter(|part| !part.is_empty())
@@ -272,7 +419,7 @@ fn parse_commits(commits: &[u8], tags: &[u8]) -> Result<Vec<Version>, String> {
                 .then(|| (name.to_owned(), sha.to_ascii_lowercase()))
         })
         .collect();
-    let mut out: Vec<Version> = commits
+    let out: Vec<Version> = commits
         .as_array()
         .ok_or("error")?
         .iter()
@@ -288,7 +435,7 @@ fn parse_commits(commits: &[u8], tags: &[u8]) -> Result<Vec<Version>, String> {
                 .map(str::to_owned);
             Some(Version {
                 id: format!("commit:{sha}"),
-                tag: tags.iter().find(|(_, t)| *t == sha).map(|(n, _)| n.clone()),
+                tag: None,
                 commit: Some(sha),
                 title: message.lines().next().unwrap_or("").trim().to_owned(),
                 date,
@@ -297,28 +444,7 @@ fn parse_commits(commits: &[u8], tags: &[u8]) -> Result<Vec<Version>, String> {
         })
         .take(COMMITS)
         .collect();
-    let mut older = 0;
-    for (name, sha) in &tags {
-        if older == OLDER_TAGS {
-            break;
-        }
-        if out
-            .iter()
-            .any(|v| v.commit.as_deref() == Some(sha.as_str()))
-        {
-            continue;
-        }
-        out.push(Version {
-            id: format!("tag:{name}"),
-            commit: Some(sha.clone()),
-            tag: Some(name.clone()),
-            title: String::new(),
-            date: None,
-            prerelease: false,
-        });
-        older += 1;
-    }
-    Ok(out)
+    Ok(with_tags(out, &tags))
 }
 
 fn parse_releases(body: &[u8], pc: &crate::release::Pc) -> Result<Vec<Version>, String> {
@@ -405,10 +531,15 @@ pub(crate) fn release_wanted(
         Err(crate::github::Error::Status(404)) => {
             Err(format!("The release {tag} is no longer on GitHub."))
         }
-        Err(crate::github::Error::Limited(_)) => {
-            Err("GitHub limits requests from this network; try again in a few minutes".into())
-        }
-        Err(error) => Err(format!("Could not read the release {tag}: {error:?}")),
+        Err(error) => match crate::release::from_web(github, &tag) {
+            Ok(release) if !release.assets.is_empty() => Ok(Some(release)),
+            _ => Err(match error {
+                crate::github::Error::Limited(_) => {
+                    "GitHub limits requests from this network; try again in a few minutes".into()
+                }
+                error => format!("Could not read the release {tag}: {error:?}"),
+            }),
+        },
     }
 }
 
@@ -554,5 +685,91 @@ mod tests {
             ..source.clone()
         };
         assert!(!listed(&other, "tag:v1"));
+    }
+
+    #[test]
+    fn github_pages_stand_in_when_the_api_is_limited() {
+        assert_eq!(
+            tag_in_link("https://github.com/o/r/releases/tag/v0.2.0").as_deref(),
+            Some("v0.2.0")
+        );
+        assert_eq!(
+            tag_in_link("https://github.com/o/r/releases/tag/release/1.0").as_deref(),
+            Some("release/1.0")
+        );
+        assert_eq!(tag_in_link("https://github.com/o/r/releases/tag/--x"), None);
+        assert_eq!(tag_in_link("https://github.com/o/r/commit/abc"), None);
+        let feed = format!(
+            r#"<feed><entry>
+    <id>tag:github.com,2008:Grit::Commit/{b}</id>
+    <link type="text/html" rel="alternate" href="https://github.com/o/r/commit/{b}"/>
+    <title>
+        Fix the menu
+    </title>
+    <updated>2026-12-12T14:37:47Z</updated>
+  </entry><entry>
+    <id>tag:github.com,2008:Grit::Commit/main</id>
+    <link href="https://github.com/o/r/commit/main"/>
+    <title>not a commit</title>
+  </entry></feed>"#,
+            b = sha('b')
+        );
+        let commits = commits_of_feed(&feed);
+        assert_eq!(commits.len(), 1);
+        assert_eq!(commits[0].title, "Fix the menu");
+        assert_eq!(commits[0].date.as_deref(), Some("2026-12-12T14:37:47Z"));
+        let list = with_tags(
+            commits,
+            &[("v1.1".into(), sha('b')), ("v1.0".into(), sha('c'))],
+        );
+        let ids: Vec<&str> = list.iter().map(|v| v.id.as_str()).collect();
+        assert_eq!(ids, [format!("commit:{}", sha('b')).as_str(), "tag:v1.0"]);
+        assert_eq!(list[0].tag.as_deref(), Some("v1.1"));
+    }
+
+    #[test]
+    #[ignore = "reads github.com"]
+    fn the_web_lists_work_on_a_real_project() {
+        let pc = crate::release::Pc {
+            os: crate::release::Os::Windows,
+            arm: false,
+            windows10: false,
+        };
+        let releases = releases_from_web("recompdev/tequila", &pc).unwrap();
+        assert!(!releases.is_empty(), "{releases:?}");
+        assert!(releases.iter().all(|v| v.id.starts_with("release:")));
+        let source = Source {
+            github: Some("recompdev/tequila".into()),
+            branch: None,
+            clone_url: "https://github.com/recompdev/tequila.git".into(),
+            releases: None,
+        };
+        let commits = commits_from_web("recompdev/tequila", &source).unwrap();
+        assert!(!commits.is_empty());
+        assert!(commits[0].commit.is_some() && commits[0].date.is_some());
+        let found = crate::release::from_web("recompdev/tequila", "v0.2.0").unwrap();
+        assert!(found
+            .assets
+            .iter()
+            .any(|a| a.name == "tequila-win64.zip" && a.digest.is_some()));
+        let ours = crate::dvr_mods::launcher_releases_from_web().unwrap();
+        assert!(!ours.is_empty() && !ours[0].body.is_empty());
+        assert!(ours[0].assets.iter().any(|a| a.name.ends_with(".exe")));
+    }
+
+    #[test]
+    fn a_failed_list_is_not_kept_so_trying_again_asks_again() {
+        let source = Source {
+            github: None,
+            branch: None,
+            clone_url: String::new(),
+            releases: Some(crate::release::Pc {
+                os: crate::release::Os::Windows,
+                arm: false,
+                windows10: false,
+            }),
+        };
+        assert_eq!(get(&source).unwrap_err(), "unavailable");
+        assert!(!cache().lock().unwrap().contains_key(&source.key()));
     }
 }

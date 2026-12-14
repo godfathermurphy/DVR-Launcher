@@ -31,6 +31,7 @@ mod found_update;
 mod fullscreen;
 mod git_locks;
 mod github;
+mod github_web;
 mod harness;
 mod ingame_bar;
 mod job_log;

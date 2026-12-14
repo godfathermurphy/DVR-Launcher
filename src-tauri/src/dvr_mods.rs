@@ -203,8 +203,15 @@ pub(crate) fn launcher_releases() -> Result<Vec<LauncherRelease>, String> {
     let body = match crate::github::get(&url, 4 << 20) {
         Ok(body) => body,
         Err(crate::github::Error::Status(404)) => return Ok(Vec::new()),
-        Err(crate::github::Error::Limited(_)) => return Err("limited".into()),
-        Err(_) => return Err("unavailable".into()),
+        Err(error) => {
+            return launcher_releases_from_web().map_err(|_| {
+                match error {
+                    crate::github::Error::Limited(_) => "limited",
+                    _ => "unavailable",
+                }
+                .to_owned()
+            })
+        }
     };
     let list: Vec<ApiFull> = serde_json::from_slice(&body).map_err(|e| e.to_string())?;
     Ok(list
@@ -229,6 +236,62 @@ pub(crate) fn launcher_releases() -> Result<Vec<LauncherRelease>, String> {
                     url: a.browser_download_url,
                 })
                 .collect(),
+        })
+        .collect())
+}
+
+pub(crate) fn launcher_releases_from_web() -> Result<Vec<LauncherRelease>, String> {
+    let repo = crate::brand::REPOSITORY;
+    let feed = crate::github_web::page(&format!("https://github.com/{repo}/releases.atom"))?;
+    let listed: Vec<(String, crate::github_web::Entry)> = crate::github_web::entries(&feed)
+        .into_iter()
+        .filter_map(|entry| {
+            let (_, rest) = entry.link.split_once("/releases/tag/")?;
+            let tag = crate::release::percent_decode(rest.split(['?', '#']).next()?);
+            crate::launcher::valid_branch(&tag).then_some((tag, entry))
+        })
+        .collect();
+    let assets: Vec<Vec<LauncherAsset>> = std::thread::scope(|scope| {
+        let waiting: Vec<_> = listed
+            .iter()
+            .map(|(tag, _)| {
+                scope.spawn(move || {
+                    crate::release::from_web(repo, tag)
+                        .map(|release| {
+                            release
+                                .assets
+                                .into_iter()
+                                .map(|asset| LauncherAsset {
+                                    name: asset.name,
+                                    size: asset.size,
+                                    url: asset.url,
+                                })
+                                .collect()
+                        })
+                        .unwrap_or_default()
+                })
+            })
+            .collect();
+        waiting
+            .into_iter()
+            .map(|handle| handle.join().unwrap_or_default())
+            .collect()
+    });
+    Ok(listed
+        .into_iter()
+        .zip(assets)
+        .map(|((tag, entry), assets)| LauncherRelease {
+            name: if entry.title.trim().is_empty() {
+                tag.clone()
+            } else {
+                entry.title
+            },
+            url: format!("https://github.com/{repo}/releases/tag/{tag}"),
+            tag,
+            date: entry.updated,
+            body: crate::github_web::notes_of_html(&entry.content),
+            prerelease: false,
+            assets,
         })
         .collect())
 }

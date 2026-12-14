@@ -25,6 +25,7 @@ import { ProjectTabs } from "@/features/library/project-tabs"
 import { BestSettingsButton } from "./best-settings"
 import { PORT_SWITCHES, skipsIntro, switchOn as portSwitchOn, withSkipIntro, withSwitch as withPortSwitch } from "./port-options"
 import { Toggle } from "./settings"
+import { SeriesSArt, SeriesXArt } from "./console-art"
 
 function Stat({ value, label }: { value: string; label: string }) {
   return (
@@ -114,6 +115,7 @@ export function Hero({ onScreen, port, top }: { onScreen: (s: DvrScreen) => void
           <UpdateTools p={p} />
           <Kebab project={p} />
         </div>
+        {p.installed && p.launch_profile === "larp" && <ConsolePicker p={p} />}
         {p.installed && p.launch_profile === "larp" && <BestSettingsButton p={p} quiet className="mt-3 w-[320px]" />}
         {p.installed && p.shaders_ready === false && <WarmButton p={p} />}
         {p.installed && p.launch_profile === "larp" && <PortOptions p={p} />}
@@ -155,6 +157,47 @@ function FamilyCard({ p }: { p: Project }) {
           ))}
         </ol>
       )}
+    </div>
+  )
+}
+
+function ConsolePicker({ p }: { p: Project }) {
+  const t = useT()
+  const g = p.launch.graphics
+  const vram = useStore((s) => s.snap?.settings.spec_vram_gb ?? Math.max(0, ...(s.snap?.system?.gpus ?? []).map((gpu) => gpu.vram_gb ?? 0)))
+  const suggestS = vram > 0 ? vram * 1024 < 13500 : null
+  const pick = (seriesS: boolean) => {
+    if (seriesS !== g.series_s) void run({ type: "set_project_graphics", repo: p.repo, graphics: { ...g, series_s: seriesS } })
+  }
+  return (
+    <div role="radiogroup" aria-label={t("dvr.console.title")} className="mt-3 grid w-[320px] grid-cols-2 gap-2">
+      {([true, false] as const).map((seriesS) => {
+        const on = g.series_s === seriesS
+        return (
+          <button
+            key={seriesS ? "s" : "x"}
+            type="button"
+            role="radio"
+            aria-checked={on}
+            onClick={() => pick(seriesS)}
+            className={cn(
+              "relative flex flex-col overflow-hidden rounded-[14px] border px-3 pt-2.5 pb-3 text-start transition-colors",
+              on ? "border-[var(--dvr-accent)] bg-[linear-gradient(165deg,#1b1526_0%,#0f0b16_100%)]" : "border-white/10 bg-white/[0.04] hover:border-white/20 hover:bg-white/[0.07]",
+            )}
+          >
+            <div className="flex items-end gap-2">
+              {seriesS ? <SeriesSArt className="h-[58px] w-[32px] shrink-0" /> : <SeriesXArt className="h-[58px] w-[32px] shrink-0" />}
+              <div className="min-w-0 pb-0.5">
+                <div className="text-[10px] font-semibold tracking-[0.22em] text-fg-3 uppercase" dir="ltr">Xbox</div>
+                <div className="font-display text-[17px] leading-tight font-extrabold" dir="ltr">{seriesS ? "Series S" : "Series X"}</div>
+              </div>
+              {on && <Check className="ms-auto size-4 shrink-0 self-start text-[var(--dvr-accent-text)]" />}
+            </div>
+            <p className="mt-2 text-[11.5px] leading-snug text-fg-3">{t(seriesS ? "dvr.console.sHint" : "dvr.console.xHint")}</p>
+            {suggestS === seriesS && <span className="mt-1.5 w-fit rounded-md bg-white/[0.08] px-1.5 py-0.5 text-[10.5px] font-semibold text-fg-2">{t("dvr.console.yours")}</span>}
+          </button>
+        )
+      })}
     </div>
   )
 }

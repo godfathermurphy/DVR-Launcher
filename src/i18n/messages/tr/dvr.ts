@@ -46,6 +46,12 @@ export default {
     busy: "Kart yükü",
     making: { one: "Arka planda {count} pipeline hazırlanıyor", other: "Arka planda {count} pipeline hazırlanıyor" },
   },
+  console: {
+    title: "Konsol modu",
+    sHint: "Ekran kartını ve belleğini daha az yorar",
+    xHint: "Daha fazla detay, 16 GB ve üzeri kartlar için",
+    yours: "Bilgisayarın için en iyisi",
+  },
   portOptions: {
     title: "Port seçenekleri",
     rt: "Donanım ışın izleme",

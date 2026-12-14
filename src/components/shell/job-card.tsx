@@ -40,7 +40,7 @@ export function JobCard() {
           transition={{ duration: still ? 0 : 0.22, ease: [0.22, 1, 0.36, 1] }}
           className="overflow-hidden"
         >
-          <div role="status" aria-live="polite" className="rounded-lg border border-line bg-fill-2 p-3">
+          <div role="status" aria-live="polite" className="rounded-2xl border border-white/10 bg-[#140d1c] p-3.5 shadow-[0_18px_48px_-12px_rgb(0_0_0/0.75)]">
             <div className="flex items-center gap-2">
               {job.running ? (
                 <span className="grid size-4 shrink-0 place-items-center"><span className="size-2 rounded-full bg-accent" /></span>

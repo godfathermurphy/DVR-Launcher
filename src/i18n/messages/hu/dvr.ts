@@ -46,6 +46,12 @@ export default {
     busy: "Kártya terhelése",
     making: { one: "{count} pipeline készül a háttérben", other: "{count} pipeline készül a háttérben" },
   },
+  console: {
+    title: "Konzolmód",
+    sHint: "Kíméli a videokártyát és a memóriáját",
+    xHint: "Több részlet, 16 GB-os és nagyobb kártyákhoz",
+    yours: "A gépedhez a legjobb",
+  },
   portOptions: {
     title: "Port beállításai",
     rt: "Hardveres sugárkövetés",

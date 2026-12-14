@@ -46,6 +46,12 @@ export default {
     busy: "显卡负载",
     making: { one: "正在后台生成 {count} 个管线", other: "正在后台生成 {count} 个管线" },
   },
+  console: {
+    title: "主机模式",
+    sHint: "对显卡和显存更轻",
+    xHint: "画面细节更多，适合 16 GB 及以上的显卡",
+    yours: "最适合你的电脑",
+  },
   portOptions: {
     title: "移植版选项",
     rt: "硬件光线追踪",

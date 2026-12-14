@@ -93,7 +93,7 @@ export function updateError(u: Snapshot["updater"], t: ReturnType<typeof useT>):
 
 function Card({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex gap-3 rounded-2xl border border-white/10 bg-[#140d1c]/95 p-3.5 shadow-[0_18px_48px_-12px_rgb(0_0_0/0.75)] backdrop-blur-xl [&_.text-caption]:text-[12.5px]">
+    <div className="flex gap-3 rounded-2xl border border-white/10 bg-[#140d1c] p-3.5 shadow-[0_18px_48px_-12px_rgb(0_0_0/0.75)] [&_.text-caption]:text-[12.5px]">
       <img src="/logo.png" alt="" width={34} height={34} draggable={false} className="size-[34px] shrink-0 rounded-[10px]" />
       <div className="min-w-0 flex-1">{children}</div>
     </div>

@@ -46,6 +46,12 @@ export default {
     busy: "Kartenlast",
     making: { one: "Erstellt {count} Pipelines im Hintergrund", other: "Erstellt {count} Pipelines im Hintergrund" },
   },
+  console: {
+    title: "Konsolenmodus",
+    sHint: "Schont die Grafikkarte und ihren Speicher",
+    xHint: "Mehr Details, für Karten ab 16 GB",
+    yours: "Am besten für deinen PC",
+  },
   portOptions: {
     title: "Port-Optionen",
     rt: "Hardware-Raytracing",

@@ -184,7 +184,25 @@ pub(crate) const TAKEN_DOWN_INSTALL: &str = msg_str!(
     "GitHub took this project down after a DMCA notice, so the launcher can't download it. Pick another project."
 );
 
+const LATEST_KEPT: Duration = Duration::from_secs(5 * 60);
+
 pub(crate) fn latest(repo: &str) -> Result<Option<Release>, String> {
+    type Kept = std::collections::HashMap<String, (Instant, Option<Release>)>;
+    static KEPT: std::sync::OnceLock<std::sync::Mutex<Kept>> = std::sync::OnceLock::new();
+    let kept = KEPT.get_or_init(Default::default);
+    if let Some((at, release)) = kept.lock().unwrap().get(repo) {
+        if at.elapsed() < LATEST_KEPT {
+            return Ok(release.clone());
+        }
+    }
+    let found = latest_now(repo)?;
+    let mut kept = kept.lock().unwrap();
+    kept.retain(|_, (at, _)| at.elapsed() < LATEST_KEPT);
+    kept.insert(repo.to_owned(), (Instant::now(), found.clone()));
+    Ok(found)
+}
+
+fn latest_now(repo: &str) -> Result<Option<Release>, String> {
     let url = format!("https://api.github.com/repos/{repo}/releases/latest");
     match crate::github::get(&url, 4 * 1024 * 1024) {
         Ok(body) => parse(&body).map(Some),
@@ -285,7 +303,7 @@ fn latest_from_web(repo: &str) -> Result<Option<Release>, String> {
     Ok(release)
 }
 
-fn tag_of_location(location: &str) -> Option<&str> {
+pub(crate) fn tag_of_location(location: &str) -> Option<&str> {
     let (_, rest) = location.split_once("/releases/tag/")?;
     let tag = rest.split(['?', '#', '/']).next()?;
     (!tag.is_empty()).then_some(tag)
@@ -334,7 +352,17 @@ fn assets_of_page(html: &str) -> Vec<Asset> {
     assets
 }
 
-fn percent_decode(text: &str) -> String {
+pub(crate) fn from_web(repo: &str, tag: &str) -> Result<Release, String> {
+    let html = crate::github_web::page(&format!(
+        "https://github.com/{repo}/releases/expanded_assets/{tag}"
+    ))?;
+    Ok(Release {
+        tag: percent_decode(tag),
+        assets: assets_of_page(&html),
+    })
+}
+
+pub(crate) fn percent_decode(text: &str) -> String {
     let bytes = text.as_bytes();
     let mut out = Vec::with_capacity(bytes.len());
     let mut at = 0;

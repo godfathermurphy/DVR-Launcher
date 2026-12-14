@@ -46,6 +46,12 @@ export default {
     busy: "Uso da placa",
     making: { one: "Criando {count} pipelines em segundo plano", other: "Criando {count} pipelines em segundo plano" },
   },
+  console: {
+    title: "Modo de console",
+    sHint: "Mais leve para a placa e a memória dela",
+    xHint: "Mais detalhes, para placas de 16 GB ou mais",
+    yours: "Melhor para o seu PC",
+  },
   portOptions: {
     title: "Opções do port",
     rt: "Ray tracing por hardware",

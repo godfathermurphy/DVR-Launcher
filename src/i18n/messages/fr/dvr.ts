@@ -46,6 +46,12 @@ export default {
     busy: "Charge de la carte",
     making: { one: "Crée {count} pipelines en arrière-plan", other: "Crée {count} pipelines en arrière-plan" },
   },
+  console: {
+    title: "Mode console",
+    sHint: "Plus léger pour la carte et sa mémoire",
+    xHint: "Plus de détails, pour les cartes de 16 Go et plus",
+    yours: "Le mieux pour ton PC",
+  },
   portOptions: {
     title: "Options du port",
     rt: "Ray tracing matériel",

@@ -46,6 +46,12 @@ export default {
     busy: "Obciążenie karty",
     making: { one: "Tworzy {count} potoków w tle", other: "Tworzy {count} potoków w tle" },
   },
+  console: {
+    title: "Tryb konsoli",
+    sHint: "Lżejszy dla karty i jej pamięci",
+    xHint: "Więcej szczegółów, dla kart od 16 GB",
+    yours: "Najlepszy dla twojego PC",
+  },
   portOptions: {
     title: "Opcje portu",
     rt: "Sprzętowy ray tracing",

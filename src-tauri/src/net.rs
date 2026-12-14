@@ -1,7 +1,31 @@
 pub(crate) fn builder() -> ureq::AgentBuilder {
-    ureq::AgentBuilder::new()
+    let builder = ureq::AgentBuilder::new()
         .try_proxy_from_env(true)
-        .https_only(true)
+        .https_only(true);
+    match tls() {
+        Some(config) => builder.tls_config(config),
+        None => builder,
+    }
+}
+
+fn tls() -> Option<std::sync::Arc<rustls::ClientConfig>> {
+    static TLS: std::sync::OnceLock<Option<std::sync::Arc<rustls::ClientConfig>>> =
+        std::sync::OnceLock::new();
+    TLS.get_or_init(|| {
+        let mut roots = rustls::RootCertStore {
+            roots: webpki_roots::TLS_SERVER_ROOTS.to_vec(),
+        };
+        roots.add_parsable_certificates(rustls_native_certs::load_native_certs().certs);
+        let config = rustls::ClientConfig::builder_with_provider(
+            rustls::crypto::ring::default_provider().into(),
+        )
+        .with_protocol_versions(&[&rustls::version::TLS12, &rustls::version::TLS13])
+        .ok()?
+        .with_root_certificates(roots)
+        .with_no_client_auth();
+        Some(std::sync::Arc::new(config))
+    })
+    .clone()
 }
 
 pub(crate) fn agent() -> ureq::Agent {
@@ -25,6 +49,12 @@ pub(crate) fn capped(response: ureq::Response, limit: u64) -> std::io::Result<Ve
 
 pub(crate) fn json(response: ureq::Response) -> std::io::Result<serde_json::Value> {
     serde_json::from_slice(&capped(response, JSON_LIMIT)?).map_err(std::io::Error::other)
+}
+
+#[cfg(test)]
+#[test]
+fn the_pcs_own_certificates_join_the_built_in_ones() {
+    assert!(tls().is_some());
 }
 
 #[cfg(test)]

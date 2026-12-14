@@ -46,6 +46,12 @@ export default {
     busy: "顯示卡負載",
     making: { one: "正在背景產生 {count} 個管線", other: "正在背景產生 {count} 個管線" },
   },
+  console: {
+    title: "主機模式",
+    sHint: "對顯示卡和顯存更輕",
+    xHint: "畫面細節更多，適合 16 GB 以上的顯示卡",
+    yours: "最適合你的電腦",
+  },
   portOptions: {
     title: "移植版選項",
     rt: "硬體光線追蹤",
