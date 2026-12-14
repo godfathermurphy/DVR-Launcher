@@ -363,6 +363,9 @@ export default {
       lead: "Bilgisayarın için en iyisi. İstediğin zaman değiştir.",
       none: "Liste yükleniyor. Sonra bir tane seç.",
       picked: "Seçildi",
+      best: "Bilgisayarın için en iyisi",
+      rank: "Bilgisayarın için sıralamada {n}.",
+      ranking: "Portlar bilgisayarına göre sıralanıyor…",
     },
   },
   theme: {

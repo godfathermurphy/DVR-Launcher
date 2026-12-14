@@ -366,7 +366,6 @@
   "The downloaded Vice Mods VI setup does not match its published SHA-256 checksum, so it was not started.": "El instalador descargado de Vice Mods VI no coincide con su suma SHA-256 publicada, así que no se ha iniciado.",
   "Could not start {program}: {error}": "No se pudo iniciar {program}: {error}",
   "Vice Mods VI is not installed on this PC.": "Vice Mods VI no está instalado en este PC.",
-  "In the launcher": "En el launcher",
   "Playing {name}": "Jugando a {name}",
   "Playing a custom build": "Jugando a una versión personalizada",
   "The download from reshade.me is not ReShade: nothing was kept.": "La descarga de reshade.me no es ReShade: no se guardó nada.",

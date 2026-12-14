@@ -986,6 +986,18 @@ mod tests {
     }
 
     #[test]
+    fn tequila_and_whiskey_ready_builds_are_found() {
+        assert_eq!(
+            chosen(&assets(&["SHA256SUMS.txt", "tequila-win64.zip"]), &WIN11),
+            Some(("tequila-win64.zip".into(), Kind::Zip))
+        );
+        assert_eq!(
+            chosen(&assets(&["Whiskey-v0.4.2-windows.zip"]), &WIN11),
+            Some(("Whiskey-v0.4.2-windows.zip".into(), Kind::Zip))
+        );
+    }
+
+    #[test]
     fn larps_linux_zip_is_found_in_the_pre_release_beside_its_windows_release() {
         let entry = |tag: &str, pre: bool, files: &[&str]| {
             let files: Vec<String> = files

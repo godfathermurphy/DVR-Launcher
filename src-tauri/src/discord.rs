@@ -83,8 +83,7 @@ fn worker() {
             let state = STATE.lock().unwrap();
             (state.on, state.doing.clone())
         };
-        if on {
-            let wanted = activity(&doing);
+        if let Some(wanted) = activity(&doing).filter(|_| on) {
             let text = wanted.to_string();
             let due = shown
                 .as_ref()
@@ -111,30 +110,24 @@ fn worker() {
     }
 }
 
-fn activity(doing: &Doing) -> Value {
+fn activity(doing: &Doing) -> Option<Value> {
     use crate::i18n::localize;
-    match doing {
-        Doing::Launcher => json!({
-            "details": cut(&localize(msg_str!("In the launcher"))),
-            "assets": { "large_image": "dvr", "large_text": brand::NAME },
-        }),
-        Doing::Playing { name, since } => {
-            let details = match name {
-                Some(name) => localize(&msg!("Playing {name}")),
-                None => localize(msg_str!("Playing a custom build")),
-            };
-            json!({
-                "details": cut(&details),
-                "timestamps": { "start": since },
-                "assets": {
-                    "large_image": "gta6",
-                    "large_text": "Grand Theft Auto VI",
-                    "small_image": "dvr",
-                    "small_text": brand::NAME,
-                },
-            })
-        }
-    }
+    let Doing::Playing { name, since } = doing else {
+        return None;
+    };
+    let details = match name {
+        Some(name) => localize(&msg!("Playing {name}")),
+        None => localize(msg_str!("Playing a custom build")),
+    };
+    Some(json!({
+        "details": cut(&details),
+        "state": brand::NAME,
+        "timestamps": { "start": since },
+        "assets": {
+            "small_image": brand::DISCORD_BADGE,
+            "small_text": brand::NAME,
+        },
+    }))
 }
 
 fn cut(text: &str) -> String {
@@ -327,7 +320,11 @@ mod tests {
             (FRAME, r#"{"cmd":"SET_ACTIVITY"}"#),
         ]);
         let mut link = Link::handshake(stream, "1").unwrap();
-        let shown = activity(&Doing::Launcher);
+        let shown = activity(&Doing::Playing {
+            name: None,
+            since: 1,
+        })
+        .unwrap();
         link.set_activity(Some(&shown)).unwrap();
         link.set_activity(None).unwrap();
         let sent = frames(&written.lock().unwrap());
@@ -343,29 +340,30 @@ mod tests {
     }
 
     #[test]
-    fn the_activity_names_only_listed_projects_and_times_the_game() {
-        assert_eq!(
-            activity(&Doing::Launcher)["details"],
-            json!("In the launcher")
-        );
+    fn the_activity_shows_only_while_playing_and_names_only_listed_projects() {
+        assert_eq!(activity(&Doing::Launcher), None);
         let listed = activity(&Doing::Playing {
             name: Some("VIctory".into()),
             since: 1_800_000_000,
-        });
+        })
+        .unwrap();
         assert_eq!(listed["details"], "Playing VIctory");
+        assert_eq!(listed["state"], brand::NAME);
         assert_eq!(listed["timestamps"]["start"], 1_800_000_000u64);
-        assert_eq!(listed["assets"]["large_image"], "gta6");
-        assert_eq!(listed["assets"]["large_text"], "Grand Theft Auto VI");
+        assert!(listed["assets"].get("large_image").is_none());
+        assert_eq!(listed["assets"]["small_image"], brand::DISCORD_BADGE);
         let custom = activity(&Doing::Playing {
             name: None,
             since: 5,
-        });
+        })
+        .unwrap();
         assert_eq!(custom["details"], "Playing a custom build");
         assert_eq!(custom["timestamps"]["start"], 5);
         let long = activity(&Doing::Playing {
             name: Some("x".repeat(500)),
             since: 5,
-        });
+        })
+        .unwrap();
         assert_eq!(long["details"].as_str().unwrap().chars().count(), LINE_MAX);
     }
 }

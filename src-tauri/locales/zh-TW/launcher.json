@@ -366,7 +366,6 @@
   "The downloaded Vice Mods VI setup does not match its published SHA-256 checksum, so it was not started.": "下載的 Vice Mods VI 安裝程式與其公布的 SHA-256 總和檢查碼不符，因此沒有啟動。",
   "Could not start {program}: {error}": "無法啟動 {program}：{error}",
   "Vice Mods VI is not installed on this PC.": "這台電腦上沒有安裝 Vice Mods VI。",
-  "In the launcher": "在啟動器中",
   "Playing {name}": "正在玩 {name}",
   "Playing a custom build": "正在玩自訂版本",
   "The download from reshade.me is not ReShade: nothing was kept.": "從 reshade.me 下載的不是 ReShade：未保留任何檔案。",

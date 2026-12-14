@@ -312,7 +312,7 @@ export default {
     pc: { title: "Your PC", lead: "Read from your hardware.", good: "Your PC can run the ports", weak: "Your PC is under what most ports ask for", unknown: "Your PC is still being read" },
     runtime: { title: "What ports need", lead: "Checked on your PC." },
     game: { title: "Your game files", lead: "Your own copy of the game.", found: "Game files found", missing: "Game files not found yet", search: "Search my drives", pick: "Choose the folder", searching: "Searching" },
-    port: { title: "Pick your port", lead: "Best for your PC. Change any time.", none: "The list is loading. Pick one later.", picked: "Picked" },
+    port: { title: "Pick your port", lead: "Best for your PC. Change any time.", none: "The list is loading. Pick one later.", picked: "Picked", best: "Best for your PC", rank: "#{n} on the leaderboard for your PC", ranking: "Ranking the ports for your PC…" },
   },
   theme: {
     title: "Theme",

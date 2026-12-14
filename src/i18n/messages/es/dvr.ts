@@ -363,6 +363,9 @@ export default {
       lead: "El mejor para tu PC. Cámbialo cuando quieras.",
       none: "La lista se está cargando. Elige uno después.",
       picked: "Elegido",
+      best: "El mejor para tu PC",
+      rank: "N.º {n} en la clasificación para tu PC",
+      ranking: "Ordenando los ports para tu PC…",
     },
   },
   theme: {

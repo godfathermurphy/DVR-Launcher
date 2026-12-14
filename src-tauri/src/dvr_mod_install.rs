@@ -22,7 +22,7 @@ impl Family {
         let name = full.rsplit(['/', '\\']).next()?;
         match name {
             "larp.exe" => Some(Family::Larp),
-            "vodka.exe" => Some(Family::Vodka),
+            "vodka.exe" | "tequila.exe" => Some(Family::Vodka),
             "victory.exe" | "foxhound.exe" | "revictory.exe" | "oceandrive.exe" => {
                 Some(Family::Victory)
             }
@@ -31,7 +31,7 @@ impl Family {
                 let stem = name.strip_suffix(".exe")?;
                 if crate::own_launcher::is_launcher_name(stem) {
                     None
-                } else if stem.starts_with("vodka") {
+                } else if stem.starts_with("vodka") || stem.starts_with("tequila") {
                     Some(Family::Vodka)
                 } else if stem.starts_with("larp") {
                     Some(Family::Larp)
@@ -58,6 +58,10 @@ fn a_ports_family_follows_its_runtime_not_its_front_end() {
     assert_eq!(of(r"C:\x\vodka-nightly.exe"), Some(Family::Vodka));
     assert_eq!(of(r"C:\x\larp-nerr.exe"), Some(Family::Larp));
     assert_eq!(of(r"C:\x\vodka-launcher.exe"), None);
+    assert_eq!(of(r"C:\x\tequila.exe"), Some(Family::Vodka));
+    assert_eq!(of(r"C:\x\tequila-launcher.exe"), None);
+    assert_eq!(of(r"C:\x\bin\larp.exe"), Some(Family::Larp));
+    assert_eq!(of(r"C:\x\Whiskey.exe"), None);
     assert_eq!(of(r"C:\x\notes.exe"), None);
 }
 

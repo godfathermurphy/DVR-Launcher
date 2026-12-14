@@ -363,6 +363,9 @@ export default {
       lead: "最適合你的電腦。隨時可以更換。",
       none: "清單載入中。稍後再選。",
       picked: "已選擇",
+      best: "最適合你的電腦",
+      rank: "你的電腦排行榜第 {n} 名",
+      ranking: "正在為你的電腦排序移植版…",
     },
   },
   theme: {

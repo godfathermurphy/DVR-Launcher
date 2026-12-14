@@ -2730,10 +2730,11 @@ fn fetch_projects() -> Result<Vec<Project>, String> {
         (activity, overlay.ok_or(errors))
     });
     match (activity, overlay) {
-        (Some(Ok(builds)), overlay) => {
-            Ok(moved(merge_activity(builds, overlay.unwrap_or_default())))
-        }
-        (_, Ok(list)) => Ok(moved(list)),
+        (Some(Ok(builds)), overlay) => Ok(with_new_ports(moved(merge_activity(
+            builds,
+            overlay.unwrap_or_default(),
+        )))),
+        (_, Ok(list)) => Ok(with_new_ports(moved(list))),
         (activity, Err(mut errors)) => {
             if let Some(Err(e)) = activity {
                 errors.insert(0, e);
@@ -2748,6 +2749,77 @@ const MOVED: &[(&str, &str, &str)] = &[(
     "https://clearfieldswimming.com/leonida/mandy",
     "Mandy",
 )];
+
+struct NewPort {
+    repo: &'static str,
+    name: &'static str,
+    gpu: &'static [&'static str],
+    summary: &'static str,
+}
+
+const NEW_PORTS: &[NewPort] = &[
+    NewPort {
+        repo: "recompdev/tequila",
+        name: "Tequila",
+        gpu: &["NVIDIA"],
+        summary: "Vodka fork for NVIDIA RTX cards, made for picture quality and fewer freezes: ray tracing, DLSS with Ray Reconstruction and frame generation. Its makers suggest 12 GB of graphics memory or more and 32 GB of RAM.",
+    },
+    NewPort {
+        repo: "thelucyyferr/whiskey",
+        name: "Whiskey",
+        gpu: &["NVIDIA"],
+        summary: "LarpCity runtime tuned for 6 GB graphics cards and 12 GB of RAM, with its own launcher and an F9 performance overlay.",
+    },
+];
+
+fn with_new_ports(mut list: Vec<Project>) -> Vec<Project> {
+    for port in NEW_PORTS {
+        let key = project_key(port.repo);
+        if list.iter().any(|p| project_key(&p.repo) == key) {
+            continue;
+        }
+        list.push(Project {
+            listing: Listing::default(),
+            name: port.name.to_owned(),
+            repo: port.repo.to_owned(),
+            branch: None,
+            gpu: port.gpu.iter().map(|g| (*g).to_owned()).collect(),
+            fps: None,
+            render: None,
+            verified: false,
+            summary: port.summary.to_owned(),
+            custom: false,
+            local_exe: None,
+            archive_exe: None,
+            download: None,
+            highlights: Vec::new(),
+            blockers: Vec::new(),
+        });
+    }
+    list
+}
+
+#[cfg(test)]
+#[test]
+fn new_ports_join_the_list_once_and_a_listed_entry_wins() {
+    let list = with_new_ports(Vec::new());
+    assert!(list
+        .iter()
+        .any(|p| p.repo == "recompdev/tequila" && p.name == "Tequila"));
+    assert!(list.iter().any(|p| p.repo == "thelucyyferr/whiskey"));
+    let listed = Project {
+        repo: "recompdev/tequila".into(),
+        name: "Tequila (listed)".into(),
+        ..test_project()
+    };
+    let list = with_new_ports(vec![listed]);
+    let tequila: Vec<_> = list
+        .iter()
+        .filter(|p| project_key(&p.repo) == project_key("recompdev/tequila"))
+        .collect();
+    assert_eq!(tequila.len(), 1);
+    assert_eq!(tequila[0].name, "Tequila (listed)");
+}
 
 fn moved(mut list: Vec<Project>) -> Vec<Project> {
     for (repo, home, name) in MOVED {

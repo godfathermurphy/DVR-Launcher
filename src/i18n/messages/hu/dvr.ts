@@ -363,6 +363,9 @@ export default {
       lead: "A legjobb a gépedhez. Bármikor módosítható.",
       none: "A lista betöltődik. Válassz később.",
       picked: "Kiválasztva",
+      best: "A legjobb a gépedhez",
+      rank: "{n}. a ranglistán a gépedhez",
+      ranking: "Portok rangsorolása a gépedhez…",
     },
   },
   theme: {

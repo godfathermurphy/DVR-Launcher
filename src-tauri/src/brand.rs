@@ -32,8 +32,11 @@ pub const PROJECT_SOURCES: &[(&str, &str)] = &[
 
 pub const DISCORD_APP_ID: &str = match option_env!("DVR_DISCORD_APP_ID") {
     Some(id) => id,
-    None => "",
+    None => "1445160676522856458",
 };
+
+pub const DISCORD_BADGE: &str =
+    "https://raw.githubusercontent.com/godfathermurphy/DVR-Launcher/main/public/logo.png";
 
 pub const FOLDER: &str = "DVR Launcher";
 pub const LEGACY_FOLDERS: &[&str] = &[];

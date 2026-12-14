@@ -363,6 +363,9 @@ export default {
       lead: "Najlepszy dla twojego PC. Zmienisz w każdej chwili.",
       none: "Lista się wczytuje. Wybierz później.",
       picked: "Wybrany",
+      best: "Najlepszy dla twojego PC",
+      rank: "Nr {n} w rankingu dla twojego PC",
+      ranking: "Układam porty dla twojego PC…",
     },
   },
   theme: {

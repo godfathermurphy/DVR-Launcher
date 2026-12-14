@@ -12,6 +12,13 @@
 ### Updates
 - An update that finished downloading is installed when you close DVR, so the next start is the new version even if you never press Update.
 
+### Ports
+- Tequila (recompdev/tequila, a Vodka fork for NVIDIA RTX) and Whiskey (thelucyyferr/whiskey, a LarpCity runtime tuned for 6 GB cards) are in the list until the port trackers add them. Their ready builds install directly, Tequila counts as a Vodka port for mods and the Arabic runner, and Whiskey starts its runtime, not its own launcher.
+- The welcome screen picks ports for this PC: it leaves out ports made for another card or needing more memory than the PC has, orders the rest by the leaderboard for this PC, marks the best one and shows its place and frame rate on this card.
+
+### Discord
+- While a game runs, Discord shows "Playing Grand Theft Auto VI" as the game's own Discord entry, with its picture and page, and the port's name with DVR Launcher under it. Nothing is shown while DVR is only open. This needs the Discord app on the PC.
+
 ## 0.1.10
 
 ### Safety

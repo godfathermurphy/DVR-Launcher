@@ -366,7 +366,6 @@
   "The downloaded Vice Mods VI setup does not match its published SHA-256 checksum, so it was not started.": "نصب‌کننده‌ی دانلودشده‌ی Vice Mods VI با چک‌سام SHA-256 منتشرشده‌اش مطابقت ندارد، پس اجرا نشد.",
   "Could not start {program}: {error}": "اجرای {program} ممکن نشد: {error}",
   "Vice Mods VI is not installed on this PC.": "Vice Mods VI روی این رایانه نصب نیست.",
-  "In the launcher": "در لانچر",
   "Playing {name}": "در حال بازی {name}",
   "Playing a custom build": "در حال بازی یک بیلد سفارشی",
   "The download from reshade.me is not ReShade: nothing was kept.": "فایل دانلودشده از reshade.me، ReShade نیست: چیزی نگه داشته نشد.",
