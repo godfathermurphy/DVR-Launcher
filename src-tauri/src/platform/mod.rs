@@ -305,6 +305,47 @@ pub(crate) struct CommitCharge {
     pub used_gb: f64,
 }
 
+pub(crate) fn boost_program(pid: u32) {
+    #[cfg(windows)]
+    windows::boost_program(pid);
+    #[cfg(not(windows))]
+    let _ = pid;
+}
+
+pub(crate) struct Awake {
+    #[cfg(windows)]
+    _held: windows::Awake,
+}
+
+pub(crate) fn keep_awake() -> Awake {
+    Awake {
+        #[cfg(windows)]
+        _held: windows::keep_awake(),
+    }
+}
+
+pub(crate) fn trim_other_programs() -> usize {
+    #[cfg(windows)]
+    {
+        windows::trim_other_programs()
+    }
+    #[cfg(not(windows))]
+    {
+        0
+    }
+}
+
+pub(crate) fn physical_memory() -> Option<(u64, u64)> {
+    #[cfg(windows)]
+    {
+        windows::physical_memory()
+    }
+    #[cfg(not(windows))]
+    {
+        None
+    }
+}
+
 pub(crate) fn commit_charge() -> Option<CommitCharge> {
     #[cfg(windows)]
     {
@@ -322,6 +363,24 @@ pub(crate) struct GraphicsFeatures {
     pub upload_heaps: Option<bool>,
     pub shader_model: Option<String>,
     pub windows_build: Option<u32>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct Card {
+    pub name: String,
+    pub vendor_id: u32,
+    pub memory: u64,
+}
+
+pub(crate) fn cards() -> Vec<Card> {
+    #[cfg(windows)]
+    {
+        d3d12::cards()
+    }
+    #[cfg(not(windows))]
+    {
+        Vec::new()
+    }
 }
 
 pub(crate) fn graphics_features() -> GraphicsFeatures {

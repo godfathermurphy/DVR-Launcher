@@ -74,26 +74,53 @@ export function usePlayed(): Project | null {
 
 const TIMED = new Set(["compiling", "translating", "pipelines", "storing", "receiving"])
 
+const WINDOW_MS = 90_000
+
 export function useTimeLeft(progress: JobProgress | null | undefined): number | null {
-  const first = useRef<{ phase: string; at: number; done: number } | null>(null)
+  const latest = useRef(progress)
+  latest.current = progress
+  const samples = useRef<{ phase: string; points: [number, number][] } | null>(null)
+  const smooth = useRef<number | null>(null)
   const [left, setLeft] = useState<number | null>(null)
+  const timed = !!progress?.total && TIMED.has(progress.phase)
   useEffect(() => {
-    if (!progress?.total || !TIMED.has(progress.phase)) {
-      first.current = null
+    if (!timed) {
+      samples.current = null
+      smooth.current = null
       setLeft(null)
       return
     }
-    const now = Date.now()
-    if (!first.current || first.current.phase !== progress.phase || progress.done < first.current.done) {
-      first.current = { phase: progress.phase, at: now, done: progress.done }
-      setLeft(null)
-      return
+    const sample = () => {
+      const p = latest.current
+      if (!p?.total || !TIMED.has(p.phase)) return
+      const now = Date.now()
+      const s = samples.current
+      const last = s?.points[s.points.length - 1]
+      if (!s || s.phase !== p.phase || (last && p.done < last[1])) {
+        samples.current = { phase: p.phase, points: [[now, p.done]] }
+        smooth.current = null
+        setLeft(null)
+        return
+      }
+      s.points.push([now, p.done])
+      while (s.points.length > 2 && now - s.points[0][0] > WINDOW_MS) s.points.shift()
+      const [t0, d0] = s.points[0]
+      const seconds = (now - t0) / 1000
+      const made = p.done - d0
+      if (seconds < 15) return
+      if (made <= 0) {
+        smooth.current = null
+        setLeft(null)
+        return
+      }
+      const raw = (((p.total - p.done) / made) * seconds) / 60
+      smooth.current = smooth.current === null ? raw : smooth.current * 0.6 + raw * 0.4
+      setLeft(Math.max(1, Math.round(smooth.current)))
     }
-    const seconds = (now - first.current.at) / 1000
-    const made = progress.done - first.current.done
-    if (seconds < 8 || made <= 0) return
-    setLeft(Math.max(1, Math.round(((progress.total - progress.done) / made) * seconds / 60)))
-  }, [progress?.phase, progress?.done, progress?.total])
+    sample()
+    const id = setInterval(sample, 3000)
+    return () => clearInterval(id)
+  }, [timed])
   return left
 }
 

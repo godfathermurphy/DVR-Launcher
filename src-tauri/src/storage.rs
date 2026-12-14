@@ -80,7 +80,21 @@ pub(crate) fn scan(workspace: &Path, cache_root: &Path, slugs: &[String]) -> Sto
 }
 
 pub(crate) fn may_clear(workspace: &Path, dir: &Path) -> bool {
-    dir.starts_with(workspace) && dir != workspace && !dir.starts_with(workspace.join("data"))
+    let inside = |root: &Path, dir: &Path| {
+        dir.starts_with(root) && dir != root && !dir.starts_with(root.join("data"))
+    };
+    if dir
+        .components()
+        .any(|c| matches!(c, std::path::Component::ParentDir))
+        || !inside(workspace, dir)
+    {
+        return false;
+    }
+    match (workspace.canonicalize(), dir.canonicalize()) {
+        (Ok(root), Ok(real)) => inside(&root, &real),
+        (_, Err(_)) => true,
+        (Err(_), Ok(_)) => false,
+    }
 }
 
 #[cfg(test)]
@@ -175,5 +189,40 @@ mod tests {
             ws,
             &ws.parent().unwrap().join("ws2").join("cache")
         ));
+        assert!(!may_clear(
+            ws,
+            &ws.join("previous")
+                .join("x_y")
+                .join("..")
+                .join("..")
+                .join("..")
+                .join("Documents")
+        ));
+    }
+
+    #[test]
+    fn may_clear_refuses_a_junction_that_leads_out() {
+        let ws = temp_root("junction");
+        let outside = temp_root("junction-target");
+        std::fs::create_dir_all(ws.join("previous")).unwrap();
+        let link = ws.join("previous").join("x_y");
+        let made = if cfg!(windows) {
+            std::process::Command::new("cmd")
+                .args(["/C", "mklink", "/J"])
+                .arg(&link)
+                .arg(&outside)
+                .output()
+                .is_ok_and(|o| o.status.success())
+        } else {
+            false
+        };
+        if made {
+            assert!(!may_clear(&ws, &link));
+            let _ = std::fs::remove_dir(&link);
+        }
+        std::fs::create_dir_all(ws.join("previous").join("a_b")).unwrap();
+        assert!(may_clear(&ws, &ws.join("previous").join("a_b")));
+        let _ = std::fs::remove_dir_all(&ws);
+        let _ = std::fs::remove_dir_all(&outside);
     }
 }

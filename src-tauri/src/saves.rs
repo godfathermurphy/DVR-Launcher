@@ -364,7 +364,55 @@ pub fn before_change(
     result
 }
 
-pub const BACKUP_REASONS: &[&str] = &["import", "restore", "rename", "modded"];
+pub const BACKUP_REASONS: &[&str] = &["import", "restore", "rename", "modded", "play"];
+
+const PLAY_BACKUPS_KEPT: usize = 40;
+
+pub fn play_backup(root: &Path, data: &Path) -> io::Result<Option<String>> {
+    let source = data.join(SAVE_PATH);
+    if !contains_files(&source) {
+        return Ok(None);
+    }
+    let mut plays: Vec<Backup> = backups(root)
+        .into_iter()
+        .filter(|b| b.reason == "play")
+        .collect();
+    plays.sort_by(|a, b| b.at.cmp(&a.at).then_with(|| b.id.cmp(&a.id)));
+    if let Some(last) = plays.first() {
+        if fingerprint(&root.join(&last.id)).ok() == fingerprint(&source).ok() {
+            return Ok(None);
+        }
+    }
+    let made = backup_from(root, data, "play", None)?;
+    for old in plays.iter().skip(PLAY_BACKUPS_KEPT.saturating_sub(1)) {
+        if parse_backup_id(&old.id).is_some() && !old.id.contains(['/', '\\']) {
+            let _ = fs::remove_dir_all(root.join(&old.id));
+        }
+    }
+    Ok(made)
+}
+
+#[cfg(test)]
+#[test]
+fn every_play_keeps_a_copy_of_the_saves_once() {
+    let dir = std::env::temp_dir().join(format!("dvr-play-backup-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&dir);
+    let (data, root) = (dir.join("data"), dir.join("backups"));
+    assert_eq!(play_backup(&root, &data).unwrap(), None);
+    let save = data.join(SAVE_PATH);
+    fs::create_dir_all(&save).unwrap();
+    fs::write(save.join("slot1"), b"boat mission").unwrap();
+    assert!(play_backup(&root, &data).unwrap().is_some());
+    assert_eq!(play_backup(&root, &data).unwrap(), None);
+    fs::write(save.join("slot1"), b"jason's house").unwrap();
+    let id = play_backup(&root, &data).unwrap().unwrap();
+    assert_eq!(
+        fs::read(root.join(&id).join("slot1")).unwrap(),
+        b"jason's house"
+    );
+    assert_eq!(backups(&root).len(), 2);
+    let _ = fs::remove_dir_all(&dir);
+}
 
 #[derive(Debug, PartialEq)]
 pub struct Backup {

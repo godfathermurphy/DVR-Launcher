@@ -95,7 +95,7 @@ pub(crate) const PROFILES: &[Profile] = &[Profile {
     ],
     shader_heap_command: Some("nv-profile"),
     skip_intro: &["-skipToIIS"],
-    clear_on_version_change: &["shaders", "pipelines"],
+    clear_on_version_change: &[],
     first_run_folder: "pipelines",
     broken_versions: &["2026.12.05"],
     prebuilt: Some(Prebuilt {
@@ -164,6 +164,9 @@ impl DlssModel {
 }
 
 pub(crate) const FRAME_RATES: &[u32] = &[30, 40, 60];
+
+pub(crate) const SMALL_CARD_GB: f64 = 10.0;
+const LOWEST_STREAM_BUDGET_MB: u32 = 2400;
 
 pub(crate) fn for_program(exe: &Path) -> Option<&'static Profile> {
     let stem = exe.file_stem()?.to_str()?;
@@ -308,10 +311,10 @@ impl Profile {
         self.prebuilt.as_ref().filter(|_| OFFER_PREBUILT)
     }
 
-    pub(crate) fn stream_budget_mb(&self, vram_gb: Option<f64>) -> u32 {
-        vram_gb
-            .filter(|gb| *gb > 0.0)
-            .map_or(2500, |gb| (gb * 1024.0 / 3.0 / 100.0).floor() as u32 * 100)
+    pub(crate) fn stream_budget_mb(&self, vram_gb: Option<f64>) -> Option<u32> {
+        let gb = vram_gb.filter(|gb| *gb > 0.0 && *gb < SMALL_CARD_GB)?;
+        let third = (gb * 1024.0 / 3.0 / 100.0).floor() as u32 * 100;
+        Some(third.max(LOWEST_STREAM_BUDGET_MB))
     }
 
     pub(crate) fn shader_heap_mb(vram_gb: Option<f64>) -> u32 {
@@ -435,10 +438,12 @@ impl Profile {
             .arg(game_exe)
             .arg("--execute")
             .args(["--console", if series_s { "series-s" } else { "series-x" }]);
-        if options.stream_budget {
-            command
-                .arg(self.stream_budget)
-                .arg(self.stream_budget_mb(vram_gb).to_string());
+        if let Some(mb) = options
+            .stream_budget
+            .then(|| self.stream_budget_mb(vram_gb))
+            .flatten()
+        {
+            command.arg(self.stream_budget).arg(mb.to_string());
         }
         let split = args.iter().position(|arg| arg == "--");
         let (run_args, title_args) = match split {
@@ -595,11 +600,16 @@ mod tests {
         let command = larp().command(&exe, game, true, None, options, &folders, "", &own);
         assert_eq!(
             args(&command)[3..],
+            ["--console", "series-s", "--fast", "--", "-title"]
+        );
+        let command = larp().command(&exe, game, true, Some(8.0), options, &folders, "", &own);
+        assert_eq!(
+            args(&command)[3..],
             [
                 "--console",
                 "series-s",
                 "--stream-budget",
-                "2500",
+                "2700",
                 "--fast",
                 "--",
                 "-title"
@@ -618,12 +628,14 @@ mod tests {
     #[test]
     fn the_stream_budget_follows_the_cards_video_memory() {
         let p = larp();
-        assert_eq!(p.stream_budget_mb(None), 2500);
-        assert_eq!(p.stream_budget_mb(Some(0.0)), 2500);
-        assert_eq!(p.stream_budget_mb(Some(6.0)), 2000);
-        assert_eq!(p.stream_budget_mb(Some(7910.0 / 1024.0)), 2600);
-        assert_eq!(p.stream_budget_mb(Some(12.0)), 4000);
-        assert_eq!(p.stream_budget_mb(Some(24.0)), 8100);
+        assert_eq!(p.stream_budget_mb(None), None);
+        assert_eq!(p.stream_budget_mb(Some(0.0)), None);
+        assert_eq!(p.stream_budget_mb(Some(6.0)), Some(2400));
+        assert_eq!(p.stream_budget_mb(Some(7910.0 / 1024.0)), Some(2600));
+        assert_eq!(p.stream_budget_mb(Some(8.0)), Some(2700));
+        assert_eq!(p.stream_budget_mb(Some(10.0)), None);
+        assert_eq!(p.stream_budget_mb(Some(12.0)), None);
+        assert_eq!(p.stream_budget_mb(Some(24.0)), None);
         assert_eq!(Profile::shader_heap_mb(Some(8.0)), 1024);
         assert_eq!(Profile::shader_heap_mb(Some(11.9)), 2048);
         assert_eq!(Profile::shader_heap_mb(None), 1024);
@@ -781,7 +793,7 @@ mod tests {
     }
 
     #[test]
-    fn a_new_version_empties_only_the_caches_it_cannot_reuse() {
+    fn a_new_version_keeps_the_caches_the_port_keys_itself() {
         let cache = temp("cache");
         for folder in ["shaders", "pipelines", "dstorage", "images"] {
             std::fs::create_dir_all(cache.join(folder)).unwrap();
@@ -789,12 +801,11 @@ mod tests {
         }
         assert!(larp().clear_for_version(&cache, "v1").unwrap().is_empty());
         assert!(!larp().first_run(&cache));
-        assert!(larp().clear_for_version(&cache, "v1").unwrap().is_empty());
-        let cleared = larp().clear_for_version(&cache, "v2").unwrap();
-        assert_eq!(cleared.len(), 2);
-        assert!(!cache.join("shaders").exists() && !cache.join("pipelines").exists());
-        assert!(cache.join("dstorage/a").is_file() && cache.join("images/a").is_file());
-        assert!(larp().first_run(&cache));
+        assert!(larp().clear_for_version(&cache, "v2").unwrap().is_empty());
+        for folder in ["shaders", "pipelines", "dstorage", "images"] {
+            assert!(cache.join(folder).join("a").is_file(), "{folder}");
+        }
+        assert!(!larp().first_run(&cache));
         let _ = std::fs::remove_dir_all(&cache);
     }
 

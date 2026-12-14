@@ -127,6 +127,15 @@ async fn snapshot(handle: tauri::AppHandle) -> Result<launcher::Snapshot, String
 
 #[tauri::command]
 async fn act(action: Action, handle: tauri::AppHandle) -> Result<serde_json::Value, String> {
+    if let Action::BenchSend { repo, at, note } = &action {
+        let (repo, at, note) = (repo.clone(), *at, note.clone());
+        return off_window(handle, move |state, _| {
+            let payload = state.app.lock().unwrap().bench_payload(&repo, at)?;
+            bench::send_to_team(&payload, &note)?;
+            Ok(serde_json::Value::Bool(true))
+        })
+        .await;
+    }
     if matches!(action, Action::PcChecks) {
         return off_window(handle, |state, _| {
             let driver = state.app.lock().unwrap().nvidia_driver();

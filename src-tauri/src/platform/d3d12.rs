@@ -75,3 +75,39 @@ fn check<T>(device: &ID3D12Device, feature: D3D12_FEATURE, data: &mut T) -> bool
             .is_ok()
     }
 }
+
+pub(super) fn cards() -> Vec<super::Card> {
+    let mut out = Vec::new();
+    unsafe {
+        let Ok(factory) = CreateDXGIFactory1::<IDXGIFactory1>() else {
+            return out;
+        };
+        let mut i = 0;
+        while let Ok(adapter) = factory.EnumAdapters1(i) {
+            i += 1;
+            let Ok(desc) = adapter.GetDesc1() else {
+                continue;
+            };
+            if desc.Flags & DXGI_ADAPTER_FLAG_SOFTWARE.0 as u32 != 0 {
+                continue;
+            }
+            let end = desc
+                .Description
+                .iter()
+                .position(|c| *c == 0)
+                .unwrap_or(desc.Description.len());
+            let name = String::from_utf16_lossy(&desc.Description[..end])
+                .trim()
+                .to_owned();
+            if name.is_empty() {
+                continue;
+            }
+            out.push(super::Card {
+                name,
+                vendor_id: desc.VendorId,
+                memory: desc.DedicatedVideoMemory as u64,
+            });
+        }
+    }
+    out
+}

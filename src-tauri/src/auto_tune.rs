@@ -14,6 +14,7 @@ pub(crate) struct Facts {
     pub mfg_unlocker: bool,
     pub hags_on: Option<bool>,
     pub display: Option<(u32, u32)>,
+    pub nvidia_driver: Option<(u32, u32)>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -218,11 +219,11 @@ pub(crate) fn picks(f: &Facts, defs: &[Def], now: &dyn Fn(&str) -> String) -> Ve
     let Some(tier) = tier(f.vram_gb) else {
         return out;
     };
-    if unset("upscaler") {
+    if matches!(family, Family::Rtx(_)) && !is("upscaler", "dlss") {
+        want("upscaler", "dlss", "rtx");
+    } else if unset("upscaler") {
         match family {
-            Family::Rtx(_) => {
-                want("upscaler", "dlss", "rtx");
-            }
+            Family::Rtx(_) => {}
             Family::ArcB => {
                 if !want("upscaler", "xess", "arc") {
                     want("upscaler", "fsr", "fsrAny");
@@ -339,12 +340,27 @@ pub(crate) fn larpcity_version(build_txt: &str) -> Option<(u32, u32, u32)> {
     ))
 }
 
-pub(crate) fn advice(f: &Facts, larpcity: Option<(u32, u32, u32)>) -> Vec<Advice> {
+pub(crate) fn advice(
+    f: &Facts,
+    larpcity: Option<(u32, u32, u32)>,
+    now: &dyn Fn(&str) -> String,
+) -> Vec<Advice> {
     let mut out = Vec::new();
     let mut say = |key: &'static str, value: Option<String>| out.push(Advice { key, value });
     let tier = tier(f.vram_gb);
     if larpcity.is_some_and(|v| v < (1, 3, 1)) && tier.is_some_and(|t| t <= Tier::Gb8) {
         say("update", Some("v1.3.1".to_owned()));
+    }
+    if let Some((major, minor)) = f.nvidia_driver.filter(|v| (616..621).contains(&v.0)) {
+        say("driver", Some(format!("{major}.{minor:02}")));
+    }
+    let output = now("resolution");
+    let wide_output = output
+        .split_once('x')
+        .and_then(|(w, h)| w.parse::<u32>().ok().zip(h.parse::<u32>().ok()))
+        .is_some_and(|(_, h)| (1440..2160).contains(&h));
+    if wide_output && tier.is_some_and(|t| t <= Tier::Gb8) {
+        say("res8gb", None);
     }
     if matches!(family(f), Family::Rtx(g) if g < 40) {
         say("noFg", None);
@@ -495,6 +511,24 @@ mod tests {
             get(&picks(&f, &larp(), &at_4k), "resolution"),
             Some("1920x1080")
         );
+        let on_fsr = |key: &str| {
+            if key == "upscaler" {
+                "fsr".to_owned()
+            } else {
+                "default".to_owned()
+            }
+        };
+        let rtx = card(
+            "NVIDIA GeForce RTX 4060 Ti",
+            Vendor::Nvidia,
+            7939.0 / 1024.0,
+        );
+        assert_eq!(
+            get(&picks(&rtx, &larp(), &on_fsr), "upscaler"),
+            Some("dlss")
+        );
+        let radeon = card("AMD Radeon RX 7600", Vendor::Amd, 8.0);
+        assert_eq!(get(&picks(&radeon, &larp(), &on_fsr), "upscaler"), None);
     }
 
     #[test]
@@ -622,18 +656,48 @@ mod tests {
         let v = larpcity_version("LarpCity v1.3.0 - Windows NVIDIA (UPDATE)\nBranch: x\n");
         assert_eq!(v, Some((1, 3, 0)));
         let keys = |a: Vec<Advice>| a.into_iter().map(|a| a.key).collect::<Vec<_>>();
-        assert!(keys(advice(&f, v)).contains(&"update"));
-        assert!(!keys(advice(&f, Some((1, 3, 1)))).contains(&"update"));
+        assert!(keys(advice(&f, v, &fresh)).contains(&"update"));
+        assert!(!keys(advice(&f, Some((1, 3, 1)), &fresh)).contains(&"update"));
         assert!(!keys(advice(
             &card("NVIDIA GeForce RTX 4080", Vendor::Nvidia, 16.0),
-            v
+            v,
+            &fresh
         ))
         .contains(&"update"));
         assert_eq!(larpcity_version("Vodka build 3\n"), None);
         assert!(keys(advice(
             &card("NVIDIA GeForce RTX 3070", Vendor::Nvidia, 8.0),
-            None
+            None,
+            &fresh
         ))
         .contains(&"noFg"));
+    }
+
+    #[test]
+    fn advice_names_the_bad_nvidia_drivers_and_1440p_on_8_gb() {
+        let mut f = card("NVIDIA GeForce RTX 5050", Vendor::Nvidia, 7.7);
+        let keys = |a: &[Advice]| a.iter().map(|a| a.key).collect::<Vec<_>>();
+        f.nvidia_driver = Some((616, 56));
+        let at_1440 = |key: &str| {
+            if key == "resolution" {
+                "2560x1440".to_owned()
+            } else {
+                "default".to_owned()
+            }
+        };
+        let a = advice(&f, None, &at_1440);
+        assert!(keys(&a).contains(&"driver"));
+        assert!(keys(&a).contains(&"res8gb"));
+        assert_eq!(
+            a.iter()
+                .find(|a| a.key == "driver")
+                .and_then(|a| a.value.as_deref()),
+            Some("616.56")
+        );
+        f.nvidia_driver = Some((621, 47));
+        assert!(!keys(&advice(&f, None, &at_1440)).contains(&"driver"));
+        assert!(!keys(&advice(&f, None, &fresh)).contains(&"res8gb"));
+        let big = card("NVIDIA GeForce RTX 4080", Vendor::Nvidia, 16.0);
+        assert!(!keys(&advice(&big, None, &at_1440)).contains(&"res8gb"));
     }
 }

@@ -34,6 +34,7 @@ export default {
     restore: "还原前，{time}",
     rename: "重命名前，{time}",
     modded: "模组存档，{time}",
+    play: "游玩时自动备份，{time}",
   },
   transfer: {
     title: "从其他启动器导入",

@@ -118,7 +118,10 @@ export default {
     "logOlder": "Yalnızca en son oturumun günlüğü saklanır: her Oyna onu değiştirir, bu yüzden bu oturumun günlüğü artık yok.",
     "logSaved": "Günlük kaydedildi. Issue’ya sürükle:",
     "open": "GitHub’da aç",
-    "opened": "Issue formu tarayıcında açık ve metin panonda."
+    "opened": "Issue formu tarayıcında açık ve metin panonda.",
+    "send": "DVR ekibine gönder",
+    "sent": "DVR ekibine ulaştı. Teşekkürler, sorunları düzeltmemize yardım ediyor.",
+    "sentShort": "Gönderildi",
   },
   "prompt": {
     "title": "Bu oturum diğer oyuncularla paylaşılsın mı?",

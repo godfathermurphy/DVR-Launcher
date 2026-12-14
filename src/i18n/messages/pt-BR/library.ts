@@ -347,7 +347,7 @@ export default {
     frameRateHint: "Os quadros por segundo que o jogo busca. Tem prioridade sobre o limite do menu F10 da compilação.",
     frameRateDefault: "Padrão ({fps})",
     streamBudget: "Orçamento de streaming menor",
-    streamBudgetHint: "Mantém as texturas e a geometria transmitidas dentro de um orçamento escolhido pela memória de vídeo da placa (1500 MB com 6 GB, 2500 MB com 8–10 GB, 3000 MB com 12 GB ou mais), para uma placa cuja memória enche. O detalhe das texturas cai para caber.",
+    streamBudgetHint: "Desligado (recomendado): o port escolhe o orçamento sozinho, um terço da memória livre da placa abaixo de 10 GB. Ligado: o DVR define um terço da memória da placa, nunca abaixo de 2400 MB, e não mexe em placas de 10 GB ou mais.",
     skipIntro: "Pular vídeos de introdução",
     skipIntroHint: "Começa na primeira tela utilizável do jogo.",
     controls: "Controles",

@@ -313,7 +313,8 @@ pub(crate) fn main_program(executables: &[PathBuf], names: &[&str]) -> Option<Pa
             .iter()
             .any(|word| matches!(word.as_str(), "launcher" | "gui" | "frontend"));
         let exact = names.contains(&squashed(path));
-        (path.components().count(), !front_end, !exact)
+        let runtime = crate::dvr_mod_install::Family::of(path).is_some();
+        (path.components().count(), !runtime, !front_end, !exact)
     };
     let best = named.iter().map(|path| rank(path)).min()?;
     match named
@@ -639,6 +640,10 @@ mod tests {
         assert_eq!(
             main_program(&paths(&["FooLauncher.exe", "Foo-gui.exe"]), &["Foo"]),
             None
+        );
+        assert_eq!(
+            main_program(&paths(&["vodka-launcher.exe", "vodka.exe"]), &["vodka"]),
+            Some(PathBuf::from("vodka.exe"))
         );
     }
 

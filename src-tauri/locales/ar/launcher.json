@@ -435,5 +435,9 @@
   "Could not add the save: {error}": "ما قدرنا نضيف الحفظ: {error}",
   "Could not read the save list: {error}": "ما قدرنا نقرأ قائمة الحفظات: {error}",
   "This port has no game settings file for DVR to change.": "هذا البورت ما فيه ملف إعدادات لعبة يقدر DVR يغيّره.",
-  "There is nothing to undo: DVR has not changed these settings.": "ما فيه شي ترجعه: DVR ما غيّر هالإعدادات."
+  "There is nothing to undo: DVR has not changed these settings.": "ما فيه شي ترجعه: DVR ما غيّر هالإعدادات.",
+  "Close the game first: it rewrites its settings while it runs.": "سكّر اللعبة أول: هي تعيد كتابة إعداداتها وهي شغّالة.",
+  "Preparing the game's shaders with the whole PC before it opens (fast build)": "DVR يجهّز شيدرات اللعبة بكامل قوة الجهاز قبل ما تفتح (تحميل سريع)",
+  "Sent too many reports this hour. Try again later.": "أرسلت تقارير كثير هالساعة. جرّب بعد شوي.",
+  "This build has no address for the DVR team.": "هالنسخة ما فيها عنوان فريق DVR."
 }

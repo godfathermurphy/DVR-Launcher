@@ -120,6 +120,7 @@ export function ShaderPrep({ p }: { p: Project }) {
                 {left !== null ? <span className="inline-flex items-center gap-1.5 text-fg"><Clock className="size-3.5" />{t("dvr.prep.left", { count: left })}</span> : elapsed > 0 ? <span className="inline-flex items-center gap-1.5"><Clock className="size-3.5" />{t("dvr.prep.elapsed", { count: elapsed })}</span> : null}
               </div>
               <ul className="mt-4 space-y-1 border-t border-white/[0.07] pt-3 text-[12px] text-fg-3">
+                {job?.memory_low && <li className="font-semibold text-[#ffcf6b]">{t("dvr.prep.memoryLow")}</li>}
                 <li>{t("dvr.prep.keepOpen")}</li>
                 <li>{t("dvr.prep.later")}</li>
                 {nvidia && <li>{t("dvr.prep.nvidiaCache")}</li>}

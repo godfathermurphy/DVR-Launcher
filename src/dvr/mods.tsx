@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils"
 import { usePlayed } from "./parts"
 
 type Tab = "arabic" | "menus" | "graphics" | "story" | "tools" | "online" | "manager" | "library"
-type DescKey = "tetn5" | "muarrab" | "kerosene" | "menyoo" | "worldsmith" | "achievements" | "larpTrainer" | "hdrLarp" | "controllerIcons" | "protagonistSwap" | "modmee" | "openInteriors" | "vise" | "mfgUnlocker" | "sixm" | "coop4" | "gotTwoApples"
+type DescKey = "enmaArabic" | "tetn5" | "muarrab" | "kerosene" | "menyoo" | "worldsmith" | "achievements" | "larpTrainer" | "hdrLarp" | "controllerIcons" | "protagonistSwap" | "modmee" | "openInteriors" | "vise" | "mfgUnlocker" | "sixm" | "coop4" | "gotTwoApples"
 
 interface Mod {
   id: DescKey
@@ -29,6 +29,7 @@ interface Mod {
 const gh = (repo: string) => `https://github.com/${repo}`
 
 const MODS: Mod[] = [
+  { id: "enmaArabic", tab: "arabic", repo: "git.gtahub.st/enma/gta6-arabic", url: "https://git.gtahub.st/enma/gta6-arabic", by: "enma", licence: null, stars: null, features: 3 },
   { id: "tetn5", tab: "arabic", repo: "Tetn5/GTA6-Arabic", url: gh("Tetn5/GTA6-Arabic"), by: "Tetn5", licence: null, stars: 3, features: 3 },
   { id: "muarrab", tab: "arabic", url: "https://muarrab.com/patches/grand-theft-auto-vi/", by: "Muarrab", licence: null, stars: null, features: 2 },
   { id: "kerosene", tab: "menus", repo: "ACDevkit/Kerosene", url: gh("ACDevkit/Kerosene"), by: "ACDevkit", licence: "MIT", stars: 387, features: 4 },
@@ -59,11 +60,12 @@ const TABS: { id: Tab; icon: typeof Puzzle }[] = [
   { id: "library", icon: BookOpen },
 ]
 
-interface CatalogMod { id: string; name: string; summary: string; category: string; kind: string; version: string | null; license: string | null; repo: string; trust: string; checked: boolean; updated?: string | null }
+interface CatalogMod { id: string; name: string; summary: string; category: string; kind: string; version: string | null; license: string | null; repo: string; trust: string; checked: boolean; adult?: boolean; works?: string[]; updated?: string | null }
 
-const CATS = ["all", "tools", "scripts", "graphics", "audio", "vehicles", "maps"] as const
+const CATS = ["all", "menus", "tools", "scripts", "fun", "graphics", "audio", "vehicles", "maps", "online"] as const
 type Cat = (typeof CATS)[number]
-const CAT_NAME = { all: "catAll", tools: "catTools", scripts: "catScripts", graphics: "catGraphics", audio: "catAudio", vehicles: "catVehicles", maps: "catMaps" } as const
+const CAT_NAME = { all: "catAll", menus: "catMenus", tools: "catTools", scripts: "catScripts", fun: "catFun", graphics: "catGraphics", audio: "catAudio", vehicles: "catVehicles", maps: "catMaps", online: "catOnline" } as const
+const ADULT_KEY = "dvr.mods.adult"
 
 function repoKey(repo: string) {
   return repo.trim().replace(/^https?:\/\/(www\.)?github\.com\//i, "").replace(/\.git$/i, "").replace(/\/+$/, "").toLowerCase()
@@ -148,13 +150,20 @@ function Library() {
   const ports = useStore(useShallow((s) => (s.snap ? allProjects(s.snap).map((p) => repoKey(p.repo)) : [])))
   const [cat, setCat] = useState<Cat>("all")
   const [query, setQuery] = useState("")
+  const [adult, setAdult] = useState(() => localStorage.getItem(ADULT_KEY) === "1")
+  const adultCount = useMemo(() => (all ?? []).filter((m) => m.adult).length, [all])
+  const showAdult = (on: boolean) => {
+    localStorage.setItem(ADULT_KEY, on ? "1" : "0")
+    setAdult(on)
+  }
   useEffect(() => void loadCatalog(), [])
   const list = useMemo(() => {
     const own = new Set(ports)
     return (all ?? [])
       .filter((m) => !own.has(repoKey(m.repo)))
+      .filter((m) => adult || !m.adult)
       .sort((a, b) => (b.updated ?? "").localeCompare(a.updated ?? "") || a.trust.localeCompare(b.trust) || a.name.localeCompare(b.name))
-  }, [all, ports])
+  }, [all, ports, adult])
   const counts = useMemo(() => {
     const c: Record<string, number> = { all: list.length }
     for (const m of list) c[m.category] = (c[m.category] ?? 0) + 1
@@ -179,7 +188,13 @@ function Library() {
             <span className="text-[11px] tabular-nums text-fg-4">{counts[c] ?? 0}</span>
           </button>
         ))}
-        <span className="ms-auto text-[11.5px] text-fg-4">{t("dvr.modsHub.library.newest")}</span>
+        {adultCount > 0 && (
+          <label className="ms-auto flex h-8 cursor-pointer items-center gap-2 rounded-lg border border-white/[0.08] px-3 text-[12.5px] text-fg-3">
+            <input type="checkbox" checked={adult} onChange={(e) => showAdult(e.target.checked)} className="accent-[var(--dvr-accent)]" />
+            {t("dvr.modsHub.library.adultShow")}
+          </label>
+        )}
+        <span className={cn("text-[11.5px] text-fg-4", adultCount === 0 && "ms-auto")}>{t("dvr.modsHub.library.newest")}</span>
         <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("dvr.modsHub.library.search")} aria-label={t("dvr.modsHub.library.search")} className="h-8 w-[220px] rounded-lg border border-white/10 bg-[#140d1c] px-3 text-[12.5px] text-fg outline-none placeholder:text-fg-4 focus-visible:border-[var(--dvr-accent)]" />
       </div>
       {shown.length === 0 && <p className="py-10 text-center text-[13px] text-fg-3">{t("dvr.modsHub.library.none")}</p>}
@@ -201,7 +216,11 @@ function Library() {
               {m.license && <span className="rounded bg-white/[0.06] px-1.5 py-0.5" dir="ltr">{m.license}</span>}
               {dayOf(m.updated, locale) && <span className="rounded bg-white/[0.06] px-1.5 py-0.5">{t("dvr.modsHub.library.updated", { date: dayOf(m.updated, locale) ?? "" })}</span>}
               {m.checked && <span className="inline-flex items-center gap-1 rounded bg-[#35d49a]/10 px-1.5 py-0.5 text-[#8fe9c5]"><ShieldCheck className="size-3" />{t("dvr.modsHub.library.checked")}</span>}
+              {m.adult && <span className="rounded bg-[#ff5d8f]/15 px-1.5 py-0.5 font-semibold text-[#ffb3c9]">18+</span>}
             </div>
+            {m.works && m.works.length > 0 && (
+              <p className="mt-2 text-[11.5px] text-[#8fe9c5]" dir="auto">{t("dvr.modsHub.library.worksOn", { ports: m.works.join(" · ") })}</p>
+            )}
             <button type="button" onClick={() => void openUrl(m.repo)} className="mt-3 flex h-9 items-center justify-center gap-2 rounded-xl border border-white/10 text-[13px] font-semibold text-fg transition hover:bg-white/[0.07]">
               {isGitHub(m.repo) ? <GitHubMark className="size-4" /> : <ExternalLink className="size-4" />}
               {isGitHub(m.repo) ? "GitHub" : t("dvr.modsHub.open")}

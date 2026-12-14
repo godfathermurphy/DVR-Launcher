@@ -27,9 +27,38 @@ impl Family {
                 Some(Family::Victory)
             }
             "darner.exe" => Some(Family::Darner),
-            _ => None,
+            _ => {
+                let stem = name.strip_suffix(".exe")?;
+                if crate::own_launcher::is_launcher_name(stem) {
+                    None
+                } else if stem.starts_with("vodka") {
+                    Some(Family::Vodka)
+                } else if stem.starts_with("larp") {
+                    Some(Family::Larp)
+                } else if stem.starts_with("darner") {
+                    Some(Family::Darner)
+                } else if ["victory", "foxhound", "revictory", "oceandrive"]
+                    .iter()
+                    .any(|word| stem.starts_with(word))
+                {
+                    Some(Family::Victory)
+                } else {
+                    None
+                }
+            }
         }
     }
+}
+
+#[test]
+fn a_ports_family_follows_its_runtime_not_its_front_end() {
+    let of = |name: &str| Family::of(Path::new(name));
+    assert_eq!(of(r"C:\x\vodka.exe"), Some(Family::Vodka));
+    assert_eq!(of(r"C:\x\VODKA.exe"), Some(Family::Vodka));
+    assert_eq!(of(r"C:\x\vodka-nightly.exe"), Some(Family::Vodka));
+    assert_eq!(of(r"C:\x\larp-nerr.exe"), Some(Family::Larp));
+    assert_eq!(of(r"C:\x\vodka-launcher.exe"), None);
+    assert_eq!(of(r"C:\x\notes.exe"), None);
 }
 
 #[derive(Clone, Copy)]
@@ -309,6 +338,27 @@ const RECIPES: &[Recipe] = &[
             asset: ".zip",
             places: MODMEE_LARP,
         }],
+    },
+    Recipe {
+        id: "enmaArabic",
+        host: Host::Gitea("https://git.gtahub.st", "enma/gta6-arabic"),
+        sums: Some("CHECKSUMS.txt"),
+        kind: Kind::Tool,
+        nvidia_only: false,
+        needs: None,
+        strip_top: false,
+        plans: &[
+            Plan {
+                family: Family::Larp,
+                asset: ".exe",
+                places: TOOL,
+            },
+            Plan {
+                family: Family::Vodka,
+                asset: ".exe",
+                places: TOOL,
+            },
+        ],
     },
     Recipe {
         id: "larpTrainer",
@@ -638,6 +688,35 @@ fn latest(host: Host) -> Result<Release, String> {
     serde_json::from_slice(&body).map_err(|e| format!("unreadable release ({e})"))
 }
 
+fn plain_file_name(name: &str) -> bool {
+    !name.is_empty()
+        && name.len() <= 200
+        && !name.starts_with('.')
+        && !name.contains("..")
+        && name
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || "-_. ()+".contains(c))
+}
+
+#[cfg(test)]
+#[test]
+fn release_file_names_must_be_plain() {
+    assert!(plain_file_name("GTA6-Arabic-v1.0.8-beta-2.exe"));
+    assert!(plain_file_name("Kerosene-v0.11.1-alpha-larp.zip"));
+    assert!(plain_file_name("worldsmith.dll"));
+    for bad in [
+        "../evil.exe",
+        r"..\evil.exe",
+        "a/b.exe",
+        r"a\b.exe",
+        "C:evil.exe",
+        ".hidden",
+        "",
+    ] {
+        assert!(!plain_file_name(bad), "{bad}");
+    }
+}
+
 fn pick<'a>(release: &'a Release, ending: &str) -> Option<&'a Asset> {
     let want = ending.to_ascii_lowercase();
     release.assets.iter().find(|a| {
@@ -849,6 +928,12 @@ fn install(recipe: &Recipe, port: &Port) -> Result<(), String> {
     let release = latest(recipe.host)?;
     let asset = pick(&release, plan.asset)
         .ok_or_else(|| format!("the release {} has no file for this port", release.tag_name))?;
+    if !plain_file_name(&asset.name) {
+        return Err(format!(
+            "the release file {:?} is not a plain file name: nothing was installed",
+            asset.name
+        ));
+    }
     let expected = expected_sha(&release, asset, recipe.sums);
     let work = store().join("download");
     fs::create_dir_all(&work).map_err(|e| e.to_string())?;

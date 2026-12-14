@@ -113,6 +113,9 @@ export default {
     logSaved: "日志已保存。请把它拖进 Issue：",
     open: "在 GitHub 上打开",
     opened: "Issue 表单已在浏览器中打开，文字也已复制到剪贴板。",
+    send: "发送给 DVR 团队",
+    sent: "DVR 团队已收到。谢谢，这有助于修复问题。",
+    sentShort: "已发送",
   },
   prompt: {
     title: "要和其他玩家分享这次游玩吗？",

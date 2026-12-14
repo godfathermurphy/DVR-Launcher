@@ -118,7 +118,10 @@ export default {
     "logOlder": "Nur das Log der neuesten Sitzung bleibt erhalten. Jeder Spielstart ersetzt es; das Log dieser Sitzung ist nicht mehr vorhanden.",
     "logSaved": "Log gespeichert. Ziehe es in das Issue:",
     "open": "Auf GitHub öffnen",
-    "opened": "Das Issue-Formular ist im Browser geöffnet, der Text liegt in deiner Zwischenablage."
+    "opened": "Das Issue-Formular ist im Browser geöffnet, der Text liegt in deiner Zwischenablage.",
+    "send": "An das DVR-Team senden",
+    "sent": "Beim DVR-Team angekommen. Danke, das hilft bei den Korrekturen.",
+    "sentShort": "Gesendet",
   },
   "prompt": {
     "title": "Diese Sitzung mit anderen Spielern teilen?",

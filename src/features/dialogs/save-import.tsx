@@ -35,7 +35,7 @@ export async function restoreBackup(repo: string, id: string): Promise<boolean> 
 
 export function nameOfId(id: string): string {
   const [at, reason] = id.split("-")
-  return reason === "import" || reason === "restore" || reason === "rename" || reason === "modded" ? backupName({ at: Number(at), reason }) : id
+  return reason === "import" || reason === "restore" || reason === "rename" || reason === "modded" || reason === "play" ? backupName({ at: Number(at), reason }) : id
 }
 
 export function SaveImportDialog({ repo, folder, hasSave, eyebrow, onBack, onClose }: { repo: string; folder: string; hasSave: boolean; eyebrow?: string; onBack(): void; onClose(): void }) {

@@ -161,6 +161,8 @@ function PlayTab() {
         )}
       </Block>
       <Block>
+        <Row label={t("dvr.set.fastShaders")} hint={t("dvr.set.fastShadersHint")}><Toggle on={s.fast_shaders} onChange={(v) => set({ fast_shaders: v })} label={t("dvr.set.fastShaders")} /></Row>
+        {s.team_reports && <Row label={t("dvr.set.shareReports")} hint={t("dvr.set.shareReportsHint")}><Toggle on={!!s.share_reports} onChange={(v) => set({ share_reports: v })} label={t("dvr.set.shareReports")} /></Row>}
         <Row label={t("dvr.set.warm")} hint={t("dvr.set.warmHint")}><Toggle on={s.warm_before_play} onChange={(v) => set({ warm_before_play: v })} label={t("dvr.set.warm")} /></Row>
         <Row label={t("dvr.set.pipelines")} hint={t("dvr.set.pipelinesHint")}><Toggle on={s.warm_pipelines} onChange={(v) => set({ warm_pipelines: v })} label={t("dvr.set.pipelines")} /></Row>
         <div className="py-3.5">
@@ -172,7 +174,7 @@ function PlayTab() {
   )
 }
 
-function patchOf(patch: Partial<{ warm_before_play: boolean; play_on_open: boolean; ingame_bar: boolean; quit_on_close: boolean; manual_updates: boolean; quit_hotkey: string; warm_pipelines: boolean; launch_args: string }>) {
+function patchOf(patch: Partial<{ warm_before_play: boolean; fast_shaders: boolean; share_reports: boolean; play_on_open: boolean; ingame_bar: boolean; quit_on_close: boolean; manual_updates: boolean; quit_hotkey: string; warm_pipelines: boolean; launch_args: string }>) {
   return patch
 }
 

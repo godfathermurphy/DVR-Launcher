@@ -104,6 +104,8 @@ jobs:
 
       - name: Build the launcher and installer
         run: pnpm tauri build
+        env:
+          DVR_REPORTS_URL: ${{ vars.DVR_REPORTS_URL }}
 
       - name: Check DVR-Launcher.exe fits old updaters
         run: |
@@ -207,6 +209,8 @@ jobs:
         env:
           APPIMAGE_EXTRACT_AND_RUN: '1'
         run: pnpm tauri build --bundles appimage,deb,rpm
+        env:
+          DVR_REPORTS_URL: ${{ vars.DVR_REPORTS_URL }}
 
       - name: Make the bundled WebKitGTK helpers use the AppImage's libraries
         env:
@@ -363,6 +367,8 @@ jobs:
 
       - name: Build the app and disk image
         run: pnpm tauri build --target universal-apple-darwin
+        env:
+          DVR_REPORTS_URL: ${{ vars.DVR_REPORTS_URL }}
 
       - name: Pack the app for the updater
         working-directory: src-tauri/target/universal-apple-darwin/release/bundle

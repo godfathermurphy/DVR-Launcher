@@ -209,6 +209,12 @@ pub(crate) enum Action {
         at: u64,
         log: bool,
     },
+    BenchSend {
+        repo: String,
+        at: u64,
+        #[serde(default)]
+        note: String,
+    },
     BenchSaveLog {
         repo: String,
         at: u64,
@@ -540,6 +546,8 @@ pub(crate) enum SaveChoice {
 pub(crate) struct SettingsPatch {
     proxy_url: Option<String>,
     warm_before_play: Option<bool>,
+    fast_shaders: Option<bool>,
+    share_reports: Option<bool>,
     play_on_open: Option<bool>,
     warm_pipelines: Option<bool>,
     ingame_bar: Option<bool>,
@@ -1038,6 +1046,7 @@ impl App {
                     Some(repo) => self.dvr_port(&repo)?,
                     None => None,
                 };
+                let nvidia = nvidia || self.has_nvidia_card();
                 serde_json::to_value(crate::dvr_mod_install::view(port.as_ref(), nvidia))
                     .map_err(|e| e.to_string())?
             }
@@ -1134,6 +1143,11 @@ impl App {
                 let mut share = crate::bench::share(&payload);
                 share.log_ready = log_ready;
                 serde_json::to_value(share).map_err(|error| error.to_string())?
+            }
+            Action::BenchSend { repo, at, note } => {
+                let payload = self.bench_payload(&repo, at)?;
+                crate::bench::send_to_team(&payload, &note)?;
+                Value::Bool(true)
             }
             Action::BenchSaveLog { repo, at } => {
                 let p = self.project(&repo)?;
@@ -1482,6 +1496,12 @@ impl App {
                 }
                 if let Some(v) = patch.warm_before_play {
                     self.saved.warm_before_play = v;
+                }
+                if let Some(v) = patch.fast_shaders {
+                    self.saved.fast_shaders_off = !v;
+                }
+                if let Some(v) = patch.share_reports {
+                    self.saved.share_reports = v;
                 }
                 if let Some(v) = patch.play_on_open {
                     self.saved.play_on_open = v;
@@ -1971,14 +1991,18 @@ impl App {
             }
             Action::SwitchGuide { repo } => {
                 let p = self.project(&repo)?;
-                let vram_gb = self.saved.spec_vram_gb.or_else(|| {
-                    self.system
-                        .lock()
-                        .unwrap()
-                        .as_ref()
-                        .and_then(|system| crate::system::main_gpu(&system.gpus))
-                        .and_then(|gpu| gpu.vram_gb)
-                });
+                let vram_gb = self
+                    .saved
+                    .spec_vram_gb
+                    .or_else(|| {
+                        self.system
+                            .lock()
+                            .unwrap()
+                            .as_ref()
+                            .and_then(|system| crate::system::main_gpu(&system.gpus))
+                            .and_then(|gpu| gpu.vram_gb)
+                    })
+                    .or_else(crate::system::card_vram_now);
                 let roots = [repo_dir(&p.repo), target_dir(&p.repo)];
                 json!(crate::switch_guide::for_build(&roots, vram_gb))
             }
@@ -2353,11 +2377,61 @@ impl App {
         system.driver_of(&gpu.name).filter(|v| !v.is_empty())
     }
 
+    pub(crate) fn bench_payload(
+        &self,
+        repo: &str,
+        at: u64,
+    ) -> Result<crate::bench::Payload, String> {
+        let p = self.project(repo)?;
+        let sessions = self.saved.play_stats.sessions(&project_key(&p.repo));
+        let record = sessions
+            .into_iter()
+            .find(|r| r.at == at)
+            .ok_or(msg_str!("That session is no longer recorded."))?;
+        let (session, pc) = crate::bench::from_record(&record).ok_or(msg_str!(
+            "This session's build was not recorded, so it cannot be shared."
+        ))?;
+        let key = crate::bench::project_key(&p.repo, !p.custom);
+        let payload = crate::bench::payload(&session, &pc, &key, false, &self.private_text());
+        let text = serde_json::to_string(&payload).map_err(|error| error.to_string())?;
+        if let Err(refusal) = crate::bench::validate_text(&text) {
+            let reason = refusal.detail;
+            return Err(msg!("This session can't be shared: {reason}."));
+        }
+        Ok(payload)
+    }
+
+    pub(crate) fn has_nvidia_card(&self) -> bool {
+        let scanned = self.system.lock().unwrap().as_ref().is_some_and(|system| {
+            system
+                .gpus
+                .iter()
+                .any(|g| g.vendor == crate::system::Vendor::Nvidia)
+        });
+        scanned
+            || crate::platform::cards()
+                .iter()
+                .any(|card| card.vendor_id == 0x10de)
+    }
+
     pub(crate) fn tune_facts(&self) -> crate::auto_tune::Facts {
-        let system = self.system.lock().unwrap();
-        let Some(system) = system.as_ref() else {
-            return crate::auto_tune::Facts::default();
-        };
+        let guard = self.system.lock().unwrap();
+        let mut system = guard.clone().unwrap_or_default();
+        drop(guard);
+        if crate::system::main_gpu(&system.gpus).is_none_or(|g| g.vram_gb.is_none()) {
+            let found: Vec<(String, u32, u64)> = crate::platform::cards()
+                .into_iter()
+                .map(|card| (card.name, card.vendor_id, card.memory))
+                .collect();
+            crate::system::merge_cards(&mut system.gpus, &found);
+            crate::system::sort_main_first(&mut system.gpus);
+        }
+        if system.cpu_cores.is_none() {
+            system.cpu_cores = std::thread::available_parallelism()
+                .ok()
+                .and_then(|n| u32::try_from(n.get()).ok());
+        }
+        let system = &system;
         let gpu = crate::system::main_gpu(&system.gpus);
         crate::auto_tune::Facts {
             vendor: gpu.map(|g| g.vendor),
@@ -2368,7 +2442,13 @@ impl App {
                 .or_else(|| gpu.and_then(|g| g.vram_gb))
                 .unwrap_or(0.0),
             threads: system.cpu_cores.unwrap_or(0),
-            ram_gb: system.ram_gb.unwrap_or(0.0),
+            ram_gb: system
+                .ram_gb
+                .or_else(|| {
+                    crate::platform::physical_memory()
+                        .and_then(|(total, _)| crate::system::ram_gb(total as f64))
+                })
+                .unwrap_or(0.0),
             mfg_unlocker: false,
             hags_on: None,
             display: system
@@ -2376,6 +2456,10 @@ impl App {
                 .screen
                 .as_ref()
                 .map(|screen| (screen.width, screen.height)),
+            nvidia_driver: gpu
+                .filter(|g| g.vendor == crate::system::Vendor::Nvidia)
+                .and_then(|g| system.driver_of(&g.name))
+                .and_then(|v| crate::pc_checks::nvidia_version(&v)),
         }
     }
 
@@ -2446,9 +2530,10 @@ impl App {
                 .project_launch
                 .get(&project_key(repo))
                 .is_none_or(|launch| launch.graphics.is_none());
-        let undo = path
-            .as_deref()
-            .is_some_and(|path| crate::auto_tune::backup_path(path).is_file());
+        let undo = path.as_deref().is_some_and(|path| {
+            crate::auto_tune::backup_path(path).is_file()
+                || Self::budget_mark(Some(path)).is_some_and(|mark| mark.is_file())
+        });
         Ok(json!({
             "on": !self.saved.auto_tune_off,
             "applies": larp,
@@ -2459,15 +2544,25 @@ impl App {
             "display": facts.display,
             "series_s": if console_auto { crate::auto_tune::series_s(&facts) } else { None },
             "changes": changes,
-            "advice": crate::auto_tune::advice(&facts, version),
+            "advice": crate::auto_tune::advice(&facts, version, &now),
             "measured": measured,
             "undo": undo,
             "hags_off": facts.hags_on == Some(false),
+            "budget_forced": self.saved.graphics_for(repo).runtime.stream_budget,
         }))
+    }
+
+    fn budget_mark(path: Option<&std::path::Path>) -> Option<std::path::PathBuf> {
+        Some(path?.with_file_name("dvr-budget-was-on.txt"))
     }
 
     fn apply_auto_tune(&mut self, repo: &str) -> Result<Value, String> {
         refuse_while_job(self.job_running().0)?;
+        if self.larp_game_running(repo) {
+            return Err(msg!(
+                "Close the game first: it rewrites its settings while it runs."
+            ));
+        }
         let TuneInputs {
             facts,
             defs,
@@ -2495,14 +2590,27 @@ impl App {
         .into_iter()
         .map(|(pick, _)| pick)
         .collect();
+        let mut graphics = self.saved.graphics_for(repo);
+        if graphics.runtime.stream_budget {
+            graphics.runtime.stream_budget = false;
+            self.launch_mut(repo).graphics = Some(graphics);
+            if let Some(mark) = Self::budget_mark(Some(&path)) {
+                if let Some(dir) = mark.parent() {
+                    let _ = std::fs::create_dir_all(dir);
+                }
+                let _ = std::fs::write(mark, "on\n");
+            }
+        }
         if !picks.is_empty() {
             let mut record = crate::auto_tune::read_record(&path);
             let (changed, _) = crate::auto_tune::apply_all(&text, &picks, &mut record, &defs);
             if let Some(dir) = path.parent() {
                 std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
             }
-            std::fs::write(crate::auto_tune::backup_path(&path), &text)
-                .map_err(|e| e.to_string())?;
+            let backup = crate::auto_tune::backup_path(&path);
+            if !backup.is_file() {
+                std::fs::write(&backup, &text).map_err(|e| e.to_string())?;
+            }
             crate::larp_settings::write(&path, &changed).map_err(|e| e.to_string())?;
             crate::auto_tune::write_record(&path, &record).map_err(|e| e.to_string())?;
         }
@@ -2512,12 +2620,31 @@ impl App {
 
     fn undo_auto_tune(&mut self, repo: &str) -> Result<Value, String> {
         refuse_while_job(self.job_running().0)?;
+        if self.larp_game_running(repo) {
+            return Err(msg!(
+                "Close the game first: it rewrites its settings while it runs."
+            ));
+        }
         let path = self.tune_inputs(repo)?.path;
         let path =
             path.ok_or_else(|| msg!("This port has no game settings file for DVR to change."))?;
         let backup = crate::auto_tune::backup_path(&path);
-        let text = std::fs::read_to_string(&backup)
-            .map_err(|_| msg!("There is nothing to undo: DVR has not changed these settings."))?;
+        let mark = Self::budget_mark(Some(&path)).filter(|mark| mark.is_file());
+        if let Some(mark) = mark.as_ref() {
+            let mut graphics = self.saved.graphics_for(repo);
+            graphics.runtime.stream_budget = true;
+            self.launch_mut(repo).graphics = Some(graphics);
+            let _ = std::fs::remove_file(mark);
+        }
+        let text = match std::fs::read_to_string(&backup) {
+            Ok(text) => text,
+            Err(_) if mark.is_some() => return self.auto_tune_view(repo),
+            Err(_) => {
+                return Err(msg!(
+                    "There is nothing to undo: DVR has not changed these settings."
+                ))
+            }
+        };
         crate::larp_settings::write(&path, &text).map_err(|e| e.to_string())?;
         let _ = std::fs::remove_file(&backup);
         let _ = crate::auto_tune::write_record(&path, &crate::auto_tune::Record::default());

@@ -8,6 +8,42 @@ use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 pub(crate) const BENCH_REPO: &str = "dazacode/vilauncher-bench";
+
+pub(crate) fn team_reports_url() -> Option<&'static str> {
+    option_env!("DVR_REPORTS_URL")
+        .map(str::trim)
+        .filter(|url| url.starts_with("https://") && !url.contains(char::is_whitespace))
+}
+
+pub(crate) fn send_to_team(payload: &Payload, note: &str) -> Result<(), String> {
+    let url = team_reports_url()
+        .ok_or_else(|| msg_str!("This build has no address for the DVR team.").to_string())?;
+    let mut value = serde_json::to_value(payload).map_err(|error| error.to_string())?;
+    let note: String = note
+        .chars()
+        .filter(|c| !c.is_control() && !"<>@`*_~|\\".contains(*c))
+        .take(300)
+        .collect();
+    if !note.trim().is_empty() {
+        value["note"] = Value::String(note.trim().to_owned());
+    }
+    let body = serde_json::to_string(&value).map_err(|error| error.to_string())?;
+    match ureq::post(url)
+        .set("User-Agent", crate::brand::USER_AGENT)
+        .set("Content-Type", "application/json")
+        .timeout(Duration::from_secs(15))
+        .send_string(&body)
+    {
+        Ok(_) => Ok(()),
+        Err(ureq::Error::Status(429, _)) => {
+            Err(msg_str!("Sent too many reports this hour. Try again later.").to_string())
+        }
+        Err(ureq::Error::Status(code, _)) => Err(format!(
+            "The DVR team's server refused the report ({code})."
+        )),
+        Err(error) => Err(format!("Could not reach the DVR team's server: {error}")),
+    }
+}
 pub(crate) const AGGREGATE_URL: &str = "https://dazacode.github.io/vilauncher-bench/aggregate.json";
 pub(crate) const VERSION: u32 = 1;
 const REFRESH: Duration = Duration::from_secs(3600);

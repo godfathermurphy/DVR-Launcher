@@ -128,6 +128,8 @@ const state = {
     ? { kind: "install", running: true, total: 4, done: 0, waiting: [SAMPLE[2]?.repo, SAMPLE[3]?.repo, SAMPLE[5]?.repo].filter((r): r is string => !!r), current: SAMPLE[0]?.repo ?? null, failed: [] }
     : null) as Snapshot["bulk"],
   warm: false,
+  fastShaders: true,
+  shareReports: false,
   playOnOpen: !!params.get("autoplay"),
   autoplay: (params.get("autoplay") ? SAMPLE[1]?.repo ?? null : null) as string | null,
   notice: params.get("notice") !== "0",
@@ -328,6 +330,9 @@ function snapshot(): Snapshot {
       saves_dir: "C:\\Users\\you\\AppData\\Local\\DVR Launcher\\data",
       saves_shared: false,
       warm_before_play: state.warm,
+      fast_shaders: state.fastShaders,
+      share_reports: state.shareReports,
+      team_reports: true,
       play_on_open: state.playOnOpen,
       ingame_bar: state.ingameBar,
       quit_hotkey: state.quitHotkey,
@@ -624,6 +629,7 @@ function autoTuneView(repo: string): AutoTuneView {
     ],
     undo: applied,
     hags_off: params.get("hags") === "off",
+    budget_forced: params.get("budget") === "on",
   }
 }
 
@@ -685,6 +691,8 @@ async function act(a: Action): Promise<unknown> {
         + `${a.repo}\nProject folder: ${a.repo.replace("/", "_")}\nCommit: not recorded\n`
         + "Switches:\n  none set\nGraphics:\n  not found\nMemory: not found\n"
         + "OS build: not recorded\nLog: no log yet\n"
+    case "bench_send":
+      return true
     case "bench_share": {
       const index = SAMPLE.findIndex((s) => s.repo === a.repo)
       const sessions = mockSessions(index, platform)
@@ -957,6 +965,8 @@ async function act(a: Action): Promise<unknown> {
       break
     case "set_settings":
       if (a.patch.warm_before_play != null) state.warm = a.patch.warm_before_play
+      if (a.patch.fast_shaders != null) state.fastShaders = a.patch.fast_shaders
+      if (a.patch.share_reports != null) state.shareReports = a.patch.share_reports
       if (a.patch.play_on_open != null) state.playOnOpen = a.patch.play_on_open
       if (a.patch.ingame_bar != null) state.ingameBar = a.patch.ingame_bar
       if (a.patch.quit_hotkey != null) state.quitHotkey = a.patch.quit_hotkey
@@ -1355,7 +1365,7 @@ function mockVersions(repo: string): ProjectVersions {
 }
 
 function mockMods(nvidia: boolean): DvrModsView {
-  const fam: Record<string, DvrFamily[]> = { kerosene: ["larp", "vodka", "victory", "darner"], worldsmith: ["larp", "vodka", "victory", "darner"], protagonistSwap: ["larp", "vodka", "darner"], achievements: ["larp", "vodka"], mfgUnlocker: ["larp", "vodka", "victory", "darner"], vise: ["larp"], modmee: ["larp"], larpTrainer: ["larp"], controllerIcons: ["larp", "darner"] }
+  const fam: Record<string, DvrFamily[]> = { enmaArabic: ["larp", "vodka"], kerosene: ["larp", "vodka", "victory", "darner"], worldsmith: ["larp", "vodka", "victory", "darner"], protagonistSwap: ["larp", "vodka", "darner"], achievements: ["larp", "vodka"], mfgUnlocker: ["larp", "vodka", "victory", "darner"], vise: ["larp"], modmee: ["larp"], larpTrainer: ["larp"], controllerIcons: ["larp", "darner"] }
   return {
     family: "larp",
     mods: Object.entries(fam).map(([id, families]) => ({
@@ -1363,7 +1373,7 @@ function mockMods(nvidia: boolean): DvrModsView {
       families,
       nvidia_only: id === "mfgUnlocker",
       needs: id === "modmee" ? "vise" : null,
-      tool: id === "larpTrainer" || id === "controllerIcons",
+      tool: id === "larpTrainer" || id === "controllerIcons" || id === "enmaArabic",
       fits: families.includes("larp") && (id !== "mfgUnlocker" || nvidia),
       installed: state.modsInstalled[id] ?? null,
       job: state.modJobs[id] ?? null,

@@ -81,6 +81,117 @@ pub(super) fn commit_charge() -> Option<super::CommitCharge> {
     super::commit_from_pages(info.CommitLimit, info.CommitTotal, info.PageSize)
 }
 
+pub(super) fn boost_program(pid: u32) {
+    use windows_sys::Win32::Foundation::CloseHandle;
+    use windows_sys::Win32::System::Threading::{
+        OpenProcess, ProcessPowerThrottling, SetPriorityClass, SetProcessInformation,
+        ABOVE_NORMAL_PRIORITY_CLASS, PROCESS_POWER_THROTTLING_EXECUTION_SPEED,
+        PROCESS_POWER_THROTTLING_STATE, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SET_INFORMATION,
+    };
+    unsafe {
+        let handle = OpenProcess(
+            PROCESS_SET_INFORMATION | PROCESS_QUERY_LIMITED_INFORMATION,
+            0,
+            pid,
+        );
+        if handle.is_null() {
+            return;
+        }
+        SetPriorityClass(handle, ABOVE_NORMAL_PRIORITY_CLASS);
+        let state = PROCESS_POWER_THROTTLING_STATE {
+            Version: 1,
+            ControlMask: PROCESS_POWER_THROTTLING_EXECUTION_SPEED,
+            StateMask: 0,
+        };
+        SetProcessInformation(
+            handle,
+            ProcessPowerThrottling,
+            (&state as *const PROCESS_POWER_THROTTLING_STATE).cast(),
+            std::mem::size_of::<PROCESS_POWER_THROTTLING_STATE>() as u32,
+        );
+        CloseHandle(handle);
+    }
+}
+
+pub(super) struct Awake;
+
+pub(super) fn keep_awake() -> Awake {
+    use windows_sys::Win32::System::Power::{
+        SetThreadExecutionState, ES_CONTINUOUS, ES_SYSTEM_REQUIRED,
+    };
+    unsafe {
+        SetThreadExecutionState(ES_CONTINUOUS | ES_SYSTEM_REQUIRED);
+    }
+    Awake
+}
+
+impl Drop for Awake {
+    fn drop(&mut self) {
+        use windows_sys::Win32::System::Power::{SetThreadExecutionState, ES_CONTINUOUS};
+        unsafe {
+            SetThreadExecutionState(ES_CONTINUOUS);
+        }
+    }
+}
+
+pub(super) fn trim_other_programs() -> usize {
+    use windows_sys::Win32::Foundation::CloseHandle;
+    use windows_sys::Win32::System::ProcessStatus::{K32EmptyWorkingSet, K32EnumProcesses};
+    use windows_sys::Win32::System::Threading::{
+        OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SET_QUOTA,
+    };
+    let mut pids = vec![0u32; 8192];
+    let mut bytes = 0u32;
+    let listed = unsafe {
+        K32EnumProcesses(
+            pids.as_mut_ptr(),
+            (pids.len() * std::mem::size_of::<u32>()) as u32,
+            &mut bytes,
+        )
+    };
+    if listed == 0 {
+        return 0;
+    }
+    let count = (bytes as usize / std::mem::size_of::<u32>()).min(pids.len());
+    let me = std::process::id();
+    let mut trimmed = 0;
+    for &pid in &pids[..count] {
+        if pid <= 4 || pid == me {
+            continue;
+        }
+        unsafe {
+            let handle = OpenProcess(
+                PROCESS_SET_QUOTA | PROCESS_QUERY_LIMITED_INFORMATION,
+                0,
+                pid,
+            );
+            if handle.is_null() {
+                continue;
+            }
+            if K32EmptyWorkingSet(handle) != 0 {
+                trimmed += 1;
+            }
+            CloseHandle(handle);
+        }
+    }
+    trimmed
+}
+
+pub(super) fn physical_memory() -> Option<(u64, u64)> {
+    use windows_sys::Win32::System::ProcessStatus::{GetPerformanceInfo, PERFORMANCE_INFORMATION};
+    let mut info: PERFORMANCE_INFORMATION = unsafe { std::mem::zeroed() };
+    let size = std::mem::size_of::<PERFORMANCE_INFORMATION>() as u32;
+    info.cb = size;
+    if unsafe { GetPerformanceInfo(&mut info, size) } == 0 {
+        return None;
+    }
+    let page = info.PageSize as u64;
+    Some((
+        info.PhysicalTotal as u64 * page,
+        info.PhysicalAvailable as u64 * page,
+    ))
+}
+
 pub(super) fn primary_screen() -> Option<(u32, u32)> {
     use windows_sys::Win32::Graphics::Gdi::{
         EnumDisplaySettingsW, DEVMODEW, ENUM_CURRENT_SETTINGS,
@@ -247,25 +358,26 @@ pub(super) fn command_line(arguments: &[String]) -> String {
         .join(" ")
 }
 
+fn folder_prefix(dir: &Path) -> String {
+    format!("{}\\", dir.display().to_string().trim_end_matches('\\'))
+}
+
+const UNDER_FOLDER: &str = "Get-Process | Where-Object { $_.Path -and $_.Path.StartsWith($env:DVR_FOLDER, [StringComparison]::OrdinalIgnoreCase) }";
+
 pub(super) fn stop_programs_under(dir: &Path) {
-    let folder = dir.display().to_string().replace('\'', "''");
-    let script = format!(
-        "Get-Process | Where-Object {{ $_.Path -and $_.Path.StartsWith('{folder}', [StringComparison]::OrdinalIgnoreCase) }} | Stop-Process -Force -ErrorAction SilentlyContinue"
-    );
+    let script = format!("{UNDER_FOLDER} | Stop-Process -Force -ErrorAction SilentlyContinue");
     let mut c = Command::new("powershell");
     c.args(["-NoProfile", "-NonInteractive", "-Command", &script]);
+    c.env("DVR_FOLDER", folder_prefix(dir));
     hide_window(&mut c);
     let _ = c.status();
 }
 
 pub(super) fn programs_running_under(dir: &Path) -> bool {
-    let folder =
-        format!("{}\\", dir.display().to_string().trim_end_matches('\\')).replace('\'', "''");
-    let script = format!(
-        "@(Get-Process | Where-Object {{ $_.Path -and $_.Path.StartsWith('{folder}', [StringComparison]::OrdinalIgnoreCase) }}).Count"
-    );
+    let script = format!("@({UNDER_FOLDER}).Count");
     let mut c = Command::new("powershell");
     c.args(["-NoProfile", "-NonInteractive", "-Command", &script]);
+    c.env("DVR_FOLDER", folder_prefix(dir));
     c.stdin(Stdio::null()).stderr(Stdio::null());
     hide_window(&mut c);
     match c.output() {
@@ -284,7 +396,7 @@ pub(super) fn stop_program(pid: u32) {
         close.args(["/PID", &pid, "/T"]);
         hide_window(&mut close);
         let _ = close.status();
-        std::thread::sleep(std::time::Duration::from_secs(8));
+        std::thread::sleep(std::time::Duration::from_secs(20));
         let mut force = Command::new("taskkill");
         force.args(["/PID", &pid, "/T", "/F"]);
         hide_window(&mut force);

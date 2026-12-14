@@ -31,6 +31,7 @@ export default {
     restore: "قبل الإرجاع، {time}",
     rename: "قبل تغيير الاسم، {time}",
     modded: "حفظات المودات، {time}",
+    play: "نسخة لعب تلقائية، {time}",
   },
   transfer: {
     title: "استيراد من لانشر ثاني",

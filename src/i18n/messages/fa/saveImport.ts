@@ -34,6 +34,7 @@ export default {
     restore: "پیش از بازیابی، {time}",
     rename: "پیش از تغییر نام، {time}",
     modded: "ذخیره‌های ماددار، {time}",
+    play: "نسخهٔ خودکار هنگام بازی، {time}",
   },
   transfer: {
     title: "وارد کردن از لانچر دیگر",

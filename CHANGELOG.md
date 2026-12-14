@@ -1,5 +1,39 @@
 # Changelog
 
+## 0.1.8
+
+### Fixed
+- Play starts the port itself, never the launcher that comes with it: a release with both vodka.exe and vodka-launcher.exe opened Vodka's own launcher, which asked for the game files again. The mods page now knows such a port is Vodka, so WorldSmith and the other Vodka mods install on it.
+- DVR reads the graphics card and its memory from DirectX when the Windows hardware scan fails or is slow, so an NVIDIA card is always found: the MFG Unlocker no longer asks for one, best settings picks DLSS on RTX cards, and a 12 GB card no longer gets a 2500 MB stream budget.
+- A port's shader and pipeline caches are kept when the port updates. They were emptied on every new commit, so each update cost a full build of up to half an hour; the port keys its caches itself and rebuilds only what changed.
+- The launcher window no longer loses parts of its picture while a game runs: heavy blur and the moving neon pause during play, the window repaints when you come back to it, and it refreshes less often, leaving the processor to the game.
+
+### Shaders
+- Fast shader build: on a port's first start DVR prepares its shaders with the whole PC before the game opens (the port's own prepare-shaders, all processor threads, higher priority, no sleep, memory handed back from other programs). The game does not take your controls until it is done. "Warm up shaders" in a port's menu runs it again after a big update. A setting turns it off.
+- The time left follows the speed of the last minute and a half instead of the average since the start, and disappears when the build stalls.
+- The preparation card says when the PC runs low on memory and the build slows down, with what to close.
+
+### Best settings
+- RTX cards always get DLSS.
+- The stream budget goes back to the port's own choice: a third of the card's free memory under 10 GB, nothing lowered on bigger cards. DVR never forces a budget on 10 GB or more, and never below 2400 MB.
+
+### Saves
+- A copy of the saves is kept before and after every play (the last 40), listed with your other save copies.
+- Stop game gives the game 20 seconds to close and save before it is ended.
+
+### Mods
+- The library follows PortWatch's own categories (menus, fun, multiplayer and more) and shows which ports players tested each mod on.
+- 18+ mods are listed behind their own switch. A police mod hidden by a word filter is back.
+
+### Performance reports
+- A session report can be sent to the DVR team in one click, and an optional switch sends each session's performance after you play: card, processor, memory, port, settings and frame rates, never your name, paths or files.
+
+### Look
+- The Vice City mark is solid and brighter.
+
+### Builds
+- A port is built with the processor level its own official releases use.
+
 ## 0.1.7
 
 ### Best settings for your PC

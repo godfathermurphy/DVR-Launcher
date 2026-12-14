@@ -155,6 +155,10 @@ pub(crate) struct Saved {
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub(crate) auto_tune_off: bool,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) fast_shaders_off: bool,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) share_reports: bool,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub(crate) console_chosen: bool,
     fsr_dll: Option<String>,
     mac_runner: crate::runner::Choice,
@@ -827,6 +831,8 @@ struct Launch {
     found_exe: Option<PathBuf>,
     auto: Option<crate::auto_tune::Facts>,
     console_auto: bool,
+    fast_shaders: bool,
+    share_reports: Option<Vec<String>>,
 }
 
 const FILES_RECHECK: std::time::Duration = std::time::Duration::from_secs(3);
@@ -1215,7 +1221,35 @@ pub(crate) fn slug(repo: &str) -> String {
             .collect();
         return format!("git-{hex}");
     }
+    let plain = !repo.contains("..")
+        && repo
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || "-_./".contains(c));
+    if !plain {
+        let hash = ring::digest::digest(&ring::digest::SHA256, repo.as_bytes());
+        let hex: String = hash.as_ref()[..16]
+            .iter()
+            .map(|byte| format!("{byte:02x}"))
+            .collect();
+        return format!("repo-{hex}");
+    }
     repo.replace('/', "_")
+}
+
+#[cfg(test)]
+#[test]
+fn list_names_never_reach_outside_the_workspace() {
+    assert_eq!(
+        feed_repo(r"x/y/..\..\..\..\..\Documents").as_deref(),
+        Some("x/y")
+    );
+    assert_eq!(feed_repo("x/.."), None);
+    assert_eq!(slug("Owner/Project.js"), "Owner_Project.js");
+    for odd in [r"x/..\..\Documents", "x/../../Documents", "x/y:z", r"x\y"] {
+        let s = slug(odd);
+        assert!(s.starts_with("repo-"), "{odd} -> {s}");
+        assert!(!s.contains(".."));
+    }
 }
 
 pub(crate) fn vicemods_build_id(repo: &str) -> String {
@@ -1547,6 +1581,7 @@ pub(crate) fn dev_program(p: &Project) -> Option<PathBuf> {
         .as_ref()
         .map(PathBuf::from)
         .filter(|exe| exe.is_file())
+        .map(runtime_not_front_end)
         .or_else(|| standalone_program(p).ok())
         .or_else(|| Some(installed_exe(&p.repo)))
         .filter(|exe| exe.is_file())
@@ -2593,8 +2628,7 @@ fn feed_repo(raw: &str) -> Option<String> {
     if raw.contains("://") || raw.split('/').next()?.contains('.') {
         return parse_git_link(raw).map(|link| link.repo);
     }
-    parse_repo(raw)?;
-    Some(raw.to_owned())
+    parse_repo(raw)
 }
 
 #[cfg(test)]
@@ -3535,6 +3569,9 @@ impl App {
                 .is_some_and(|launch| launch.keep_game_settings),
             fullscreen: graphics.fullscreen,
             warm_first: self.saved.warm_before_play,
+            fast_shaders: !self.saved.fast_shaders_off,
+            share_reports: (self.saved.share_reports && crate::bench::team_reports_url().is_some())
+                .then(|| self.private_text()),
             pipelines: self.saved.warm_pipelines,
             ingame_bar: self.saved.ingame_bar,
             quit_hotkey: self.saved.quit_hotkey,
@@ -3549,14 +3586,18 @@ impl App {
             graphics,
             gpu_vendor,
             hardware: self.hardware(),
-            vram_gb: self.saved.spec_vram_gb.or_else(|| {
-                self.system
-                    .lock()
-                    .unwrap()
-                    .as_ref()
-                    .and_then(|system| crate::system::main_gpu(&system.gpus))
-                    .and_then(|gpu| gpu.vram_gb)
-            }),
+            vram_gb: self
+                .saved
+                .spec_vram_gb
+                .or_else(|| {
+                    self.system
+                        .lock()
+                        .unwrap()
+                        .as_ref()
+                        .and_then(|system| crate::system::main_gpu(&system.gpus))
+                        .and_then(|gpu| gpu.vram_gb)
+                })
+                .or_else(crate::system::card_vram_now),
             fsr_dll: self.saved.fsr_dll.as_ref().map(PathBuf::from),
             metalfx: {
                 crate::runner::apply(&self.saved.mac_runner);
@@ -4158,6 +4199,40 @@ fn install(
     Ok(())
 }
 
+fn release_rustflags(workspace: &Path) -> Option<String> {
+    let script =
+        std::fs::read_to_string(workspace.join("scripts").join("build-release.ps1")).ok()?;
+    let at = script.find("RUSTFLAGS")?;
+    let rest = &script[at + "RUSTFLAGS".len()..];
+    let rest = rest.trim_start().strip_prefix('=')?.trim_start();
+    let quote = rest.chars().next().filter(|c| *c == '\'' || *c == '"')?;
+    let flags = rest[1..].split(quote).next()?.trim();
+    let allowed = ["-C target-cpu=x86-64-v2", "-C target-cpu=x86-64-v3"];
+    allowed.contains(&flags).then(|| flags.to_owned())
+}
+
+#[cfg(test)]
+#[test]
+fn a_port_is_built_with_its_own_release_cpu_level_only() {
+    let dir = std::env::temp_dir().join(format!("dvr-rustflags-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(dir.join("scripts")).unwrap();
+    assert_eq!(release_rustflags(&dir), None);
+    let script = dir.join("scripts").join("build-release.ps1");
+    std::fs::write(
+        &script,
+        "    $vars = @{\n        RUSTFLAGS = '-C target-cpu=x86-64-v3'\n    }",
+    )
+    .unwrap();
+    assert_eq!(
+        release_rustflags(&dir).as_deref(),
+        Some("-C target-cpu=x86-64-v3")
+    );
+    std::fs::write(&script, "RUSTFLAGS = '-C link-arg=/evil'").unwrap();
+    assert_eq!(release_rustflags(&dir), None);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 fn build_project(
     job: &Arc<Mutex<Job>>,
     ctx: &Ctx,
@@ -4195,6 +4270,14 @@ fn build_project(
         "release"
     };
     let has_lockfile = workspace.join("Cargo.lock").is_file();
+    let release_flags = (!diagnostics)
+        .then(|| release_rustflags(&workspace))
+        .flatten();
+    if let Some(flags) = &release_flags {
+        job.lock().unwrap().log.push(format!(
+            "Built with the project's own release flags ({flags}), like its official downloads."
+        ));
+    }
     let crates = crate::progress::crates_in_lock(&workspace);
     job.lock().unwrap().progress.expect_crates(crates);
     let cargo_build = |locked: bool| {
@@ -4204,6 +4287,10 @@ fn build_project(
         }
         cargo.args(["build", "--profile", profile, "--target-dir"]);
         cargo.arg(target);
+        if let Some(flags) = &release_flags {
+            cargo.env("RUSTFLAGS", flags);
+            cargo.env_remove("CARGO_ENCODED_RUSTFLAGS");
+        }
         if let Some(triple) = cross {
             cargo.args(["--target", triple]);
         }
@@ -6274,6 +6361,8 @@ fn test_launch(dir: PathBuf) -> Launch {
         found_exe: None,
         auto: None,
         console_auto: false,
+        fast_shaders: false,
+        share_reports: None,
     }
 }
 
@@ -6537,10 +6626,49 @@ fn runnable(path: PathBuf) -> Result<PathBuf, String> {
     Ok(path)
 }
 
+pub(crate) fn runtime_beside(exe: &Path) -> Option<PathBuf> {
+    let name = exe.file_stem()?.to_string_lossy().to_ascii_lowercase();
+    if !crate::own_launcher::is_launcher_name(&name) {
+        return None;
+    }
+    let mut found: Vec<PathBuf> = std::fs::read_dir(exe.parent()?)
+        .ok()?
+        .flatten()
+        .map(|entry| entry.path())
+        .filter(|path| path.as_path() != exe && path.is_file())
+        .filter(|path| crate::dvr_mod_install::Family::of(path).is_some())
+        .collect();
+    found.sort();
+    found.into_iter().next()
+}
+
+fn runtime_not_front_end(exe: PathBuf) -> PathBuf {
+    runtime_beside(&exe).unwrap_or(exe)
+}
+
+#[cfg(test)]
+#[test]
+fn play_starts_the_runtime_beside_a_ports_own_launcher() {
+    let dir = std::env::temp_dir().join(format!("dvr-beside-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let front = dir.join("vodka-launcher.exe");
+    std::fs::write(&front, b"MZ").unwrap();
+    assert_eq!(runtime_not_front_end(front.clone()), front);
+    std::fs::write(dir.join("vodka.exe"), b"MZ").unwrap();
+    assert_eq!(runtime_not_front_end(front.clone()), dir.join("vodka.exe"));
+    assert_eq!(
+        runtime_not_front_end(dir.join("vodka.exe")),
+        dir.join("vodka.exe")
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 fn project_exe(p: &Project) -> Result<PathBuf, String> {
     let exe = p
         .archive_program()
         .or_else(|| p.local_exe.as_ref().map(PathBuf::from))
+        .map(runtime_not_front_end)
         .unwrap_or_else(|| installed_exe(&p.repo));
     if crate::platform::is_program(&exe) {
         Ok(exe)
@@ -7203,6 +7331,22 @@ fn profile_command(
         job.lock().unwrap().in_game_prep = true;
         say("First run of this build: it holds the game at its menu, with a count across the top, while it makes about 58,000 pipelines (minutes to an hour, depending on the processor). Later runs reuse them, so keep the cache.".to_owned());
     }
+    say(format!(
+        "Starting {} as its own launch script does (launch profile {}).",
+        exe.display(),
+        profile.id
+    ));
+    profile_play_command(profile, l, exe, replacements, cache, data)
+}
+
+fn profile_play_command(
+    profile: &crate::launch_profile::Profile,
+    l: &Launch,
+    exe: &Path,
+    replacements: &[PathBuf],
+    cache: &Path,
+    data: &Path,
+) -> Command {
     let kits = crate::dvr_kits::root();
     let fetched = crate::streamline::default_dir();
     let streamline = crate::streamline::missing(&fetched, &crate::streamline::needed(false, false))
@@ -7217,11 +7361,6 @@ fn profile_command(
     };
     let _ = std::fs::create_dir_all(cache);
     let _ = std::fs::create_dir_all(data);
-    say(format!(
-        "Starting {} as its own launch script does (launch profile {}).",
-        exe.display(),
-        profile.id
-    ));
     profile.command(
         exe,
         &l.game_dir.join(EXE_NAME),
@@ -7269,14 +7408,29 @@ fn a_failed_warm_up_is_logged_with_one_full_stop() {
 
 fn warm(job: &Arc<Mutex<Job>>, ctx: &Ctx, p: &Project, l: &Launch) -> Result<(), String> {
     place_build_outputs(job, p);
-    if let Some(profile) = project_exe(p)
-        .ok()
-        .and_then(|exe| crate::launch_profile::for_program(&exe))
-    {
-        return Err(format!(
-            "{} makes its shaders and pipelines itself on its first run, so the launcher's warm-up is not used for it",
-            profile.id
-        ));
+    if let Some((exe, profile)) = project_exe(p).ok().and_then(|exe| {
+        let profile = crate::launch_profile::for_program(&exe)?;
+        Some((exe, profile))
+    }) {
+        let (exe, _) = crate::platform::program_for(&runnable(exe)?);
+        if victory_help(&exe, "prepare-shaders").is_none() {
+            return Err(format!(
+                "{} makes its shaders and pipelines itself on its first run, so the launcher's warm-up is not used for it",
+                profile.id
+            ));
+        }
+        let cache = run_cache(&p.repo, &l.game_dir);
+        let data = saves::active_data(&project_data(&p.repo))
+            .map_err(|error| format!("Could not prepare saves: {error}"))?;
+        let play = profile_play_command(
+            profile,
+            l,
+            &exe,
+            &replacement_places(&p.repo, profile),
+            &cache,
+            &data,
+        );
+        return fast_shader_prep(job, ctx, l, &exe, &cache, &play, true);
     }
     let (exe, _) = crate::platform::program_for(&runnable(project_exe(p)?)?);
     let files: Vec<PathBuf> = WARM_FILES
@@ -7355,6 +7509,165 @@ fn warm(job: &Arc<Mutex<Job>>, ctx: &Ctx, p: &Project, l: &Launch) -> Result<(),
 }
 
 const SHADERS_AHEAD_MARK: &str = "shaders-ahead.txt";
+const PREPARED_MARK: &str = "dvr-prepared.txt";
+
+fn prepared_stamp(exe: &Path, game_dir: &Path) -> Option<String> {
+    let meta = std::fs::metadata(exe).ok()?;
+    let at = meta
+        .modified()
+        .ok()?
+        .duration_since(std::time::UNIX_EPOCH)
+        .ok()?
+        .as_secs();
+    Some(format!("{} {} {}", meta.len(), at, game_dir.display()))
+}
+
+fn prepare_command(
+    play: &Command,
+    exe: &Path,
+    game_dir: &Path,
+    help: &str,
+    jobs: Option<usize>,
+) -> Command {
+    let mut c = Command::new(exe);
+    for (key, value) in play.get_envs() {
+        match value {
+            Some(value) => c.env(key, value),
+            None => c.env_remove(key),
+        };
+    }
+    if let Some(dir) = play.get_current_dir() {
+        c.current_dir(dir);
+    }
+    c.arg("prepare-shaders").arg(game_dir);
+    if help.contains("balanced") {
+        c.args(["--prepare-mode", "balanced"]);
+    }
+    if let Some(jobs) = jobs.filter(|_| help.contains("--jobs")) {
+        c.arg("--jobs").arg(jobs.to_string());
+    }
+    c
+}
+
+#[cfg(test)]
+#[test]
+fn the_fast_build_runs_the_ports_own_preparation_with_the_games_folders() {
+    let mut play = Command::new("vodka.exe");
+    play.env("LARP_CACHE_DIR", "C:/c").arg("run");
+    let help = "Usage: prepare-shaders [OPTIONS]\n      --prepare-mode <PREPARE_MODE>\n          - balanced: Also warm compute\n      --jobs <JOBS>";
+    let c = prepare_command(
+        &play,
+        Path::new("vodka.exe"),
+        Path::new("G:/game"),
+        help,
+        Some(20),
+    );
+    let args: Vec<String> = c
+        .get_args()
+        .map(|a| a.to_string_lossy().into_owned())
+        .collect();
+    assert_eq!(
+        args,
+        [
+            "prepare-shaders",
+            "G:/game",
+            "--prepare-mode",
+            "balanced",
+            "--jobs",
+            "20"
+        ]
+    );
+    assert!(c
+        .get_envs()
+        .any(|(k, v)| k == "LARP_CACHE_DIR" && v.is_some()));
+    let old = prepare_command(
+        &play,
+        Path::new("vodka.exe"),
+        Path::new("G:/game"),
+        "--pipelines",
+        None,
+    );
+    let args: Vec<String> = old
+        .get_args()
+        .map(|a| a.to_string_lossy().into_owned())
+        .collect();
+    assert_eq!(args, ["prepare-shaders", "G:/game"]);
+}
+
+fn fast_shader_prep(
+    job: &Arc<Mutex<Job>>,
+    ctx: &Ctx,
+    l: &Launch,
+    exe: &Path,
+    cache: &Path,
+    play: &Command,
+    asked: bool,
+) -> Result<(), String> {
+    if !asked && !l.fast_shaders {
+        return Ok(());
+    }
+    let Some(help) = victory_help(exe, "prepare-shaders") else {
+        return Ok(());
+    };
+    let mark = cache.join(PREPARED_MARK);
+    let stamp = prepared_stamp(exe, &l.game_dir);
+    let have = std::fs::read_to_string(&mark).unwrap_or_default();
+    if !asked && stamp.as_deref().is_some_and(|stamp| stamp == have.trim()) {
+        return Ok(());
+    }
+    let logical = std::thread::available_parallelism().map_or(4, |n| n.get());
+    let jobs = (l.gpu_vendor != Some("amd")).then_some(logical.clamp(2, 24));
+    let mut command = prepare_command(play, exe, &l.game_dir, &help, jobs);
+    let before = crate::platform::physical_memory().map(|(_, free)| free);
+    let trimmed = crate::platform::trim_other_programs();
+    let after = crate::platform::physical_memory().map(|(_, free)| free);
+    let freed = before
+        .zip(after)
+        .map_or(0, |(before, after)| after.saturating_sub(before) >> 20);
+    stage(
+        job,
+        ctx,
+        msg_str!("Preparing the game's shaders with the whole PC before it opens (fast build)"),
+    );
+    job.lock().unwrap().log.push(format!(
+        "Fast shader build: the game opens when this is done, so its first screen waits less. Workers: {}, other programs' memory handed back: {freed} MB from {trimmed} programs.",
+        jobs.map_or_else(|| "the port's own choice".to_owned(), |n| n.to_string())
+    ));
+    let _awake = crate::platform::keep_awake();
+    let began = std::time::Instant::now();
+    job.lock().unwrap().stoppable = true;
+    let result = run_with(job, ctx, &mut command, |pid| {
+        crate::platform::boost_program(pid);
+        job.lock().unwrap().pid = Some(pid)
+    });
+    shader_prep_took(job, began);
+    let stopped = {
+        let mut j = job.lock().unwrap();
+        j.stoppable = false;
+        j.pid = None;
+        j.stopped
+    };
+    if stopped {
+        return Err("stopped".into());
+    }
+    match result {
+        Ok(()) => {
+            if let Some(stamp) = stamp {
+                let _ = std::fs::create_dir_all(cache);
+                let _ = std::fs::write(&mark, stamp);
+            }
+            job.lock().unwrap().log.push(format!(
+                "Fast shader build finished in {} s.",
+                began.elapsed().as_secs()
+            ));
+        }
+        Err(error) => job.lock().unwrap().log.push(format!(
+            "The fast shader build stopped ({error}); the game builds the rest at its first screen."
+        )),
+    }
+    stage(job, ctx, msg_str!("Playing"));
+    Ok(())
+}
 const PIPELINE_BOOK: &str = "known-pipelines.bin";
 const PIPELINES_WARMED_MARK: &str = "warmed.txt";
 const PRELOADED_MARK: &str = "preloaded.txt";
@@ -8703,7 +9016,7 @@ fn fix_graphics_device(
 }
 
 fn larp_stream_budget_helps(larp: bool, vram_gb: Option<f64>) -> bool {
-    larp && vram_gb.is_some_and(|gb| gb > 0.0 && gb < 11.0)
+    larp && vram_gb.is_some_and(|gb| gb > 0.0 && gb < crate::launch_profile::SMALL_CARD_GB)
 }
 
 #[test]
@@ -9605,12 +9918,12 @@ fn native_nvidia_play_keeps_f1_defaults_and_passes_profile_overrides() {
 
 fn standalone_program(p: &Project) -> Result<PathBuf, String> {
     if let Some(exe) = p.archive_program() {
-        return Ok(exe);
+        return Ok(runtime_not_front_end(exe));
     }
     let exe = rust_install(&p.repo)
         .and_then(|install| install.executable)
         .ok_or("This Rust workspace has no runnable binary.")?;
-    Ok(target_dir(&p.repo).join(exe))
+    Ok(runtime_not_front_end(target_dir(&p.repo).join(exe)))
 }
 
 fn harness_of(j: &Job) -> Option<Arc<crate::harness::Live>> {
@@ -9912,6 +10225,19 @@ fn play(
     let data = saves::prepare(&project_data, choice)
         .map_err(|error| format!("Could not prepare saves: {error}"))?;
     let crash_sizes = crate::harness::crash_sizes(&data);
+    let backup_root = save_import::backup_root(&p.repo);
+    match saves::play_backup(&backup_root, &data) {
+        Ok(Some(id)) => job.lock().unwrap().log.push(format!(
+            "Saves copied before playing: {}",
+            backup_root.join(id).display()
+        )),
+        Ok(None) => {}
+        Err(error) => job
+            .lock()
+            .unwrap()
+            .log
+            .push(format!("Could not copy the saves before playing: {error}")),
+    }
     if let (Some(profile), Some(facts)) = (profile, l.auto.clone()) {
         if profile.id == "larp" {
             auto_tune_larp(job, l, facts);
@@ -9984,6 +10310,15 @@ fn play(
         j.in_game_prep = true;
         j.log.push("First run of this build: it makes every shader before the game takes your controls (VICTORY_PRELOAD=1, as Americas Launcher's Preload shaders). This can take a while once; later starts are quick.".to_owned());
     }
+    if profile.is_some_and(|profile| profile.first_run(&cache)) {
+        fast_shader_prep(job, ctx, l, &exe, &cache, &c, false)?;
+        if l.fast_shaders {
+            let trimmed = crate::platform::trim_other_programs();
+            job.lock().unwrap().log.push(format!(
+                "First build: memory handed back from {trimmed} other programs so the port can make more pipelines at once."
+            ));
+        }
+    }
     prepare_linux_runner(job, p, l, &exe, &root, &mut c)?;
     let fullscreen = l.fullscreen;
     let game_dir = l.game_dir.clone();
@@ -10032,6 +10367,18 @@ fn play(
         j.pid = None;
         j.stopped
     };
+    match saves::play_backup(&backup_root, &data) {
+        Ok(Some(id)) => job.lock().unwrap().log.push(format!(
+            "Saves copied after playing: {}",
+            backup_root.join(id).display()
+        )),
+        Ok(None) => {}
+        Err(error) => job
+            .lock()
+            .unwrap()
+            .log
+            .push(format!("Could not copy the saves after playing: {error}")),
+    }
     if preloading && result.is_ok() {
         if let Some(dir) = preload_mark.parent() {
             let _ = std::fs::create_dir_all(dir);
@@ -10620,6 +10967,25 @@ fn finish_session(
     };
     drop(j);
     let record = session.finish(finish);
+    if let Some(private) = l.share_reports.clone() {
+        if let Some((session, pc)) = crate::bench::from_record(&record) {
+            let key = crate::bench::project_key(&p.repo, !p.custom);
+            let payload = crate::bench::payload(&session, &pc, &key, false, &private);
+            let valid = serde_json::to_string(&payload)
+                .ok()
+                .is_some_and(|text| crate::bench::validate_text(&text).is_ok());
+            if valid && record.len >= 60 {
+                let job = job.clone();
+                std::thread::spawn(move || {
+                    let line = match crate::bench::send_to_team(&payload, "") {
+                        Ok(()) => "This session's performance was sent to the DVR team.".to_owned(),
+                        Err(error) => format!("Could not send this session's performance: {error}"),
+                    };
+                    job.lock().unwrap().log.push(line);
+                });
+            }
+        }
+    }
     if let (Some(tel), Some(diag)) = (&record.tel, &record.diag) {
         job.lock()
             .unwrap()

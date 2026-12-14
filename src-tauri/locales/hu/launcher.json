@@ -435,5 +435,9 @@
   "Could not add the save: {error}": "Nem sikerült hozzáadni a mentést: {error}",
   "Could not read the save list: {error}": "Nem sikerült beolvasni a mentések listáját: {error}",
   "This port has no game settings file for DVR to change.": "Ennek a portnak nincs olyan játékbeállítás-fájlja, amelyet a DVR módosíthatna.",
-  "There is nothing to undo: DVR has not changed these settings.": "Nincs mit visszavonni: a DVR nem módosította ezeket a beállításokat."
+  "There is nothing to undo: DVR has not changed these settings.": "Nincs mit visszavonni: a DVR nem módosította ezeket a beállításokat.",
+  "Close the game first: it rewrites its settings while it runs.": "Előbb zárd be a játékot: futás közben felülírja a beállításait.",
+  "Preparing the game's shaders with the whole PC before it opens (fast build)": "A játék shadereinek előkészítése a gép teljes erejével, mielőtt elindul (gyors építés)",
+  "Sent too many reports this hour. Try again later.": "Ebben az órában túl sok jelentést küldtél. Próbáld később.",
+  "This build has no address for the DVR team.": "Ebben a változatban nincs meg a DVR csapat címe."
 }

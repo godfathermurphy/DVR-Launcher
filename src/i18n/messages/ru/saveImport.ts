@@ -34,6 +34,7 @@ export default {
     restore: "Перед восстановлением, {time}",
     rename: "Перед переименованием, {time}",
     modded: "Сохранения с модами, {time}",
+    play: "Копия при игре, {time}",
   },
   transfer: {
     title: "Импорт из другого лаунчера",

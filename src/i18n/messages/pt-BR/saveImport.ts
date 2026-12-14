@@ -34,6 +34,7 @@ export default {
     restore: "Antes da restauração, {time}",
     rename: "Antes de renomear, {time}",
     modded: "Saves com mods, {time}",
+    play: "Cópia ao jogar, {time}",
   },
   transfer: {
     title: "Importar de outro launcher",

@@ -463,6 +463,38 @@ pub(crate) struct CatalogMod {
     pub trust: String,
     pub checked: bool,
     pub updated: Option<String>,
+    #[serde(default)]
+    pub adult: bool,
+    #[serde(default)]
+    pub works: Vec<String>,
+}
+
+fn has_word(words: &str, list: &[&str]) -> bool {
+    let padded: String = format!(" {words} ")
+        .chars()
+        .map(|c| {
+            if c.is_alphanumeric() || c == '+' {
+                c
+            } else {
+                ' '
+            }
+        })
+        .collect();
+    list.iter().any(|w| padded.contains(&format!(" {w} ")))
+}
+
+fn is_adult(words: &str) -> bool {
+    has_word(
+        &words.to_lowercase(),
+        &[
+            "nsfw", "nude", "nudity", "naked", "adult", "18+", "porn", "sex", "sexy", "lewd",
+        ],
+    )
+}
+
+fn unlocks_paid_content(words: &str) -> bool {
+    let words = words.to_lowercase();
+    PAID_UNLOCKS.iter().any(|w| words.contains(w))
 }
 
 const MAC_ONLY: &[&str] = &["macos", "apple silicon", "metal", " mac "];
@@ -541,6 +573,7 @@ pub(crate) fn parse_catalog(body: &[u8]) -> Vec<CatalogMod> {
                 || kind == "launcher"
                 || !for_pc(e, &about)
                 || other_platform_only(&words)
+                || unlocks_paid_content(&words)
             {
                 return None;
             }
@@ -558,6 +591,8 @@ pub(crate) fn parse_catalog(body: &[u8]) -> Vec<CatalogMod> {
                     .as_array()
                     .is_some_and(|a| a.iter().any(|x| x["sha256"].is_string())),
                 updated: text(e, "updated"),
+                adult: is_adult(&words),
+                works: Vec::new(),
             })
         })
         .collect();
@@ -565,8 +600,146 @@ pub(crate) fn parse_catalog(body: &[u8]) -> Vec<CatalogMod> {
     out
 }
 
-pub(crate) fn catalog() -> Vec<CatalogMod> {
-    let path = image_cache_path().with_file_name("mods-catalog.json");
+const PORTWATCH_URL: &str =
+    "https://raw.githubusercontent.com/4lwayz/portwatch-vi/main/data/mods.json";
+const PAID_UNLOCKS: &[&str] = &[
+    "ultimate edition",
+    "vintage vice city",
+    "unlock dlc",
+    "dlc unlock",
+    "unlock paid",
+];
+
+fn portwatch_category(category: &str, words: &str) -> &'static str {
+    let has = |list: &[&str]| list.iter().any(|w| words.contains(w));
+    match category {
+        "graphics" => "graphics",
+        "menus" => "menus",
+        "hooks" => "tools",
+        "multiplayer" => "online",
+        "fun" => "fun",
+        _ if has(&["radio", "audio", "music", "sound", "voice", "ringtone"]) => "audio",
+        _ if has(&["vehicle", " car", "cars", "speedometer", "drive", "garage"]) => "vehicles",
+        _ if has(&[" map", "maps", "interior", "world"]) => "maps",
+        _ => "scripts",
+    }
+}
+
+pub(crate) fn parse_portwatch(body: &[u8]) -> Vec<CatalogMod> {
+    let Ok(v) = serde_json::from_slice::<serde_json::Value>(body) else {
+        return Vec::new();
+    };
+    let text = |e: &serde_json::Value, key: &str| e[key].as_str().map(str::to_owned);
+    v["mods"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|m| m["hidden"].as_bool() != Some(true))
+        .filter_map(|m| {
+            let category = text(m, "category").unwrap_or_default();
+            if category == "launchers" {
+                return None;
+            }
+            let name = text(m, "name")?;
+            let gh = &m["gh"];
+            let summary = text(gh, "lead")
+                .filter(|s| !s.is_empty())
+                .or_else(|| text(gh, "description"))
+                .unwrap_or_default();
+            let words = format!(" {name} {summary} ").to_lowercase();
+            if unlocks_paid_content(&words) || other_platform_only(&words) {
+                return None;
+            }
+            let repo = text(m, "repoUrl")
+                .filter(|u| u.starts_with("https://"))
+                .or_else(|| {
+                    text(m, "repo")
+                        .filter(|r| super_plain_repo(r))
+                        .map(|r| format!("https://github.com/{r}"))
+                })?;
+            let works: Vec<String> = m["works"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter(|x| x["yes"].as_u64().unwrap_or(0) > 0)
+                .filter_map(|x| x["name"].as_str().map(str::trim))
+                .filter(|n| !n.is_empty() && n.len() <= 40)
+                .map(str::to_owned)
+                .collect();
+            let tested = !works.is_empty();
+            Some(CatalogMod {
+                id: format!("pw-{}", text(m, "id")?),
+                category: portwatch_category(&category, &words).to_owned(),
+                name,
+                summary,
+                kind: "mod".to_owned(),
+                version: text(&gh["release"], "tag"),
+                license: text(gh, "licence"),
+                repo,
+                trust: if tested { "B".into() } else { "C".into() },
+                checked: false,
+                updated: text(gh, "pushedAt").or_else(|| text(m, "listedAt")),
+                adult: is_adult(&words),
+                works,
+            })
+        })
+        .collect()
+}
+
+fn super_plain_repo(repo: &str) -> bool {
+    let mut parts = repo.split('/');
+    let ok = |p: Option<&str>| {
+        p.is_some_and(|p| {
+            !p.is_empty()
+                && !p.contains("..")
+                && p.chars()
+                    .all(|c| c.is_ascii_alphanumeric() || "-_.".contains(c))
+        })
+    };
+    ok(parts.next()) && ok(parts.next()) && parts.next().is_none()
+}
+
+fn repo_key(repo: &str) -> String {
+    repo.trim()
+        .trim_end_matches('/')
+        .trim_end_matches(".git")
+        .trim_start_matches("https://")
+        .trim_start_matches("www.")
+        .trim_start_matches("github.com/")
+        .to_ascii_lowercase()
+}
+
+pub(crate) fn merge_catalogs(first: Vec<CatalogMod>, second: Vec<CatalogMod>) -> Vec<CatalogMod> {
+    let mut out: Vec<CatalogMod> = Vec::new();
+    for m in first.into_iter().chain(second) {
+        let key = repo_key(&m.repo);
+        match out.iter_mut().find(|o| repo_key(&o.repo) == key) {
+            Some(o) => {
+                if m.updated > o.updated {
+                    o.updated = m.updated.clone();
+                    if m.version.is_some() {
+                        o.version = m.version.clone();
+                    }
+                }
+                if o.summary.is_empty() {
+                    o.summary = m.summary;
+                }
+                o.adult |= m.adult;
+                for port in m.works {
+                    if !o.works.contains(&port) {
+                        o.works.push(port);
+                    }
+                }
+            }
+            None => out.push(m),
+        }
+    }
+    out.sort_by(|a, b| a.trust.cmp(&b.trust).then_with(|| a.name.cmp(&b.name)));
+    out
+}
+
+fn cached_feed(url: &str, file: &str, parse: fn(&[u8]) -> Vec<CatalogMod>) -> Vec<CatalogMod> {
+    let path = image_cache_path().with_file_name(file);
     let fresh = std::fs::metadata(&path)
         .and_then(|m| m.modified())
         .ok()
@@ -574,11 +747,11 @@ pub(crate) fn catalog() -> Vec<CatalogMod> {
         .is_some_and(|age| age.as_secs() < CATALOG_KEEP_SECS);
     let kept = std::fs::read(&path).ok();
     if fresh {
-        if let Some(found) = kept.as_deref().map(parse_catalog).filter(|f| !f.is_empty()) {
+        if let Some(found) = kept.as_deref().map(parse).filter(|f| !f.is_empty()) {
             return found;
         }
     }
-    let fetched = ureq::get(CATALOG_URL)
+    let fetched = ureq::get(url)
         .set("User-Agent", crate::brand::USER_AGENT)
         .timeout(Duration::from_secs(20))
         .call()
@@ -592,15 +765,75 @@ pub(crate) fn catalog() -> Vec<CatalogMod> {
                 .ok()
                 .map(|_| body)
         })
-        .filter(|body: &Vec<u8>| !parse_catalog(body).is_empty());
+        .filter(|body: &Vec<u8>| !parse(body).is_empty());
     if let Some(body) = fetched {
         if let Some(dir) = path.parent() {
             let _ = std::fs::create_dir_all(dir);
         }
         let _ = std::fs::write(&path, &body);
-        return parse_catalog(&body);
+        return parse(&body);
     }
-    kept.as_deref().map(parse_catalog).unwrap_or_default()
+    kept.as_deref().map(parse).unwrap_or_default()
+}
+
+pub(crate) fn catalog() -> Vec<CatalogMod> {
+    let (community, portwatch) = std::thread::scope(|scope| {
+        let a = scope.spawn(|| cached_feed(CATALOG_URL, "mods-catalog.json", parse_catalog));
+        let b = scope.spawn(|| cached_feed(PORTWATCH_URL, "mods-portwatch.json", parse_portwatch));
+        (a.join().unwrap_or_default(), b.join().unwrap_or_default())
+    });
+    merge_catalogs(community, portwatch)
+}
+
+#[cfg(test)]
+#[test]
+fn portwatch_mods_join_the_library_without_launchers_or_unlockers() {
+    let body = br#"{"mods":[
+        {"id":"speedo","name":"Speedometer","repo":"larbob1/Lards-Speedometer-","category":"other","works":[{"build":"vodka","name":"vodka","yes":3,"n":4},{"build":"cnf","name":"LarpCity","yes":0,"n":1}],"gh":{"lead":"A customizable speedometer for vehicles.","licence":"MIT","pushedAt":"2026-12-11T19:38:03Z","release":{"tag":"v0.8.0"}}},
+        {"id":"lnch","name":"Some Launcher","repo":"a/b","category":"launchers","gh":{}},
+        {"id":"paid","name":"Ultimate Edition unlocker","repo":"c/d","category":"fun","gh":{}},
+        {"id":"evil","name":"Evil","repo":"x/../../y","category":"fun","gh":{}},
+        {"id":"gl","name":"Trainer","repo":"g/h","repoUrl":"https://gitlab.com/g/h","category":"menus","gh":{"description":"Trainer"}},
+        {"id":"hid","name":"Hidden","repo":"e/f","category":"fun","hidden":true,"gh":{}},
+        {"id":"cops","name":"Leonida Patrol","repo":"z/patrol","category":"fun","gh":{"description":"Police mod: crack down on crime, traffic stops."}},
+        {"id":"spicy","name":"Spicy outfits","repo":"s/p","category":"fun","gh":{"description":"NSFW outfits, 18+ only."}}
+    ]}"#;
+    let mods = parse_portwatch(body);
+    let ids: Vec<&str> = mods.iter().map(|m| m.id.as_str()).collect();
+    assert_eq!(ids, ["pw-speedo", "pw-gl", "pw-cops", "pw-spicy"]);
+    assert_eq!(mods[0].works, ["vodka"]);
+    assert_eq!(mods[2].category, "fun");
+    assert!(!mods[2].adult);
+    assert!(mods[3].adult);
+    assert_eq!(mods[0].category, "vehicles");
+    assert_eq!(mods[0].trust, "B");
+    assert_eq!(mods[0].version.as_deref(), Some("v0.8.0"));
+    assert_eq!(
+        mods[0].repo,
+        "https://github.com/larbob1/Lards-Speedometer-"
+    );
+    assert_eq!(mods[1].category, "menus");
+    assert_eq!(mods[1].repo, "https://gitlab.com/g/h");
+    let older = CatalogMod {
+        id: "c-speedo".into(),
+        name: "Speedometer".into(),
+        summary: String::new(),
+        category: "vehicles".into(),
+        kind: "mod".into(),
+        version: Some("v0.1.0".into()),
+        license: None,
+        repo: "https://github.com/larbob1/Lards-Speedometer-".into(),
+        trust: "A".into(),
+        checked: true,
+        updated: Some("2026-12-01".into()),
+        adult: false,
+        works: Vec::new(),
+    };
+    let merged = merge_catalogs(vec![older], mods);
+    assert_eq!(merged.len(), 4);
+    let speedo = merged.iter().find(|m| m.id == "c-speedo").unwrap();
+    assert_eq!(speedo.version.as_deref(), Some("v0.8.0"));
+    assert!(!speedo.summary.is_empty());
 }
 
 #[cfg(test)]

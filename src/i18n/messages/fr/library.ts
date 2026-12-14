@@ -347,7 +347,7 @@ export default {
     frameRateHint: "Les images par seconde visées par le jeu. Prime sur la limite du menu F10 du build.",
     frameRateDefault: "Par défaut ({fps})",
     streamBudget: "Budget de streaming réduit",
-    streamBudgetHint: "Garde les textures et la géométrie diffusées dans un budget choisi selon la mémoire vidéo de la carte (1500 Mo avec 6 Go, 2500 Mo avec 8 à 10 Go, 3000 Mo à partir de 12 Go), pour une carte dont la mémoire se remplit. Le détail des textures baisse pour tenir.",
+    streamBudgetHint: "Désactivé (recommandé) : le port choisit le budget lui-même, un tiers de la mémoire libre de la carte sous 10 Go. Activé : DVR fixe un tiers de la mémoire de la carte, jamais sous 2400 Mo, et ne touche pas aux cartes de 10 Go ou plus.",
     skipIntro: "Passer les vidéos d'introduction",
     skipIntroHint: "Démarre au premier écran utilisable du jeu.",
     controls: "Commandes",

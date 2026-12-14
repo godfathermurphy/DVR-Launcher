@@ -110,6 +110,9 @@ export default {
     logSaved: "Log saved. Drag it into the issue:",
     open: "Open on GitHub",
     opened: "The issue form is open in your browser, and the text is on your clipboard.",
+    send: "Send to the DVR team",
+    sent: "The DVR team has it. Thanks, it helps us fix problems.",
+    sentShort: "Sent",
   },
   prompt: {
     title: "Share this session with other players?",

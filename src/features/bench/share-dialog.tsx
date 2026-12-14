@@ -1,4 +1,4 @@
-import { Check, Copy, ExternalLink, Globe } from "lucide-react"
+import { Check, Copy, ExternalLink, Globe, Send } from "lucide-react"
 import { useEffect, useState } from "react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
@@ -26,12 +26,26 @@ export function ShareDialog() {
   const [copied, setCopied] = useState(false)
 
   const [logReady, setLogReady] = useState<boolean | null>(null)
+  const team = useStore((s) => !!s.snap?.settings.team_reports)
+  const [sent, setSent] = useState(false)
+
+  const send = async () => {
+    if (!target) return
+    setBusy(true)
+    const done = await run<boolean>({ type: "bench_send", repo: target.repo, at: target.at })
+    setBusy(false)
+    if (done) {
+      setSent(true)
+      toast.success(t("bench.share.sent"))
+    }
+  }
 
   useEffect(() => {
     setWithLog(false)
     setLogPath(null)
     setCopied(false)
     setLogReady(null)
+    setSent(false)
   }, [target?.repo, target?.at])
 
   useEffect(() => {
@@ -88,7 +102,12 @@ export function ShareDialog() {
       description={`${alias(project).name} · ${sessionWhen(target.at)}`}
       footer={
         <>
-          <Button variant="primary" disabled={!share || busy} onClick={() => void open()}>
+          {team && (
+            <Button variant="primary" disabled={!share || busy || sent} onClick={() => void send()}>
+              {sent ? <Check /> : <Send />} {sent ? t("bench.share.sentShort") : t("bench.share.send")}
+            </Button>
+          )}
+          <Button variant={team ? "ghost" : "primary"} disabled={!share || busy} onClick={() => void open()}>
             <ExternalLink /> {t("bench.share.open")}
           </Button>
           <Button variant="ghost" onClick={close}>

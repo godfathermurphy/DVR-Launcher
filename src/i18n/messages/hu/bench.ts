@@ -113,6 +113,9 @@ export default {
     logSaved: "Napló elmentve. Húzd be az issue-ba:",
     open: "Megnyitás a GitHubon",
     opened: "Az issue űrlapja megnyílt a böngészőben, a szöveg pedig a vágólapon van.",
+    send: "Küldés a DVR csapatnak",
+    sent: "Megkapta a DVR csapat. Köszönjük, segít a hibák javításában.",
+    sentShort: "Elküldve",
   },
   prompt: {
     title: "Megosztod ezt a játékmenetet más játékosokkal?",

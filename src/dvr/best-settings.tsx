@@ -121,8 +121,8 @@ function BestSettingsDialog({ p, onClose, onChanged }: { p: Project; onClose(): 
           <span />
         )}
         <div className="flex items-center gap-2">
-          <button type="button" onClick={onClose} className="h-10 rounded-lg px-4 text-[14px] text-fg-2 transition hover:bg-white/[0.07] hover:text-fg">{changes.length && view?.applies ? t("common.cancel") : t("common.close")}</button>
-          {view?.applies && changes.length > 0 && (
+          <button type="button" onClick={onClose} className="h-10 rounded-lg px-4 text-[14px] text-fg-2 transition hover:bg-white/[0.07] hover:text-fg">{(changes.length || view?.budget_forced) && view?.applies ? t("common.cancel") : t("common.close")}</button>
+          {view?.applies && (changes.length > 0 || view.budget_forced) && (
             <button type="button" disabled={busy} onClick={() => void apply()} className="dvr-primary flex h-10 items-center gap-2 rounded-lg px-5 text-[14px] font-semibold disabled:opacity-60">
               {busy ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />}
               {t("dvr.tune.apply")}
@@ -181,7 +181,8 @@ function BestSettingsDialog({ p, onClose, onChanged }: { p: Project; onClose(): 
                 {view.series_s !== null && (
                   <Line label={t("dvr.tune.console")} to={view.series_s ? "Series S" : "Series X"} why={t(`dvr.tune.why.${view.series_s ? "seriesS" : "seriesX"}`)} />
                 )}
-                {phase === "review" && changes.length === 0 && <p className="text-[13px] text-fg-2">{t("dvr.tune.nothing")}</p>}
+                {view.budget_forced && phase === "review" && <Line label={t("dvr.tune.budget")} to={t("dvr.tune.budgetAuto")} why={t("dvr.tune.why.budgetAuto")} />}
+                {phase === "review" && changes.length === 0 && !view.budget_forced && <p className="text-[13px] text-fg-2">{t("dvr.tune.nothing")}</p>}
                 {phase === "review" && changes.length > 0 && (
                   <div>
                     <h5 className="mb-2 text-[12px] font-semibold uppercase tracking-wide text-fg-3">{t("dvr.tune.changes")}</h5>

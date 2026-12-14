@@ -435,5 +435,9 @@
   "Could not add the save: {error}": "Не удалось добавить сохранение: {error}",
   "Could not read the save list: {error}": "Не удалось прочитать список сохранений: {error}",
   "This port has no game settings file for DVR to change.": "У этого порта нет файла настроек игры, который DVR мог бы изменить.",
-  "There is nothing to undo: DVR has not changed these settings.": "Нечего отменять: DVR не менял эти настройки."
+  "There is nothing to undo: DVR has not changed these settings.": "Нечего отменять: DVR не менял эти настройки.",
+  "Close the game first: it rewrites its settings while it runs.": "Сначала закройте игру: во время работы она перезаписывает свои настройки.",
+  "Preparing the game's shaders with the whole PC before it opens (fast build)": "Подготовка шейдеров игры на полной мощности ПК до её запуска (быстрая сборка)",
+  "Sent too many reports this hour. Try again later.": "За этот час отправлено слишком много отчётов. Попробуйте позже.",
+  "This build has no address for the DVR team.": "В этой сборке нет адреса команды DVR."
 }

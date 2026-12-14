@@ -133,7 +133,7 @@ function Rail({ screen, onScreen }: { screen: DvrScreen; onScreen: (s: DvrScreen
         })}
       </div>
       <div className={cn("mt-auto pt-2", small ? "" : "w-full")}>
-        {!small && <ViceCityNeon width={150} className="mx-auto mb-1 opacity-90" />}
+        {!small && <ViceCityNeon width={160} className="mx-auto mb-1" />}
         {label(
           t("dvr.set.discordServer"),
           <button type="button" onClick={() => openLink(DISCORD_INVITE)} aria-label={t("dvr.set.discordServer")} className={cn("flex shrink-0 items-center rounded-xl text-[#8f98ff] transition hover:bg-[#5865f2] hover:text-white", small ? "size-11 justify-center" : "h-10 w-full gap-3 px-3")}>
@@ -182,6 +182,29 @@ export function DvrApp() {
   const repos = useStore(useShallow((s) => (s.snap?.list.status === "ready" ? allProjects(s.snap).map(imageKey) : [])))
   useEffect(() => void loadPortImages(repos), [repos])
   const version = useStore((s) => s.snap?.version ?? null)
+  const gameOn = useStore((s) => !!s.snap?.job.running && s.snap.job.stage_kind === "playing")
+  useEffect(() => {
+    const root = document.documentElement
+    root.classList.toggle("dvr-playing", gameOn)
+    if (!gameOn) return
+    let frame = 0
+    const repaint = () => {
+      if (document.visibilityState !== "visible") return
+      cancelAnimationFrame(frame)
+      root.classList.add("dvr-repaint")
+      frame = requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove("dvr-repaint")))
+    }
+    const every = window.setInterval(repaint, 4000)
+    window.addEventListener("focus", repaint)
+    document.addEventListener("visibilitychange", repaint)
+    return () => {
+      window.clearInterval(every)
+      cancelAnimationFrame(frame)
+      window.removeEventListener("focus", repaint)
+      document.removeEventListener("visibilitychange", repaint)
+      root.classList.remove("dvr-playing", "dvr-repaint")
+    }
+  }, [gameOn])
   useEffect(() => {
     if (!version) return
     const seen = localStorage.getItem(SEEN_VERSION)

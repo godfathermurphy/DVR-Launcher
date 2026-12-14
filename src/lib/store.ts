@@ -133,7 +133,10 @@ export function scheduleRefresh() {
   }
   if (queued) return
   queued = true
-  const wait = Math.max(0, lastStart + MIN_GAP_MS - performance.now())
+  const snap = useStore.getState().snap
+  const gameOn = !!snap?.job.running && snap.job.stage_kind === "playing"
+  const gap = gameOn ? (document.visibilityState === "visible" && document.hasFocus() ? 500 : 2000) : MIN_GAP_MS
+  const wait = Math.max(0, lastStart + gap - performance.now())
   const start = () => requestAnimationFrame(() => {
     queued = false
     inFlight = true

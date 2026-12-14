@@ -435,5 +435,9 @@
   "Could not add the save: {error}": "Impossible d'ajouter la sauvegarde : {error}",
   "Could not read the save list: {error}": "Impossible de lire la liste des sauvegardes : {error}",
   "This port has no game settings file for DVR to change.": "Ce port n'a pas de fichier de réglages du jeu que DVR puisse modifier.",
-  "There is nothing to undo: DVR has not changed these settings.": "Rien à annuler : DVR n'a pas modifié ces réglages."
+  "There is nothing to undo: DVR has not changed these settings.": "Rien à annuler : DVR n'a pas modifié ces réglages.",
+  "Close the game first: it rewrites its settings while it runs.": "Ferme d'abord le jeu : il réécrit ses réglages tant qu'il tourne.",
+  "Preparing the game's shaders with the whole PC before it opens (fast build)": "Préparation des shaders du jeu avec toute la puissance du PC avant son ouverture (préparation rapide)",
+  "Sent too many reports this hour. Try again later.": "Trop de rapports envoyés cette heure-ci. Réessayez plus tard.",
+  "This build has no address for the DVR team.": "Cette version n'a pas l'adresse de l'équipe DVR."
 }

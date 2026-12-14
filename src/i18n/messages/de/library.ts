@@ -349,7 +349,7 @@ export default {
     "frameRateHint": "Die Bilder pro Sekunde, die das Spiel anstrebt. Sie hat Vorrang vor der Begrenzung im F10-Menü des Builds.",
     "frameRateDefault": "Standard ({fps})",
     "streamBudget": "Kleineres Streaming-Budget",
-    "streamBudgetHint": "Hält gestreamte Texturen und Geometrie in einem Budget nach dem Grafikspeicher der Karte (1500 MB bei 6 GB, 2500 MB bei 8–10 GB, 3000 MB ab 12 GB), für eine Grafikkarte, deren Speicher voll wird. Die Texturdetails sinken entsprechend.",
+    "streamBudgetHint": "Aus (empfohlen): Der Port wählt das Budget selbst, ein Drittel des freien Kartenspeichers unter 10 GB. An: DVR setzt ein Drittel des Kartenspeichers, nie unter 2400 MB, und lässt Karten ab 10 GB unverändert.",
     "skipIntro": "Intro-Videos überspringen",
     "skipIntroHint": "Startet beim ersten bedienbaren Bildschirm des Spiels.",
     "controls": "Steuerung",

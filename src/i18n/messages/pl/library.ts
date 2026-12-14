@@ -346,7 +346,7 @@ export default {
     frameRateHint: "Liczba klatek na sekundę, do której dąży gra. Ma pierwszeństwo przed limitem w menu F10 kompilacji.",
     frameRateDefault: "Domyślnie ({fps})",
     streamBudget: "Mniejszy budżet strumieniowania",
-    streamBudgetHint: "Utrzymuje przesyłane strumieniowo tekstury i geometrię w budżecie dobranym do pamięci karty (1500 MB przy 6 GB, 2500 MB przy 8–10 GB, 3000 MB od 12 GB), dla karty, której pamięć się zapełnia. Szczegółowość tekstur spada, by się zmieścić.",
+    streamBudgetHint: "Wyłączone (zalecane): port sam wybiera budżet, jedną trzecią wolnej pamięci karty poniżej 10 GB. Włączone: DVR ustawia jedną trzecią pamięci karty, nigdy poniżej 2400 MB, i nie rusza kart 10 GB i większych.",
     skipIntro: "Pomiń filmy wprowadzające",
     skipIntroHint: "Zaczyna od pierwszego ekranu gry, którego można użyć.",
     controls: "Sterowanie",

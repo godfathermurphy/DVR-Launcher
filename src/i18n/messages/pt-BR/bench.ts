@@ -113,6 +113,9 @@ export default {
     logSaved: "Log salvo. Arraste-o para a issue:",
     open: "Abrir no GitHub",
     opened: "O formulário da issue está aberto no navegador, e o texto está na área de transferência.",
+    send: "Enviar para a equipe DVR",
+    sent: "A equipe DVR recebeu. Obrigado, isso ajuda a corrigir problemas.",
+    sentShort: "Enviado",
   },
   prompt: {
     title: "Compartilhar esta sessão com outros jogadores?",

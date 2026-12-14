@@ -113,6 +113,9 @@ export default {
     logSaved: "Journal enregistré. Glissez-le dans le ticket :",
     open: "Ouvrir sur GitHub",
     opened: "Le formulaire du ticket est ouvert dans votre navigateur, et le texte est dans votre presse-papiers.",
+    send: "Envoyer à l'équipe DVR",
+    sent: "L'équipe DVR l'a reçu. Merci, cela aide à corriger les problèmes.",
+    sentShort: "Envoyé",
   },
   prompt: {
     title: "Partager cette session avec d’autres joueurs ?",

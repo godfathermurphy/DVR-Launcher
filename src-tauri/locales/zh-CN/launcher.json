@@ -435,5 +435,9 @@
   "Could not add the save: {error}": "无法添加存档：{error}",
   "Could not read the save list: {error}": "无法读取存档列表：{error}",
   "This port has no game settings file for DVR to change.": "此移植版没有可供 DVR 修改的游戏设置文件。",
-  "There is nothing to undo: DVR has not changed these settings.": "没有可撤销的内容：DVR 未更改这些设置。"
+  "There is nothing to undo: DVR has not changed these settings.": "没有可撤销的内容：DVR 未更改这些设置。",
+  "Close the game first: it rewrites its settings while it runs.": "请先关闭游戏：游戏运行时会重写自己的设置。",
+  "Preparing the game's shaders with the whole PC before it opens (fast build)": "在游戏打开前用电脑全部性能准备游戏着色器（快速构建）",
+  "Sent too many reports this hour. Try again later.": "这一小时发送的报告太多，请稍后再试。",
+  "This build has no address for the DVR team.": "此版本没有 DVR 团队的地址。"
 }

@@ -113,6 +113,9 @@ export default {
     logSaved: "Registro guardado. Arrástralo a la incidencia:",
     open: "Abrir en GitHub",
     opened: "El formulario de la incidencia está abierto en tu navegador y el texto está en tu portapapeles.",
+    send: "Enviar al equipo de DVR",
+    sent: "El equipo de DVR lo recibió. Gracias, nos ayuda a corregir problemas.",
+    sentShort: "Enviado",
   },
   prompt: {
     title: "¿Compartir esta sesión con otros jugadores?",

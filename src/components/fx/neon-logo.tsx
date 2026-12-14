@@ -96,7 +96,7 @@ void main() {
   vec4 heat = texture(uPalette, vec2((f * 255.0 + 0.5) / 256.0, 0.5));
   float grey = clamp((f * 255.0 - 70.0) / 45.0, 0.0, 1.0);
   vec3 rgb = mix(uBase, heat.rgb, m);
-  float alpha = mix(grey, heat.a, m) * uOpacity;
+  float alpha = max(grey, mix(grey, heat.a, m)) * uOpacity;
   outColor = vec4(rgb * alpha, alpha);
 }`;
 

@@ -14,8 +14,39 @@ pub fn load() -> Saved {
         if let Ok(saved) = serde_json::from_str(&text) {
             return saved;
         }
+        keep_unreadable(&file());
     }
     legacy().unwrap_or_default()
+}
+
+fn keep_unreadable(path: &std::path::Path) {
+    let stamp = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs());
+    let _ = std::fs::copy(
+        path,
+        path.with_extension(format!("json.unreadable-{stamp}")),
+    );
+}
+
+#[cfg(test)]
+#[test]
+fn an_unreadable_settings_file_is_kept_aside() {
+    let dir = std::env::temp_dir().join(format!("dvr-settings-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("settings.json");
+    std::fs::write(&path, "{ not json").unwrap();
+    keep_unreadable(&path);
+    let kept = std::fs::read_dir(&dir)
+        .unwrap()
+        .filter_map(Result::ok)
+        .any(|e| {
+            e.file_name()
+                .to_string_lossy()
+                .starts_with("settings.json.unreadable-")
+        });
+    assert!(kept);
+    let _ = std::fs::remove_dir_all(&dir);
 }
 
 fn legacy() -> Option<Saved> {

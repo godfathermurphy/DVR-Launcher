@@ -133,6 +133,15 @@ fn cargo(t: &str) -> Option<Update> {
 
 fn shaders(t: &str, untrimmed: &str) -> Option<Update> {
     let p = Phase::Translating;
+    if let Some(m) = pattern!(r"^PROGRESS (\d+)/(\d+)$").captures(t) {
+        return Some(Update::count(p, num(&m[1]), Some(num(&m[2]))));
+    }
+    if let Some(m) = pattern!(r"^prepared +(\d+)/(\d+) shaders\b").captures(t) {
+        return Some(Update {
+            complete: true,
+            ..Update::count(p, num(&m[2]), Some(num(&m[2])))
+        });
+    }
     if let Some(m) = pattern!(r"^(\d+) shaders in the cache, \d+ s$").captures(t) {
         return Some(Update::count(p, num(&m[1]), None));
     }
@@ -226,6 +235,7 @@ pub struct Tracker {
     crates: Option<u64>,
     compiled: u64,
     repainted: Option<Instant>,
+    memory_low: bool,
 }
 
 impl Tracker {
@@ -241,7 +251,18 @@ impl Tracker {
         self.now.clone()
     }
 
+    pub fn memory_low(&self) -> bool {
+        self.memory_low
+    }
+
     pub fn observe(&mut self, line: &str) -> bool {
+        if !self.memory_low
+            && (line.contains("low Windows memory headroom")
+                || line.contains("memory floor reached for this preload group"))
+        {
+            self.memory_low = true;
+            return true;
+        }
         let Some(update) = parse(line) else {
             return false;
         };
@@ -394,6 +415,31 @@ fn segment(bytes: Vec<u8>, redraw: bool, again: bool) -> Segment {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_build_slowed_by_low_memory_is_told() {
+        let mut tracker = super::Tracker::default();
+        assert!(!tracker.memory_low());
+        assert!(tracker.observe("WARN larp_gpu::pipeline::make: host pipeline workers: low Windows memory headroom, throttling bulk compile avail_commit_mb=16857 avail_phys_mb=1137 workers=2"));
+        assert!(tracker.memory_low());
+        tracker.reset();
+        assert!(!tracker.memory_low());
+    }
+
+    #[test]
+    fn vodkas_own_preparation_is_counted() {
+        let mut tracker = super::Tracker::default();
+        tracker.observe("containers   scanning for shaders");
+        tracker.observe("PROGRESS 640/41231");
+        let now = tracker.view().unwrap();
+        assert_eq!(
+            (now.phase, now.done, now.total),
+            (super::Phase::Translating, 640, Some(41231))
+        );
+        tracker.observe("prepared     41000/41231 shaders (0 cached, 41000 newly translated, 0 pipelines, 231 skipped)");
+        let done = tracker.view().unwrap();
+        assert_eq!(done.done, 41231);
+    }
+
     use super::*;
 
     fn seen(lines: &[&str]) -> Option<Progress> {

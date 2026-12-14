@@ -120,6 +120,9 @@ export default {
     logSaved: "Zapisano dziennik. Przeciągnij go do zgłoszenia:",
     open: "Otwórz na GitHubie",
     opened: "Formularz zgłoszenia jest otwarty w przeglądarce, a tekst jest w schowku.",
+    send: "Wyślij zespołowi DVR",
+    sent: "Zespół DVR to otrzymał. Dzięki, to pomaga naprawiać problemy.",
+    sentShort: "Wysłano",
   },
   prompt: {
     title: "Udostępnić tę sesję innym graczom?",

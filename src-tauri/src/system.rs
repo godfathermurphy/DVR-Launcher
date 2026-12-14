@@ -451,12 +451,127 @@ fn main_order(a: &Gpu, b: &Gpu) -> std::cmp::Ordering {
         .then(vendor_rank(a.vendor).cmp(&vendor_rank(b.vendor)))
 }
 
+fn vendor_of_id(id: u32, name: &str) -> Vendor {
+    match id {
+        0x10de => Vendor::Nvidia,
+        0x1002 | 0x1022 => Vendor::Amd,
+        0x8086 => Vendor::Intel,
+        0x106b => Vendor::Apple,
+        _ => vendor(name),
+    }
+}
+
+pub(crate) fn merge_cards(gpus: &mut Vec<Gpu>, found: &[(String, u32, u64)]) {
+    let key = |s: &str| {
+        s.split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ")
+            .to_lowercase()
+    };
+    for (name, id, bytes) in found {
+        if name.trim().is_empty() || not_a_card(name) {
+            continue;
+        }
+        let kind = vendor_of_id(*id, name);
+        let memory = vram_gb(*bytes as f64);
+        let by_name = gpus.iter().position(|g| key(&g.name) == key(name));
+        let by_vendor = || {
+            let same: Vec<usize> = gpus
+                .iter()
+                .enumerate()
+                .filter(|(_, g)| g.vendor == kind && g.vram_gb.is_none())
+                .map(|(i, _)| i)
+                .collect();
+            (same.len() == 1).then(|| same[0])
+        };
+        match by_name.or_else(by_vendor) {
+            Some(at) => {
+                let gpu = &mut gpus[at];
+                if gpu.vram_gb.is_none_or(|gb| gb <= 0.0) {
+                    gpu.vram_gb = memory;
+                }
+                if gpu.vendor == Vendor::Other {
+                    gpu.vendor = kind;
+                }
+            }
+            None => gpus.push(Gpu {
+                name: name.trim().to_owned(),
+                vendor: kind,
+                vram_gb: memory,
+            }),
+        }
+    }
+}
+
+#[test]
+fn the_cards_directx_lists_fill_what_the_scan_missed() {
+    let nv = || {
+        (
+            "NVIDIA GeForce RTX 3060".to_string(),
+            0x10de,
+            12_884_901_888u64,
+        )
+    };
+    let mut none: Vec<Gpu> = Vec::new();
+    merge_cards(&mut none, &[nv()]);
+    assert_eq!(none.len(), 1);
+    assert_eq!(none[0].vendor, Vendor::Nvidia);
+    assert_eq!(none[0].vram_gb, Some(12.0));
+    let mut named = vec![Gpu {
+        name: "NVIDIA GeForce RTX 3060".into(),
+        vendor: Vendor::Nvidia,
+        vram_gb: None,
+    }];
+    merge_cards(&mut named, &[nv()]);
+    assert_eq!(named.len(), 1);
+    assert_eq!(named[0].vram_gb, Some(12.0));
+    let mut other_name = vec![Gpu {
+        name: "NVIDIA GeForce RTX 3060 Laptop GPU".into(),
+        vendor: Vendor::Nvidia,
+        vram_gb: None,
+    }];
+    merge_cards(&mut other_name, &[nv()]);
+    assert_eq!(other_name.len(), 1);
+    assert_eq!(other_name[0].vram_gb, Some(12.0));
+    let mut kept = vec![Gpu {
+        name: "NVIDIA GeForce RTX 3060".into(),
+        vendor: Vendor::Nvidia,
+        vram_gb: Some(12.0),
+    }];
+    merge_cards(
+        &mut kept,
+        &[
+            ("Microsoft Basic Render Driver".into(), 0x1414, 0),
+            ("NVIDIA GeForce RTX 3060".into(), 0x10de, 8_589_934_592),
+        ],
+    );
+    assert_eq!(kept.len(), 1);
+    assert_eq!(kept[0].vram_gb, Some(12.0));
+}
+
+pub(crate) fn card_vram_now() -> Option<f64> {
+    let mut gpus = Vec::new();
+    let found: Vec<(String, u32, u64)> = std::panic::catch_unwind(crate::platform::cards)
+        .unwrap_or_default()
+        .into_iter()
+        .map(|card| (card.name, card.vendor_id, card.memory))
+        .collect();
+    merge_cards(&mut gpus, &found);
+    main_gpu(&gpus).and_then(|gpu| gpu.vram_gb)
+}
+
 pub(crate) fn main_gpu(gpus: &[Gpu]) -> Option<&Gpu> {
     gpus.iter().min_by(|a, b| main_order(a, b))
 }
 
 pub(crate) fn detect() -> SystemInfo {
     let mut info = std::panic::catch_unwind(detect_inner).unwrap_or_default();
+    let found: Vec<(String, u32, u64)> = std::panic::catch_unwind(crate::platform::cards)
+        .unwrap_or_default()
+        .into_iter()
+        .map(|card| (card.name, card.vendor_id, card.memory))
+        .collect();
+    merge_cards(&mut info.gpus, &found);
     sort_main_first(&mut info.gpus);
     if let Some(charge) = crate::platform::commit_charge() {
         info.commit_limit_gb = Some(charge.limit_gb);
@@ -738,7 +853,7 @@ function Bytes($v) {
   return $null
 }
 $adapters = @()
-foreach ($key in @(Get-ItemProperty 'HKLM:\SYSTEM\ControlSet001\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0*')) {
+foreach ($key in @(Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}\0*')) {
   $b = Bytes $key.'HardwareInformation.qwMemorySize'
   if ($null -eq $b) { $b = Bytes $key.'HardwareInformation.MemorySize' }
   if ($key.DriverDesc -and $b) { $adapters += [pscustomobject]@{ desc = [string]$key.DriverDesc; bytes = $b } }

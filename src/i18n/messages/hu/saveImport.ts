@@ -34,6 +34,7 @@ export default {
     restore: "Visszaállítás előtt, {time}",
     rename: "Átnevezés előtt, {time}",
     modded: "Modolt mentések, {time}",
+    play: "Játék körüli mentés, {time}",
   },
   transfer: {
     title: "Importálás másik launcherből",

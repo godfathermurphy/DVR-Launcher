@@ -34,6 +34,7 @@ export default {
     restore: "Geri yüklemeden önce, {time}",
     rename: "Yeniden adlandırmadan önce, {time}",
     modded: "Modlu kayıtlar, {time}",
+    play: "Oyun sırasında kopya, {time}",
   },
   transfer: {
     title: "Başka bir başlatıcıdan içe aktar",

@@ -435,5 +435,9 @@
   "Could not add the save: {error}": "Kayıt eklenemedi: {error}",
   "Could not read the save list: {error}": "Kayıt listesi okunamadı: {error}",
   "This port has no game settings file for DVR to change.": "Bu portta DVR'ın değiştirebileceği bir oyun ayarları dosyası yok.",
-  "There is nothing to undo: DVR has not changed these settings.": "Geri alınacak bir şey yok: DVR bu ayarları değiştirmedi."
+  "There is nothing to undo: DVR has not changed these settings.": "Geri alınacak bir şey yok: DVR bu ayarları değiştirmedi.",
+  "Close the game first: it rewrites its settings while it runs.": "Önce oyunu kapat: çalışırken ayarlarını yeniden yazıyor.",
+  "Preparing the game's shaders with the whole PC before it opens (fast build)": "Oyunun shaderları açılmadan önce bilgisayarın tüm gücüyle hazırlanıyor (hızlı hazırlama)",
+  "Sent too many reports this hour. Try again later.": "Bu saat çok fazla rapor gönderildi. Daha sonra tekrar deneyin.",
+  "This build has no address for the DVR team.": "Bu sürümde DVR ekibinin adresi yok."
 }

@@ -73,6 +73,7 @@ export interface AutoTuneView {
   advice: AutoTuneAdvice[]
   undo: boolean
   hags_off: boolean
+  budget_forced: boolean
   measured?: { fps: number; low: number | null; vram: number | null; busy: number | null; minutes: number } | null
 }
 export type RuntimeControls = "auto" | "keyboard" | "xbox" | "playstation"
@@ -387,6 +388,9 @@ export interface Snapshot {
     saves_dir: string
     saves_shared: boolean
     warm_before_play: boolean
+    fast_shaders: boolean
+    share_reports?: boolean
+    team_reports?: boolean
     play_on_open: boolean
     ingame_bar: boolean
     quit_on_close?: boolean
@@ -442,6 +446,7 @@ export interface Snapshot {
     stoppable: boolean
     progress: JobProgress | null
     prep: "launcher" | "game" | null
+    memory_low?: boolean
     live?: LiveStats | null
     log_lines: number
     import_error: string | null
@@ -540,7 +545,7 @@ export interface WgsScan {
 export interface SaveBackup {
   id: string
   at: number
-  reason: "import" | "restore" | "rename" | "modded"
+  reason: "import" | "restore" | "rename" | "modded" | "play"
   bytes: number
 }
 
@@ -837,6 +842,7 @@ export type Action =
   | { type: "confirm_preset"; repo: string; index: number | null }
   | { type: "start_with_save"; repo: string; choice: SaveChoice }
   | { type: "warm"; repo: string }
+  | { type: "bench_send"; repo: string; at: number; note?: string }
   | { type: "open_own_launcher"; repo: string }
   | { type: "fix"; repo: string }
   | { type: "clear_shader_cache"; repo: string }
@@ -885,7 +891,7 @@ export type Action =
   | { type: "find_game_files" }
   | {
       type: "set_settings"
-      patch: Partial<{ warm_before_play: boolean; play_on_open: boolean; ingame_bar: boolean; quit_on_close: boolean; manual_updates: boolean; quit_hotkey: string; warm_pipelines: boolean; launch_args: string; extra_env: string; proxy_url: string }>
+      patch: Partial<{ warm_before_play: boolean; fast_shaders: boolean; share_reports: boolean; play_on_open: boolean; ingame_bar: boolean; quit_on_close: boolean; manual_updates: boolean; quit_hotkey: string; warm_pipelines: boolean; launch_args: string; extra_env: string; proxy_url: string }>
     }
   | { type: "set_default_graphics"; graphics: Graphics }
   | { type: "set_project_graphics"; repo: string; graphics: Graphics | null }

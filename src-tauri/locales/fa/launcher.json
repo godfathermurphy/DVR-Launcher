@@ -435,5 +435,9 @@
   "Could not add the save: {error}": "افزودن ذخیره ممکن نشد: {error}",
   "Could not read the save list: {error}": "خواندن فهرست ذخیره‌ها ممکن نشد: {error}",
   "This port has no game settings file for DVR to change.": "این پورت فایل تنظیمات بازی ندارد که DVR بتواند تغییرش دهد.",
-  "There is nothing to undo: DVR has not changed these settings.": "چیزی برای بازگرداندن نیست: DVR این تنظیمات را تغییر نداده است."
+  "There is nothing to undo: DVR has not changed these settings.": "چیزی برای بازگرداندن نیست: DVR این تنظیمات را تغییر نداده است.",
+  "Close the game first: it rewrites its settings while it runs.": "اول بازی را ببند: بازی تا وقتی اجراست تنظیماتش را دوباره می‌نویسد.",
+  "Preparing the game's shaders with the whole PC before it opens (fast build)": "آماده‌سازی شیدرهای بازی با تمام توان رایانه پیش از باز شدن آن (ساخت سریع)",
+  "Sent too many reports this hour. Try again later.": "این ساعت گزارش‌های زیادی فرستادی. بعداً دوباره امتحان کن.",
+  "This build has no address for the DVR team.": "این نسخه نشانی تیم DVR را ندارد."
 }
