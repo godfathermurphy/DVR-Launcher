@@ -10,14 +10,15 @@ const LICENSE = 'GPL-3.0-or-later';
 export function manifests(latest) {
   const version = latest.version;
   if (!/^\d+\.\d+\.\d+$/.test(version ?? '')) throw new Error(`latest.json: bad version ${version}`);
-  const find = (test, what) => {
+  const find = (test, what, optional = false) => {
     const asset = latest.assets.find((a) => test(a.name));
+    if (!asset && optional) return null;
     if (!asset) throw new Error(`latest.json: no ${what}`);
     if (!/^[0-9a-f]{64}$/.test(asset.sha256)) throw new Error(`latest.json: bad sha256 for ${asset.name}`);
     return asset;
   };
   const exe = find((n) => n === 'DVR-Launcher.exe', 'DVR-Launcher.exe');
-  const dmg = find((n) => n.endsWith('.dmg'), '.dmg');
+  const dmg = find((n) => n.endsWith('.dmg'), '.dmg', true);
   const download = (name) => `${HOME}/releases/download/v${version}/${name}`;
 
   const scoop =
@@ -39,6 +40,7 @@ export function manifests(latest) {
       4,
     ) + '\n';
 
+  if (!dmg) return { 'bucket/dvr-launcher.json': scoop };
   const dmgName = dmg.name.replace(version, '#{version}');
   const cask = `cask "dvr-launcher" do
   version "${version}"

@@ -392,7 +392,7 @@ jobs:
 
   release:
     name: Publish the release
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: always() && startsWith(github.ref, 'refs/tags/v') && needs.build.result == 'success' && needs.build-linux.result == 'success'
     needs: [build, build-linux, build-macos]
     runs-on: ubuntu-latest
     permissions:
@@ -423,6 +423,7 @@ jobs:
           path: release/linux
 
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        if: needs.build-macos.result == 'success'
         with:
           name: DVR-Launcher-macos
           path: release/macos
@@ -444,11 +445,11 @@ jobs:
               --arg sha256 "$(sha256sum "$1" | cut -d' ' -f1)" --arg url "$base/download/$tag/$name" \
               '{name: $name, size: $size, sha256: $sha256, url: $url}'
           }
+          shopt -s nullglob
           {
             asset release/exe/DVR-Launcher.exe
-            asset release/macos/DVR-Launcher-macos.app.tar.gz
-            for file in release/installer/*.exe release/macos/*.dmg release/linux/**/*.AppImage release/linux/**/*.deb release/linux/**/*.rpm; do
-              asset "$file"
+            for file in release/macos/DVR-Launcher-macos.app.tar.gz release/installer/*.exe release/macos/*.dmg release/linux/**/*.AppImage release/linux/**/*.deb release/linux/**/*.rpm; do
+              [ -f "$file" ] && asset "$file"
             done
           } | jq -s --arg tag "$tag" --arg version "${tag#v}" --arg notes "$base/tag/$tag" \
             '{version: $version, tag_name: $tag, notes: $notes, assets: .}' > release/latest.json
@@ -459,7 +460,7 @@ jobs:
           name: DVR Launcher ${{ github.ref_name }}
           body_path: release/notes.md
           generate_release_notes: true
-          fail_on_unmatched_files: true
+          fail_on_unmatched_files: false
           files: |
             release/exe/DVR-Launcher.exe
             release/installer/*.exe
@@ -473,6 +474,7 @@ jobs:
   packages:
     name: Update the package managers
     needs: [release]
+    if: always() && needs.release.result == 'success'
     runs-on: ubuntu-latest
     permissions:
       contents: write
