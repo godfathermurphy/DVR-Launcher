@@ -148,8 +148,11 @@ pub(crate) fn notes_of_html(html: &str) -> String {
             ("li", false) => out.push_str("\n- "),
             ("strong" | "b", _) => out.push_str("**"),
             ("code", _) => out.push('`'),
-            ("h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "br" | "p" | "div" | "ul" | "ol"
-            | "blockquote" | "pre" | "tr", _) => out.push('\n'),
+            (
+                "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "br" | "p" | "div" | "ul" | "ol"
+                | "blockquote" | "pre" | "tr",
+                _,
+            ) => out.push('\n'),
             _ => {}
         }
         rest = &rest[at + end + 1..];
@@ -202,7 +205,10 @@ mod tests {
         let list = entries(RELEASES);
         assert_eq!(list.len(), 2);
         assert_eq!(list[0].link, "https://github.com/o/r/releases/tag/v0.2.0");
-        assert_eq!(list[0].title, "Tequila v0.2.0 — Windows x64 (Visuals & Stutter)");
+        assert_eq!(
+            list[0].title,
+            "Tequila v0.2.0 — Windows x64 (Visuals & Stutter)"
+        );
         assert_eq!(list[0].updated.as_deref(), Some("2026-12-12T14:37:43Z"));
         assert_eq!(
             notes_of_html(&list[0].content),
@@ -234,7 +240,10 @@ mod tests {
 
     #[test]
     fn broken_text_never_panics() {
-        assert_eq!(unescape("a &amp b &#x41; &#66; &bogus; &"), "a &amp b A B &bogus; &");
+        assert_eq!(
+            unescape("a &amp b &#x41; &#66; &bogus; &"),
+            "a &amp b A B &bogus; &"
+        );
         assert_eq!(unescape("café &amp; ك"), "café & ك");
         assert_eq!(unescape("&ك"), "&ك");
         assert!(entries("<entry><id>x</id>").is_empty());
