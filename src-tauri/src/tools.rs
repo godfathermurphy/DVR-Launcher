@@ -209,6 +209,9 @@ fn command(path: Option<PathBuf>, name: &str) -> Command {
 pub fn git() -> Command {
     let mut c = command(current().and_then(|t| t.git), "git");
     c.args(SAFE_DIRECTORY);
+    c.args(NO_REPO_PROGRAMS);
+    c.arg("-c")
+        .arg(format!("core.hooksPath={}", no_hooks().display()));
     if SYSTEM_CERTIFICATES.load(std::sync::atomic::Ordering::Relaxed) {
         c.args(platform::git_system_certificates());
     }
@@ -216,6 +219,32 @@ pub fn git() -> Command {
 }
 
 const SAFE_DIRECTORY: [&str; 2] = ["-c", "safe.directory=*"];
+
+const NO_REPO_PROGRAMS: [&str; 4] = [
+    "-c",
+    "core.fsmonitor=false",
+    "-c",
+    "protocol.ext.allow=never",
+];
+
+fn no_hooks() -> std::path::PathBuf {
+    let dir = std::env::temp_dir().join("dvr-launcher-no-git-hooks");
+    let _ = std::fs::create_dir_all(&dir);
+    dir
+}
+
+#[cfg(test)]
+#[test]
+fn git_never_runs_programs_a_repository_names() {
+    let c = git();
+    let args: Vec<String> = c
+        .get_args()
+        .map(|a| a.to_string_lossy().into_owned())
+        .collect();
+    assert!(args.iter().any(|a| a == "core.fsmonitor=false"));
+    assert!(args.iter().any(|a| a == "protocol.ext.allow=never"));
+    assert!(args.iter().any(|a| a.starts_with("core.hooksPath=")));
+}
 
 static SYSTEM_CERTIFICATES: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(false);

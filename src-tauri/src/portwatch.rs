@@ -281,7 +281,8 @@ pub(crate) fn load(dir: &Path) -> BTreeMap<String, Assessment> {
 
 fn fetch(url: &str) -> Option<Vec<u8>> {
     use std::io::Read;
-    let r = ureq::get(url)
+    let r = crate::net::agent()
+        .get(url)
         .set("User-Agent", crate::brand::USER_AGENT)
         .timeout(std::time::Duration::from_secs(30))
         .call()

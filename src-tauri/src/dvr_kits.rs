@@ -288,7 +288,8 @@ fn put(dir: &Path, file: &KitFile, bytes: &[u8]) -> Result<(), String> {
 }
 
 fn fetch(url: &str, max: u64) -> Result<Vec<u8>, String> {
-    let response = ureq::get(url)
+    let response = crate::net::agent()
+        .get(url)
         .set("User-Agent", crate::brand::USER_AGENT)
         .timeout(std::time::Duration::from_secs(3600))
         .call()

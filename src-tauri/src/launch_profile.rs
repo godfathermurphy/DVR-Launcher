@@ -166,6 +166,51 @@ impl DlssModel {
 pub(crate) const FRAME_RATES: &[u32] = &[30, 40, 60];
 
 pub(crate) const SMALL_CARD_GB: f64 = 10.0;
+
+pub(crate) fn safe_switch(name: &str, value: &str) -> bool {
+    let name = name.trim().to_ascii_uppercase();
+    let points_at_files = ["_DLL", "_PATH", "_DIR", "_UNLOCKER", "_REPLACE", "_FILE"]
+        .iter()
+        .any(|end| name.ends_with(end));
+    if !points_at_files {
+        return true;
+    }
+    let value = value.trim().trim_matches('"');
+    if value.is_empty() {
+        return true;
+    }
+    let remote = value.starts_with("\\\\")
+        || value.starts_with("//")
+        || value.contains("://")
+        || value.to_ascii_lowercase().starts_with("\\\\?\\unc");
+    if remote {
+        return false;
+    }
+    let names_a_program = name.ends_with("_DLL")
+        || name.ends_with("_UNLOCKER")
+        || value.to_ascii_lowercase().ends_with(".dll");
+    !names_a_program || std::path::Path::new(value).is_file()
+}
+
+#[cfg(test)]
+#[test]
+fn switches_never_load_files_from_the_network() {
+    assert!(safe_switch("LARP_FRAME_RATE", "60"));
+    assert!(!safe_switch(
+        "LARP_MFG_UNLOCKER",
+        "\\\\203.0.113.5\\s\\MFGUnlocker.dll"
+    ));
+    assert!(!safe_switch("VICTORY_FSR_DLL", "//203.0.113.5/s/fsr.dll"));
+    assert!(!safe_switch(
+        "LARP_STREAMLINE_DIR",
+        "\\\\?\\UNC\\host\\share"
+    ));
+    assert!(!safe_switch("LARP_DLSS_PATH", "https://example.com/dlss"));
+    assert!(!safe_switch("VICTORY_FSR_DLL", "C:\\nowhere\\fsr.dll"));
+    assert!(safe_switch("LARP_CACHE_DIR", "D:\\Games\\cache"));
+    let real = std::env::current_exe().unwrap();
+    assert!(safe_switch("LARP_MFG_UNLOCKER", &real.to_string_lossy()));
+}
 const LOWEST_STREAM_BUDGET_MB: u32 = 2400;
 
 pub(crate) fn for_program(exe: &Path) -> Option<&'static Profile> {
@@ -427,7 +472,12 @@ impl Profile {
         for line in switches.lines() {
             if let Some((name, value)) = line.trim().split_once('=') {
                 let name = name.trim();
-                if name.starts_with(self.prefix) && !name.contains(char::is_whitespace) {
+                if name.starts_with(self.prefix)
+                    && name
+                        .bytes()
+                        .all(|b| b.is_ascii_uppercase() || b.is_ascii_digit() || b == b'_')
+                    && safe_switch(name, value)
+                {
                     command.env(name, value.trim());
                 }
             }

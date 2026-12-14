@@ -235,7 +235,7 @@ fn latest_from_web(repo: &str) -> Result<Option<Release>, String> {
             return Ok(release.clone());
         }
     }
-    let agent = ureq::AgentBuilder::new()
+    let agent = crate::net::builder()
         .timeout(Duration::from_secs(20))
         .redirects(0)
         .user_agent(crate::brand::USER_AGENT)
@@ -657,7 +657,7 @@ pub(crate) fn download(asset: &Asset, to: &Path, say: &dyn Fn(String)) -> Result
             asset.name, asset.size
         ));
     }
-    let response = ureq::AgentBuilder::new()
+    let response = crate::net::builder()
         .timeout_connect(Duration::from_secs(30))
         .timeout_read(Duration::from_secs(120))
         .user_agent(crate::brand::USER_AGENT)

@@ -28,7 +28,8 @@ pub(crate) fn send_to_team(payload: &Payload, note: &str) -> Result<(), String> 
         value["note"] = Value::String(note.trim().to_owned());
     }
     let body = serde_json::to_string(&value).map_err(|error| error.to_string())?;
-    match ureq::post(url)
+    match crate::net::agent()
+        .post(url)
         .set("User-Agent", crate::brand::USER_AGENT)
         .set("Content-Type", "application/json")
         .timeout(Duration::from_secs(15))
@@ -1460,7 +1461,7 @@ enum Fetched {
 }
 
 fn fetch(etag: Option<&str>) -> Fetched {
-    let agent = ureq::AgentBuilder::new()
+    let agent = crate::net::builder()
         .timeout(Duration::from_secs(20))
         .user_agent(crate::brand::USER_AGENT)
         .build();

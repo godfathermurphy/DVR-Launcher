@@ -80,7 +80,8 @@ fn gitea(repo: &str) -> Option<Release> {
         return None;
     }
     let url = format!("https://git.gtahub.st/api/v1/repos/{name}/releases/latest");
-    let response = ureq::get(&url)
+    let response = crate::net::agent()
+        .get(&url)
         .set("User-Agent", crate::brand::USER_AGENT)
         .timeout(Duration::from_secs(30))
         .call()
@@ -277,7 +278,8 @@ fn banner_of(og: Option<String>) -> Option<String> {
 fn look_up_image(repo: &str) -> PortImage {
     let owner = repo.split('/').next().unwrap_or_default();
     let avatar = Some(format!("https://github.com/{owner}.png?size=400"));
-    let html = ureq::get(&format!("https://github.com/{repo}"))
+    let html = crate::net::agent()
+        .get(&format!("https://github.com/{repo}"))
         .set("User-Agent", crate::brand::USER_AGENT)
         .timeout(Duration::from_secs(20))
         .call()
@@ -314,7 +316,8 @@ fn forge_repo(url: &str) -> Option<(&'static str, &str)> {
 }
 
 fn fetch_bytes(url: &str, limit: u64) -> Option<(String, Vec<u8>)> {
-    let response = ureq::get(url)
+    let response = crate::net::agent()
+        .get(url)
         .set("User-Agent", crate::brand::USER_AGENT)
         .timeout(Duration::from_secs(20))
         .call()
@@ -751,7 +754,8 @@ fn cached_feed(url: &str, file: &str, parse: fn(&[u8]) -> Vec<CatalogMod>) -> Ve
             return found;
         }
     }
-    let fetched = ureq::get(url)
+    let fetched = crate::net::agent()
+        .get(url)
         .set("User-Agent", crate::brand::USER_AGENT)
         .timeout(Duration::from_secs(20))
         .call()

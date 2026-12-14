@@ -121,7 +121,7 @@ pub(crate) fn limit_of(
 }
 
 fn agent() -> ureq::Agent {
-    ureq::AgentBuilder::new()
+    crate::net::builder()
         .timeout(Duration::from_secs(20))
         .redirects(0)
         .user_agent(crate::brand::USER_AGENT)

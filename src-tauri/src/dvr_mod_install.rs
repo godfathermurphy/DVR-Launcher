@@ -671,7 +671,8 @@ fn latest(host: Host) -> Result<Release, String> {
             other => format!("{other:?}"),
         })?,
         Host::Gitea(base, repo) => {
-            let response = ureq::get(&format!("{base}/api/v1/repos/{repo}/releases/latest"))
+            let response = crate::net::agent()
+                .get(&format!("{base}/api/v1/repos/{repo}/releases/latest"))
                 .set("User-Agent", crate::brand::USER_AGENT)
                 .timeout(Duration::from_secs(60))
                 .call()
@@ -738,7 +739,11 @@ fn expected_sha(release: &Release, asset: &Asset, sums: Option<&str>) -> Option<
         return Some(d.to_ascii_lowercase());
     }
     let list = pick(release, sums?)?;
-    let response = ureq::get(&list.browser_download_url)
+    if !from_mod_host(&list.browser_download_url) {
+        return None;
+    }
+    let response = crate::net::agent()
+        .get(&list.browser_download_url)
         .set("User-Agent", crate::brand::USER_AGENT)
         .timeout(Duration::from_secs(60))
         .call()
@@ -761,8 +766,37 @@ fn sums_lookup(text: &str, name: &str) -> Option<String> {
     })
 }
 
+fn from_mod_host(url: &str) -> bool {
+    [
+        "https://github.com/",
+        "https://git.gtahub.st/",
+        "https://objects.githubusercontent.com/",
+    ]
+    .iter()
+    .any(|host| url.starts_with(host))
+}
+
+#[test]
+fn mod_files_come_only_from_their_hosts() {
+    assert!(from_mod_host(
+        "https://github.com/a/b/releases/download/v1/x.zip"
+    ));
+    assert!(from_mod_host(
+        "https://git.gtahub.st/enma/gta6-arabic/releases/download/v1/x.exe"
+    ));
+    assert!(!from_mod_host("http://github.com/a/b/x.zip"));
+    assert!(!from_mod_host("https://github.com.evil.example/x.zip"));
+    assert!(!from_mod_host("https://example.com/x.zip"));
+}
+
 fn download(url: &str, to: &Path) -> Result<String, String> {
-    let response = ureq::get(url)
+    if !from_mod_host(url) {
+        return Err(format!(
+            "refused a download from outside the mod's host: {url}"
+        ));
+    }
+    let response = crate::net::agent()
+        .get(url)
         .set("User-Agent", crate::brand::USER_AGENT)
         .timeout(Duration::from_secs(1800))
         .call()

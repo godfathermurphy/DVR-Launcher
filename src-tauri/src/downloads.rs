@@ -82,7 +82,8 @@ type Fetched = (u64, Vec<String>, Option<u64>);
 
 fn fetch(repo: &str) -> Result<Fetched, String> {
     let url = format!("https://api.github.com/repos/{repo}/releases?per_page=30");
-    let response = ureq::get(&url)
+    let response = crate::net::agent()
+        .get(&url)
         .set("User-Agent", crate::brand::USER_AGENT)
         .set("Accept", "application/vnd.github+json")
         .timeout(std::time::Duration::from_secs(20))
@@ -92,13 +93,15 @@ fn fetch(repo: &str) -> Result<Fetched, String> {
             let left = r
                 .header("x-ratelimit-remaining")
                 .and_then(|v| v.parse::<u64>().ok());
-            let body: serde_json::Value = r.into_json().map_err(|e| e.to_string())?;
+            let body = crate::net::json(r).map_err(|e| e.to_string())?;
             Ok((sum_downloads(&body), asset_cards(&body), left))
         }
         Err(ureq::Error::Status(404 | 451, _)) => Ok((0, Vec::new(), None)),
         Err(ureq::Error::Status(403, r)) => {
             let limited = r.header("x-ratelimit-remaining") == Some("0");
-            let text = r.into_string().unwrap_or_default();
+            let text = crate::net::capped(r, 1 << 20)
+                .map(|bytes| String::from_utf8_lossy(&bytes).into_owned())
+                .unwrap_or_default();
             if !limited && text.contains("blocked") {
                 Ok((0, Vec::new(), None))
             } else {

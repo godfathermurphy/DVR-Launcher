@@ -124,7 +124,8 @@ pub(crate) fn feed(id: &str) -> Result<Feed, String> {
     }
     let key = brand::activity_key().ok_or("unavailable")?;
     let name = brand::ACTIVITY_NAME;
-    let body: serde_json::Value = ureq::get(brand::ACTIVITY_FEED)
+    let body: serde_json::Value = crate::net::agent()
+        .get(brand::ACTIVITY_FEED)
         .query("build", id)
         .query("limit", "10")
         .set("User-Agent", brand::USER_AGENT)
@@ -137,9 +138,11 @@ pub(crate) fn feed(id: &str) -> Result<Feed, String> {
                 other => other.kind().to_string(),
             };
             msg!("{name} could not be reached: {error}.")
-        })?
-        .into_json()
-        .map_err(|error| msg!("{name} sent something unreadable: {error}."))?;
+        })
+        .and_then(|response| {
+            crate::net::json(response)
+                .map_err(|error| msg!("{name} sent something unreadable: {error}."))
+        })?;
     let feed = parse_feed(&body);
     CACHE
         .lock()

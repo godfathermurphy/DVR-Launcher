@@ -191,7 +191,22 @@ fn posix(r: &Recorded, log: &Path, home: Option<&str>) -> String {
 }
 
 fn ps_quote(text: &str) -> String {
-    format!("'{}'", text.replace('\'', "''"))
+    let mut out = String::with_capacity(text.len() + 2);
+    out.push('\'');
+    for c in text.chars() {
+        if matches!(c, '\'' | '\u{2018}' | '\u{2019}' | '\u{201A}' | '\u{201B}') {
+            out.push(c);
+        }
+        out.push(c);
+    }
+    out.push('\'');
+    out
+}
+
+#[test]
+fn smart_quotes_cannot_end_a_powershell_string() {
+    assert_eq!(ps_quote("O\u{2019}Brien"), "'O\u{2019}\u{2019}Brien'");
+    assert_eq!(ps_quote("a'b"), "'a''b'");
 }
 
 fn ps_word(text: &str, home: Option<&str>) -> String {

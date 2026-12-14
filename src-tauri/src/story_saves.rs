@@ -35,7 +35,8 @@ pub(crate) fn clean_name(file: &str) -> Option<String> {
 }
 
 fn get(url: &str, max: u64) -> Result<Vec<u8>, String> {
-    let response = ureq::get(url)
+    let response = crate::net::agent()
+        .get(url)
         .set("User-Agent", crate::brand::USER_AGENT)
         .timeout(std::time::Duration::from_secs(120))
         .call()

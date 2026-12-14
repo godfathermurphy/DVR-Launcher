@@ -886,7 +886,7 @@ fn get(url: &str, max: u64, progress: &dyn Fn(u64)) -> Result<Vec<u8>, String> {
     if !allowed(url) {
         return Err(unreachable(&"not an allowed address"));
     }
-    let agent = ureq::AgentBuilder::new()
+    let agent = crate::net::builder()
         .timeout_connect(Duration::from_secs(20))
         .timeout_read(Duration::from_secs(60))
         .user_agent(crate::brand::USER_AGENT)

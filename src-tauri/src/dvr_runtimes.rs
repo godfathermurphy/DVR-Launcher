@@ -427,7 +427,8 @@ fn install_agility(ports: &[PathBuf]) -> Result<(), String> {
 }
 
 fn download(url: &str, to: &Path, max: u64, sha256: Option<&str>) -> Result<(), String> {
-    let response = ureq::get(url)
+    let response = crate::net::agent()
+        .get(url)
         .set("User-Agent", crate::brand::USER_AGENT)
         .timeout(Duration::from_secs(900))
         .call()

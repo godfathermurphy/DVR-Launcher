@@ -267,7 +267,8 @@ fn download_and_check(
     say: &dyn Fn(String),
 ) -> Result<(), String> {
     let zip_path = work.join("streamline-sdk.zip");
-    let response = ureq::get(URL)
+    let response = crate::net::agent()
+        .get(URL)
         .set("User-Agent", "DVR Launcher")
         .timeout(Duration::from_secs(3600))
         .call()

@@ -162,7 +162,7 @@ impl Updater {
 }
 
 fn agent() -> ureq::Agent {
-    ureq::AgentBuilder::new()
+    crate::net::builder()
         .timeout(Duration::from_secs(30))
         .user_agent(crate::brand::USER_AGENT)
         .build()

@@ -273,7 +273,7 @@ fn checked_at(answered: bool, now: u64) -> u64 {
 }
 
 fn agent() -> ureq::Agent {
-    ureq::AgentBuilder::new()
+    crate::net::builder()
         .timeout_connect(Duration::from_secs(20))
         .timeout_read(Duration::from_secs(60))
         .user_agent(crate::brand::USER_AGENT)

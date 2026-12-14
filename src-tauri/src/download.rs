@@ -166,8 +166,12 @@ pub(crate) fn private_ip(ip: IpAddr) -> bool {
 }
 
 pub(crate) fn checked(link: &str) -> Result<Url, String> {
-    let url = Url::parse(link.trim())
+    let mut url = Url::parse(link.trim())
         .map_err(|_| msg_str!("Only http and https links can be downloaded.").to_owned())?;
+    if url.scheme() == "http" {
+        url.set_scheme("https")
+            .map_err(|_| msg_str!("Only http and https links can be downloaded.").to_owned())?;
+    }
     if !matches!(url.scheme(), "http" | "https")
         || !url.username().is_empty()
         || url.password().is_some()
@@ -340,7 +344,7 @@ fn proxy_hosts() -> Vec<String> {
 
 pub(crate) fn agent() -> ureq::Agent {
     let proxies = proxy_hosts();
-    ureq::AgentBuilder::new()
+    crate::net::builder()
         .timeout_connect(Duration::from_secs(20))
         .timeout_read(Duration::from_secs(60))
         .user_agent(crate::brand::USER_AGENT)

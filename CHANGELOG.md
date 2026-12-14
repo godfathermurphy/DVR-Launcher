@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.1.9
+
+### Safety
+- Downloads, port sources and mod files go over https only, never plain http or git:// links, and a download that is redirected to plain http stops. Mod files come only from their own host (GitHub or Gitea).
+- Switches from a shared preset can no longer load a program from a network share: a switch that names a DLL needs a file on this PC, and network or device paths are refused. Switch names must be plain capital letters, digits and underscores.
+- Git never runs a program a repository asks for (fsmonitor, hooks, ext transport), and the built-in assistant cannot edit a repository's .git folder.
+- An internal error in one job no longer freezes DVR or leaves it waiting for a job that ended.
+- Answers from list and activity servers are read up to a size limit, and a branch name from a list is checked before git sees it.
+- Agility SDK files that do not match their expected checksum are not used.
+- Moving DVR's folder to another drive keeps adopted builds' folder links as links.
+- The build pipeline uses each GitHub action at a fixed commit.
+
 ## 0.1.8
 
 ### Fixed

@@ -2283,7 +2283,18 @@ fn copy_dir(from: &Path, to: &Path, log: &dyn Fn(String)) -> std::io::Result<()>
     for e in std::fs::read_dir(from)? {
         let e = e?;
         let target = to.join(e.file_name());
-        if e.file_type()?.is_dir() {
+        if crate::platform::is_dir_link(&e.path()) && !e.path().is_file() {
+            let points_at = std::fs::read_link(e.path())?;
+            if points_at.is_dir() {
+                crate::platform::create_dir_link(&points_at, &target)
+                    .map_err(std::io::Error::other)?;
+            } else {
+                log(format!(
+                    "skipped {}: it points at a missing folder",
+                    e.path().display()
+                ));
+            }
+        } else if e.file_type()?.is_dir() {
             copy_dir(&e.path(), &target, log)?;
         } else {
             std::fs::copy(e.path(), &target)?;
@@ -2291,6 +2302,29 @@ fn copy_dir(from: &Path, to: &Path, log: &dyn Fn(String)) -> std::io::Result<()>
     }
     log(format!("copied {}", from.display()));
     Ok(())
+}
+
+#[cfg(test)]
+#[test]
+fn moving_a_folder_keeps_its_folder_links_as_links() {
+    let root = std::env::temp_dir().join(format!("dvr-copy-links-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    let (from, to, elsewhere) = (root.join("from"), root.join("to"), root.join("elsewhere"));
+    std::fs::create_dir_all(from.join("repos")).unwrap();
+    std::fs::create_dir_all(&elsewhere).unwrap();
+    std::fs::write(elsewhere.join("big.bin"), b"data").unwrap();
+    std::fs::write(from.join("settings.txt"), b"x").unwrap();
+    crate::platform::create_dir_link(&elsewhere, &from.join("repos").join("adopted")).unwrap();
+    copy_dir(&from, &to, &|_| {}).unwrap();
+    let moved = to.join("repos").join("adopted");
+    assert!(crate::platform::is_dir_link(&moved));
+    assert_eq!(std::fs::read(moved.join("big.bin")).unwrap(), b"data");
+    assert_eq!(std::fs::read(to.join("settings.txt")).unwrap(), b"x");
+    for link in [from.join("repos").join("adopted"), moved] {
+        crate::platform::remove_dir_link(&link).unwrap();
+    }
+    assert!(elsewhere.join("big.bin").is_file());
+    let _ = std::fs::remove_dir_all(&root);
 }
 
 pub(crate) fn migrate_old_folders() {
@@ -2554,7 +2588,10 @@ fn parse_git_repo(link: &str) -> Option<String> {
         return parse_repo(link);
     }
     let mut url = url::Url::parse(link).ok()?;
-    if !matches!(url.scheme(), "https" | "http" | "ssh" | "git")
+    if url.scheme() == "http" {
+        url.set_scheme("https").ok()?;
+    }
+    if !matches!(url.scheme(), "https" | "ssh")
         || url.host_str().is_none()
         || (url.scheme() != "ssh" && !url.username().is_empty())
         || url.password().is_some()
@@ -2771,7 +2808,8 @@ fn a_port_that_left_github_is_cloned_from_its_new_home() {
 
 fn fetch_activity(key: &str) -> Result<Vec<Project>, String> {
     let name = brand::ACTIVITY_NAME;
-    let body: serde_json::Value = ureq::get(brand::ACTIVITY_BUILDS)
+    let body: serde_json::Value = crate::net::agent()
+        .get(brand::ACTIVITY_BUILDS)
         .set("User-Agent", brand::USER_AGENT)
         .set("X-API-Key", key)
         .timeout(std::time::Duration::from_secs(20))
@@ -2782,9 +2820,11 @@ fn fetch_activity(key: &str) -> Result<Vec<Project>, String> {
                 other => other.kind().to_string(),
             };
             msg!("{name} could not be reached: {error}.")
-        })?
-        .into_json()
-        .map_err(|error| msg!("{name} sent something unreadable: {error}."))?;
+        })
+        .and_then(|response| {
+            crate::net::json(response)
+                .map_err(|error| msg!("{name} sent something unreadable: {error}."))
+        })?;
     parse_activity(&body)
 }
 
@@ -2888,13 +2928,16 @@ fn texts(v: &serde_json::Value) -> Vec<String> {
 }
 
 fn fetch_list(name: &str, url: &str) -> Result<Vec<Project>, String> {
-    let body: serde_json::Value = ureq::get(url)
+    let body: serde_json::Value = crate::net::agent()
+        .get(url)
         .set("User-Agent", brand::USER_AGENT)
         .timeout(std::time::Duration::from_secs(20))
         .call()
-        .map_err(|error| msg!("{name} could not be reached: {error}."))?
-        .into_json()
-        .map_err(|error| msg!("{name} sent something unreadable: {error}."))?;
+        .map_err(|error| msg!("{name} could not be reached: {error}."))
+        .and_then(|response| {
+            crate::net::json(response)
+                .map_err(|error| msg!("{name} sent something unreadable: {error}."))
+        })?;
     parse_list(name, &body)
 }
 
@@ -2961,7 +3004,10 @@ fn parse_list(name: &str, body: &serde_json::Value) -> Result<Vec<Project>, Stri
             }
             Some(Project {
                 name: clean_text(e["name"].as_str().unwrap_or(&repo)),
-                branch: e["branch"].as_str().map(str::to_string),
+                branch: e["branch"]
+                    .as_str()
+                    .filter(|branch| valid_branch(branch))
+                    .map(str::to_string),
                 gpu: e["gpu"]
                     .as_array()
                     .map(|g| {
@@ -3630,7 +3676,7 @@ impl App {
             {
                 keep_modded_saves(&job, &p);
             }
-            let r = match &kind {
+            let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| match &kind {
                 Kind::Install => install(&job, &ctx, &p, updating, &mut launch)
                     .inspect(|()| follow_reshade(&job, &p))
                     .inspect(|()| restore_launcher_profile(&p)),
@@ -3650,12 +3696,25 @@ impl App {
                 Kind::Harness(scenario) => harness_run(&job, &ctx, &p, &mut launch, scenario),
                 Kind::OwnLauncher => open_own_launcher(&job, &ctx, &p),
                 Kind::ShaderHeap => shader_heap_job(&job, &ctx, &p, &launch),
-            };
+            }))
+            .unwrap_or_else(|panic| {
+                job.clear_poison();
+                let what = panic
+                    .downcast_ref::<&str>()
+                    .map(|s| (*s).to_owned())
+                    .or_else(|| panic.downcast_ref::<String>().cloned())
+                    .unwrap_or_default();
+                Err(format!(
+                    "DVR Launcher hit an internal error and stopped this job: {what}"
+                ))
+            });
             if matches!(kind, Kind::Play(_) | Kind::DevRun | Kind::Harness(_)) {
                 crate::discord::stopped_playing();
             }
             {
-                let mut j = job.lock().unwrap();
+                let mut j = job
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner);
                 j.pid = None;
                 j.stoppable = false;
                 match r {
@@ -3724,13 +3783,21 @@ impl App {
                     }
                 }
             }
-            let final_stage = job.lock().unwrap().stage.clone();
+            let final_stage = job
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .stage
+                .clone();
             chosen.push(launch.game_dir.to_string_lossy().into_owned());
             let private = crate::report::private_text(&workspace(), chosen);
             if matches!(kind, Kind::Harness(_)) {
                 write_harness_verdict(&job, &p, &private);
             }
-            let output = job.lock().unwrap().log.clone();
+            let output = job
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .log
+                .clone();
             job_log::write(
                 &workspace(),
                 &slug(&p.repo),
@@ -3752,7 +3819,9 @@ impl App {
                     state.activity = build_activity::BuildActivity::read(&target_dir(&p.repo));
                 }
             }
-            job.lock().unwrap().running = false;
+            job.lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .running = false;
             ctx.request_repaint();
         });
     }
@@ -3918,7 +3987,7 @@ fn install(
             ctx,
             || {
                 let mut c = tools::git();
-                c.args(["fetch", "--progress", "--depth", "1", &from, &refspec])
+                c.args(["fetch", "--progress", "--depth", "1", "--", &from, &refspec])
                     .current_dir(&dir);
                 c
             },
@@ -6745,7 +6814,7 @@ fn victory_env(c: &mut Command, p: &Project, l: &Launch) {
     for line in l.extra.lines() {
         if let Some((k, v)) = line.split_once('=') {
             let k = k.trim();
-            if script_preset::has_switch_prefix(k) && k != script_preset::OWN_STARTER_ONLY {
+            if script_preset::is_switch_name(k) && crate::launch_profile::safe_switch(k, v) {
                 c.env(k, v.trim());
             }
         }
@@ -7206,7 +7275,7 @@ fn ensure_replacements(
         .map_err(|error| NoReplacements::Download(error.to_string()))?;
     let file = downloads.join(prebuilt.asset);
     let result = (|| {
-        let response = ureq::AgentBuilder::new()
+        let response = crate::net::builder()
             .timeout_connect(std::time::Duration::from_secs(30))
             .timeout_read(std::time::Duration::from_secs(120))
             .user_agent(crate::brand::USER_AGENT)
@@ -9804,6 +9873,7 @@ fn native_nvidia_command(
     for (key, value) in l.extra.lines().filter_map(|line| line.split_once('=')) {
         let (key, value) = (key.trim(), value.trim());
         if key.starts_with("VICTORY_")
+            && crate::launch_profile::safe_switch(key, value)
             && !matches!(
                 key,
                 "VICTORY_GAME_DIR" | "VICTORY_CACHE_DIR" | "VICTORY_DATA_DIR"

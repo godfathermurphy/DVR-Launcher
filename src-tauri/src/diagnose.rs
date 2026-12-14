@@ -518,7 +518,7 @@ fn package_url(version: &str) -> String {
 }
 
 fn download(url: &str) -> Result<Vec<u8>, String> {
-    let agent = ureq::AgentBuilder::new()
+    let agent = crate::net::builder()
         .timeout(std::time::Duration::from_secs(180))
         .user_agent(crate::brand::USER_AGENT)
         .build();
@@ -526,12 +526,8 @@ fn download(url: &str) -> Result<Vec<u8>, String> {
         .get(url)
         .call()
         .map_err(|error| format!("Could not download {url}: {error}"))?;
-    let mut bytes = Vec::new();
-    response
-        .into_reader()
-        .read_to_end(&mut bytes)
-        .map_err(|error| format!("Could not read {url}: {error}"))?;
-    Ok(bytes)
+    crate::net::capped(response, 512 << 20)
+        .map_err(|error| format!("Could not read {url}: {error}"))
 }
 
 fn package_entry(package: &[u8], name: &str) -> Option<Vec<u8>> {
@@ -624,9 +620,10 @@ fn resolve_package(
             let got = sha256(&bytes);
             if !expected.is_empty() && !expected.contains(&got) {
                 log(format!(
-                    "Microsoft's {version} {name} is {got}, not {}.",
+                    "Microsoft's {version} {name} is {got}, not {}: not used.",
                     expected.join(" or ")
                 ));
+                return Ok(None);
             }
             actual.push((name.clone(), vec![got]));
             write_verified(&dir.join(name), &bytes, &sha256(&bytes), log)?;

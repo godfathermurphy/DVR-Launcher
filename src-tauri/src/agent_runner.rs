@@ -826,6 +826,7 @@ fn mcp_server(paths: &Paths) -> Value {
     })
 }
 
+const CLAUDE_NEVER: &str = "Edit(.git/**),Write(.git/**),Edit(**/.git/**),Write(**/.git/**),Bash(git diff --output*),Bash(git log --output*),Bash(git show --output*),Bash(git * --output*),Bash(git -c *),Bash(git * --ext-diff*)";
 const CLAUDE_TOOLS: &str = "mcp__vilauncher__*,Read,Glob,Grep,Edit,Write,Bash(git status),Bash(git status *),Bash(git diff),Bash(git diff *),Bash(git log *),Bash(git show *),Bash(git branch),Bash(git switch *)";
 
 fn plan(agent: &str, paths: &Paths, system: &str, prompt: &str) -> Plan {
@@ -850,6 +851,8 @@ fn plan(agent: &str, paths: &Paths, system: &str, prompt: &str) -> Plan {
                     "acceptEdits",
                     "--allowedTools",
                     CLAUDE_TOOLS,
+                    "--disallowedTools",
+                    CLAUDE_NEVER,
                 ]
                 .map(str::to_string)
                 .to_vec(),
