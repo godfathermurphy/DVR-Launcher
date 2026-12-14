@@ -208,9 +208,8 @@ jobs:
       - name: Build the AppImage, .deb and .rpm
         env:
           APPIMAGE_EXTRACT_AND_RUN: '1'
-        run: pnpm tauri build --bundles appimage,deb,rpm
-        env:
           DVR_REPORTS_URL: ${{ vars.DVR_REPORTS_URL }}
+        run: pnpm tauri build --bundles appimage,deb,rpm
 
       - name: Make the bundled WebKitGTK helpers use the AppImage's libraries
         env:
