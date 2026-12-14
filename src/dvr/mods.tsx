@@ -4,14 +4,14 @@ import { AnimatePresence, motion } from "motion/react"
 import { BookOpen, Check, CircleAlert, Download, ExternalLink, Gamepad2, Globe, Languages, LayoutGrid, Loader2, Palette, Play, Puzzle, RefreshCw, ShieldCheck, Sparkles, Star, Trash2, Wrench } from "lucide-react"
 import { ModsView } from "@/features/library/mods-view"
 import { useShallow } from "zustand/react/shallow"
-import { type Locale, useLocale, useT } from "@/i18n"
-import { matchesTerms, modBlurb, modHaystack, type ModTexts, searchTerms, useModTexts } from "@/i18n/mod-texts"
+import { useLocale, useT } from "@/i18n"
 import { act, inTauri, openUrl } from "@/lib/api"
 import { allProjects, run, useStore } from "@/lib/store"
 import type { DvrFamily, DvrModState, DvrModsView, ReshadeLook } from "@/lib/types"
 import { BrandMark, GitHubMark, isGitHub } from "./brands"
 import { cn } from "@/lib/utils"
 import { usePlayed } from "./parts"
+import { matchesTerms, modBlurb, modHaystack, type ModTexts, searchTerms, useModTexts } from "@/i18n/mod-texts"
 
 type Tab = "arabic" | "menus" | "graphics" | "story" | "tools" | "online" | "manager" | "library"
 type DescKey = "enmaArabic" | "tetn5" | "muarrab" | "kerosene" | "menyoo" | "worldsmith" | "achievements" | "larpTrainer" | "hdrLarp" | "controllerIcons" | "protagonistSwap" | "modmee" | "openInteriors" | "vise" | "mfgUnlocker" | "sixm" | "coop4" | "gotTwoApples"
@@ -142,7 +142,8 @@ async function loadCatalog() {
   }
 }
 
-function Blurb({ mod, texts, locale }: { mod: CatalogMod; texts: ModTexts | null; locale: Locale }) {
+function Blurb({ mod, texts }: { mod: CatalogMod; texts: ModTexts | null }) {
+  const locale = useLocale()
   const { text, dir } = modBlurb(mod, texts, locale)
   return <p className="mt-2.5 line-clamp-3 flex-1 text-[12.5px] leading-relaxed text-fg-2" dir={dir}>{text}</p>
 }
@@ -218,7 +219,7 @@ function Library() {
               </div>
               <span className={cn("shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-bold", TRUST_TONE[m.trust] ?? TRUST_TONE.D)} title={t("dvr.modsHub.library.trustHint")}>{t("dvr.modsHub.library.trust", { grade: m.trust })}</span>
             </div>
-            <Blurb mod={m} texts={texts} locale={locale} />
+            <Blurb mod={m} texts={texts} />
             <div className="mt-3 flex flex-wrap items-center gap-1.5 text-[11px] text-fg-3">
               {m.version && <span className="rounded bg-white/[0.06] px-1.5 py-0.5" dir="ltr">{m.version}</span>}
               {m.license && <span className="rounded bg-white/[0.06] px-1.5 py-0.5" dir="ltr">{m.license}</span>}
