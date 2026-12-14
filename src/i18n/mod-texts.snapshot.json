@@ -221,6 +221,7 @@
   {"id": "viper-max-fitness-stats", "keys": ["viper-max-fitness-stats", "github.com/viper-mods/mod-max-fitness-stats"], "name": "Max Fitness Stats", "repo": "https://github.com/viper-mods/mod-max-fitness-stats"},
   {"id": "viper-mission-selector", "keys": ["viper-mission-selector", "github.com/viper-mods/mod-mission-selector"], "name": "Mission Selector", "repo": "https://github.com/viper-mods/mod-mission-selector"},
   {"id": "viper-model-replacement", "keys": ["viper-model-replacement", "github.com/viper-mods/mod-model-replacement"], "name": "Model Replacement", "repo": "https://github.com/viper-mods/mod-model-replacement"},
+  {"id": "viper-multiplayer", "keys": ["viper-multiplayer", "viper-mods.com/mods/multiplayer"], "name": "Multiplayer", "repo": "https://viper-mods.com/mods/multiplayer"},
   {"id": "viper-nemesis-system", "keys": ["viper-nemesis-system", "github.com/viper-mods/mod-nemesis-system"], "name": "Leonida Nemesis", "repo": "https://github.com/viper-mods/mod-nemesis-system"},
   {"id": "viper-no-hunger", "keys": ["viper-no-hunger", "github.com/viper-mods/mod-no-hunger"], "name": "No Hunger", "repo": "https://github.com/viper-mods/mod-no-hunger"},
   {"id": "viper-noclip-menu", "keys": ["viper-noclip-menu", "viper-mods.com/mods/noclip-menu"], "name": "Noclip Menu", "repo": "https://viper-mods.com/mods/noclip-menu"},
