@@ -1076,7 +1076,7 @@ async function act(a: Action): Promise<unknown> {
     case "dvr_runtimes":
       return mockRuntimes()
     case "dvr_mods":
-      return mockMods(a.nvidia)
+      return { ...mockMods(a.nvidia), runner_dir: "C:\\Users\\player\\AppData\\Local\\DVR Launcher\\target\\skuza-oss_vodka\\release", arabic: { translated: true, ready: false } }
     case "dvr_mod_run": {
       const id = a.id
       const remove = !!a.remove

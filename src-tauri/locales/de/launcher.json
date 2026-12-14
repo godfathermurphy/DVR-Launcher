@@ -439,5 +439,6 @@
   "Close the game first: it rewrites its settings while it runs.": "Schließe zuerst das Spiel: Es schreibt seine Einstellungen neu, solange es läuft.",
   "Preparing the game's shaders with the whole PC before it opens (fast build)": "Die Shader des Spiels werden mit voller PC-Leistung vorbereitet, bevor es startet (schneller Aufbau)",
   "Sent too many reports this hour. Try again later.": "In dieser Stunde wurden zu viele Berichte gesendet. Versuche es später.",
-  "This build has no address for the DVR team.": "Dieser Build hat keine Adresse für das DVR-Team."
+  "This build has no address for the DVR team.": "Dieser Build hat keine Adresse für das DVR-Team.",
+  "The Arabic translation changed the game's files, so this port cannot start the game until it is prepared for it. Open the translation's installer (Mods, Arabic), press the red button to prepare the runner, and choose this folder: {folder}": "Die arabische Übersetzung hat die Spieldateien geändert, daher kann dieser Port das Spiel erst starten, wenn er dafür vorbereitet ist. Öffne das Installationsprogramm der Übersetzung (Mods, Arabisch), drücke den roten Knopf zum Vorbereiten des Runners und wähle diesen Ordner: {folder}"
 }

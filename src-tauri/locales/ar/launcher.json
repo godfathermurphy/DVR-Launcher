@@ -439,5 +439,6 @@
   "Close the game first: it rewrites its settings while it runs.": "سكّر اللعبة أول: هي تعيد كتابة إعداداتها وهي شغّالة.",
   "Preparing the game's shaders with the whole PC before it opens (fast build)": "DVR يجهّز شيدرات اللعبة بكامل قوة الجهاز قبل ما تفتح (تحميل سريع)",
   "Sent too many reports this hour. Try again later.": "أرسلت تقارير كثير هالساعة. جرّب بعد شوي.",
-  "This build has no address for the DVR team.": "هالنسخة ما فيها عنوان فريق DVR."
+  "This build has no address for the DVR team.": "هالنسخة ما فيها عنوان فريق DVR.",
+  "The Arabic translation changed the game's files, so this port cannot start the game until it is prepared for it. Open the translation's installer (Mods, Arabic), press the red button to prepare the runner, and choose this folder: {folder}": "التعريب العربي غيّر ملفات اللعبة، فالبورت ما يقدر يشغّلها لين يتجهّز لها. افتح مثبّت التعريب (المودات، التعريب)، اضغط الزر الأحمر «تجهيز المشغّل»، واختر هذا المجلد: {folder}"
 }

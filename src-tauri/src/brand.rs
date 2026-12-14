@@ -30,7 +30,10 @@ pub const PROJECT_SOURCES: &[(&str, &str)] = &[
     ("PortWatch", "https://portwatch-vi.xyz/data/tracker.json"),
 ];
 
-pub const DISCORD_APP_ID: &str = "";
+pub const DISCORD_APP_ID: &str = match option_env!("DVR_DISCORD_APP_ID") {
+    Some(id) => id,
+    None => "",
+};
 
 pub const FOLDER: &str = "DVR Launcher";
 pub const LEGACY_FOLDERS: &[&str] = &[];

@@ -447,6 +447,10 @@ pub(crate) struct Port {
 }
 
 impl Port {
+    pub(crate) fn program(&self) -> &Path {
+        &self.exe
+    }
+
     pub(crate) fn from_program(exe: PathBuf) -> Option<Port> {
         Family::of(&exe).map(|family| Port { exe, family })
     }

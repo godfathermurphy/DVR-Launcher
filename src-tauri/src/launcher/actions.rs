@@ -548,6 +548,7 @@ pub(crate) struct SettingsPatch {
     warm_before_play: Option<bool>,
     fast_shaders: Option<bool>,
     share_reports: Option<bool>,
+    build_from_source: Option<bool>,
     play_on_open: Option<bool>,
     warm_pipelines: Option<bool>,
     ingame_bar: Option<bool>,
@@ -1047,8 +1048,19 @@ impl App {
                     None => None,
                 };
                 let nvidia = nvidia || self.has_nvidia_card();
-                serde_json::to_value(crate::dvr_mod_install::view(port.as_ref(), nvidia))
-                    .map_err(|e| e.to_string())?
+                let mut value =
+                    serde_json::to_value(crate::dvr_mod_install::view(port.as_ref(), nvidia))
+                        .map_err(|e| e.to_string())?;
+                if let Some(port) = &port {
+                    let exe = port.program();
+                    let game = PathBuf::from(self.saved.game_dir.trim());
+                    value["runner_dir"] = json!(exe.parent().map(|d| d.display().to_string()));
+                    value["arabic"] = json!({
+                        "translated": crate::arabic::game_translated(&game),
+                        "ready": crate::arabic::runner_beside(exe).is_some(),
+                    });
+                }
+                value
             }
             Action::DvrModRun { id, repo, remove } => {
                 let port = self.dvr_port(&repo)?.ok_or_else(|| {
@@ -1298,7 +1310,7 @@ impl App {
                 })
             }
             Action::SetDiscordPresence { value } => {
-                self.saved.discord_presence = value;
+                self.saved.discord_presence_off = !value;
                 crate::discord::configure(value);
                 Value::Null
             }
@@ -1502,6 +1514,9 @@ impl App {
                 }
                 if let Some(v) = patch.share_reports {
                     self.saved.share_reports = v;
+                }
+                if let Some(v) = patch.build_from_source {
+                    self.saved.build_from_source = v;
                 }
                 if let Some(v) = patch.play_on_open {
                     self.saved.play_on_open = v;
@@ -1826,6 +1841,10 @@ impl App {
                 let path = match (what.as_str(), repo.as_deref()) {
                     ("project_folder", Some(repo)) => {
                         let p = self.project(repo)?;
+                        if let Some(exe) = dev_program(&p) {
+                            reveal(&exe)?;
+                            return Ok(Outcome::Value(Value::Null));
+                        }
                         p.local_exe
                             .as_deref()
                             .and_then(|exe| Path::new(exe).parent())

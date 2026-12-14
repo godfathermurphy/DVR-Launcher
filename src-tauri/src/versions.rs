@@ -364,6 +364,10 @@ pub(crate) fn unpin(repo: &str) {
     pins().lock().unwrap().remove(repo);
 }
 
+pub(crate) fn commit_or_tag_pinned(repo: &str) -> bool {
+    matches!(pinned(repo), Some(Wanted::Commit(_) | Wanted::Tag(_)))
+}
+
 fn pinned(repo: &str) -> Option<Wanted> {
     pins().lock().unwrap().get(repo).cloned()
 }

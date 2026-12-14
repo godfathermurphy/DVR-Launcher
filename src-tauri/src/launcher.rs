@@ -159,6 +159,8 @@ pub(crate) struct Saved {
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub(crate) share_reports: bool,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) build_from_source: bool,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub(crate) console_chosen: bool,
     fsr_dll: Option<String>,
     mac_runner: crate::runner::Choice,
@@ -221,7 +223,7 @@ pub(crate) struct Saved {
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     harness_on: bool,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
-    pub(crate) discord_presence: bool,
+    pub(crate) discord_presence_off: bool,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     never_ask_share: bool,
     controller_keys_on: bool,
@@ -832,6 +834,7 @@ struct Launch {
     auto: Option<crate::auto_tune::Facts>,
     console_auto: bool,
     fast_shaders: bool,
+    ready_builds: bool,
     share_reports: Option<Vec<String>>,
 }
 
@@ -3616,6 +3619,7 @@ impl App {
             fullscreen: graphics.fullscreen,
             warm_first: self.saved.warm_before_play,
             fast_shaders: !self.saved.fast_shaders_off,
+            ready_builds: !self.saved.build_from_source,
             share_reports: (self.saved.share_reports && crate::bench::team_reports_url().is_some())
                 .then(|| self.private_text()),
             pipelines: self.saved.warm_pipelines,
@@ -3967,6 +3971,29 @@ fn install(
             )
         })?;
         return install_from_release(job, ctx, p, updating, found);
+    }
+    if downloaded.is_none()
+        && l.ready_builds
+        && !p.custom
+        && !p.is_source_archive()
+        && !crate::versions::commit_or_tag_pinned(&p.repo)
+    {
+        match release_for(job, p, l) {
+            Ok(Some(found)) if ready_kind(found.2) => {
+                job.lock().unwrap().log.push(format!(
+                    "{} publishes a ready build ({}), so it is downloaded instead of built from source.",
+                    p.name, found.0.tag
+                ));
+                return install_from_release(job, ctx, p, updating, found);
+            }
+            Ok(_) => job.lock().unwrap().log.push(format!(
+                "{} has no ready build for this PC, so it is built from source.",
+                p.name
+            )),
+            Err(error) => job.lock().unwrap().log.push(format!(
+                "Could not look for a ready build ({error}), so it is built from source."
+            )),
+        }
     }
     let replaced = updating.then(|| installed_exe(&p.repo));
     let dir = repo_dir(&p.repo);
@@ -4826,6 +4853,25 @@ fn install_from_download(
         .log
         .push("The download is source: building it.".to_owned());
     Ok(Some(tag))
+}
+
+fn ready_kind(kind: release::Kind) -> bool {
+    matches!(kind, release::Kind::Zip | release::Kind::Program)
+}
+
+#[cfg(test)]
+#[test]
+fn only_archives_and_programs_count_as_ready_builds() {
+    assert!(ready_kind(release::Kind::Zip));
+    assert!(ready_kind(release::Kind::Program));
+    for other in [
+        release::Kind::Setup,
+        release::Kind::Msi,
+        release::Kind::Repo,
+        release::Kind::Source,
+    ] {
+        assert!(!ready_kind(other));
+    }
 }
 
 fn install_from_release(
@@ -6431,6 +6477,7 @@ fn test_launch(dir: PathBuf) -> Launch {
         auto: None,
         console_auto: false,
         fast_shaders: false,
+        ready_builds: false,
         share_reports: None,
     }
 }
@@ -8499,6 +8546,10 @@ fn shader_heap_job(
     let mb = crate::launch_profile::Profile::shader_heap_mb(l.vram_gb);
     let sized = takes_heap_size(&help);
     let dir = exe.parent().map(Path::to_path_buf).unwrap_or_default();
+    let exe = crate::arabic::game_translated(&l.game_dir)
+        .then(|| crate::arabic::runner_beside(&exe))
+        .flatten()
+        .unwrap_or(exe);
     let mut c = Command::new(&exe);
     c.arg(subcommand).current_dir(&dir);
     if sized {
@@ -10379,6 +10430,23 @@ fn play(
         let mut j = job.lock().unwrap();
         j.in_game_prep = true;
         j.log.push("First run of this build: it makes every shader before the game takes your controls (VICTORY_PRELOAD=1, as Americas Launcher's Preload shaders). This can take a while once; later starts are quick.".to_owned());
+    }
+    if profile.is_some() && crate::arabic::game_translated(&l.game_dir) {
+        match crate::arabic::runner_beside(&exe) {
+            Some(runner) => {
+                job.lock().unwrap().log.push(format!(
+                    "The Arabic translation is on the game: starting through {}, which the translation's installer made for this port.",
+                    runner.display()
+                ));
+                c = crate::arabic::through(&runner, &c);
+            }
+            None => {
+                let folder = exe.parent().unwrap_or(&exe).display().to_string();
+                return Err(msg!(
+                    "The Arabic translation changed the game's files, so this port cannot start the game until it is prepared for it. Open the translation's installer (Mods, Arabic), press the red button to prepare the runner, and choose this folder: {folder}"
+                ));
+            }
+        }
     }
     if profile.is_some_and(|profile| profile.first_run(&cache)) {
         fast_shader_prep(job, ctx, l, &exe, &cache, &c, false)?;

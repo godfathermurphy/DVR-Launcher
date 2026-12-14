@@ -439,5 +439,6 @@
   "Close the game first: it rewrites its settings while it runs.": "Сначала закройте игру: во время работы она перезаписывает свои настройки.",
   "Preparing the game's shaders with the whole PC before it opens (fast build)": "Подготовка шейдеров игры на полной мощности ПК до её запуска (быстрая сборка)",
   "Sent too many reports this hour. Try again later.": "За этот час отправлено слишком много отчётов. Попробуйте позже.",
-  "This build has no address for the DVR team.": "В этой сборке нет адреса команды DVR."
+  "This build has no address for the DVR team.": "В этой сборке нет адреса команды DVR.",
+  "The Arabic translation changed the game's files, so this port cannot start the game until it is prepared for it. Open the translation's installer (Mods, Arabic), press the red button to prepare the runner, and choose this folder: {folder}": "Арабский перевод изменил файлы игры, поэтому этот порт не сможет её запустить, пока не будет подготовлен. Откройте установщик перевода (Моды, Арабский), нажмите красную кнопку подготовки и выберите эту папку: {folder}"
 }

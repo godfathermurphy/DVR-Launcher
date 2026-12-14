@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from "react"
 import { create } from "zustand"
 import { AnimatePresence, motion } from "motion/react"
-import { BookOpen, Check, Download, ExternalLink, Gamepad2, Globe, Languages, LayoutGrid, Loader2, Palette, Play, Puzzle, RefreshCw, ShieldCheck, Sparkles, Star, Trash2, Wrench } from "lucide-react"
+import { BookOpen, Check, CircleAlert, Copy, Download, ExternalLink, FolderOpen, Gamepad2, Globe, Languages, LayoutGrid, Loader2, Palette, Play, Puzzle, RefreshCw, ShieldCheck, Sparkles, Star, Trash2, Wrench } from "lucide-react"
 import { ModsView } from "@/features/library/mods-view"
 import { useShallow } from "zustand/react/shallow"
 import { useLocale, useT } from "@/i18n"
-import { act, inTauri, openUrl } from "@/lib/api"
+import { act, copyText, inTauri, openUrl } from "@/lib/api"
 import { allProjects, run, useStore } from "@/lib/store"
 import type { DvrFamily, DvrModState, DvrModsView, ReshadeLook } from "@/lib/types"
 import { BrandMark, GitHubMark, isGitHub } from "./brands"
@@ -304,6 +304,43 @@ function errorText(t: ReturnType<typeof useT>, error: string) {
   return error
 }
 
+const openWhenReady = new Set<string>()
+
+function ArabicSteps({ repo, refresh }: { repo: string | null; refresh: () => Promise<void> }) {
+  const t = useT()
+  const view = useInstall((s) => (s.repo === repo ? s.view : null))
+  const [copied, setCopied] = useState(false)
+  const dir = view?.runner_dir ?? null
+  const ar = view?.arabic
+  useEffect(() => {
+    const again = () => void refresh()
+    window.addEventListener("focus", again)
+    return () => window.removeEventListener("focus", again)
+  }, [refresh])
+  if (!dir) return null
+  const status = !ar?.translated ? "notYet" : ar.ready ? "ready" : "prepare"
+  return (
+    <div className="mt-3 space-y-2.5 rounded-xl bg-black/25 p-3 text-[12.5px] text-fg-2">
+      <p className={cn("flex items-center gap-1.5 font-semibold", status === "ready" ? "text-[#7ee6bf]" : "text-[#f6cf7f]")}>
+        {status === "ready" ? <Check className="size-4" /> : <CircleAlert className="size-4" />}
+        {t(`dvr.modsHub.arabic.${status}`)}
+      </p>
+      <ol className="list-decimal space-y-1.5 ps-5">
+        <li>{t("dvr.modsHub.arabic.step1")}</li>
+        <li>
+          {t("dvr.modsHub.arabic.step2")}
+          <div className="mt-1.5 flex items-center gap-1.5">
+            <code className="min-w-0 flex-1 truncate rounded-md bg-black/40 px-2 py-1 text-[11.5px] text-fg" dir="ltr" title={dir}>{dir}</code>
+            <button type="button" onClick={() => void copyText(dir).then(() => setCopied(true))} aria-label={t("dvr.modsHub.arabic.copy")} title={t("dvr.modsHub.arabic.copy")} className="grid size-7 shrink-0 place-items-center rounded-md border border-white/10 hover:bg-white/[0.07]">{copied ? <Check className="size-3.5 text-[#7ee6bf]" /> : <Copy className="size-3.5" />}</button>
+            <button type="button" onClick={() => repo && void run({ type: "open", what: "project_folder", repo })} aria-label={t("dvr.modsHub.arabic.open")} title={t("dvr.modsHub.arabic.open")} className="grid size-7 shrink-0 place-items-center rounded-md border border-white/10 hover:bg-white/[0.07]"><FolderOpen className="size-3.5" /></button>
+          </div>
+        </li>
+        <li>{t("dvr.modsHub.arabic.step3")}</li>
+      </ol>
+    </div>
+  )
+}
+
 function InstallBar({ m, state, repo, latest, refresh }: { m: Mod; state: DvrModState; repo: string | null; latest: string | null; refresh: () => Promise<void> }) {
   const t = useT()
   const portName = usePlayed()?.name ?? ""
@@ -314,8 +351,14 @@ function InstallBar({ m, state, repo, latest, refresh }: { m: Mod; state: DvrMod
   const outdated = !!installed && !!latest && installed.tag !== latest
   const go = (remove = false) => {
     if (!repo) return
+    if (!remove && state.tool) openWhenReady.add(m.id)
     void run({ type: "dvr_mod_run", id: m.id, repo, remove }).then(() => refresh())
   }
+  useEffect(() => {
+    if (!repo || !state.tool || !installed || found || busy || !openWhenReady.has(m.id)) return
+    openWhenReady.delete(m.id)
+    void run({ type: "dvr_mod_open", id: m.id, repo })
+  }, [repo, state.tool, installed, found, busy, m.id])
   const windows = useStore((s) => s.snap?.brand.platform === "windows")
   const reason = !windows ? t("dvr.modsHub.reason.windows") : !repo ? t("dvr.modsHub.reason.noPort") : state.nvidia_only ? t("dvr.modsHub.reason.nvidia") : t("dvr.modsHub.reason.family", { port: portName })
   return (
@@ -394,7 +437,10 @@ function ModCard({ m, i, state, repo, refresh }: { m: Mod; i: number; state: Dvr
       </div>
       <div className="relative mt-4">
         {state ? (
-          <InstallBar m={m} state={state} repo={repo} latest={release?.tag ?? null} refresh={refresh} />
+          <>
+            <InstallBar m={m} state={state} repo={repo} latest={release?.tag ?? null} refresh={refresh} />
+            {m.id === "enmaArabic" && state.installed && <ArabicSteps repo={repo} refresh={refresh} />}
+          </>
         ) : (
           <button type="button" onClick={() => void openUrl(release?.url ?? m.url)} className={cn("flex h-10 w-full items-center justify-center gap-2 rounded-xl text-[13.5px] font-semibold transition", soon ? "border border-white/10 text-fg-2 hover:bg-white/[0.06]" : "dvr-primary")}>
             <ExternalLink className="size-4" />{soon ? t("dvr.modsHub.open") : t("dvr.modsHub.external")}

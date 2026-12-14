@@ -4,6 +4,7 @@ mod i18n;
 mod activity_api;
 mod addons;
 mod agent_runner;
+mod arabic;
 mod auto_tune;
 mod backgrounds;
 mod bench;
@@ -427,7 +428,7 @@ fn main() {
                 let _ = handle.emit("launcher://changed", ());
             });
             let mut app = App::new(ctx, settings_store::load());
-            discord::configure(app.saved.discord_presence);
+            discord::configure(!app.saved.discord_presence_off);
             app.arm_autoplay(launcher::plain_start(std::env::args()));
             tauri_app.manage(Shared {
                 app: Mutex::new(app),

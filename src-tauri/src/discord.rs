@@ -114,7 +114,10 @@ fn worker() {
 fn activity(doing: &Doing) -> Value {
     use crate::i18n::localize;
     match doing {
-        Doing::Launcher => json!({ "details": cut(&localize(msg_str!("In the launcher"))) }),
+        Doing::Launcher => json!({
+            "details": cut(&localize(msg_str!("In the launcher"))),
+            "assets": { "large_image": "dvr", "large_text": brand::NAME },
+        }),
         Doing::Playing { name, since } => {
             let details = match name {
                 Some(name) => localize(&msg!("Playing {name}")),
@@ -123,6 +126,12 @@ fn activity(doing: &Doing) -> Value {
             json!({
                 "details": cut(&details),
                 "timestamps": { "start": since },
+                "assets": {
+                    "large_image": "gta6",
+                    "large_text": "Grand Theft Auto VI",
+                    "small_image": "dvr",
+                    "small_text": brand::NAME,
+                },
             })
         }
     }
@@ -336,17 +345,17 @@ mod tests {
     #[test]
     fn the_activity_names_only_listed_projects_and_times_the_game() {
         assert_eq!(
-            activity(&Doing::Launcher),
-            json!({ "details": "In the launcher" })
+            activity(&Doing::Launcher)["details"],
+            json!("In the launcher")
         );
         let listed = activity(&Doing::Playing {
             name: Some("VIctory".into()),
             since: 1_800_000_000,
         });
-        assert_eq!(
-            listed,
-            json!({ "details": "Playing VIctory", "timestamps": { "start": 1_800_000_000u64 } })
-        );
+        assert_eq!(listed["details"], "Playing VIctory");
+        assert_eq!(listed["timestamps"]["start"], 1_800_000_000u64);
+        assert_eq!(listed["assets"]["large_image"], "gta6");
+        assert_eq!(listed["assets"]["large_text"], "Grand Theft Auto VI");
         let custom = activity(&Doing::Playing {
             name: None,
             since: 5,
