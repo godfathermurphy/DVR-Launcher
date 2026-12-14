@@ -515,10 +515,12 @@ fn images_in(path: std::path::PathBuf, repos: &[String]) -> Vec<PortImage> {
 const CATALOG_URL: &str =
     "https://raw.githubusercontent.com/dazacode/gta6-mods-catalog/main/data/index.json";
 const CATALOG_KEEP_SECS: u64 = 6 * 60 * 60;
+const FEED_LIMIT: u64 = 8 << 20;
 
 #[derive(Clone, Serialize, Debug, PartialEq)]
 pub(crate) struct CatalogMod {
     pub id: String,
+    pub keys: Vec<String>,
     pub name: String,
     pub summary: String,
     pub category: String,
@@ -533,6 +535,23 @@ pub(crate) struct CatalogMod {
     pub adult: bool,
     #[serde(default)]
     pub works: Vec<String>,
+    pub needs: Option<String>,
+}
+
+pub(crate) fn url_key(repo: &str) -> String {
+    let lower = repo.trim().to_ascii_lowercase();
+    let rest = lower
+        .strip_prefix("https://")
+        .or_else(|| lower.strip_prefix("http://"))
+        .unwrap_or(&lower);
+    let rest = rest
+        .strip_prefix("www.")
+        .unwrap_or(rest)
+        .trim_end_matches('/');
+    rest.strip_suffix(".git")
+        .unwrap_or(rest)
+        .trim_end_matches('/')
+        .to_owned()
 }
 
 fn has_word(words: &str, list: &[&str]) -> bool {
@@ -643,8 +662,10 @@ pub(crate) fn parse_catalog(body: &[u8]) -> Vec<CatalogMod> {
             {
                 return None;
             }
+            let id = text(e, "id")?;
             Some(CatalogMod {
-                id: text(e, "id")?,
+                keys: vec![id.clone()],
+                id,
                 name,
                 summary,
                 category,
@@ -659,6 +680,7 @@ pub(crate) fn parse_catalog(body: &[u8]) -> Vec<CatalogMod> {
                 updated: text(e, "updated"),
                 adult: is_adult(&words),
                 works: Vec::new(),
+                needs: None,
             })
         })
         .collect();
@@ -666,8 +688,10 @@ pub(crate) fn parse_catalog(body: &[u8]) -> Vec<CatalogMod> {
     out
 }
 
-const PORTWATCH_URL: &str =
-    "https://raw.githubusercontent.com/4lwayz/portwatch-vi/main/data/mods.json";
+const PORTWATCH_URLS: &[&str] = &[
+    "https://portwatch-vi.xyz/data/mods.json",
+    "https://raw.githubusercontent.com/4lwayz/portwatch-vi/main/data/mods.json",
+];
 const PAID_UNLOCKS: &[&str] = &[
     "ultimate edition",
     "vintage vice city",
@@ -681,13 +705,23 @@ fn portwatch_category(category: &str, words: &str) -> &'static str {
     match category {
         "graphics" => "graphics",
         "menus" => "menus",
-        "hooks" => "tools",
+        "hooks" | "fixes" => "tools",
         "multiplayer" => "online",
         "fun" => "fun",
         _ if has(&["radio", "audio", "music", "sound", "voice", "ringtone"]) => "audio",
         _ if has(&["vehicle", " car", "cars", "speedometer", "drive", "garage"]) => "vehicles",
         _ if has(&[" map", "maps", "interior", "world"]) => "maps",
         _ => "scripts",
+    }
+}
+
+fn flagged(flag: &serde_json::Value) -> bool {
+    match flag {
+        serde_json::Value::Null => false,
+        serde_json::Value::Bool(on) => *on,
+        serde_json::Value::Number(n) => n.as_f64() != Some(0.0),
+        serde_json::Value::String(s) => !s.is_empty(),
+        _ => true,
     }
 }
 
@@ -700,7 +734,7 @@ pub(crate) fn parse_portwatch(body: &[u8]) -> Vec<CatalogMod> {
         .as_array()
         .into_iter()
         .flatten()
-        .filter(|m| m["hidden"].as_bool() != Some(true))
+        .filter(|m| !flagged(&m["hidden"]) && !flagged(&m["gh"]["archived"]))
         .filter_map(|m| {
             let category = text(m, "category").unwrap_or_default();
             if category == "launchers" {
@@ -733,8 +767,10 @@ pub(crate) fn parse_portwatch(body: &[u8]) -> Vec<CatalogMod> {
                 .map(str::to_owned)
                 .collect();
             let tested = !works.is_empty();
+            let id = format!("pw-{}", text(m, "id")?);
             Some(CatalogMod {
-                id: format!("pw-{}", text(m, "id")?),
+                keys: vec![id.clone()],
+                id,
                 category: portwatch_category(&category, &words).to_owned(),
                 name,
                 summary,
@@ -747,7 +783,156 @@ pub(crate) fn parse_portwatch(body: &[u8]) -> Vec<CatalogMod> {
                 updated: text(gh, "pushedAt").or_else(|| text(m, "listedAt")),
                 adult: is_adult(&words),
                 works,
+                needs: None,
             })
+        })
+        .collect()
+}
+
+const VIPER_URL: &str = "https://viper-mods.com/mods.json";
+const VIPER_PAGE: &str = "https://viper-mods.com/mods/";
+const VIPER_HOME: &str = "github.com/viper-community/viper";
+const SOURCE_HOSTS: &[&str] = &["github.com", "gitlab.com", "codeberg.org"];
+
+fn viper_slug(id: &str) -> bool {
+    !id.is_empty()
+        && id.len() <= 80
+        && id
+            .chars()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
+}
+
+fn source_page(url: &str) -> bool {
+    url.strip_prefix("https://")
+        .and_then(|rest| rest.split_once('/'))
+        .is_some_and(|(host, path)| {
+            SOURCE_HOSTS.iter().any(|h| host.eq_ignore_ascii_case(h))
+                && path.split('/').filter(|p| !p.is_empty()).count() >= 2
+                && !path.contains("..")
+                && !path.contains(['?', '#', '\\', ' '])
+        })
+}
+
+fn viper_category(words: &str) -> &'static str {
+    let has = |list: &[&str]| list.iter().any(|w| words.contains(w));
+    if has(&["trainer", "menu"]) {
+        "menus"
+    } else if has(&["co-op", "coop", "multiplayer"]) {
+        "online"
+    } else if has(&["radio", "music", " ost "]) {
+        "audio"
+    } else if has(&["vehicle", "transmission", "wheel", "aircraft", "drive-by"]) {
+        "vehicles"
+    } else if has(&[
+        " map ",
+        "atlas",
+        "waypoint",
+        "doors",
+        "safehouse",
+        " house ",
+    ]) {
+        "maps"
+    } else if has(&[
+        " fps ",
+        "performance",
+        "first person",
+        "camera",
+        "screenshot",
+        " vr ",
+    ]) {
+        "graphics"
+    } else {
+        "scripts"
+    }
+}
+
+pub(crate) fn parse_viper(body: &[u8]) -> Vec<CatalogMod> {
+    let Ok(v) = serde_json::from_slice::<serde_json::Value>(body) else {
+        return Vec::new();
+    };
+    let text = |e: &serde_json::Value, key: &str| {
+        e[key]
+            .as_str()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(str::to_owned)
+    };
+    v["mods"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|m| m["status"].is_null())
+        .filter_map(|m| {
+            let slug = text(m, "id").filter(|id| viper_slug(id))?;
+            let name = text(m, "name")?;
+            let summary = text(m, "description").unwrap_or_default();
+            let tags: Vec<String> = m["tags"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(|t| t.as_str())
+                .map(|t| t.trim().to_lowercase())
+                .collect();
+            let words = format!(" {name} {summary} ").to_lowercase();
+            if unlocks_paid_content(&words) || other_platform_only(&words) {
+                return None;
+            }
+            let source = text(m, "source")
+                .filter(|s| source_page(s))
+                .filter(|s| url_key(s) != VIPER_HOME);
+            let named = format!(" {} {} ", name.to_lowercase(), tags.join(" "))
+                .replace(['(', ')', '&', ','], " ");
+            let id = format!("viper-{slug}");
+            Some(CatalogMod {
+                keys: vec![id.clone()],
+                id,
+                category: viper_category(&named).to_owned(),
+                kind: "mod".to_owned(),
+                version: text(m, "version"),
+                license: text(m, "license"),
+                trust: if source.is_some() { "B" } else { "C" }.to_owned(),
+                repo: source.unwrap_or_else(|| format!("{VIPER_PAGE}{slug}")),
+                checked: m["sha256"]
+                    .as_str()
+                    .is_some_and(|h| h.len() == 64 && h.chars().all(|c| c.is_ascii_hexdigit())),
+                updated: text(m, "publishedAt"),
+                adult: is_adult(&words),
+                works: Vec::new(),
+                needs: Some("VIper".to_owned()),
+                name,
+                summary,
+            })
+        })
+        .collect()
+}
+
+const FROM_PORT_DOCS: &[(&str, &str, &str, &str, &str)] = &[(
+    "VI-Ultrawide",
+    "https://github.com/outcome/VI-Ultrawide",
+    "graphics",
+    "MIT",
+    "A drop-in dxgi.dll that brings ultrawide and any-resolution support to build 1.0.2.1, with a properly scaled HUD. It works with VIctory, CNF / LARP, PengVIn, Mandy / Leonida and their forks; VODKA has it built in.",
+)];
+
+fn from_port_docs() -> Vec<CatalogMod> {
+    FROM_PORT_DOCS
+        .iter()
+        .map(|(name, repo, category, license, summary)| CatalogMod {
+            id: url_key(repo),
+            keys: Vec::new(),
+            name: (*name).to_owned(),
+            summary: (*summary).to_owned(),
+            category: (*category).to_owned(),
+            kind: "mod".to_owned(),
+            version: None,
+            license: Some((*license).to_owned()),
+            repo: (*repo).to_owned(),
+            trust: "C".to_owned(),
+            checked: false,
+            updated: None,
+            adult: false,
+            works: Vec::new(),
+            needs: None,
         })
         .collect()
 }
@@ -775,9 +960,9 @@ fn repo_key(repo: &str) -> String {
         .to_ascii_lowercase()
 }
 
-pub(crate) fn merge_catalogs(first: Vec<CatalogMod>, second: Vec<CatalogMod>) -> Vec<CatalogMod> {
+pub(crate) fn merge_catalogs(lists: Vec<Vec<CatalogMod>>) -> Vec<CatalogMod> {
     let mut out: Vec<CatalogMod> = Vec::new();
-    for m in first.into_iter().chain(second) {
+    for m in lists.into_iter().flatten() {
         let key = repo_key(&m.repo);
         match out.iter_mut().find(|o| repo_key(&o.repo) == key) {
             Some(o) => {
@@ -796,15 +981,51 @@ pub(crate) fn merge_catalogs(first: Vec<CatalogMod>, second: Vec<CatalogMod>) ->
                         o.works.push(port);
                     }
                 }
+                for k in m.keys {
+                    if !o.keys.contains(&k) {
+                        o.keys.push(k);
+                    }
+                }
             }
             None => out.push(m),
+        }
+    }
+    for m in &mut out {
+        let own = url_key(&m.repo);
+        if !m.keys.contains(&own) {
+            m.keys.push(own);
         }
     }
     out.sort_by(|a, b| a.trust.cmp(&b.trust).then_with(|| a.name.cmp(&b.name)));
     out
 }
 
-fn cached_feed(url: &str, file: &str, parse: fn(&[u8]) -> Vec<CatalogMod>) -> Vec<CatalogMod> {
+fn host_of(url: &str) -> Option<String> {
+    url.strip_prefix("https://")
+        .and_then(|rest| rest.split(['/', '?', '#']).next())
+        .filter(|host| !host.is_empty())
+        .map(str::to_ascii_lowercase)
+}
+
+fn same_host(asked: &str, got: &str) -> bool {
+    host_of(asked).is_some_and(|host| host_of(got) == Some(host))
+}
+
+fn fetch_feed(url: &str, parse: fn(&[u8]) -> Vec<CatalogMod>) -> Option<Vec<u8>> {
+    let response = crate::net::agent()
+        .get(url)
+        .set("User-Agent", crate::brand::USER_AGENT)
+        .timeout(Duration::from_secs(20))
+        .call()
+        .ok()?;
+    if !same_host(url, response.get_url()) {
+        return None;
+    }
+    let body = crate::net::capped(response, FEED_LIMIT).ok()?;
+    (!parse(&body).is_empty()).then_some(body)
+}
+
+fn cached_feed(urls: &[&str], file: &str, parse: fn(&[u8]) -> Vec<CatalogMod>) -> Vec<CatalogMod> {
     let path = image_cache_path().with_file_name(file);
     let fresh = std::fs::metadata(&path)
         .and_then(|m| m.modified())
@@ -817,23 +1038,7 @@ fn cached_feed(url: &str, file: &str, parse: fn(&[u8]) -> Vec<CatalogMod>) -> Ve
             return found;
         }
     }
-    let fetched = crate::net::agent()
-        .get(url)
-        .set("User-Agent", crate::brand::USER_AGENT)
-        .timeout(Duration::from_secs(20))
-        .call()
-        .ok()
-        .and_then(|r| {
-            use std::io::Read;
-            let mut body: Vec<u8> = Vec::new();
-            r.into_reader()
-                .take(8 << 20)
-                .read_to_end(&mut body)
-                .ok()
-                .map(|_| body)
-        })
-        .filter(|body: &Vec<u8>| !parse(body).is_empty());
-    if let Some(body) = fetched {
+    if let Some(body) = urls.iter().find_map(|url| fetch_feed(url, parse)) {
         if let Some(dir) = path.parent() {
             let _ = std::fs::create_dir_all(dir);
         }
@@ -844,12 +1049,19 @@ fn cached_feed(url: &str, file: &str, parse: fn(&[u8]) -> Vec<CatalogMod>) -> Ve
 }
 
 pub(crate) fn catalog() -> Vec<CatalogMod> {
-    let (community, portwatch) = std::thread::scope(|scope| {
-        let a = scope.spawn(|| cached_feed(CATALOG_URL, "mods-catalog.json", parse_catalog));
-        let b = scope.spawn(|| cached_feed(PORTWATCH_URL, "mods-portwatch.json", parse_portwatch));
-        (a.join().unwrap_or_default(), b.join().unwrap_or_default())
+    let mut lists: Vec<Vec<CatalogMod>> = std::thread::scope(|scope| {
+        [
+            scope.spawn(|| cached_feed(&[CATALOG_URL], "mods-catalog.json", parse_catalog)),
+            scope
+                .spawn(|| cached_feed(PORTWATCH_URLS, "mods-portwatch-live.json", parse_portwatch)),
+            scope.spawn(|| cached_feed(&[VIPER_URL], "mods-viper.json", parse_viper)),
+        ]
+        .into_iter()
+        .map(|waiting| waiting.join().unwrap_or_default())
+        .collect()
     });
-    merge_catalogs(community, portwatch)
+    lists.push(from_port_docs());
+    merge_catalogs(lists)
 }
 
 #[cfg(test)]
@@ -863,11 +1075,20 @@ fn portwatch_mods_join_the_library_without_launchers_or_unlockers() {
         {"id":"gl","name":"Trainer","repo":"g/h","repoUrl":"https://gitlab.com/g/h","category":"menus","gh":{"description":"Trainer"}},
         {"id":"hid","name":"Hidden","repo":"e/f","category":"fun","hidden":true,"gh":{}},
         {"id":"cops","name":"Leonida Patrol","repo":"z/patrol","category":"fun","gh":{"description":"Police mod: crack down on crime, traffic stops."}},
-        {"id":"spicy","name":"Spicy outfits","repo":"s/p","category":"fun","gh":{"description":"NSFW outfits, 18+ only."}}
+        {"id":"spicy","name":"Spicy outfits","repo":"s/p","category":"fun","gh":{"description":"NSFW outfits, 18+ only."}},
+        {"id":"old","name":"Moved away","repo":"o/ld","category":"multiplayer","gh":{"archived":true,"description":"No longer developed here."}},
+        {"id":"gone","name":"Gone","repo":"g/one","category":"fun","hidden":"gone","gh":null},
+        {"id":"bridge","name":"Radio bridge","repo":"b/r","category":"fixes","gh":{"description":"Compatibility bridge for VODKA."}}
     ]}"#;
     let mods = parse_portwatch(body);
     let ids: Vec<&str> = mods.iter().map(|m| m.id.as_str()).collect();
-    assert_eq!(ids, ["pw-speedo", "pw-gl", "pw-cops", "pw-spicy"]);
+    assert_eq!(
+        ids,
+        ["pw-speedo", "pw-gl", "pw-cops", "pw-spicy", "pw-bridge"]
+    );
+    assert_eq!(mods[4].category, "tools");
+    assert_eq!(mods[0].keys, ["pw-speedo"]);
+    assert_eq!(mods[0].needs, None);
     assert_eq!(mods[0].works, ["vodka"]);
     assert_eq!(mods[2].category, "fun");
     assert!(!mods[2].adult);
@@ -883,6 +1104,7 @@ fn portwatch_mods_join_the_library_without_launchers_or_unlockers() {
     assert_eq!(mods[1].repo, "https://gitlab.com/g/h");
     let older = CatalogMod {
         id: "c-speedo".into(),
+        keys: vec!["c-speedo".into()],
         name: "Speedometer".into(),
         summary: String::new(),
         category: "vehicles".into(),
@@ -895,12 +1117,108 @@ fn portwatch_mods_join_the_library_without_launchers_or_unlockers() {
         updated: Some("2026-12-01".into()),
         adult: false,
         works: Vec::new(),
+        needs: None,
     };
-    let merged = merge_catalogs(vec![older], mods);
-    assert_eq!(merged.len(), 4);
+    let merged = merge_catalogs(vec![vec![older], mods]);
+    assert_eq!(merged.len(), 5);
     let speedo = merged.iter().find(|m| m.id == "c-speedo").unwrap();
     assert_eq!(speedo.version.as_deref(), Some("v0.8.0"));
     assert!(!speedo.summary.is_empty());
+    assert_eq!(
+        speedo.keys,
+        [
+            "c-speedo",
+            "pw-speedo",
+            "github.com/larbob1/lards-speedometer-"
+        ]
+    );
+    let trainer = merged.iter().find(|m| m.id == "pw-gl").unwrap();
+    assert_eq!(trainer.keys, ["pw-gl", "gitlab.com/g/h"]);
+}
+
+#[cfg(test)]
+#[test]
+fn viper_store_mods_are_listed_with_their_page_and_need_viper() {
+    let body = br#"{"version":1,"mods":[
+        {"id":"spotify-radio","name":"Spotify Radio","description":"Your Spotify on the radio wheel.","source":"https://github.com/viper-mods/mod-spotify-radio","license":"MIT","version":"1.2.0","sha256":"2d108982eec064ad2956892521be90ee93d581571dcc504dc4685d0422fd3c50"},
+        {"id":"noclip-menu","name":"Noclip Menu","description":"Fly through walls.","sha256":"bad"},
+        {"id":"broken","name":"Broken","description":"Needs a rebuild.","status":"maintenance_required","source":"https://github.com/a/broken"},
+        {"id":"Bad/Id","name":"Bad id","description":"x","source":"https://github.com/a/b"},
+        {"id":"home","name":"Home","description":"Framework example.","source":"https://github.com/viper-community/viper"},
+        {"id":"elsewhere","name":"Elsewhere","description":"Off-site.","source":"https://evil.example/a/b"},
+        {"id":"unlock","name":"Ultimate Edition unlocker","description":"x","source":"https://github.com/u/e"},
+        {"id":"gta6-nude","name":"GTA6 NUDE","description":"Removes clothing.","source":"https://github.com/n/u"},
+        {"id":"couch-coop","name":"Couch Co-op","description":"Two players.","tags":["coop"],"source":"https://github.com/viper-community/viper/tree/main/mods/coop"}
+    ]}"#;
+    let mods = parse_viper(body);
+    let ids: Vec<&str> = mods.iter().map(|m| m.id.as_str()).collect();
+    assert_eq!(
+        ids,
+        [
+            "viper-spotify-radio",
+            "viper-noclip-menu",
+            "viper-home",
+            "viper-elsewhere",
+            "viper-gta6-nude",
+            "viper-couch-coop"
+        ]
+    );
+    assert_eq!(
+        mods[0].repo,
+        "https://github.com/viper-mods/mod-spotify-radio"
+    );
+    assert_eq!(mods[0].category, "audio");
+    assert_eq!(mods[0].trust, "B");
+    assert!(mods[0].checked);
+    assert_eq!(mods[0].needs.as_deref(), Some("VIper"));
+    assert_eq!(mods[0].keys, ["viper-spotify-radio"]);
+    assert_eq!(mods[1].repo, "https://viper-mods.com/mods/noclip-menu");
+    assert_eq!(mods[1].category, "menus");
+    assert_eq!(mods[1].trust, "C");
+    assert!(!mods[1].checked);
+    assert_eq!(mods[2].repo, "https://viper-mods.com/mods/home");
+    assert_eq!(mods[3].repo, "https://viper-mods.com/mods/elsewhere");
+    assert!(mods[4].adult);
+    assert_eq!(mods[5].category, "online");
+    assert!(parse_viper(b"not json").is_empty());
+}
+
+#[cfg(test)]
+#[test]
+fn every_mod_gets_a_stable_key() {
+    assert_eq!(
+        url_key("https://www.GitHub.com/Outcome/VI-Ultrawide.git/"),
+        "github.com/outcome/vi-ultrawide"
+    );
+    assert_eq!(url_key("https://gitlab.com/a/b/"), "gitlab.com/a/b");
+    let docs = from_port_docs();
+    assert!(docs.iter().all(|m| m.repo.starts_with("https://")));
+    let merged = merge_catalogs(vec![docs]);
+    let wide = merged.iter().find(|m| m.name == "VI-Ultrawide").unwrap();
+    assert_eq!(wide.keys, ["github.com/outcome/vi-ultrawide"]);
+    assert_eq!(wide.id, "github.com/outcome/vi-ultrawide");
+}
+
+#[cfg(test)]
+#[test]
+fn feeds_must_answer_from_the_host_that_was_asked() {
+    assert!(same_host(
+        "https://portwatch-vi.xyz/data/mods.json",
+        "https://PortWatch-VI.xyz/data/mods.json?x=1"
+    ));
+    assert!(!same_host(
+        "https://portwatch-vi.xyz/data/mods.json",
+        "https://portwatch-vi.xyz.evil.example/data/mods.json"
+    ));
+    assert!(!same_host(
+        "https://viper-mods.com/mods.json",
+        "http://viper-mods.com/mods.json"
+    ));
+    assert!(!same_host("http://a.example/x", "http://a.example/x"));
+    assert!(PORTWATCH_URLS
+        .iter()
+        .chain([&CATALOG_URL, &VIPER_URL])
+        .all(|url| url.starts_with("https://")));
 }
 
 #[cfg(test)]
