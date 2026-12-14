@@ -28,4 +28,13 @@ export default {
     alt: "Alt",
     shift: "Mayús",
   },
+  hold: {
+    title: "Preparando el juego",
+    count: "{made} de {total} pipelines",
+    left: { other: "Quedan unos {count} min" },
+    underMinute: "Queda menos de un minuto",
+    measuring: "Calculando el tiempo restante…",
+    keys: "El teclado y el ratón esperan hasta que termine.",
+    playNow: "Jugar ya",
+  },
 } satisfies Translation<typeof en>

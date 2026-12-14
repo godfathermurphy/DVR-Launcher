@@ -1,5 +1,6 @@
 use regex::Regex;
 use serde::Serialize;
+use std::collections::VecDeque;
 use std::io::{BufRead, BufReader, Read};
 use std::path::Path;
 use std::sync::OnceLock;
@@ -228,6 +229,65 @@ fn pipelines(t: &str) -> Option<Update> {
 
 const REPAINT_GAP: Duration = Duration::from_millis(120);
 
+const ETA_GAP: f64 = 2.0;
+const ETA_KEPT: usize = 5;
+const ETA_FEWEST: usize = 3;
+const ETA_SILENT: f64 = 45.0;
+
+#[derive(Default, Clone)]
+pub(crate) struct Eta {
+    phase: Option<Phase>,
+    points: VecDeque<(f64, u64)>,
+    shown: Option<(f64, f64)>,
+}
+
+impl Eta {
+    pub(crate) fn note(&mut self, at: f64, phase: Phase, done: u64, total: u64) {
+        let older = self.points.back().is_some_and(|&(_, last)| done < last);
+        if self.phase != Some(phase) || older {
+            *self = Self {
+                phase: Some(phase),
+                ..Self::default()
+            };
+        }
+        if self
+            .points
+            .back()
+            .is_some_and(|&(last, _)| at - last < ETA_GAP)
+        {
+            return;
+        }
+        self.points.push_back((at, done));
+        while self.points.len() > ETA_KEPT + 1 {
+            self.points.pop_front();
+        }
+        let left = total.saturating_sub(done);
+        if left == 0 {
+            self.shown = Some((at, 0.0));
+            return;
+        }
+        let mut rates: Vec<f64> = self
+            .points
+            .iter()
+            .zip(self.points.iter().skip(1))
+            .map(|(&(t0, d0), &(t1, d1))| d1.saturating_sub(d0) as f64 / (t1 - t0).max(0.001))
+            .collect();
+        rates.sort_by(f64::total_cmp);
+        let rate = (rates.len() >= ETA_FEWEST).then(|| rates[(rates.len() - 1) / 2]);
+        self.shown = rate
+            .filter(|&rate| rate > 0.0)
+            .map(|rate| (at, left as f64 / rate));
+    }
+
+    pub(crate) fn left(&self, now: f64) -> Option<f64> {
+        let &(last, _) = self.points.back()?;
+        if now - last > ETA_SILENT {
+            return None;
+        }
+        self.shown.map(|(t, secs)| (secs - (now - t)).max(0.0))
+    }
+}
+
 #[derive(Default)]
 pub struct Tracker {
     now: Option<Progress>,
@@ -236,6 +296,8 @@ pub struct Tracker {
     compiled: u64,
     repainted: Option<Instant>,
     memory_low: bool,
+    clock: Option<Instant>,
+    eta: Eta,
 }
 
 impl Tracker {
@@ -253,6 +315,11 @@ impl Tracker {
 
     pub fn memory_low(&self) -> bool {
         self.memory_low
+    }
+
+    pub fn left_secs(&self) -> Option<u64> {
+        let now = self.clock?.elapsed().as_secs_f64();
+        self.eta.left(now).map(|secs| secs.ceil() as u64)
     }
 
     pub fn observe(&mut self, line: &str) -> bool {
@@ -322,6 +389,14 @@ impl Tracker {
             let total = p.total.unwrap_or(p.done).max(p.done);
             p.done = total;
             p.total = Some(total);
+        }
+        if let Some(total) = p.total.filter(|&t| t > 0) {
+            let at = self
+                .clock
+                .get_or_insert_with(Instant::now)
+                .elapsed()
+                .as_secs_f64();
+            self.eta.note(at, p.phase, p.done, total);
         }
         self.now = Some(p);
     }
@@ -700,5 +775,117 @@ mod tests {
         tracker.observe(&line(0));
         assert_eq!(tracker.view(), at(Phase::Pipelines, 60000, Some(60000), 0));
         assert!(!tracker.observe("INFO larp::mods: mod loaded (3 being made)"));
+    }
+
+    fn timed(points: &[(f64, u64)], total: u64) -> Eta {
+        let mut eta = Eta::default();
+        for &(at, done) in points {
+            eta.note(at, Phase::Pipelines, done, total);
+        }
+        eta
+    }
+
+    #[test]
+    fn a_burst_of_stored_pipelines_does_not_shrink_the_time_left() {
+        let total = 93728;
+        let left = [
+            (0.0, 93728),
+            (6.0, 93189),
+            (11.0, 92619),
+            (16.0, 92144),
+            (21.0, 89130),
+            (27.0, 40823),
+            (32.0, 40512),
+            (37.0, 36600),
+            (42.0, 34080),
+            (47.0, 31404),
+            (52.0, 29489),
+            (58.0, 24066),
+        ];
+        let points: Vec<(f64, u64)> = left.iter().map(|&(t, l)| (t, total - l)).collect();
+        let after_burst = timed(&points[..6], total).left(27.0).unwrap();
+        assert!(
+            after_burst > 300.0,
+            "one burst interval is not the rate: {after_burst}"
+        );
+        for (end, low, high) in [(8, 45.0, 80.0), (10, 45.0, 80.0), (12, 35.0, 60.0)] {
+            let (at, _) = points[end - 1];
+            let secs = timed(&points[..end], total).left(at).unwrap();
+            assert!(
+                (low..=high).contains(&secs),
+                "at {at} s the count falls about 560 a second: {secs}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_warm_cache_shows_a_short_time() {
+        let total = 93066;
+        let points = [
+            (0.0, 0),
+            (5.0, 868),
+            (10.0, 61930),
+            (15.0, 77197),
+            (20.0, 93066),
+        ];
+        let secs = timed(&points[..4], total).left(15.0).unwrap();
+        assert!((4.0..=7.0).contains(&secs), "{secs}");
+        assert_eq!(timed(&points, total).left(20.0), Some(0.0));
+    }
+
+    #[test]
+    fn the_time_waits_for_enough_readings_and_stalls_say_nothing() {
+        let eta = timed(&[(0.0, 0), (5.0, 500), (10.0, 1000)], 60000);
+        assert_eq!(eta.left(10.0), None, "two intervals are too few");
+        let eta = timed(&[(0.0, 0), (5.0, 500), (10.0, 1000), (15.0, 1500)], 60000);
+        let secs = eta.left(15.0).unwrap();
+        assert!((secs - 585.0).abs() < 1.0, "{secs}");
+        assert!(
+            (eta.left(25.0).unwrap() - 575.0).abs() < 1.0,
+            "it counts down between readings"
+        );
+        assert_eq!(eta.left(70.0), None, "silent for too long");
+        let stalled = timed(
+            &[(0.0, 0), (5.0, 500), (10.0, 500), (15.0, 500), (20.0, 500)],
+            60000,
+        );
+        assert_eq!(stalled.left(20.0), None);
+        let mut fresh = timed(&[(0.0, 0), (5.0, 500), (10.0, 1000), (15.0, 1500)], 60000);
+        fresh.note(16.0, Phase::Pipelines, 1600, 60000);
+        assert!(
+            (fresh.left(16.0).unwrap() - 584.0).abs() < 1.0,
+            "readings closer than the gap are left out"
+        );
+        fresh.note(20.0, Phase::Storing, 10, 100);
+        assert_eq!(fresh.left(20.0), None, "a new phase starts again");
+    }
+
+    #[test]
+    fn the_rate_follows_most_of_the_last_readings() {
+        let mut slow = timed(&[(0.0, 0), (5.0, 1000), (10.0, 2000), (15.0, 3000)], 60000);
+        let fast = slow.left(15.0).unwrap();
+        for (i, at) in [20.0, 25.0, 30.0, 35.0].into_iter().enumerate() {
+            slow.note(at, Phase::Pipelines, 3000 + 100 * (i as u64 + 1), 60000);
+        }
+        let later = slow.left(35.0).unwrap();
+        assert!(later > fast * 2.0, "{fast} then {later}");
+        let mut quick = timed(&[(0.0, 0), (5.0, 100), (10.0, 200), (15.0, 300)], 60000);
+        quick.note(20.0, Phase::Pipelines, 5000, 60000);
+        quick.note(25.0, Phase::Pipelines, 10000, 60000);
+        assert!(
+            quick.left(25.0).unwrap() > 1000.0,
+            "two fast readings of five are not yet the rate"
+        );
+        quick.note(30.0, Phase::Pipelines, 15000, 60000);
+        let now = quick.left(30.0).unwrap();
+        assert!((40.0..=60.0).contains(&now), "{now}");
+    }
+
+    #[test]
+    fn the_tracker_reports_the_time_left() {
+        let mut tracker = Tracker::default();
+        assert_eq!(tracker.left_secs(), None);
+        tracker.observe("1000 of 60000, 3 s");
+        assert_eq!(tracker.left_secs(), None);
     }
 }

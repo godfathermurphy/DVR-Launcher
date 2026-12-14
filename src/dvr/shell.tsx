@@ -5,6 +5,7 @@ import { motion } from "motion/react"
 import { useShallow } from "zustand/react/shallow"
 import { Boxes, Gauge, Home, Layers, PanelLeftClose, PanelLeftOpen, Puzzle, Save, Settings } from "lucide-react"
 import { WindowControls } from "@/components/shell/window-controls"
+import { DvrNeon } from "@/components/fx/dvr-neon"
 import { Tooltip, TooltipProvider } from "@/components/ui/tooltip"
 import { Dialogs } from "@/features/dialogs/dialogs"
 import { ShareDialog } from "@/features/bench/share-dialog"
@@ -74,7 +75,7 @@ function Rail({ screen, onScreen }: { screen: DvrScreen; onScreen: (s: DvrScreen
       <div data-tauri-drag-region className="drag absolute inset-x-0 top-0 hidden h-11 rtl:block" />
       <div className={cn("mb-3 flex items-center", small ? "flex-col gap-2" : "gap-2.5 px-1")}>
         <button type="button" onClick={() => onScreen("home")} aria-label={t("dvr.nav.home")} className="shrink-0">
-          <img src="/logo.png" alt="" width={38} height={38} draggable={false} className="rounded-[11px]" />
+          <DvrNeon size={44} className="-m-[3px]" />
         </button>
         {!small && (
           <div className="min-w-0 flex-1 leading-tight">

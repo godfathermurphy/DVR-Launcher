@@ -25,4 +25,13 @@ export default {
     alt: "Alt",
     shift: "Shift",
   },
+  hold: {
+    title: "Getting the game ready",
+    count: "{made} of {total} pipelines",
+    left: { one: "About 1 min left", other: "About {count} min left" },
+    underMinute: "Less than a minute left",
+    measuring: "Working out the time left…",
+    keys: "Keyboard and mouse wait until it is done.",
+    playNow: "Play now",
+  },
 } as const

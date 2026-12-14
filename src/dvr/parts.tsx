@@ -4,7 +4,7 @@ import { useShallow } from "zustand/react/shallow"
 import { Check, ChevronDown, Cpu, Download, Loader2, Play, Settings2, Square } from "lucide-react"
 import { actionState, startPlay } from "@/features/library/primary-action"
 import { useT } from "@/i18n"
-import type { JobProgress, Project } from "@/lib/types"
+import type { Project } from "@/lib/types"
 import { run, useAlias, useSelected, useStore } from "@/lib/store"
 import { cn } from "@/lib/utils"
 import { installWithRuntimes } from "./runtimes"
@@ -72,56 +72,11 @@ export function usePlayed(): Project | null {
   return selected?.installed ? selected : (lastPlayed ?? selected)
 }
 
-const TIMED = new Set(["compiling", "translating", "pipelines", "storing", "receiving"])
-
-const WINDOW_MS = 90_000
-
-export function useTimeLeft(progress: JobProgress | null | undefined): number | null {
-  const latest = useRef(progress)
-  latest.current = progress
-  const samples = useRef<{ phase: string; points: [number, number][] } | null>(null)
-  const smooth = useRef<number | null>(null)
-  const [left, setLeft] = useState<number | null>(null)
-  const timed = !!progress?.total && TIMED.has(progress.phase)
-  useEffect(() => {
-    if (!timed) {
-      samples.current = null
-      smooth.current = null
-      setLeft(null)
-      return
-    }
-    const sample = () => {
-      const p = latest.current
-      if (!p?.total || !TIMED.has(p.phase)) return
-      const now = Date.now()
-      const s = samples.current
-      const last = s?.points[s.points.length - 1]
-      if (!s || s.phase !== p.phase || (last && p.done < last[1])) {
-        samples.current = { phase: p.phase, points: [[now, p.done]] }
-        smooth.current = null
-        setLeft(null)
-        return
-      }
-      s.points.push([now, p.done])
-      while (s.points.length > 2 && now - s.points[0][0] > WINDOW_MS) s.points.shift()
-      const [t0, d0] = s.points[0]
-      const seconds = (now - t0) / 1000
-      const made = p.done - d0
-      if (seconds < 15) return
-      if (made <= 0) {
-        smooth.current = null
-        setLeft(null)
-        return
-      }
-      const raw = (((p.total - p.done) / made) * seconds) / 60
-      smooth.current = smooth.current === null ? raw : smooth.current * 0.6 + raw * 0.4
-      setLeft(Math.max(1, Math.round(smooth.current)))
-    }
-    sample()
-    const id = setInterval(sample, 3000)
-    return () => clearInterval(id)
-  }, [timed])
-  return left
+export function useTimeLeft(): number | null {
+  return useStore((s) => {
+    const secs = s.snap?.job.running ? s.snap.job.left_secs : null
+    return typeof secs === "number" && Number.isFinite(secs) ? Math.max(1, Math.round(secs / 60)) : null
+  })
 }
 
 export function MainButton({ p, compact = false }: { p: Project; compact?: boolean }) {
@@ -212,8 +167,7 @@ function PlayingButton({ compact }: { compact: boolean }) {
 
 function BusyButton({ className, label, share, compact }: { className: string; label: string; share: number | null; compact: boolean }) {
   const t = useT()
-  const progress = useStore((s) => s.snap?.job.progress ?? null)
-  const left = useTimeLeft(progress)
+  const left = useTimeLeft()
   return (
     <div role="status" aria-live="polite" className={cn(className, "bg-white/[0.07] px-4 text-fg", compact ? "text-[12.5px]" : "text-[14px]")}>
       <span className="absolute inset-x-0 bottom-0 h-1 bg-white/10">

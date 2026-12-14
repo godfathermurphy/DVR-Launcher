@@ -72,6 +72,7 @@ mod session_record;
 mod settings_store;
 mod shader_cache;
 mod splash;
+mod start_hold;
 mod storage;
 mod story_saves;
 mod streamline;
@@ -344,6 +345,25 @@ async fn ingame_bar_info() -> Option<ingame_bar::Info> {
 }
 
 #[tauri::command]
+async fn start_hold_info() -> Option<start_hold::Info> {
+    start_hold::info()
+}
+
+#[tauri::command]
+async fn start_hold_do(
+    what: String,
+    rect: Option<[f64; 4]>,
+    scale: Option<f64>,
+) -> Result<(), String> {
+    match (what.as_str(), rect) {
+        ("skip", _) => start_hold::skip(),
+        ("button", Some(rect)) => start_hold::button(rect, scale.unwrap_or(1.0)),
+        _ => return Err(format!("unknown: {what}")),
+    }
+    Ok(())
+}
+
+#[tauri::command]
 async fn ingame_bar_do(what: String, handle: tauri::AppHandle) -> Result<(), String> {
     match what.as_str() {
         "launcher" => {
@@ -414,6 +434,7 @@ fn main() {
                     splash::LABEL,
                     update_screen::LABEL,
                     ingame_bar::LABEL,
+                    start_hold::LABEL,
                     tray::LABEL,
                 ])
                 .build(),
@@ -423,6 +444,7 @@ fn main() {
         .setup(|tauri_app| {
             splash::init(tauri_app.handle().clone());
             ingame_bar::init(tauri_app.handle().clone());
+            start_hold::init(tauri_app.handle().clone());
             #[cfg(target_os = "macos")]
             install_macos_menu(&tauri_app.handle().clone())?;
             let handle = tauri_app.handle().clone();
@@ -443,6 +465,7 @@ fn main() {
                     &window,
                     std::sync::Arc::new(move |line: String| {
                         eprintln!("{line}");
+                        webview_guard::record(&line);
                         if let Some(shared) = handle.try_state::<Shared>() {
                             if let Ok(app) = shared.app.try_lock() {
                                 app.note(line);
@@ -551,6 +574,9 @@ fn main() {
                 return;
             }
             if let tauri::WindowEvent::Focused(true) = event {
+                if let Some(main) = window.app_handle().get_webview_window("main") {
+                    webview_guard::redraw_if_stale(&main);
+                }
                 if let Some(shared) = window.try_state::<Shared>() {
                     if let Ok(mut state) = shared.app.try_lock() {
                         if state.game_on() {
@@ -593,6 +619,8 @@ fn main() {
             window_look,
             ingame_bar_info,
             ingame_bar_do,
+            start_hold_info,
+            start_hold_do,
             tray_do,
             main_ready
         ])

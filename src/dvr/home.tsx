@@ -189,10 +189,10 @@ function ConsolePicker({ p }: { p: Project }) {
               {seriesS ? <SeriesSArt className="h-[58px] w-[32px] shrink-0" /> : <SeriesXArt className="h-[58px] w-[32px] shrink-0" />}
               <div className="min-w-0 pb-0.5">
                 <div className="text-[10px] font-semibold tracking-[0.22em] text-fg-3 uppercase" dir="ltr">Xbox</div>
-                <div className="font-display text-[17px] leading-tight font-extrabold" dir="ltr">{seriesS ? "Series S" : "Series X"}</div>
+                <div className="font-display text-[17px] leading-tight font-extrabold whitespace-nowrap" dir="ltr">{seriesS ? "Series S" : "Series X"}</div>
               </div>
-              {on && <Check className="ms-auto size-4 shrink-0 self-start text-[var(--dvr-accent-text)]" />}
             </div>
+            {on && <Check className="absolute end-2.5 top-2.5 size-4 text-[var(--dvr-accent-text)]" />}
             <p className="mt-2 text-[11.5px] leading-snug text-fg-3">{t(seriesS ? "dvr.console.sHint" : "dvr.console.xHint")}</p>
             {suggestS === seriesS && <span className="mt-1.5 w-fit rounded-md bg-white/[0.08] px-1.5 py-0.5 text-[10.5px] font-semibold text-fg-2">{t("dvr.console.yours")}</span>}
           </button>

@@ -555,6 +555,7 @@ pub(crate) struct SettingsPatch {
     play_on_open: Option<bool>,
     warm_pipelines: Option<bool>,
     ingame_bar: Option<bool>,
+    start_hold: Option<bool>,
     quit_on_close: Option<bool>,
     manual_updates: Option<bool>,
     quit_hotkey: Option<String>,
@@ -1538,6 +1539,9 @@ impl App {
                 if let Some(v) = patch.ingame_bar {
                     self.saved.ingame_bar = v;
                 }
+                if let Some(v) = patch.start_hold {
+                    self.saved.start_hold_off = !v;
+                }
                 if let Some(v) = patch.quit_on_close {
                     self.saved.quit_on_close = v;
                 }
@@ -2490,6 +2494,7 @@ impl App {
                 .screen
                 .as_ref()
                 .map(|screen| (screen.width, screen.height)),
+            hz: system.hardware.screen.as_ref().and_then(|screen| screen.hz),
             nvidia_driver: gpu
                 .filter(|g| g.vendor == crate::system::Vendor::Nvidia)
                 .and_then(|g| system.driver_of(&g.name))
@@ -2578,7 +2583,7 @@ impl App {
             "display": facts.display,
             "series_s": if console_auto { crate::auto_tune::series_s(&facts) } else { None },
             "changes": changes,
-            "advice": crate::auto_tune::advice(&facts, version, &now),
+            "advice": crate::auto_tune::advice(&facts, version, measured.as_ref(), &now),
             "measured": measured,
             "undo": undo,
             "hags_off": facts.hags_on == Some(false),

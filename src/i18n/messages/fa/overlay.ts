@@ -28,4 +28,13 @@ export default {
     alt: "Alt",
     shift: "Shift",
   },
+  hold: {
+    title: "آماده‌سازی بازی",
+    count: "{made} از {total} پایپ‌لاین",
+    left: { other: "حدود {count} دقیقه مانده" },
+    underMinute: "کمتر از یک دقیقه مانده",
+    measuring: "در حال حساب زمان باقی‌مانده…",
+    keys: "صفحه‌کلید و ماوس تا پایان کار منتظر می‌مانند.",
+    playNow: "همین حالا بازی کن",
+  },
 } satisfies Translation<typeof en>

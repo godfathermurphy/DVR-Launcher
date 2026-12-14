@@ -25,4 +25,13 @@ export default {
     alt: "Alt",
     shift: "Shift",
   },
+  hold: {
+    title: "نجهّز اللعبة",
+    count: "{made} من {total} بايبلاين",
+    left: { one: "باقي دقيقة تقريباً", two: "باقي دقيقتين تقريباً", few: "باقي تقريباً {count} دقايق", many: "باقي تقريباً {count} دقيقة", other: "باقي تقريباً {count} دقيقة" },
+    underMinute: "باقي أقل من دقيقة",
+    measuring: "نحسب الوقت الباقي…",
+    keys: "الكيبورد والماوس يوقفون لين يخلص.",
+    playNow: "العب الحين",
+  },
 } as const

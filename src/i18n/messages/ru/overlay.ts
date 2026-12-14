@@ -28,4 +28,13 @@ export default {
     alt: "Alt",
     shift: "Shift",
   },
+  hold: {
+    title: "Игра готовится",
+    count: "{made} из {total} пайплайнов",
+    left: { other: "Осталось около {count} мин" },
+    underMinute: "Осталось меньше минуты",
+    measuring: "Считаем оставшееся время…",
+    keys: "Клавиатура и мышь ждут, пока всё не будет готово.",
+    playNow: "Играть сейчас",
+  },
 } satisfies Translation<typeof en>

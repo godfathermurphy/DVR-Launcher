@@ -395,6 +395,7 @@ export interface Snapshot {
     build_from_source?: boolean
     play_on_open: boolean
     ingame_bar: boolean
+    start_hold: boolean
     quit_on_close?: boolean
     manual_updates?: boolean
     quit_hotkey: string
@@ -448,6 +449,7 @@ export interface Snapshot {
     failed: boolean
     stoppable: boolean
     progress: JobProgress | null
+    left_secs?: number | null
     prep: "launcher" | "game" | null
     memory_low?: boolean
     live?: LiveStats | null
@@ -896,7 +898,7 @@ export type Action =
   | { type: "find_game_files" }
   | {
       type: "set_settings"
-      patch: Partial<{ warm_before_play: boolean; fast_shaders: boolean; share_reports: boolean; build_from_source: boolean; play_on_open: boolean; ingame_bar: boolean; quit_on_close: boolean; manual_updates: boolean; quit_hotkey: string; warm_pipelines: boolean; launch_args: string; extra_env: string; proxy_url: string }>
+      patch: Partial<{ warm_before_play: boolean; fast_shaders: boolean; share_reports: boolean; build_from_source: boolean; play_on_open: boolean; ingame_bar: boolean; start_hold: boolean; quit_on_close: boolean; manual_updates: boolean; quit_hotkey: string; warm_pipelines: boolean; launch_args: string; extra_env: string; proxy_url: string }>
     }
   | { type: "set_default_graphics"; graphics: Graphics }
   | { type: "set_project_graphics"; repo: string; graphics: Graphics | null }

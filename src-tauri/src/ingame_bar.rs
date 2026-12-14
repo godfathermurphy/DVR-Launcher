@@ -156,7 +156,8 @@ fn watch(app: &AppHandle, pid: u32, showing: u64, running: &impl Fn() -> bool) {
         };
         let ours = window.unwrap_or(0);
         let game = crate::fullscreen::game_rect(pid);
-        let splash = app.get_webview_window(crate::splash::LABEL).is_some();
+        let splash =
+            app.get_webview_window(crate::splash::LABEL).is_some() || crate::start_hold::showing();
         let wanted = !hidden && !splash && crate::platform::in_front(pid, ours);
         if ours != 0 && crate::platform::is_front(ours) {
             crate::fullscreen::focus_game(pid);

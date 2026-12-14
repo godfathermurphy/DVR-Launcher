@@ -157,6 +157,8 @@ pub(crate) struct Saved {
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub(crate) fast_shaders_off: bool,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) start_hold_off: bool,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub(crate) share_reports: bool,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub(crate) build_from_source: bool,
@@ -782,6 +784,7 @@ pub(crate) struct Job {
     progress: crate::progress::Tracker,
     in_game_prep: bool,
     live: crate::live_stats::Live,
+    hold: crate::start_hold::Signals,
     log: Vec<String>,
     omitted_log_lines: usize,
     imported_project: Option<Project>,
@@ -821,6 +824,7 @@ struct Launch {
     warm_first: bool,
     pipelines: bool,
     ingame_bar: bool,
+    start_hold: bool,
     quit_hotkey: crate::quit_hotkey::Setting,
     vicemods_preset: Option<String>,
     args: Vec<String>,
@@ -3736,6 +3740,7 @@ impl App {
                 .then(|| self.private_text()),
             pipelines: self.saved.warm_pipelines,
             ingame_bar: self.saved.ingame_bar,
+            start_hold: !self.saved.start_hold_off,
             quit_hotkey: self.saved.quit_hotkey,
             vicemods_preset: matches!(kind, Kind::Play(_))
                 .then(|| self.vicemods_play_preset(&p))
@@ -3949,6 +3954,7 @@ fn stage(job: &Arc<Mutex<Job>>, ctx: &Ctx, s: &str) {
     j.progress.reset();
     j.in_game_prep = false;
     j.live = crate::live_stats::Live::default();
+    j.hold = crate::start_hold::Signals::default();
     j.log.push(format!("== {s}"));
     ctx.request_repaint();
 }
@@ -6563,6 +6569,7 @@ fn test_launch(dir: PathBuf) -> Launch {
         warm_first: false,
         pipelines: false,
         ingame_bar: false,
+        start_hold: false,
         quit_hotkey: crate::quit_hotkey::Setting::default(),
         vicemods_preset: None,
         args: Vec::new(),
@@ -10383,11 +10390,12 @@ fn play(
         job.lock().unwrap().last_log.clear();
         let _ = std::fs::remove_file(project_state(&p.repo).join("last-run.txt"));
         let (bar, started) = (l.ingame_bar, crate::ingame_bar::now_ms());
-        let quit = l.quit_hotkey;
+        let (quit, hold) = (l.quit_hotkey, l.start_hold);
         let result = run_with(job, ctx, &mut command, |pid| {
             record_play_spawn(job, p, pid);
             follow_with_bar(job, p, bar, pid, started);
             follow_quit_hotkey(job, quit, pid);
+            follow_start_hold(job, p, hold, quit, pid);
             if let Err(error) = build_activity::BuildActivity::record_run(&target_dir(&p.repo)) {
                 job.lock()
                     .unwrap()
@@ -10603,7 +10611,7 @@ fn play(
     let fullscreen = l.fullscreen;
     let game_dir = l.game_dir.clone();
     let (bar, started) = (l.ingame_bar, crate::ingame_bar::now_ms());
-    let quit = l.quit_hotkey;
+    let (quit, hold) = (l.quit_hotkey, l.start_hold);
     job.lock().unwrap().stoppable = true;
     job.lock().unwrap().last_log.clear();
     let _ = std::fs::remove_file(project_state(&p.repo).join("last-run.txt"));
@@ -10622,6 +10630,7 @@ fn play(
         }
         follow_with_bar(job, p, bar, pid, started);
         follow_quit_hotkey(job, quit, pid);
+        follow_start_hold(job, p, hold, quit, pid);
         let job = job.clone();
         crate::splash::cover_start(&game_dir, pid, fullscreen, move || {
             job.lock().unwrap().pid == Some(pid)
@@ -10871,6 +10880,29 @@ fn follow_with_bar(job: &Arc<Mutex<Job>>, p: &Project, on: bool, pid: u32, start
     crate::ingame_bar::follow(pid, p.name.clone(), build, started, move || {
         job.lock().unwrap().pid == Some(pid)
     });
+}
+
+fn follow_start_hold(
+    job: &Arc<Mutex<Job>>,
+    p: &Project,
+    on: bool,
+    quit: crate::quit_hotkey::Setting,
+    pid: u32,
+) {
+    if !on {
+        return;
+    }
+    let (read, log) = (job.clone(), job.clone());
+    crate::start_hold::follow(
+        pid,
+        p.name.clone(),
+        quit,
+        move || {
+            let j = read.lock().unwrap();
+            (j.pid == Some(pid) && !j.stopped).then(|| j.hold.reading())
+        },
+        move |line| log.lock().unwrap().log.push(line),
+    );
 }
 
 fn follow_quit_hotkey(job: &Arc<Mutex<Job>>, keys: crate::quit_hotkey::Setting, pid: u32) {
@@ -11447,6 +11479,7 @@ fn run_with_output(
                 if !segment.again {
                     j.progress.observe(&line);
                     j.live.observe(&line);
+                    j.hold.observe(&line);
                 }
                 j.log.push(line);
                 if j.log.len() > 4000 {

@@ -28,4 +28,13 @@ export default {
     alt: "Alt",
     shift: "Shift",
   },
+  hold: {
+    title: "Oyun hazırlanıyor",
+    count: "{made} / {total} pipeline",
+    left: { other: "Yaklaşık {count} dk kaldı" },
+    underMinute: "Bir dakikadan az kaldı",
+    measuring: "Kalan süre hesaplanıyor…",
+    keys: "Klavye ve fare iş bitene kadar bekler.",
+    playNow: "Şimdi oyna",
+  },
 } satisfies Translation<typeof en>

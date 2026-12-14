@@ -28,4 +28,13 @@ export default {
     alt: "Alt",
     shift: "Shift",
   },
+  hold: {
+    title: "A játék előkészítése",
+    count: "{made} / {total} pipeline",
+    left: { other: "Még kb. {count} perc" },
+    underMinute: "Kevesebb mint egy perc",
+    measuring: "A hátralévő idő számolása…",
+    keys: "A billentyűzet és az egér vár, amíg elkészül.",
+    playNow: "Játék most",
+  },
 } satisfies Translation<typeof en>

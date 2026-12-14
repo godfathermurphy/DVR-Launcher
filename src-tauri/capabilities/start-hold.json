@@ -1,0 +1,11 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "start-hold",
+  "description": "What the start cover's window (src-tauri/src/start_hold.rs) may use: the core APIs only. It cannot move, close or focus windows itself; Play now goes through the launcher's start_hold_do command.",
+  "windows": [
+    "start-hold"
+  ],
+  "permissions": [
+    "core:default"
+  ]
+}

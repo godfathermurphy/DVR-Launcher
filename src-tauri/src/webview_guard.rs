@@ -1,6 +1,8 @@
 #![cfg_attr(not(windows), allow(dead_code))]
 
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::io::Write;
+use std::path::Path;
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -52,6 +54,47 @@ pub(crate) fn describe(failure: Failure) -> String {
 }
 
 static LAST_RELOAD: AtomicU64 = AtomicU64::new(0);
+
+static STALE: AtomicBool = AtomicBool::new(false);
+
+const LOG_MOST: u64 = 256 * 1024;
+
+pub(crate) fn hidden(visible: Option<bool>, minimized: Option<bool>) -> bool {
+    !visible.unwrap_or(false) || minimized.unwrap_or(true)
+}
+
+fn take_stale() -> bool {
+    STALE.swap(false, Ordering::Relaxed)
+}
+
+pub(crate) fn record(line: &str) {
+    record_in(&crate::launcher::workspace().join("logs"), line);
+}
+
+pub(crate) fn record_in(logs: &Path, line: &str) {
+    let path = logs.join("window.log");
+    if std::fs::metadata(&path).is_ok_and(|m| m.len() > LOG_MOST) {
+        if let Ok(text) = std::fs::read_to_string(&path) {
+            let half = text.len() / 2;
+            let keep = (half..=text.len())
+                .find(|&at| text.is_char_boundary(at))
+                .unwrap_or(text.len());
+            let cut = text[keep..].find('\n').map_or(keep, |at| keep + at + 1);
+            let _ = std::fs::write(&path, &text[cut..]);
+        }
+    }
+    if std::fs::create_dir_all(logs).is_err() {
+        return;
+    }
+    if let Ok(mut file) = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(&path)
+    {
+        let stamp = crate::job_log::history_stamp(SystemTime::now());
+        let _ = writeln!(file, "{stamp} {}", line.trim());
+    }
+}
 
 fn now_secs() -> u64 {
     SystemTime::now()
@@ -133,7 +176,8 @@ pub(crate) fn watch(window: &WebviewWindow, note: Arc<dyn Fn(String) + Send + Sy
 
 #[cfg(windows)]
 pub(crate) fn reshow(window: &WebviewWindow) {
-    if !window.is_visible().unwrap_or(false) || window.is_minimized().unwrap_or(true) {
+    if hidden(window.is_visible().ok(), window.is_minimized().ok()) {
+        STALE.store(true, Ordering::Relaxed);
         return;
     }
     let _ = window.with_webview(|webview| unsafe {
@@ -142,6 +186,24 @@ pub(crate) fn reshow(window: &WebviewWindow) {
         let _ = controller.SetIsVisible(true);
         let _ = controller.NotifyParentWindowPositionChanged();
     });
+}
+
+pub(crate) fn redraw_if_stale(window: &WebviewWindow) {
+    if !take_stale() {
+        return;
+    }
+    record("The window came back after its drawing was lost while hidden; it was drawn again.");
+    #[cfg(windows)]
+    {
+        let window = window.clone();
+        std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(200));
+            let again = window.clone();
+            let _ = window.run_on_main_thread(move || reshow(&again));
+        });
+    }
+    #[cfg(not(windows))]
+    let _ = window;
 }
 
 pub(crate) fn nudge(window: &WebviewWindow) {
@@ -164,6 +226,49 @@ fn a_dead_page_is_opened_again_but_never_in_a_loop() {
         fix_for(Failure::Page, Some(Duration::from_secs(5))),
         Fix::Reshow
     );
+}
+
+#[test]
+fn a_window_that_was_hidden_is_drawn_when_it_comes_back() {
+    assert!(hidden(Some(false), Some(false)));
+    assert!(hidden(Some(true), Some(true)));
+    assert!(hidden(None, None));
+    assert!(!hidden(Some(true), Some(false)));
+    STALE.store(true, Ordering::Relaxed);
+    assert!(take_stale());
+    assert!(!take_stale());
+}
+
+#[test]
+fn window_events_are_kept_in_a_small_log() {
+    let dir = std::env::temp_dir().join(format!("dvr-window-log-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    record_in(&dir, "first");
+    record_in(&dir, "second");
+    let text = std::fs::read_to_string(dir.join("window.log")).unwrap();
+    assert_eq!(text.lines().count(), 2);
+    assert!(text.lines().next().unwrap().ends_with(" first"));
+    let big = "x".repeat(1000);
+    for _ in 0..300 {
+        record_in(&dir, &big);
+    }
+    let size = std::fs::metadata(dir.join("window.log")).unwrap().len();
+    assert!(size <= LOG_MOST + 2000, "{size}");
+    let text = std::fs::read_to_string(dir.join("window.log")).unwrap();
+    assert!(text
+        .lines()
+        .all(|l| l.ends_with(&big) || l.ends_with("second") || l.ends_with("first")));
+    let _ = std::fs::remove_dir_all(&dir);
+    let arabic = "\u{0646}\u{0627}\u{0641}\u{0630}\u{0629} \u{0627}\u{0644}\u{0644}\u{0639}\u{0628}\u{0629} ".repeat(150);
+    for _ in 0..200 {
+        record_in(&dir, &arabic);
+    }
+    let size = std::fs::metadata(dir.join("window.log")).unwrap().len();
+    assert!(size <= LOG_MOST + 4000, "{size}");
+    let text = std::fs::read_to_string(dir.join("window.log")).unwrap();
+    assert!(text.lines().count() > 10);
+    assert!(text.lines().all(|l| l.ends_with(arabic.trim())));
+    let _ = std::fs::remove_dir_all(&dir);
 }
 
 #[test]

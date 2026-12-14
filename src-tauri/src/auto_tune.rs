@@ -14,6 +14,7 @@ pub(crate) struct Facts {
     pub mfg_unlocker: bool,
     pub hags_on: Option<bool>,
     pub display: Option<(u32, u32)>,
+    pub hz: Option<u32>,
     pub nvidia_driver: Option<(u32, u32)>,
 }
 
@@ -144,8 +145,130 @@ pub(crate) fn tuned(
     let mut out = picks(f, defs, now);
     if let Some(m) = m {
         adjust(&mut out, m, defs, now);
+        generation_by_measure(&mut out, f, m, defs, now);
     }
     out
+}
+
+const FG_ROOM_BUSY: f64 = 75.0;
+const FG_FULL_BUSY: f64 = 92.0;
+const FG_FULL_VRAM: f64 = 0.92;
+
+pub(crate) fn generation_most(f: &Facts) -> u32 {
+    let dlss = f.hags_on != Some(false);
+    match family(f) {
+        Family::Rtx(g) if g >= 50 && dlss => 4,
+        Family::Rtx(g) if g >= 40 && dlss && f.mfg_unlocker => 4,
+        Family::Rtx(g) if g >= 40 => 2,
+        Family::Rtx(_) if dlss && f.mfg_unlocker => 2,
+        Family::Radeon(_) => 2,
+        _ => 0,
+    }
+}
+
+fn lowest_base(times: u32) -> f64 {
+    match times {
+        4 => 35.0,
+        3 => 30.0,
+        _ => 24.0,
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Room {
+    Full,
+    Tight,
+    Free,
+}
+
+fn room(f: &Facts, m: &Measured) -> Option<Room> {
+    let tier = tier(f.vram_gb)?;
+    if m.busy.is_some_and(|b| b >= FG_FULL_BUSY) || m.vram.is_some_and(|v| v >= FG_FULL_VRAM) {
+        return Some(Room::Full);
+    }
+    let memory_limit = if tier <= Tier::Gb8 { 0.80 } else { 0.85 };
+    let free = m.busy.is_some_and(|b| b <= FG_ROOM_BUSY)
+        && m.vram.map_or(tier >= Tier::Gb12, |v| v <= memory_limit);
+    Some(if free { Room::Free } else { Room::Tight })
+}
+
+fn refresh(f: &Facts) -> f64 {
+    f64::from(f.hz.filter(|&hz| (30..=1000).contains(&hz)).unwrap_or(60))
+}
+
+fn fitting(f: &Facts, m: &Measured) -> Option<u32> {
+    let tier = tier(f.vram_gb)?;
+    if room(f, m)? != Room::Free {
+        return None;
+    }
+    let hz = refresh(f);
+    (2..=generation_most(f)).rev().find(|&times| {
+        let memory = times < 3 || tier >= Tier::Gb12 || m.vram.is_some_and(|v| v <= 0.75);
+        memory && m.fps >= lowest_base(times) && m.fps * f64::from(times) <= hz * 1.05
+    })
+}
+
+fn generation_by_measure(
+    out: &mut Vec<Pick>,
+    f: &Facts,
+    m: &Measured,
+    defs: &[Def],
+    now: &dyn Fn(&str) -> String,
+) {
+    if generation_most(f) < 2 {
+        return;
+    }
+    let Some(room) = room(f, m) else {
+        return;
+    };
+    let offered = |key: &str, value: &str| {
+        defs.iter()
+            .any(|d| d.key == key && !d.launch_only && d.choices.iter().any(|c| c == value))
+    };
+    let current = now("frame_generation");
+    let on = !(current.is_empty()
+        || current.eq_ignore_ascii_case("off")
+        || current.eq_ignore_ascii_case(crate::larp_settings::DEFAULT));
+    let set = |out: &mut Vec<Pick>, value: &str, why: &'static str| {
+        out.retain(|p| p.key != "frame_generation");
+        if !current.eq_ignore_ascii_case(value) && offered("frame_generation", value) {
+            out.push(Pick {
+                key: "frame_generation".to_owned(),
+                value: value.to_owned(),
+                why,
+            });
+        }
+    };
+    let keep = |out: &mut Vec<Pick>| {
+        if !on {
+            out.retain(|p| p.key != "frame_generation");
+        }
+    };
+    match (room, fitting(f, m)) {
+        (Room::Full, _) if on => set(out, "off", "fgFull"),
+        (Room::Free, Some(times)) => {
+            let why = match times {
+                4 => "mfg4x",
+                3 => "mfg3x",
+                _ => "fgMeasured",
+            };
+            set(out, &format!("{times}x"), why);
+            if times >= 3
+                && matches!(family(f), Family::Rtx(_))
+                && !now("frame_generator").eq_ignore_ascii_case("dlss")
+                && offered("frame_generator", "dlss")
+                && !out.iter().any(|p| p.key == "frame_generator")
+            {
+                out.push(Pick {
+                    key: "frame_generator".to_owned(),
+                    value: "dlss".to_owned(),
+                    why: "mfgDlss",
+                });
+            }
+        }
+        (Room::Free, None) if on && m.fps * 2.0 > refresh(f) * 1.05 => set(out, "off", "fgOverHz"),
+        _ => keep(out),
+    }
 }
 
 fn adjust(out: &mut Vec<Pick>, m: &Measured, defs: &[Def], now: &dyn Fn(&str) -> String) {
@@ -265,11 +388,13 @@ pub(crate) fn picks(f: &Facts, defs: &[Def], now: &dyn Fn(&str) -> String) -> Ve
     }
     let own_frame_generation =
         matches!(family, Family::Rtx(g) if g >= 40) || matches!(family, Family::Radeon(_));
-    if tier >= Tier::Gb12
-        && own_frame_generation
-        && is("frame_generation", crate::larp_settings::DEFAULT)
-    {
-        want("frame_generation", "2x", "fg2x");
+    let unlocked = matches!(family, Family::Rtx(_)) && generation_most(f) >= 2;
+    if tier >= Tier::Gb12 && is("frame_generation", crate::larp_settings::DEFAULT) {
+        if own_frame_generation {
+            want("frame_generation", "2x", "fg2x");
+        } else if unlocked {
+            want("frame_generation", "2x", "fgUnlocker");
+        }
     }
     if is("ssro_sample_count", "1") {
         want("ssro_sample_count", crate::larp_settings::DEFAULT, "ssro");
@@ -380,6 +505,7 @@ pub(crate) fn larpcity_version(build_txt: &str) -> Option<(u32, u32, u32)> {
 pub(crate) fn advice(
     f: &Facts,
     larpcity: Option<(u32, u32, u32)>,
+    measured: Option<&Measured>,
     now: &dyn Fn(&str) -> String,
 ) -> Vec<Advice> {
     let mut out = Vec::new();
@@ -399,8 +525,34 @@ pub(crate) fn advice(
     if wide_output && tier.is_some_and(|t| t <= Tier::Gb8) {
         say("res8gb", None);
     }
-    if matches!(family(f), Family::Rtx(g) if g < 40) {
-        say("noFg", None);
+    let dlss = f.hags_on != Some(false);
+    let free = measured.is_none_or(|m| room(f, m) == Some(Room::Free));
+    let unlocks = Facts {
+        mfg_unlocker: true,
+        ..f.clone()
+    };
+    match family(f) {
+        Family::Rtx(g) if g < 40 && !f.mfg_unlocker => {
+            if dlss && free && tier.is_some_and(|t| t >= Tier::Gb12) {
+                say("unlockFg", None);
+            } else {
+                say("noFg", None);
+            }
+        }
+        Family::Rtx(g)
+            if g < 50
+                && !f.mfg_unlocker
+                && dlss
+                && measured
+                    .and_then(|m| fitting(&unlocks, m))
+                    .is_some_and(|times| times >= 3) =>
+        {
+            say("unlockMfg", None);
+        }
+        _ => {}
+    }
+    if measured.is_none() && generation_most(f) >= 3 {
+        say("mfgMeasure", None);
     }
     if f.ram_gb > 0.0 && f.ram_gb <= 16.5 {
         say("ram16", None);
@@ -695,6 +847,233 @@ mod tests {
     }
 
     #[test]
+    fn frame_generation_follows_the_last_session_and_the_screen() {
+        let mut rtx50 = card("NVIDIA GeForce RTX 5070", Vendor::Nvidia, 12.0);
+        rtx50.hz = Some(144);
+        let room = Measured {
+            fps: 31.0,
+            low: Some(24.0),
+            vram: Some(0.7),
+            busy: Some(60.0),
+            minutes: 20.0,
+        };
+        let p = tuned(&rtx50, &larp(), Some(&room), &fresh);
+        assert_eq!(get(&p, "frame_generation"), Some("3x"));
+        assert_eq!(get(&p, "frame_generator"), Some("dlss"));
+        assert!(p.iter().any(|x| x.why == "mfg3x"));
+        let quick = Measured { fps: 36.0, ..room };
+        assert_eq!(
+            get(
+                &tuned(&rtx50, &larp(), Some(&quick), &fresh),
+                "frame_generation"
+            ),
+            Some("4x")
+        );
+        let faster = Measured { fps: 40.0, ..room };
+        assert_eq!(
+            get(
+                &tuned(&rtx50, &larp(), Some(&faster), &fresh),
+                "frame_generation"
+            ),
+            Some("3x"),
+            "4x of 40 is over a 144 Hz screen"
+        );
+        let mut at_60 = rtx50.clone();
+        at_60.hz = Some(60);
+        assert_eq!(
+            get(
+                &tuned(&at_60, &larp(), Some(&room), &fresh),
+                "frame_generation"
+            ),
+            Some("2x")
+        );
+        assert_eq!(
+            get(
+                &tuned(&at_60, &larp(), Some(&faster), &fresh),
+                "frame_generation"
+            ),
+            None,
+            "a game already near 60 on a 60 Hz screen gains nothing"
+        );
+        let on = |value: &'static str| {
+            move |key: &str| {
+                if key == "frame_generation" {
+                    value.to_owned()
+                } else {
+                    "default".to_owned()
+                }
+            }
+        };
+        let over = tuned(&at_60, &larp(), Some(&faster), &on("2x"));
+        assert_eq!(get(&over, "frame_generation"), Some("off"));
+        assert!(over.iter().any(|x| x.why == "fgOverHz"));
+        let busy = Measured {
+            busy: Some(85.0),
+            ..room
+        };
+        assert_eq!(
+            get(
+                &tuned(&rtx50, &larp(), Some(&busy), &fresh),
+                "frame_generation"
+            ),
+            None,
+            "no room on the card: the 12 GB table's 2x is not proposed"
+        );
+        assert_eq!(
+            get(
+                &tuned(&rtx50, &larp(), Some(&busy), &on("2x")),
+                "frame_generation"
+            ),
+            None,
+            "a busy card keeps what the player chose"
+        );
+        let full = Measured {
+            busy: Some(97.0),
+            ..room
+        };
+        let off = tuned(&rtx50, &larp(), Some(&full), &on("4x"));
+        assert_eq!(get(&off, "frame_generation"), Some("off"));
+        assert!(off.iter().any(|x| x.why == "fgFull"));
+        let mut rtx40 = card("NVIDIA GeForce RTX 4070", Vendor::Nvidia, 12.0);
+        rtx40.hz = Some(144);
+        assert_eq!(
+            get(
+                &tuned(&rtx40, &larp(), Some(&room), &fresh),
+                "frame_generation"
+            ),
+            Some("2x")
+        );
+        rtx40.mfg_unlocker = true;
+        assert_eq!(
+            get(
+                &tuned(&rtx40, &larp(), Some(&room), &fresh),
+                "frame_generation"
+            ),
+            Some("3x")
+        );
+        let rtx30 = card("NVIDIA GeForce RTX 3080", Vendor::Nvidia, 12.0);
+        assert_eq!(
+            get(
+                &tuned(&rtx30, &larp(), Some(&room), &fresh),
+                "frame_generation"
+            ),
+            None
+        );
+        let mut radeon = card("AMD Radeon RX 7800 XT", Vendor::Amd, 16.0);
+        radeon.hz = Some(144);
+        let p = tuned(&radeon, &larp(), Some(&room), &fresh);
+        assert_eq!(get(&p, "frame_generation"), Some("2x"));
+        assert_eq!(get(&p, "frame_generator"), None);
+        let mut small = card("NVIDIA GeForce RTX 5060", Vendor::Nvidia, 8.0);
+        small.hz = Some(144);
+        assert_eq!(
+            get(
+                &tuned(&small, &larp(), Some(&room), &fresh),
+                "frame_generation"
+            ),
+            Some("3x")
+        );
+        let tight = Measured {
+            vram: Some(0.78),
+            ..room
+        };
+        assert_eq!(
+            get(
+                &tuned(&small, &larp(), Some(&tight), &fresh),
+                "frame_generation"
+            ),
+            Some("2x"),
+            "8 GB with little memory to spare stays at 2x"
+        );
+        let mut no_hags = rtx50.clone();
+        no_hags.hags_on = Some(false);
+        assert_eq!(
+            get(
+                &tuned(&no_hags, &larp(), Some(&room), &fresh),
+                "frame_generation"
+            ),
+            Some("2x")
+        );
+    }
+
+    #[test]
+    fn the_mfg_unlocker_is_proposed_where_it_adds_frames() {
+        let keys = |a: Vec<Advice>| a.into_iter().map(|a| a.key).collect::<Vec<_>>();
+        let mut rtx30 = card("NVIDIA GeForce RTX 3080", Vendor::Nvidia, 10.0);
+        rtx30.hz = Some(144);
+        let told = keys(advice(&rtx30, None, None, &fresh));
+        assert!(told.contains(&"unlockFg"), "{told:?}");
+        assert!(!told.contains(&"noFg"));
+        assert_eq!(
+            get(&picks(&rtx30, &larp(), &fresh), "frame_generation"),
+            None
+        );
+        let small = card("NVIDIA GeForce RTX 3070", Vendor::Nvidia, 8.0);
+        let told = keys(advice(&small, None, None, &fresh));
+        assert!(told.contains(&"noFg") && !told.contains(&"unlockFg"));
+        let mut no_hags = rtx30.clone();
+        no_hags.hags_on = Some(false);
+        assert!(!keys(advice(&no_hags, None, None, &fresh)).contains(&"unlockFg"));
+        let busy = Measured {
+            fps: 28.0,
+            low: Some(20.0),
+            vram: Some(0.7),
+            busy: Some(88.0),
+            minutes: 20.0,
+        };
+        assert!(!keys(advice(&rtx30, None, Some(&busy), &fresh)).contains(&"unlockFg"));
+        let mut unlocked = rtx30.clone();
+        unlocked.mfg_unlocker = true;
+        let told = keys(advice(&unlocked, None, None, &fresh));
+        assert!(!told.contains(&"unlockFg") && !told.contains(&"noFg"));
+        assert!(!told.contains(&"mfgMeasure"), "RTX 30 stays at 2x");
+        let p = picks(&unlocked, &larp(), &fresh);
+        assert_eq!(get(&p, "frame_generation"), Some("2x"));
+        assert!(p.iter().any(|x| x.why == "fgUnlocker"));
+        let room = Measured {
+            fps: 33.0,
+            busy: Some(50.0),
+            vram: Some(0.6),
+            ..busy
+        };
+        assert_eq!(
+            get(
+                &tuned(&unlocked, &larp(), Some(&room), &fresh),
+                "frame_generation"
+            ),
+            Some("2x")
+        );
+        let mut rtx40 = card("NVIDIA GeForce RTX 4070 SUPER", Vendor::Nvidia, 12.0);
+        rtx40.hz = Some(165);
+        assert!(keys(advice(&rtx40, None, Some(&room), &fresh)).contains(&"unlockMfg"));
+        assert!(!keys(advice(&rtx40, None, None, &fresh)).contains(&"unlockMfg"));
+        let slow = Measured { fps: 26.0, ..room };
+        assert!(!keys(advice(&rtx40, None, Some(&slow), &fresh)).contains(&"unlockMfg"));
+        rtx40.hz = Some(60);
+        assert!(!keys(advice(&rtx40, None, Some(&room), &fresh)).contains(&"unlockMfg"));
+        let rtx50 = card("NVIDIA GeForce RTX 5070", Vendor::Nvidia, 12.0);
+        let told = keys(advice(&rtx50, None, Some(&room), &fresh));
+        assert!(!told.contains(&"unlockMfg") && !told.contains(&"unlockFg"));
+    }
+
+    #[test]
+    fn mfg_cards_are_told_to_measure_first() {
+        let rtx50 = card("NVIDIA GeForce RTX 5080", Vendor::Nvidia, 16.0);
+        let keys = |a: Vec<Advice>| a.into_iter().map(|a| a.key).collect::<Vec<_>>();
+        assert!(keys(advice(&rtx50, None, None, &fresh)).contains(&"mfgMeasure"));
+        let played = Measured {
+            fps: 30.0,
+            low: Some(24.0),
+            vram: Some(0.6),
+            busy: Some(55.0),
+            minutes: 15.0,
+        };
+        assert!(!keys(advice(&rtx50, None, Some(&played), &fresh)).contains(&"mfgMeasure"));
+        let rtx40 = card("NVIDIA GeForce RTX 4080", Vendor::Nvidia, 16.0);
+        assert!(!keys(advice(&rtx40, None, None, &fresh)).contains(&"mfgMeasure"));
+    }
+
+    #[test]
     fn weak_processors_are_eased_only_where_the_build_has_the_options() {
         let mut f = card("NVIDIA GeForce RTX 3060", Vendor::Nvidia, 12.0);
         f.threads = 8;
@@ -739,17 +1118,19 @@ mod tests {
         let v = larpcity_version("LarpCity v1.3.0 - Windows NVIDIA (UPDATE)\nBranch: x\n");
         assert_eq!(v, Some((1, 3, 0)));
         let keys = |a: Vec<Advice>| a.into_iter().map(|a| a.key).collect::<Vec<_>>();
-        assert!(keys(advice(&f, v, &fresh)).contains(&"update"));
-        assert!(!keys(advice(&f, Some((1, 3, 1)), &fresh)).contains(&"update"));
+        assert!(keys(advice(&f, v, None, &fresh)).contains(&"update"));
+        assert!(!keys(advice(&f, Some((1, 3, 1)), None, &fresh)).contains(&"update"));
         assert!(!keys(advice(
             &card("NVIDIA GeForce RTX 4080", Vendor::Nvidia, 16.0),
             v,
+            None,
             &fresh
         ))
         .contains(&"update"));
         assert_eq!(larpcity_version("Vodka build 3\n"), None);
         assert!(keys(advice(
             &card("NVIDIA GeForce RTX 3070", Vendor::Nvidia, 8.0),
+            None,
             None,
             &fresh
         ))
@@ -768,7 +1149,7 @@ mod tests {
                 "default".to_owned()
             }
         };
-        let a = advice(&f, None, &at_1440);
+        let a = advice(&f, None, None, &at_1440);
         assert!(keys(&a).contains(&"driver"));
         assert!(keys(&a).contains(&"res8gb"));
         assert_eq!(
@@ -778,9 +1159,9 @@ mod tests {
             Some("616.56")
         );
         f.nvidia_driver = Some((621, 47));
-        assert!(!keys(&advice(&f, None, &at_1440)).contains(&"driver"));
-        assert!(!keys(&advice(&f, None, &fresh)).contains(&"res8gb"));
+        assert!(!keys(&advice(&f, None, None, &at_1440)).contains(&"driver"));
+        assert!(!keys(&advice(&f, None, None, &fresh)).contains(&"res8gb"));
         let big = card("NVIDIA GeForce RTX 4080", Vendor::Nvidia, 16.0);
-        assert!(!keys(&advice(&big, None, &at_1440)).contains(&"res8gb"));
+        assert!(!keys(&advice(&big, None, None, &at_1440)).contains(&"res8gb"));
     }
 }

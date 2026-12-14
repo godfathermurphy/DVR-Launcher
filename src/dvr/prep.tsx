@@ -53,7 +53,7 @@ export function ShaderPrep({ p }: { p: Project }) {
   const [hidden, setHidden] = useState<number | null>(null)
   const raw = job?.progress ?? null
   const progress = raw && ["translating", "pipelines", "storing"].includes(raw.phase) ? raw : null
-  const left = useTimeLeft(progress)
+  const left = useTimeLeft()
   const elapsed = useElapsed(!!job)
   const share = progress?.total ? Math.min(1, progress.done / progress.total) : null
   const phase = progress?.phase

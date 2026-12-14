@@ -28,4 +28,13 @@ export default {
     alt: "Alt",
     shift: "Shift",
   },
+  hold: {
+    title: "正在準備遊戲",
+    count: "{made} / {total} 條管線",
+    left: { other: "約剩 {count} 分鐘" },
+    underMinute: "剩餘不到一分鐘",
+    measuring: "正在估算剩餘時間…",
+    keys: "完成前鍵盤和滑鼠會暫停。",
+    playNow: "立即遊玩",
+  },
 } satisfies Translation<typeof en>
