@@ -3524,6 +3524,31 @@ impl App {
         (job.running || self.builds.running() > 0, job.stage.clone())
     }
 
+    pub(crate) fn install_update_on_exit(&mut self) {
+        self.updater.poll();
+        if let updater::State::Downloaded(update) = &self.updater.state {
+            if let Err(error) = updater::install_on_exit(update) {
+                eprintln!("update on exit: {error}");
+            }
+        }
+    }
+
+    pub(crate) fn game_on(&self) -> bool {
+        let job = self
+            .job
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        job.running && view::stage_kind(&job.stage) == "playing"
+    }
+
+    pub(crate) fn note(&self, line: String) {
+        self.job
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .log
+            .push(line);
+    }
+
     pub(crate) fn project_job_state(&self, repo: &str) -> Option<(bool, String, bool)> {
         let job = self.project_job(repo)?.lock().unwrap();
         Some((job.running, job.stage.clone(), job.failed))

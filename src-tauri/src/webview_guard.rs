@@ -1,0 +1,172 @@
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::Arc;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
+
+use tauri::WebviewWindow;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Failure {
+    Page,
+    PageStuck,
+    Drawing,
+    Browser,
+    Other(i32),
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Fix {
+    Reload,
+    Reshow,
+    Nothing,
+}
+
+pub(crate) fn fix_for(failure: Failure, since_last_reload: Option<Duration>) -> Fix {
+    match failure {
+        Failure::Page | Failure::PageStuck
+            if since_last_reload.is_none_or(|gap| gap >= Duration::from_secs(30)) =>
+        {
+            Fix::Reload
+        }
+        Failure::Page | Failure::PageStuck => Fix::Reshow,
+        Failure::Drawing => Fix::Reshow,
+        Failure::Browser | Failure::Other(_) => Fix::Nothing,
+    }
+}
+
+pub(crate) fn describe(failure: Failure) -> String {
+    match failure {
+        Failure::Page => "The launcher's page process stopped; the page was opened again.".into(),
+        Failure::PageStuck => {
+            "The launcher's page stopped answering; the page was opened again.".into()
+        }
+        Failure::Drawing => {
+            "The launcher's drawing process (GPU) stopped; the window was drawn again.".into()
+        }
+        Failure::Browser => {
+            "The launcher's web view stopped; restart DVR if the window stays empty.".into()
+        }
+        Failure::Other(kind) => format!("A launcher web view helper stopped (kind {kind})."),
+    }
+}
+
+static LAST_RELOAD: AtomicU64 = AtomicU64::new(0);
+
+fn now_secs() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs())
+}
+
+fn since_last_reload() -> Option<Duration> {
+    match LAST_RELOAD.load(Ordering::Relaxed) {
+        0 => None,
+        at => Some(Duration::from_secs(now_secs().saturating_sub(at))),
+    }
+}
+
+#[cfg(windows)]
+fn failure_of(kind: i32) -> Failure {
+    use webview2_com::Microsoft::Web::WebView2::Win32::{
+        COREWEBVIEW2_PROCESS_FAILED_KIND_BROWSER_PROCESS_EXITED,
+        COREWEBVIEW2_PROCESS_FAILED_KIND_FRAME_RENDER_PROCESS_EXITED,
+        COREWEBVIEW2_PROCESS_FAILED_KIND_GPU_PROCESS_EXITED,
+        COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_EXITED,
+        COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_UNRESPONSIVE,
+    };
+    match kind {
+        k if k == COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_EXITED.0 => Failure::Page,
+        k if k == COREWEBVIEW2_PROCESS_FAILED_KIND_FRAME_RENDER_PROCESS_EXITED.0 => Failure::Page,
+        k if k == COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_UNRESPONSIVE.0 => {
+            Failure::PageStuck
+        }
+        k if k == COREWEBVIEW2_PROCESS_FAILED_KIND_GPU_PROCESS_EXITED.0 => Failure::Drawing,
+        k if k == COREWEBVIEW2_PROCESS_FAILED_KIND_BROWSER_PROCESS_EXITED.0 => Failure::Browser,
+        other => Failure::Other(other),
+    }
+}
+
+pub(crate) fn watch(window: &WebviewWindow, note: Arc<dyn Fn(String) + Send + Sync>) {
+    #[cfg(windows)]
+    {
+        let target = window.clone();
+        let _ = window.with_webview(move |webview| {
+            use webview2_com::Microsoft::Web::WebView2::Win32::COREWEBVIEW2_PROCESS_FAILED_KIND;
+            use webview2_com::ProcessFailedEventHandler;
+            let Ok(core) = (unsafe { webview.controller().CoreWebView2() }) else {
+                return;
+            };
+            let handler = ProcessFailedEventHandler::create(Box::new(move |sender, args| {
+                let mut kind = COREWEBVIEW2_PROCESS_FAILED_KIND::default();
+                if let Some(args) = args {
+                    unsafe { args.ProcessFailedKind(&mut kind)? };
+                }
+                let failure = failure_of(kind.0);
+                note(describe(failure));
+                match fix_for(failure, since_last_reload()) {
+                    Fix::Reload => {
+                        LAST_RELOAD.store(now_secs(), Ordering::Relaxed);
+                        if let Some(core) = sender {
+                            unsafe { core.Reload()? };
+                        }
+                    }
+                    Fix::Reshow => {
+                        let window = target.clone();
+                        std::thread::spawn(move || {
+                            std::thread::sleep(Duration::from_millis(1500));
+                            let again = window.clone();
+                            let _ = window.run_on_main_thread(move || reshow(&again));
+                        });
+                    }
+                    Fix::Nothing => {}
+                }
+                Ok(())
+            }));
+            let mut token = 0i64;
+            let _ = unsafe { core.add_ProcessFailed(&handler, &mut token) };
+        });
+    }
+    #[cfg(not(windows))]
+    let _ = (window, note);
+}
+
+pub(crate) fn reshow(window: &WebviewWindow) {
+    if !window.is_visible().unwrap_or(false) || window.is_minimized().unwrap_or(true) {
+        return;
+    }
+    #[cfg(windows)]
+    let _ = window.with_webview(|webview| unsafe {
+        let controller = webview.controller();
+        let _ = controller.SetIsVisible(false);
+        let _ = controller.SetIsVisible(true);
+        let _ = controller.NotifyParentWindowPositionChanged();
+    });
+}
+
+pub(crate) fn nudge(window: &WebviewWindow) {
+    #[cfg(windows)]
+    let _ = window.with_webview(|webview| unsafe {
+        let _ = webview.controller().NotifyParentWindowPositionChanged();
+    });
+    #[cfg(not(windows))]
+    let _ = window;
+}
+
+#[test]
+fn a_dead_page_is_opened_again_but_never_in_a_loop() {
+    assert_eq!(fix_for(Failure::Page, None), Fix::Reload);
+    assert_eq!(
+        fix_for(Failure::PageStuck, Some(Duration::from_secs(31))),
+        Fix::Reload
+    );
+    assert_eq!(
+        fix_for(Failure::Page, Some(Duration::from_secs(5))),
+        Fix::Reshow
+    );
+}
+
+#[test]
+fn a_lost_drawing_process_redraws_the_window() {
+    assert_eq!(fix_for(Failure::Drawing, None), Fix::Reshow);
+    assert_eq!(fix_for(Failure::Browser, None), Fix::Nothing);
+    assert_eq!(fix_for(Failure::Other(4), None), Fix::Nothing);
+}

@@ -86,6 +86,7 @@ mod versions;
 mod vice_mods;
 mod vicemods_bridge;
 mod vicemods_status;
+mod webview_guard;
 
 pub(crate) use launcher::{default_workspace, hide_window};
 use launcher::{Action, App};
@@ -436,6 +437,18 @@ fn main() {
             });
             if let Some(window) = tauri_app.get_webview_window("main") {
                 glass(&window);
+                let handle = tauri_app.handle().clone();
+                webview_guard::watch(
+                    &window,
+                    std::sync::Arc::new(move |line: String| {
+                        eprintln!("{line}");
+                        if let Some(shared) = handle.try_state::<Shared>() {
+                            if let Ok(app) = shared.app.try_lock() {
+                                app.note(line);
+                            }
+                        }
+                    }),
+                );
             }
             if let Err(error) = tray::init(tauri_app.handle()) {
                 eprintln!("tray: {error}");
@@ -539,6 +552,11 @@ fn main() {
             if let tauri::WindowEvent::Focused(true) = event {
                 if let Some(shared) = window.try_state::<Shared>() {
                     if let Ok(mut state) = shared.app.try_lock() {
+                        if state.game_on() {
+                            if let Some(main) = window.app_handle().get_webview_window("main") {
+                                webview_guard::nudge(&main);
+                            }
+                        }
                         let ctx = state.ctx.clone();
                         state
                             .updater
@@ -580,7 +598,18 @@ fn main() {
         .build(tauri::generate_context!())
         .expect("DVR Launcher could not start")
         .run(|app, event| match event {
-            tauri::RunEvent::Exit => git_locks::stop_all(),
+            tauri::RunEvent::Exit => {
+                git_locks::stop_all();
+                if let Some(shared) = app.try_state::<Shared>() {
+                    for _ in 0..20 {
+                        if let Ok(mut state) = shared.app.try_lock() {
+                            state.install_update_on_exit();
+                            break;
+                        }
+                        std::thread::sleep(std::time::Duration::from_millis(100));
+                    }
+                }
+            }
             #[cfg(target_os = "macos")]
             tauri::RunEvent::Reopen { .. } => tray::show_main(app),
             _ => {

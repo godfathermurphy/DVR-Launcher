@@ -659,6 +659,46 @@ struct Asset {
     browser_download_url: String,
     #[serde(default)]
     digest: Option<String>,
+    #[serde(default)]
+    uuid: Option<String>,
+}
+
+fn sources(host: Host, asset: &Asset) -> Vec<String> {
+    let mut out = Vec::new();
+    if let (Host::Gitea(base, _), Some(id)) = (host, asset.uuid.as_deref()) {
+        if !id.is_empty() && id.len() <= 64 && id.chars().all(|c| c.is_ascii_hexdigit() || c == '-')
+        {
+            out.push(format!("{base}/attachments/{id}"));
+        }
+    }
+    out.push(asset.browser_download_url.clone());
+    out
+}
+
+#[cfg(test)]
+#[test]
+fn gitea_files_come_straight_from_the_host_first() {
+    let asset = |uuid: Option<&str>| Asset {
+        name: "GTA6-Arabic.exe".into(),
+        browser_download_url:
+            "https://git.gtahub.st/enma/gta6-arabic/releases/download/v1/GTA6-Arabic.exe".into(),
+        digest: None,
+        uuid: uuid.map(String::from),
+    };
+    let gitea = Host::Gitea("https://git.gtahub.st", "enma/gta6-arabic");
+    assert_eq!(
+        sources(gitea, &asset(Some("0f71e555-36ea-416f-a726-f915938599ca"))),
+        [
+            "https://git.gtahub.st/attachments/0f71e555-36ea-416f-a726-f915938599ca",
+            "https://git.gtahub.st/enma/gta6-arabic/releases/download/v1/GTA6-Arabic.exe",
+        ]
+    );
+    assert_eq!(sources(gitea, &asset(Some("../x"))).len(), 1);
+    assert_eq!(sources(gitea, &asset(None)).len(), 1);
+    assert_eq!(
+        sources(Host::GitHub("a/b"), &asset(Some("0f71e555"))).len(),
+        1
+    );
 }
 
 fn latest(host: Host) -> Result<Release, String> {
@@ -734,7 +774,12 @@ fn pick<'a>(release: &'a Release, ending: &str) -> Option<&'a Asset> {
     })
 }
 
-fn expected_sha(release: &Release, asset: &Asset, sums: Option<&str>) -> Option<String> {
+fn expected_sha(
+    host: Host,
+    release: &Release,
+    asset: &Asset,
+    sums: Option<&str>,
+) -> Option<String> {
     if let Some(d) = asset
         .digest
         .as_deref()
@@ -743,22 +788,24 @@ fn expected_sha(release: &Release, asset: &Asset, sums: Option<&str>) -> Option<
         return Some(d.to_ascii_lowercase());
     }
     let list = pick(release, sums?)?;
-    if !from_mod_host(&list.browser_download_url) {
-        return None;
-    }
-    let response = crate::net::agent()
-        .get(&list.browser_download_url)
-        .set("User-Agent", crate::brand::USER_AGENT)
-        .timeout(Duration::from_secs(60))
-        .call()
-        .ok()?;
-    let mut text = String::new();
-    response
-        .into_reader()
-        .take(1 << 20)
-        .read_to_string(&mut text)
-        .ok()?;
-    sums_lookup(&text, &asset.name)
+    sources(host, list).iter().find_map(|url| {
+        if !from_mod_host(url) {
+            return None;
+        }
+        let response = crate::net::agent()
+            .get(url)
+            .set("User-Agent", crate::brand::USER_AGENT)
+            .timeout(Duration::from_secs(60))
+            .call()
+            .ok()?;
+        let mut text = String::new();
+        response
+            .into_reader()
+            .take(1 << 20)
+            .read_to_string(&mut text)
+            .ok()?;
+        sums_lookup(&text, &asset.name)
+    })
 }
 
 fn sums_lookup(text: &str, name: &str) -> Option<String> {
@@ -791,6 +838,18 @@ fn mod_files_come_only_from_their_hosts() {
     assert!(!from_mod_host("http://github.com/a/b/x.zip"));
     assert!(!from_mod_host("https://github.com.evil.example/x.zip"));
     assert!(!from_mod_host("https://example.com/x.zip"));
+}
+
+fn download_first(urls: &[String], to: &Path) -> Result<String, String> {
+    let mut failed = String::new();
+    for url in urls {
+        match download(url, to) {
+            Ok(sha) => return Ok(sha),
+            Err(error) => failed = error,
+        }
+    }
+    let _ = fs::remove_file(to);
+    Err(failed)
 }
 
 fn download(url: &str, to: &Path) -> Result<String, String> {
@@ -972,11 +1031,11 @@ fn install(recipe: &Recipe, port: &Port) -> Result<(), String> {
             asset.name
         ));
     }
-    let expected = expected_sha(&release, asset, recipe.sums);
+    let expected = expected_sha(recipe.host, &release, asset, recipe.sums);
     let work = store().join("download");
     fs::create_dir_all(&work).map_err(|e| e.to_string())?;
     let archive = work.join(&asset.name);
-    let got = download(&asset.browser_download_url, &archive)?;
+    let got = download_first(&sources(recipe.host, asset), &archive)?;
     if let Some(want) = &expected {
         if &got != want {
             let _ = fs::remove_file(&archive);
@@ -1242,16 +1301,19 @@ mod tests {
                     name: "Kerosene-0.11.0-alpha-SHA256SUMS.txt".into(),
                     browser_download_url: String::new(),
                     digest: None,
+                    uuid: None,
                 },
                 Asset {
                     name: "Kerosene-0.11.0-alpha-larp.zip".into(),
                     browser_download_url: String::new(),
                     digest: None,
+                    uuid: None,
                 },
                 Asset {
                     name: "Kerosene-0.11.0-alpha-victory-darner.zip".into(),
                     browser_download_url: String::new(),
                     digest: None,
+                    uuid: None,
                 },
             ],
         };

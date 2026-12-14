@@ -231,7 +231,7 @@ function read(): State {
     const calm: CustomTheme = { id: newId(), name: t("format.theme.calm"), base: "dark", accent: "#5b9aa5", ground: "#101417", glass: 40, roundness: 100 }
     return { active: calm.id, custom: [calm] }
   }
-  return { active: old === "light" || old === "paws" ? old : "dark", custom: [] }
+  return { active: old === "paws" ? old : "dark", custom: [] }
 }
 
 function newId() {
@@ -247,12 +247,14 @@ export interface Look {
   spec: ThemeSpec
 }
 
+const darkOnly = (spec: ThemeSpec): ThemeSpec => (spec.base === "dark" ? spec : { ...spec, base: "dark", ground: BUILT_IN.dark.ground })
+
 function resolve(s: State): Look {
   const custom = s.custom.find((c) => c.id === s.active)
-  if (custom) return { id: custom.id, builtIn: null, spec: custom }
+  if (custom) return { id: custom.id, builtIn: null, spec: darkOnly(custom) }
   const preset = presetOf(s.active)
   if (preset) return { id: s.active, builtIn: null, spec: { name: preset.id, base: "dark", accent: preset.accent, ground: preset.ground, glass: 60, roundness: 100 } }
-  const builtIn: BuiltIn = s.active === "light" ? "light" : s.active === "paws" && pawsUnlocked() ? "paws" : "dark"
+  const builtIn: BuiltIn = s.active === "paws" && pawsUnlocked() ? "paws" : "dark"
   return { id: builtIn, builtIn, spec: BUILT_IN[builtIn] }
 }
 
@@ -305,7 +307,7 @@ export function setTheme(id: string) {
 
 export function addTheme(spec: ThemeSpec): string | null {
   if (state.custom.length >= MAX_CUSTOM) return null
-  const theme: CustomTheme = { ...spec, name: cleanName(spec.name), id: newId() }
+  const theme: CustomTheme = { ...darkOnly(spec), name: cleanName(spec.name), id: newId() }
   save({ active: theme.id, custom: [...state.custom, theme] })
   return theme.id
 }
@@ -313,7 +315,7 @@ export function addTheme(spec: ThemeSpec): string | null {
 export function updateTheme(id: string, patch: Partial<ThemeSpec>) {
   const custom = state.custom.map((c) => {
     if (c.id !== id) return c
-    const next = { ...c, ...patch }
+    const next = darkOnly({ ...c, ...patch }) as CustomTheme
     if (patch.name !== undefined) next.name = cleanName(patch.name)
     next.glass = Math.round(Math.min(100, Math.max(0, next.glass)))
     next.roundness = Math.round(Math.min(150, Math.max(0, next.roundness)))

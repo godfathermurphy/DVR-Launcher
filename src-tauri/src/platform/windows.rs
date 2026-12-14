@@ -153,10 +153,10 @@ pub(super) fn trim_other_programs() -> usize {
         return 0;
     }
     let count = (bytes as usize / std::mem::size_of::<u32>()).min(pids.len());
-    let me = std::process::id();
+    let mine = super::family_of(std::process::id(), &parents());
     let mut trimmed = 0;
     for &pid in &pids[..count] {
-        if pid <= 4 || pid == me {
+        if pid <= 4 || mine.contains(&pid) {
             continue;
         }
         unsafe {
@@ -175,6 +175,30 @@ pub(super) fn trim_other_programs() -> usize {
         }
     }
     trimmed
+}
+
+fn parents() -> Vec<(u32, u32)> {
+    use windows_sys::Win32::Foundation::{CloseHandle, INVALID_HANDLE_VALUE};
+    use windows_sys::Win32::System::Diagnostics::ToolHelp::{
+        CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W,
+        TH32CS_SNAPPROCESS,
+    };
+    let mut out = Vec::new();
+    unsafe {
+        let snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+        if snapshot == INVALID_HANDLE_VALUE {
+            return out;
+        }
+        let mut entry: PROCESSENTRY32W = std::mem::zeroed();
+        entry.dwSize = std::mem::size_of::<PROCESSENTRY32W>() as u32;
+        let mut more = Process32FirstW(snapshot, &mut entry) != 0;
+        while more {
+            out.push((entry.th32ProcessID, entry.th32ParentProcessID));
+            more = Process32NextW(snapshot, &mut entry) != 0;
+        }
+        CloseHandle(snapshot);
+    }
+    out
 }
 
 pub(super) fn physical_memory() -> Option<(u64, u64)> {

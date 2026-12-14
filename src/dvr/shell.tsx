@@ -194,11 +194,9 @@ export function DvrApp() {
       root.classList.add("dvr-repaint")
       frame = requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove("dvr-repaint")))
     }
-    const every = window.setInterval(repaint, 4000)
     window.addEventListener("focus", repaint)
     document.addEventListener("visibilitychange", repaint)
     return () => {
-      window.clearInterval(every)
       cancelAnimationFrame(frame)
       window.removeEventListener("focus", repaint)
       document.removeEventListener("visibilitychange", repaint)

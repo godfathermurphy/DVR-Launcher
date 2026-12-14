@@ -4,13 +4,11 @@ import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Row } from "@/components/ui/group"
 import { Input } from "@/components/ui/input"
-import { Segmented } from "@/components/ui/segmented"
 import { useT } from "@/i18n"
 import { copyText, platformName } from "@/lib/api"
 import { useStore } from "@/lib/store"
 import {
   addTheme,
-  type Base,
   BUILT_IN,
   type BuiltIn,
   type CustomTheme,
@@ -32,16 +30,13 @@ import {
 import { cn } from "@/lib/utils"
 
 const ACCENTS = ["#9305e9", "#e0338a", "#7c5cff", "#2f7cf6", "#14a3a3", "#2fa25a", "#e0892f", "#e0473a", "#8a8f98"]
-const GROUNDS: Record<Base, string[]> = {
-  dark: ["#0c0812", "#0c0b10", "#101417", "#121019", "#0f1420", "#14110d", "#000000"],
-  light: ["#f5f4f7", "#ffffff", "#f3f1ec", "#eef2f7", "#f1f5f1", "#f7eff3"],
-}
+const GROUNDS = ["#0c0812", "#0c0b10", "#101417", "#121019", "#0f1420", "#14110d", "#000000"]
 
 export function ThemeRows() {
   const t = useT()
   const look = useLook()
   const custom = useCustomThemes()
-  const builtIns: BuiltIn[] = ["dark", "light", ...(pawsUnlocked() || look.builtIn === "paws" ? (["paws"] as const) : [])]
+  const builtIns: BuiltIn[] = ["dark", ...(pawsUnlocked() || look.builtIn === "paws" ? (["paws"] as const) : [])]
   const editing = custom.find((c) => c.id === look.id)
   const full = custom.length >= MAX_CUSTOM
   const create = () => addTheme({ ...look.spec, name: t("settings.theme.defaultName", { n: custom.length + 1 }) })
@@ -113,21 +108,8 @@ function Editor({ theme: c }: { theme: CustomTheme }) {
       <Row label={t("settings.theme.name")}>
         <Input value={c.name} maxLength={32} onChange={(e) => set({ name: e.target.value })} aria-label={t("settings.theme.name")} className="w-56" />
       </Row>
-      <Row label={t("settings.theme.base")} hint={t("settings.theme.baseHint")}>
-        <Segmented
-          label={t("settings.theme.base")}
-          size="sm"
-          value={c.base}
-          options={[
-            { value: "dark", label: themeLabel("dark") },
-            { value: "light", label: themeLabel("light") },
-          ]}
-
-          onChange={(base: Base) => base !== c.base && set({ base, ground: BUILT_IN[base].ground })}
-        />
-      </Row>
       <ColourRow label={t("settings.theme.accent")} hint={t("settings.theme.accentHint")} pick={t("settings.theme.accentPick")} value={usableAccent(c)} raw={c.accent} swatches={ACCENTS} onChange={(accent) => set({ accent })} />
-      <ColourRow label={t("settings.theme.background")} hint={t("settings.theme.backgroundHint")} pick={t("settings.theme.backgroundPick")} value={usableGround(c)} raw={c.ground} swatches={GROUNDS[c.base]} onChange={(ground) => set({ ground })} />
+      <ColourRow label={t("settings.theme.background")} hint={t("settings.theme.backgroundHint")} pick={t("settings.theme.backgroundPick")} value={usableGround(c)} raw={c.ground} swatches={GROUNDS} onChange={(ground) => set({ ground })} />
       <SliderRow label={t("settings.theme.glass")} hint={glassHint} min={0} max={100} value={c.glass} shown={c.glass === 0 ? t("settings.theme.flat") : `${c.glass}%`} onChange={(glass) => set({ glass })} />
       <SliderRow label={t("settings.theme.roundness")} hint={t("settings.theme.roundnessHint")} min={0} max={150} value={c.roundness} shown={`${c.roundness}%`} onChange={(roundness) => set({ roundness })} />
       <Row label={c.name || t("settings.theme.untitled")}>

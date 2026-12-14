@@ -324,6 +324,41 @@ pub(crate) fn keep_awake() -> Awake {
     }
 }
 
+#[cfg_attr(not(windows), allow(dead_code))]
+fn family_of(root: u32, parents: &[(u32, u32)]) -> std::collections::HashSet<u32> {
+    let mut family = std::collections::HashSet::from([root]);
+    loop {
+        let before = family.len();
+        for &(pid, parent) in parents {
+            if pid != parent && family.contains(&parent) {
+                family.insert(pid);
+            }
+        }
+        if family.len() == before {
+            return family;
+        }
+    }
+}
+
+#[test]
+fn the_launchers_own_windows_are_part_of_its_family() {
+    let parents = [
+        (10, 1),
+        (20, 10),
+        (21, 20),
+        (22, 20),
+        (30, 1),
+        (31, 30),
+        (40, 40),
+    ];
+    let family = family_of(10, &parents);
+    assert_eq!(family, std::collections::HashSet::from([10, 20, 21, 22]));
+    assert_eq!(
+        family_of(40, &parents),
+        std::collections::HashSet::from([40])
+    );
+}
+
 pub(crate) fn trim_other_programs() -> usize {
     #[cfg(windows)]
     {

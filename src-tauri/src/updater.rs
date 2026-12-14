@@ -384,7 +384,31 @@ fn read_counting(
 }
 
 #[cfg(windows)]
+static PLACED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+#[cfg(windows)]
+pub fn install_on_exit(update: &DownloadedUpdate) -> Result<(), String> {
+    if PLACED.load(Ordering::Relaxed) {
+        return Ok(());
+    }
+    swap_in(update, None)
+}
+
+#[cfg(not(windows))]
+pub fn install_on_exit(_update: &DownloadedUpdate) -> Result<(), String> {
+    Ok(())
+}
+
+#[cfg(windows)]
 pub fn restart_with(update: &DownloadedUpdate, quiet: bool) -> Result<(), String> {
+    if PLACED.load(Ordering::Relaxed) {
+        return Err(msg_str!("No update is ready.").into());
+    }
+    swap_in(update, Some(quiet))
+}
+
+#[cfg(windows)]
+fn swap_in(update: &DownloadedUpdate, start: Option<bool>) -> Result<(), String> {
     let executable = std::env::current_exe().map_err(|error| error.to_string())?;
     let staged = executable.with_extension(format!("vilauncher-{}.tmp", std::process::id()));
     let backup = executable.with_extension("vilauncher-previous.exe");
@@ -426,14 +450,17 @@ pub fn restart_with(update: &DownloadedUpdate, quiet: bool) -> Result<(), String
         };
         fs::rename(&staged, &executable)
             .map_err(|error| restore(msg!("Could not put the update in place: {error}")))?;
-        if let Err(error) = std::process::Command::new(&executable)
-            .arg("--updated")
-            .arg(format!("--after={}", std::process::id()))
-            .args(quiet.then_some("--hidden"))
-            .spawn()
-        {
-            return Err(restore(msg!("Could not start the new version: {error}")));
+        if let Some(quiet) = start {
+            if let Err(error) = std::process::Command::new(&executable)
+                .arg("--updated")
+                .arg(format!("--after={}", std::process::id()))
+                .args(quiet.then_some("--hidden"))
+                .spawn()
+            {
+                return Err(restore(msg!("Could not start the new version: {error}")));
+            }
         }
+        PLACED.store(true, Ordering::Relaxed);
         Ok(())
     })();
     if result.is_err() {

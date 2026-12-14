@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.1.11
+
+### Fixed
+- The launcher window no longer stays empty when one of its web view processes stops while a game or a shader build uses the PC's memory or graphics card: a stopped page opens again by itself, and a stopped drawing process redraws the window. Each case is written to the log.
+- DVR no longer pushes its own window's memory out when it frees other programs' memory before a shader build, so its window keeps drawing during the build.
+- The window no longer redraws itself every few seconds during play; it redraws when you come back to it.
+- The light look hid every word of the launcher: DVR's screens are made for the dark look, so the light look is gone and a PC that had it opens in the dark look.
+- The Enma World Arabic translation downloads again: its host sends release downloads to an address that no longer exists, so DVR takes the file straight from the host's own file link and still checks it against the published checksum.
+
+### Updates
+- An update that finished downloading is installed when you close DVR, so the next start is the new version even if you never press Update.
+
 ## 0.1.10
 
 ### Safety
