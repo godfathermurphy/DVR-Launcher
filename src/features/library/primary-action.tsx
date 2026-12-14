@@ -51,9 +51,9 @@ function busy(job: Snapshot["job"]): ActionState {
 
 const ALWAYS_ALLOW_TOLD = "vilauncher.vicemods-always-allow-told"
 
-export async function startPlay(repo: string) {
+export async function startPlay(repo: string): Promise<boolean> {
   const next = await run<PlayNext>({ type: "play", repo })
-  if (!next) return
+  if (!next) return false
   const open = useStore.getState().open
   if (next.next === "presets") open({ kind: "presets", repo, choice: next.choice })
   else if (next.next === "saves") open({ kind: "saves", repo })
@@ -66,6 +66,7 @@ export async function startPlay(repo: string) {
       toast(t("library.mods.alwaysAllow"), { duration: 12_000 })
     }
   }
+  return true
 }
 
 export function PrimaryAction({ project: p }: { project: Project }) {

@@ -324,6 +324,7 @@ export interface Project {
   standalone: boolean
   runnable: boolean
   launch_profile: string | null
+  port_switches: string[] | null
   shaders_ready?: boolean | null
   reshade: ReshadeView | null
   vicemods: ViceModsBuild | null
@@ -480,6 +481,7 @@ export interface Snapshot {
   backgrounds: string[]
   system: SystemInfo | null
   autoplay: string | null
+  settings_set_aside: string | null
 }
 
 export type BulkKind = "install" | "update" | "warm" | "uninstall"
@@ -938,6 +940,7 @@ export type Action =
   | { type: "restart_to_update" }
   | { type: "update_now" }
   | { type: "leave_update" }
+  | { type: "dismiss_settings_notice" }
   | { type: "saves_list"; repo: string }
   | { type: "checkpoint"; name: string; source: string }
   | { type: "import_save_zip"; path: string }

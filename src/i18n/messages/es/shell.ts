@@ -4,6 +4,7 @@ import type { Translation } from "../../types"
 export default {
   unlocked: "Se desbloqueó un nuevo aspecto. Encuéntralo en Configuración, en Apariencia.",
   notifications: "Notificaciones",
+  settingsReset: "No se pudo leer tu archivo de configuración, así que DVR se abrió con la configuración predeterminada. Se guardó una copia del archivo anterior en {file}.",
   nav: {
     builds: "Compilaciones",
     mods: "Mods",

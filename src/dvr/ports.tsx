@@ -4,7 +4,7 @@ import { useShallow } from "zustand/react/shallow"
 import { motion } from "motion/react"
 import { Plus, ArrowLeft, Check, ExternalLink, Gauge, HardDriveDownload, Search, Star } from "lucide-react"
 import { useT } from "@/i18n"
-import { openUrl } from "@/lib/api"
+import { openLink } from "@/lib/api"
 import { matchesCard } from "@/lib/compat"
 import { allProjects, run, useStore } from "@/lib/store"
 import type { Project } from "@/lib/types"
@@ -107,7 +107,7 @@ function PortPage({ p, onBack, onScreen }: { p: Project; onBack: () => void; onS
       <button type="button" onClick={onBack} className={pill}><ArrowLeft className="size-4 rtl:-scale-x-100" />{t("dvr.ports.back")}</button>
       <span className="flex-1" />
       {p.installed && !selected && <button type="button" onClick={() => void run({ type: "select", repo: p.repo })} className={pill}><Check className="size-4" />{t("dvr.ports.makeCurrent")}</button>}
-      {p.web_url && <button type="button" onClick={() => void openUrl(p.web_url!)} className={pill}>{isGitHub(p.web_url) ? <GitHubMark className="size-4" /> : <ExternalLink className="size-4" />}{isGitHub(p.web_url) ? "GitHub" : t("dvr.ports.source")}</button>}
+      {p.web_url && <button type="button" onClick={() => openLink(p.web_url!)} className={pill}>{isGitHub(p.web_url) ? <GitHubMark className="size-4" /> : <ExternalLink className="size-4" />}{isGitHub(p.web_url) ? "GitHub" : t("dvr.ports.source")}</button>}
     </>
   )
   return (

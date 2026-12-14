@@ -210,7 +210,7 @@ pub(crate) fn start(state: &Shared, ctx: &Ctx, dir: PathBuf) {
             ctx.request_repaint();
         };
         let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            fetch_into(&dir, &progress, &set)
+            fetch_into(&dir, &progress, &set, &|| true)
         }));
         let status = match outcome {
             Ok(Ok(text)) => text,
@@ -228,11 +228,22 @@ pub(crate) fn start(state: &Shared, ctx: &Ctx, dir: PathBuf) {
     });
 }
 
-pub(crate) fn fetch_quietly(dir: &Path) -> Result<String, String> {
-    fetch_into(dir, &|_| {}, &|_| {})
+pub(crate) const SIZE: u64 = ZIP_SIZE;
+
+pub(crate) fn fetch_watched(
+    dir: &Path,
+    progress: &dyn Fn(u64),
+    keep_going: &dyn Fn() -> bool,
+) -> Result<String, String> {
+    fetch_into(dir, progress, &|_| {}, keep_going)
 }
 
-fn fetch_into(dir: &Path, progress: &dyn Fn(u64), say: &dyn Fn(String)) -> Result<String, String> {
+fn fetch_into(
+    dir: &Path,
+    progress: &dyn Fn(u64),
+    say: &dyn Fn(String),
+    keep_going: &dyn Fn() -> bool,
+) -> Result<String, String> {
     if dir.as_os_str().is_empty() {
         return Err(msg_str!(
             "LOCALAPPDATA is not set, so there is no folder to keep NVIDIA's files in."
@@ -258,7 +269,7 @@ fn fetch_into(dir: &Path, progress: &dyn Fn(u64), say: &dyn Fn(String)) -> Resul
     let _ = fs::remove_dir_all(&work);
     fs::create_dir_all(&work)
         .map_err(|error| msg!("Could not create a download folder: {error}. Nothing was kept."))?;
-    let result = download_and_check(&work, dir, &files, progress, say);
+    let result = download_and_check(&work, dir, &files, progress, say, keep_going);
     let _ = fs::remove_dir_all(&work);
     result.map(|()| msg!("NVIDIA's files are ready in {dir_text}, signed by NVIDIA Corporation."))
 }
@@ -269,9 +280,10 @@ fn download_and_check(
     files: &[&str],
     progress: &dyn Fn(u64),
     say: &dyn Fn(String),
+    keep_going: &dyn Fn() -> bool,
 ) -> Result<(), String> {
     let zip_path = work.join("streamline-sdk.zip");
-    let response = crate::net::agent()
+    let response = crate::net::download_agent()
         .get(URL)
         .set("User-Agent", "DVR Launcher")
         .timeout(Duration::from_secs(3600))
@@ -293,6 +305,9 @@ fn download_and_check(
         })?;
         if read == 0 {
             break;
+        }
+        if !keep_going() {
+            return Err(crate::dvr_kits::STOPPED.into());
         }
         got += read as u64;
         if got > ZIP_SIZE {
@@ -427,7 +442,7 @@ mod tests {
     #[ignore]
     fn real_download_keeps_nvidia_signed_files() {
         let dir = default_dir();
-        let result = fetch_into(&dir, &|_| {}, &|line| eprintln!("{line}"));
+        let result = fetch_into(&dir, &|_| {}, &|line| eprintln!("{line}"), &|| true);
         let files = needed(true, true);
         assert!(result.is_ok(), "{result:?}");
         assert_eq!(missing(&dir, &files), None);

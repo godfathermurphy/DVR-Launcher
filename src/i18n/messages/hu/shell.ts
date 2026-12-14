@@ -4,6 +4,7 @@ import type { Translation } from "../../types"
 export default {
   unlocked: "Új téma érhető el. A Beállítások Megjelenés részében választhatod ki.",
   notifications: "Értesítések",
+  settingsReset: "A beállításfájlodat nem sikerült beolvasni, ezért a DVR az alapbeállításokkal indult el. A régi fájl másolata itt van: {file}.",
   nav: {
     builds: "Verziók",
     mods: "Modok",

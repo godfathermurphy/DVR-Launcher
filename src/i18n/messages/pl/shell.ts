@@ -1,6 +1,7 @@
 export default {
   unlocked: "Odblokowano nowy motyw. Znajdziesz go w Ustawieniach, w sekcji Wygląd.",
   notifications: "Powiadomienia",
+  settingsReset: "Nie udało się odczytać pliku ustawień, więc DVR uruchomił się z ustawieniami domyślnymi. Kopia starego pliku została zachowana w {file}.",
   nav: {
     builds: "Kompilacje",
     mods: "Mody",

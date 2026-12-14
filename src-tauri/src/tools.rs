@@ -228,6 +228,9 @@ const NO_REPO_PROGRAMS: [&str; 4] = [
 ];
 
 fn no_hooks() -> std::path::PathBuf {
+    if cfg!(unix) {
+        return std::path::PathBuf::from("/dev/null");
+    }
     let dir = std::env::temp_dir().join("dvr-launcher-no-git-hooks");
     let _ = std::fs::create_dir_all(&dir);
     dir
@@ -244,6 +247,9 @@ fn git_never_runs_programs_a_repository_names() {
     assert!(args.iter().any(|a| a == "core.fsmonitor=false"));
     assert!(args.iter().any(|a| a == "protocol.ext.allow=never"));
     assert!(args.iter().any(|a| a.starts_with("core.hooksPath=")));
+    if cfg!(unix) {
+        assert!(args.iter().any(|a| a == "core.hooksPath=/dev/null"));
+    }
 }
 
 static SYSTEM_CERTIFICATES: std::sync::atomic::AtomicBool =
@@ -514,7 +520,9 @@ pub const LINUX_PACKAGES_HINT: &str = msg_str!("Install Git and a C compiler wit
 
 #[cfg(not(windows))]
 fn rustup_steps(downloader: &'static str) -> Vec<Step> {
-    let script = std::env::temp_dir().join("vilauncher-rustup-init.sh");
+    let dir = crate::brand::private_temp();
+    let _ = std::fs::create_dir_all(&dir);
+    let script = dir.join("rustup-init.sh");
     let download: Vec<String> = if downloader.ends_with("wget") {
         vec![
             "--https-only".into(),
@@ -608,13 +616,23 @@ fn exit_code(error: &str) -> Option<u32> {
 }
 
 pub fn winget_outcome(error: &str) -> WingetOutcome {
-    match exit_code(error) {
-        Some(0x8A15_002B | 0x8A15_0061 | 0x8A15_010D) => WingetOutcome::AlreadyInstalled,
-        Some(0x8A15_0109 | 0x8A15_010B | 3010 | 1641) => WingetOutcome::RestartToFinish,
-        Some(0x8A15_010C | 1602 | 1223) => WingetOutcome::Cancelled,
-        Some(0x8A15_0102 | 0x8A15_010A | 1618) => WingetOutcome::Blocked,
+    exit_code(error).map_or(WingetOutcome::Failed, winget_code_outcome)
+}
+
+pub fn winget_code_outcome(code: u32) -> WingetOutcome {
+    match code {
+        0x8A15_002B | 0x8A15_0061 | 0x8A15_010D => WingetOutcome::AlreadyInstalled,
+        0x8A15_0109 | 0x8A15_010B | 3010 | 1641 => WingetOutcome::RestartToFinish,
+        0x8A15_010C | 1602 | 1223 => WingetOutcome::Cancelled,
+        0x8A15_0102 | 0x8A15_010A | 1618 => WingetOutcome::Blocked,
         _ => WingetOutcome::Failed,
     }
+}
+
+pub fn winget_exit_outcome(code: Option<i32>) -> WingetOutcome {
+    code.map_or(WingetOutcome::Failed, |code| {
+        winget_code_outcome(code as u32)
+    })
 }
 
 pub fn winget_already_installed(error: &str) -> bool {
@@ -1052,6 +1070,20 @@ mod tests {
             winget_outcome("could not start \"winget\": not found"),
             Failed
         );
+        assert_eq!(winget_exit_outcome(Some(-1978335189)), AlreadyInstalled);
+        assert_eq!(
+            winget_exit_outcome(Some(0x8A15_0061_u32 as i32)),
+            AlreadyInstalled
+        );
+        assert_eq!(
+            winget_exit_outcome(Some(0x8A15_010D_u32 as i32)),
+            AlreadyInstalled
+        );
+        assert_eq!(winget_exit_outcome(Some(0x8A15_010C_u32 as i32)), Cancelled);
+        assert_eq!(winget_exit_outcome(Some(3010)), RestartToFinish);
+        assert_eq!(winget_exit_outcome(Some(1)), Failed);
+        assert_eq!(winget_exit_outcome(None), Failed);
+        assert_eq!(winget_code_outcome(0x8A15_002B), AlreadyInstalled);
     }
 
     #[cfg(windows)]

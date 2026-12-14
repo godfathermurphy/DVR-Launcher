@@ -4,6 +4,7 @@ import type { Translation } from "../../types"
 export default {
   unlocked: "Un nouveau thème est débloqué. Retrouvez-le dans Paramètres, sous Apparence.",
   notifications: "Notifications",
+  settingsReset: "Votre fichier de paramètres n’a pas pu être lu, DVR a donc démarré avec les paramètres par défaut. Une copie de l’ancien fichier est conservée dans {file}.",
   nav: {
     builds: "Builds",
     mods: "Mods",

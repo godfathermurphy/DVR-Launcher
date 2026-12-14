@@ -3,21 +3,43 @@
 ## 0.1.12
 
 ### Arabic translation
-- DVR prepares the port for the Enma World translation itself: when the translation is on the game, it makes a copy of the port beside it (vodka-ar-core.exe, as the translation's own runner names it) that knows the translated game, and starts that copy. There is no runner to prepare and no folder to choose any more, so the game no longer refuses to start after the translation is installed. Ports that do not key on the game program (LarpCity, CNF) start as they are.
+- DVR prepares the port for the Enma World translation itself: when the translation is on the game, it makes a copy of the port beside it (vodka-ar-core.exe, as the translation's own runner names it) that knows the translated game, and starts that copy. There is no runner to prepare and no folder to choose any more, so the game no longer refuses to start after the translation is installed. LarpCity and CNF builds that carry the game's own build mark get a copy too (larp-ar-core.exe); a program without it starts as it is. A copy that goes missing is made again at the next Play.
+- On an NVIDIA PC, DVR sets the NVIDIA shader heap for a new copy before its first start, with one Windows prompt, so the copy does not lose the graphics card after the loading screen. Setting the shader heap from a port's page covers the copy and the plain program in the same prompt.
 - The translation's card shows whether the translation is on the game and has two steps instead of three.
 
 ### DLSS
-- Before a Vodka-family or LarpCity port starts on an RTX card, DVR gets NVIDIA's DLSS and Streamline files if they are missing, so DLSS and DLSS frame generation have what they need.
-- A card that cannot run DLSS (GTX, AMD, Intel) is switched to FSR, DLSS frame generation is switched to FSR on RTX 20 and 30 without the MFG Unlocker, and after a session that ended with "DLSS error 6" DVR switches to FSR and says why in the log.
+- Before a Vodka-family or LarpCity port starts on an RTX card, DVR gets NVIDIA's DLSS and Streamline files if they are missing, so DLSS and DLSS frame generation have what they need. The download shows its progress and can be stopped; a port that brings its own DLSS file keeps it, and after a failed download Play starts without the files for the next 30 minutes instead of trying again each time.
+- A card that cannot run DLSS (GTX, AMD, Intel) is switched to FSR, and DLSS frame generation is switched to FSR on RTX 20 and 30 unless the MFG Unlocker or the DLSS INT8 kit with its frame generation is on. After a session that ended with "DLSS error 6" while NVIDIA's files were in place, the next start uses FSR and the log says why; a later session without the error clears it. The game's settings from before DVR changed them are kept, so Undo in best settings brings them back.
 
 ### Ports
 - A port's page shows its family (LarpCity, VIctory, Darner) with the other ports built on the same base, ranked for this PC by the leaderboard, with their place and frame rate.
-- Port options on the port's page: hardware ray tracing, ultrawide, weather fix, VSync, tearing, async compute and skip intro, without typing switches.
+- Port options on the port's page: hardware ray tracing, ultrawide, weather fix, VSync, tearing, async compute and skip intro, without typing switches. They start from the switches in Settings, list only the switches the port's program reads, and skip intro is the same setting as in the port's graphics, so the game always gets it after the port's own options.
 - A Warm shaders button appears beside Play when the port changed and its shaders are not ready for the new build.
 - The port list refreshes every 5 minutes instead of 20.
 
 ### Updates
-- DVR only ever installs the newest release: if a newer one came out after an update was downloaded, it downloads that one instead of installing the older one first.
+- DVR only ever installs the newest release: if a newer one came out after an update was downloaded, it downloads that one instead of installing the older one first. A release that was taken off the releases page is never installed, and when DVR cannot tell which release is newest, it waits instead of installing.
+- When self-update is off, Update opens the release page through the same safe link check as other links.
+
+### Runtimes
+- DirectX End-User Runtime: when winget says DirectX is already installed but its files are missing, DVR installs it again, and if the files are still missing it runs Microsoft's own June 2010 installer, checked for Microsoft's signature. DVR checks the 64-bit and 32-bit copies of the files. Already installed with the files in place counts as done, never as an error, and winget's errors are shown in plain words with the raw output kept in the log.
+
+### NVIDIA shader heap
+- A build without its own shader heap command no longer stops with "Update it to a newer version": DVR sets the setting in NVIDIA's driver itself, for the port's program, after one Windows prompt. A build that could not answer is not marked as missing the command; the log has the real reason and the next try asks again.
+
+### Safety
+- A switch from a shared preset can no longer point a port at a network folder in any spelling of the path, and a --set in a preset's launch arguments goes through the same check and cannot replace the game, cache and data folders DVR sets.
+- Ready builds are no longer taken from the GitHub name of a project that left GitHub or was taken down.
+- On Linux, git's no-hooks folder and DVR's other temporary folders are private to the player instead of shared in /tmp.
+- Mod archives that unpack to more than 1 GB are refused.
+- Per-port settings are refused for a port that is not in the list.
+
+### Fixed
+- A pending edit in a text field (launch switches, arguments, notes, folders) is saved when you leave the tab right away.
+- "Change folders" on the offline strip opens the folder settings, "Build log" on the job card opens the port's activity, and Play from the tray opens DVR when the port could not start.
+- A settings file that could not be read is set aside, DVR says where it was kept, and settings are written to disk safely.
+- Refused links, failed copies and file pickers that could not open show a message.
+- When the window's page stops again less than 30 seconds after DVR reloaded it, DVR reloads it once the 30 seconds are up instead of leaving the window empty until a restart.
 
 ### Discord
 - Choose what Discord shows while you play: game, port and DVR; game and port; game only; or DVR only. Discord's text is in English whatever DVR's language.

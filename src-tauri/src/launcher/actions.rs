@@ -415,6 +415,7 @@ pub(crate) enum Action {
     CheckUpdate,
     DownloadUpdate,
     RestartToUpdate,
+    DismissSettingsNotice,
     UpdateNow,
     LeaveUpdate,
     SavesList {
@@ -1087,7 +1088,14 @@ impl App {
                     .filter_map(dev_program)
                     .filter_map(|exe| exe.parent().map(std::path::Path::to_path_buf))
                     .collect();
-                crate::dvr_runtimes::start_install(&id, ports, &ctx)?;
+                let job = self.job.clone();
+                let log: crate::dvr_runtimes::Log = std::sync::Arc::new(move |line: String| {
+                    job.lock()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner)
+                        .log
+                        .push(line)
+                });
+                crate::dvr_runtimes::start_install(&id, ports, &ctx, log)?;
                 Value::Null
             }
             Action::InstallDevTool { id } => {
@@ -1453,7 +1461,7 @@ impl App {
             }
             Action::AddRepoLink { link } => {
                 let parsed = parse_git_link(&link).ok_or(msg_str!(
-                    "Enter an HTTPS, HTTP, SSH or Git clone link without a password in it."
+                    "Enter an HTTPS or SSH clone link without a password in it."
                 ))?;
                 let repo = parsed.repo.clone();
                 self.add_custom(repo.clone(), parsed.branch);
@@ -1565,11 +1573,13 @@ impl App {
                 Value::Null
             }
             Action::SetProjectGraphics { repo, graphics } => {
+                self.project(&repo)?;
                 self.launch_mut(&repo).graphics = graphics;
                 self.tidy_launch(&repo);
                 Value::Null
             }
             Action::SetProjectBranch { repo, value } => {
+                self.project(&repo)?;
                 let value = value.map(|v| v.trim().to_owned()).filter(|v| !v.is_empty());
                 if let Some(branch) = &value {
                     if !crate::launcher::valid_branch(branch) {
@@ -1585,11 +1595,13 @@ impl App {
                 Value::Null
             }
             Action::SetProjectKeepGameSettings { repo, value } => {
+                self.project(&repo)?;
                 self.launch_mut(&repo).keep_game_settings = value;
                 self.tidy_launch(&repo);
                 Value::Null
             }
             Action::SetProjectArgs { repo, value } => {
+                self.project(&repo)?;
                 self.launch_mut(&repo).args = value;
                 self.tidy_launch(&repo);
                 Value::Null
@@ -1599,6 +1611,7 @@ impl App {
                 Value::Null
             }
             Action::SetProjectSwitches { repo, value } => {
+                self.project(&repo)?;
                 let launch = self.launch_mut(&repo);
                 if value.is_none() {
                     launch.script_options = None;
@@ -1660,6 +1673,7 @@ impl App {
                 enabled,
             } => {
                 use script_preset::{set_enabled, HOOKS, PROBE_RAYS, RAY_TRACING};
+                self.project(&repo)?;
                 let global = self.saved.extra_env.clone();
                 let launch = self.launch_mut(&repo);
                 let options = launch.script_options.unwrap_or_default();
@@ -1679,6 +1693,7 @@ impl App {
                 Value::Null
             }
             Action::SetProjectNotes { repo, notes } => {
+                self.project(&repo)?;
                 self.launch_mut(&repo).notes = notes;
                 self.tidy_launch(&repo);
                 Value::Null
@@ -1924,7 +1939,7 @@ impl App {
                     Some(release) => format!("{}/tag/{}", updater::RELEASES, release.tag_name),
                     None => format!("{}/latest", updater::RELEASES),
                 };
-                crate::platform::open_url(&page)?;
+                open_link(&page)?;
                 Value::Null
             }
             Action::UpdateNow => {
@@ -1942,6 +1957,10 @@ impl App {
                 return Ok(Outcome::OpenUpdateScreen);
             }
             Action::LeaveUpdate => return Ok(Outcome::CloseUpdateScreen),
+            Action::DismissSettingsNotice => {
+                crate::settings_store::forget_set_aside();
+                Value::Null
+            }
             Action::RestartToUpdate => {
                 if self.job_running().0 {
                     return Err(msg_str!("Wait for the current job to finish first.").into());
@@ -1949,9 +1968,24 @@ impl App {
                 let updater::State::Downloaded(update) = &self.updater.state else {
                     return Err(msg_str!("No update is ready.").into());
                 };
-                if updater::newest_tag().is_some_and(|tag| updater::newer_than(update, &tag)) {
-                    self.updater.check(&ctx);
-                    return Err(msg_str!("A newer update came out: DVR is downloading it now. Press Update again when it is ready.").into());
+                match self.updater.verdict_for(update) {
+                    updater::Verdict::Install => {}
+                    updater::Verdict::Newer => {
+                        self.updater.check_and_download(&ctx);
+                        return Err(msg_str!("A newer update came out: DVR is downloading it now. Press Update again when it is ready.").into());
+                    }
+                    updater::Verdict::Pulled => {
+                        self.updater.check(&ctx);
+                        return Err(msg_str!("This update was taken off the releases page, so it was not installed. DVR is checking which release is current now.").into());
+                    }
+                    updater::Verdict::Unknown => {
+                        self.updater.ask_latest(&ctx, std::time::Duration::ZERO);
+                        return Err(msg_str!("DVR is checking that this update is still the newest release. Press Update again in a few seconds.").into());
+                    }
+                    updater::Verdict::NoAnswer => {
+                        self.updater.ask_latest(&ctx, std::time::Duration::ZERO);
+                        return Err(msg_str!("DVR could not check that this update is still the newest release, so it was not installed. Check the internet connection, then press Update again.").into());
+                    }
                 }
                 match updater::restart_with(update, false) {
                     Ok(()) => return Ok(Outcome::Exit),
@@ -2484,6 +2518,7 @@ impl App {
                 })
                 .unwrap_or(0.0),
             mfg_unlocker: false,
+            int8_frame_generation: false,
             hags_on: None,
             display: system
                 .hardware
@@ -2505,6 +2540,10 @@ impl App {
             .as_deref()
             .and_then(std::path::Path::parent)
             .is_some_and(|dir| dir.join("mfg").join("MFGUnlocker.dll").is_file());
+        facts.int8_frame_generation = crate::auto_tune::int8_frame_generation(
+            &self.effective_switches(repo),
+            crate::dvr_kits::by_id("dlssInt8").is_some_and(crate::dvr_kits::found),
+        );
         facts.hags_on = crate::dvr_runtimes::hags_on();
         let larp = exe
             .as_deref()
@@ -2565,7 +2604,7 @@ impl App {
                 .get(&project_key(repo))
                 .is_none_or(|launch| launch.graphics.is_none());
         let undo = path.as_deref().is_some_and(|path| {
-            crate::auto_tune::backup_path(path).is_file()
+            crate::auto_tune::has_backup(path)
                 || Self::budget_mark(Some(path)).is_some_and(|mark| mark.is_file())
         });
         Ok(json!({
@@ -2586,7 +2625,10 @@ impl App {
         }))
     }
 
-    pub(crate) fn guard_dlss(&self, repo: &str, last_log: &[String]) -> Option<String> {
+    pub(crate) fn dlss_guard_for(&self, repo: &str) -> Option<crate::auto_tune::Guard> {
+        if self.saved.auto_tune_off || self.larp_game_running(repo) {
+            return None;
+        }
         let TuneInputs {
             facts,
             defs,
@@ -2594,32 +2636,10 @@ impl App {
             larp,
             ..
         } = self.tune_inputs(repo).ok()?;
-        let path = path.filter(|_| larp)?;
-        let text = std::fs::read_to_string(&path).ok()?;
-        let now = |key: &str| crate::larp_settings::current(&text, key);
-        let failed = crate::auto_tune::dlss_failed(last_log);
-        let picks = crate::auto_tune::dlss_guard(&facts, &now, failed);
-        if picks.is_empty() {
-            return None;
-        }
-        let mut record = crate::auto_tune::read_record(&path);
-        let (changed, done) = crate::auto_tune::apply_all(&text, &picks, &mut record, &defs);
-        if done.is_empty() || crate::larp_settings::write(&path, &changed).is_err() {
-            return None;
-        }
-        let _ = crate::auto_tune::write_record(&path, &record);
-        let keys: Vec<&str> = done.iter().map(|p| p.key.as_str()).collect();
-        Some(if failed {
-            format!(
-                "DLSS failed on this PC in the last session (error 6, no supported card), so {} now use FSR. Update the NVIDIA driver to use DLSS again.",
-                keys.join(" and ")
-            )
-        } else {
-            format!(
-                "This graphics card ({}) cannot run DLSS, so {} now use FSR.",
-                facts.gpu,
-                keys.join(" and ")
-            )
+        Some(crate::auto_tune::Guard {
+            facts,
+            defs,
+            path: path.filter(|_| larp)?,
         })
     }
 
@@ -2644,11 +2664,12 @@ impl App {
         let path = path
             .filter(|_| larp)
             .ok_or_else(|| msg!("This port has no game settings file for DVR to change."))?;
-        let text = match std::fs::read_to_string(&path) {
-            Ok(text) => text,
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => String::new(),
+        let existing = match std::fs::read_to_string(&path) {
+            Ok(text) => Some(text),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => None,
             Err(error) => return Err(format!("Could not read {}: {error}", path.display())),
         };
+        let text = existing.clone().unwrap_or_default();
         let now = |key: &str| crate::larp_settings::current(&text, key);
         let measured = crate::auto_tune::read_measured(&crate::auto_tune::measured_path(
             &workspace(),
@@ -2678,10 +2699,7 @@ impl App {
             if let Some(dir) = path.parent() {
                 std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
             }
-            let backup = crate::auto_tune::backup_path(&path);
-            if !backup.is_file() {
-                std::fs::write(&backup, &text).map_err(|e| e.to_string())?;
-            }
+            crate::auto_tune::keep_backup(&path, existing.as_deref()).map_err(|e| e.to_string())?;
             crate::larp_settings::write(&path, &changed).map_err(|e| e.to_string())?;
             crate::auto_tune::write_record(&path, &record).map_err(|e| e.to_string())?;
         }
@@ -2699,7 +2717,6 @@ impl App {
         let path = self.tune_inputs(repo)?.path;
         let path =
             path.ok_or_else(|| msg!("This port has no game settings file for DVR to change."))?;
-        let backup = crate::auto_tune::backup_path(&path);
         let mark = Self::budget_mark(Some(&path)).filter(|mark| mark.is_file());
         if let Some(mark) = mark.as_ref() {
             let mut graphics = self.saved.graphics_for(repo);
@@ -2707,18 +2724,12 @@ impl App {
             self.launch_mut(repo).graphics = Some(graphics);
             let _ = std::fs::remove_file(mark);
         }
-        let text = match std::fs::read_to_string(&backup) {
-            Ok(text) => text,
-            Err(_) if mark.is_some() => return self.auto_tune_view(repo),
-            Err(_) => {
-                return Err(msg!(
-                    "There is nothing to undo: DVR has not changed these settings."
-                ))
-            }
-        };
-        crate::larp_settings::write(&path, &text).map_err(|e| e.to_string())?;
-        let _ = std::fs::remove_file(&backup);
-        let _ = crate::auto_tune::write_record(&path, &crate::auto_tune::Record::default());
+        let restored = crate::auto_tune::restore_backup(&path).map_err(|e| e.to_string())?;
+        if !restored && mark.is_none() {
+            return Err(msg!(
+                "There is nothing to undo: DVR has not changed these settings."
+            ));
+        }
         self.auto_tune_view(repo)
     }
 

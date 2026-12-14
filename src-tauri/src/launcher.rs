@@ -508,6 +508,40 @@ impl Saved {
             .unwrap_or_else(|| self.default_graphics())
     }
 
+    fn move_stray_title_args(&mut self) {
+        let defaults = self.default_graphics();
+        for launch in self.project_launch.values_mut() {
+            let Some(args) = launch.args.as_deref() else {
+                continue;
+            };
+            let words = split_args(args);
+            let end = words.iter().position(|w| w == "--").unwrap_or(words.len());
+            let stray = |word: &str| crate::launch_profile::title_arg(word);
+            if !words[..end].iter().any(|word| stray(word)) {
+                continue;
+            }
+            let kept: Vec<String> = words
+                .iter()
+                .enumerate()
+                .filter(|(at, word)| *at >= end || !stray(word))
+                .map(|(_, word)| {
+                    if word.is_empty() || word.contains(char::is_whitespace) {
+                        format!("\"{word}\"")
+                    } else {
+                        word.clone()
+                    }
+                })
+                .collect();
+            launch.args = (!kept.is_empty()).then(|| kept.join(" "));
+            let graphics = launch.graphics.unwrap_or(defaults);
+            if !graphics.runtime.skip_intro {
+                let mut graphics = graphics;
+                graphics.runtime.skip_intro = true;
+                launch.graphics = Some(graphics);
+            }
+        }
+    }
+
     fn launch_overrides(&self, repo: &str) -> (Vec<String>, String) {
         let graphics = self.graphics_for(repo);
         let project = self.project_launch.get(&project_key(repo));
@@ -628,6 +662,52 @@ fn default_graphics_round_trip_and_respect_project_overrides() {
         .unwrap()
         .graphics = None;
     assert!(saved.graphics_for("owner/custom") == graphics);
+}
+
+#[cfg(test)]
+#[test]
+fn a_skip_intro_argument_written_before_the_separator_becomes_the_skip_intro_setting() {
+    let mut saved = Saved::default();
+    saved.runtime.skip_intro = false;
+    let with = |args: &str| ProjectLaunch {
+        args: Some(args.into()),
+        ..ProjectLaunch::default()
+    };
+    saved
+        .project_launch
+        .insert("a/only".into(), with("-skipToIIS"));
+    saved
+        .project_launch
+        .insert("a/more".into(), with("--fast \"C:/My Games/x\" -skipToIIS"));
+    saved
+        .project_launch
+        .insert("a/after".into(), with("--fast -- -skipToIIS"));
+    saved.project_launch.insert("a/none".into(), with("--fast"));
+    saved.move_stray_title_args();
+    let launch = |repo: &str| &saved.project_launch[repo];
+    assert_eq!(launch("a/only").args, None);
+    assert!(launch("a/only").graphics.unwrap().runtime.skip_intro);
+    assert_eq!(
+        launch("a/more").args.as_deref(),
+        Some("--fast \"C:/My Games/x\"")
+    );
+    assert_eq!(
+        split_args(launch("a/more").args.as_deref().unwrap()),
+        ["--fast", "C:/My Games/x"]
+    );
+    assert_eq!(
+        launch("a/after").args.as_deref(),
+        Some("--fast -- -skipToIIS")
+    );
+    assert!(launch("a/after").graphics.is_none());
+    assert_eq!(launch("a/none").args.as_deref(), Some("--fast"));
+    let mut kept = Saved::default();
+    kept.runtime.skip_intro = true;
+    kept.project_launch
+        .insert("a/only".into(), with("-skipToIIS"));
+    kept.move_stray_title_args();
+    assert_eq!(kept.project_launch["a/only"].args, None);
+    assert!(kept.project_launch["a/only"].graphics.is_none());
 }
 
 #[cfg(test)]
@@ -838,6 +918,8 @@ struct Launch {
     fast_shaders: bool,
     ready_builds: bool,
     share_reports: Option<Vec<String>>,
+    dlss_guard: Option<crate::auto_tune::Guard>,
+    nvidia_files: bool,
 }
 
 const FILES_RECHECK: std::time::Duration = std::time::Duration::from_secs(3);
@@ -976,6 +1058,19 @@ mod tests {
         let (env, _) =
             streamline_switches(&dlss, "VICTORY_DLSS=0", &rtx40, true, true, false, &dir);
         assert!(env.is_empty());
+        for refused in [
+            "VICTORY_STREAMLINE_DIR=/\\203.0.113.5\\s",
+            "VICTORY_STREAMLINE_DIR=\\\\203.0.113.5\\s",
+        ] {
+            let (env, _) = streamline_switches(&dlss, refused, &rtx40, true, true, false, &dir);
+            assert!(
+                env.contains(&(
+                    "VICTORY_STREAMLINE_DIR".to_string(),
+                    dir.display().to_string()
+                )),
+                "{refused}: {env:?}"
+            );
+        }
 
         let off = menu("VICTORY_DLSS=0\nVICTORY_FRAMEGEN=0\n");
         let (env, notes) = streamline_switches(&off, "", &rtx40, true, true, false, &dir);
@@ -2151,7 +2246,7 @@ fn run_cache(repo: &str, game_dir: &Path) -> PathBuf {
         game_dir,
         &[
             default_workspace().join("cache").join(slug(repo)),
-            std::env::temp_dir()
+            crate::brand::private_temp()
                 .join("DVR Launcher-cache")
                 .join(slug(repo)),
         ],
@@ -3293,6 +3388,7 @@ impl App {
             saved.render_scale = 0.5;
         }
         let mut app = App::without_background(ctx.clone(), saved);
+        app.saved.move_stray_title_args();
         app.apply_language();
         if !app.saved.defaults_set {
             app.saved.defaults_set = true;
@@ -3571,19 +3667,27 @@ impl App {
     }
 
     pub(crate) fn update_quietly(&mut self, ctx: &Ctx, unseen: bool) -> bool {
-        if !updater::SELF_UPDATE || self.saved.manual_updates {
+        if !updater::SELF_UPDATE {
             return false;
         }
         self.updater.poll();
+        self.updater.keep_latest_fresh(ctx);
+        if self.saved.manual_updates {
+            return false;
+        }
         match &self.updater.state {
             updater::State::Available(_) => {
                 self.updater.download(ctx);
                 false
             }
             updater::State::Downloaded(update) if unseen && !self.job_running().0 => {
-                if updater::newest_tag().is_some_and(|tag| updater::newer_than(update, &tag)) {
-                    self.updater.check(ctx);
-                    return false;
+                match self.updater.verdict_for(update) {
+                    updater::Verdict::Install => {}
+                    updater::Verdict::Newer | updater::Verdict::Pulled => {
+                        self.updater.check(ctx);
+                        return false;
+                    }
+                    updater::Verdict::Unknown | updater::Verdict::NoAnswer => return false,
                 }
                 match updater::restart_with(update, true) {
                     Ok(()) => true,
@@ -3603,9 +3707,12 @@ impl App {
     }
 
     pub(crate) fn install_update_on_exit(&mut self) {
+        if !cfg!(windows) || updater::placed() {
+            return;
+        }
         self.updater.poll();
         if let updater::State::Downloaded(update) = &self.updater.state {
-            if updater::newest_tag().is_some_and(|tag| updater::newer_than(update, &tag)) {
+            if self.updater.verdict_for(update) != updater::Verdict::Install {
                 return;
             }
             if let Err(error) = updater::install_on_exit(update) {
@@ -3699,12 +3806,9 @@ impl App {
                 ..Default::default()
             };
         }
-        if matches!(kind, Kind::Play(_)) {
-            let last = job.lock().unwrap().last_log.clone();
-            if let Some(note) = self.guard_dlss(&p.repo, &last) {
-                job.lock().unwrap().log.push(note);
-            }
-        }
+        let dlss_guard = matches!(kind, Kind::Play(_))
+            .then(|| self.dlss_guard_for(&p.repo))
+            .flatten();
         let settings = self.saved.project_launch.get(&project_key(&p.repo));
         let (args, extra) = self.saved.launch_overrides(&p.repo);
         let graphics = self.saved.graphics_for(&p.repo);
@@ -3772,6 +3876,8 @@ impl App {
             console_auto: !self.saved.console_chosen
                 && settings.is_none_or(|settings| settings.graphics.is_none()),
             found_exe,
+            dlss_guard,
+            nvidia_files: false,
         };
         let (ctx, repos) = (ctx.clone(), self.repos.clone());
         let installed_cache = self.installed_cache.clone();
@@ -4076,17 +4182,32 @@ fn install(
     if let Some(record) = release::read(&target_dir(&p.repo))
         .filter(|r| r.kind != release::Kind::Repo && downloaded.is_none())
     {
-        let found = release_for(job, p, l)?.ok_or_else(|| {
-            format!(
-                "This project was installed from its release {}, and its latest release has no download for this PC now.",
-                record.tag
-            )
-        })?;
-        return install_from_release(job, ctx, p, updating, found);
+        if p.listing.mirror.is_some() {
+            job.lock().unwrap().log.push(format!(
+                "{} was installed from its GitHub release {}, but it is no longer on GitHub, so it is built from source from its new home.",
+                p.name, record.tag
+            ));
+        } else {
+            let found = release_for(job, p, l)?.ok_or_else(|| {
+                if p.off_github() {
+                    format!(
+                        "This project was installed from its release {}, and it is no longer on GitHub, so there is no release to update from.",
+                        record.tag
+                    )
+                } else {
+                    format!(
+                        "This project was installed from its release {}, and its latest release has no download for this PC now.",
+                        record.tag
+                    )
+                }
+            })?;
+            return install_from_release(job, ctx, p, updating, found);
+        }
     }
     if downloaded.is_none()
         && l.ready_builds
         && !p.custom
+        && !p.off_github()
         && !p.is_source_archive()
         && !crate::versions::commit_or_tag_pinned(&p.repo)
     {
@@ -4639,10 +4760,17 @@ fn release_for(
     p: &Project,
     l: &Launch,
 ) -> Result<Option<(release::Release, release::Asset, release::Kind)>, String> {
+    let say = |line: String| job.lock().unwrap().log.push(line);
+    if p.off_github() {
+        say(format!(
+            "{} is no longer on GitHub, so no download is taken from its GitHub releases.",
+            p.name
+        ));
+        return Ok(None);
+    }
     let Some(repo) = release::github_repo(&p.repo) else {
         return Ok(None);
     };
-    let say = |line: String| job.lock().unwrap().log.push(line);
     let latest = crate::versions::release_wanted(&p.repo, &repo);
     if latest
         .as_ref()
@@ -6463,6 +6591,37 @@ fn test_project() -> Project {
 }
 
 #[test]
+fn a_project_that_left_github_takes_nothing_from_its_github_releases() {
+    let job = Arc::new(Mutex::new(Job::default()));
+    let launch = test_launch(std::env::temp_dir().join("vilauncher-no-game"));
+    for listing in [
+        Listing {
+            mirror: Some("https://git.example.org/owner/test".into()),
+            ..Listing::default()
+        },
+        Listing {
+            nuked: Some(TAKEN_DOWN_NOTE.into()),
+            ..Listing::default()
+        },
+    ] {
+        let p = Project {
+            listing,
+            repo: "owner/test".into(),
+            custom: false,
+            ..test_project()
+        };
+        assert!(p.off_github());
+        assert!(matches!(release_for(&job, &p, &launch), Ok(None)));
+    }
+    assert!(job
+        .lock()
+        .unwrap()
+        .log
+        .iter()
+        .all(|line| line.contains("no longer on GitHub")));
+}
+
+#[test]
 fn auto_approve_goes_off_with_agent_access_or_developer_mode() {
     let mut s: Saved = serde_json::from_str(
         r#"{"developer_mode":true,"agent_access":true,"agent_runner_auto_approve":true}"#,
@@ -6591,6 +6750,8 @@ fn test_launch(dir: PathBuf) -> Launch {
         fast_shaders: false,
         ready_builds: false,
         share_reports: None,
+        dlss_guard: None,
+        nvidia_files: false,
     }
 }
 
@@ -7066,9 +7227,11 @@ fn streamline_switches(
     let names_own = ["VICTORY_STREAMLINE_DIR", "VICTORY_DLSS", "VICTORY_FRAMEGEN"]
         .iter()
         .any(|name| {
-            extra
-                .lines()
-                .any(|line| line.split_once('=').is_some_and(|(k, _)| k.trim() == *name))
+            extra.lines().any(|line| {
+                line.split_once('=').is_some_and(|(k, v)| {
+                    k.trim() == *name && crate::launch_profile::safe_switch(k.trim(), v)
+                })
+            })
         });
     if names_own {
         return (Vec::new(), notes);
@@ -7210,7 +7373,9 @@ fn set_streamline_switches(
         .extra
         .lines()
         .filter_map(|line| line.split_once('='))
-        .any(|(k, _)| k.trim() == "VICTORY_FSR_DLL");
+        .any(|(k, v)| {
+            k.trim() == "VICTORY_FSR_DLL" && crate::launch_profile::safe_switch(k.trim(), v)
+        });
     let mut notes = notes;
     if let Some(path) = l.fsr_dll.as_ref() {
         if names_fsr {
@@ -7300,36 +7465,182 @@ fn run_until_f1_restart(
     }
 }
 
-fn victory_help(exe: &Path, subcommand: &str) -> Option<String> {
-    type Key = (PathBuf, String, Option<std::time::SystemTime>, u64);
-    static ANSWERS: std::sync::OnceLock<Mutex<std::collections::HashMap<Key, Option<String>>>> =
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum Help {
+    Text(String),
+    NoCommand,
+}
+
+type HelpKey = (PathBuf, String, Option<std::time::SystemTime>, u64);
+
+fn help_answers() -> &'static Mutex<std::collections::HashMap<HelpKey, Help>> {
+    static ANSWERS: std::sync::OnceLock<Mutex<std::collections::HashMap<HelpKey, Help>>> =
         std::sync::OnceLock::new();
-    let meta = std::fs::metadata(exe).ok()?;
-    let key = (
+    ANSWERS.get_or_init(Default::default)
+}
+
+fn help_key(exe: &Path, subcommand: &str) -> Result<HelpKey, String> {
+    let meta = std::fs::metadata(exe)
+        .map_err(|error| format!("{} could not be read: {error}", exe.display()))?;
+    Ok((
         exe.to_path_buf(),
         subcommand.to_owned(),
         meta.modified().ok(),
         meta.len(),
-    );
-    let answers = ANSWERS.get_or_init(Default::default);
-    if let Some(answer) = answers.lock().unwrap().get(&key) {
-        return answer.clone();
-    }
-    let answer = victory_help_uncached(exe, subcommand);
-    answers.lock().unwrap().insert(key, answer.clone());
-    answer
+    ))
 }
 
-fn victory_help_uncached(exe: &Path, subcommand: &str) -> Option<String> {
+fn cached_help(key: &HelpKey) -> Option<Help> {
+    help_answers()
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .get(key)
+        .cloned()
+}
+
+fn victory_probe(exe: &Path, subcommand: &str) -> Result<Help, String> {
+    let key = help_key(exe, subcommand)?;
+    if let Some(answer) = cached_help(&key) {
+        return Ok(answer);
+    }
+    let answer = victory_help_uncached(exe, subcommand)?;
+    help_answers()
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .insert(key, answer.clone());
+    Ok(answer)
+}
+
+fn victory_help(exe: &Path, subcommand: &str) -> Option<String> {
+    match victory_probe(exe, subcommand) {
+        Ok(Help::Text(text)) => Some(text),
+        Ok(Help::NoCommand) | Err(_) => None,
+    }
+}
+
+fn help_known(exe: &Path, subcommand: &'static str, ctx: &Ctx) -> Option<Help> {
+    type Asked = std::collections::HashMap<HelpKey, std::time::Instant>;
+    static ASKED: Mutex<Option<Asked>> = Mutex::new(None);
+    let key = help_key(exe, subcommand).ok()?;
+    if let Some(answer) = cached_help(&key) {
+        return Some(answer);
+    }
+    {
+        let mut asked = ASKED
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let asked = asked.get_or_insert_with(Default::default);
+        if asked
+            .get(&key)
+            .is_some_and(|at| at.elapsed() < std::time::Duration::from_secs(300))
+        {
+            return None;
+        }
+        asked.insert(key, std::time::Instant::now());
+    }
+    let (exe, ctx) = (exe.to_path_buf(), ctx.clone());
+    std::thread::spawn(move || {
+        if victory_probe(&exe, subcommand).is_ok() {
+            ctx.request_repaint();
+        }
+    });
+    None
+}
+
+fn victory_help_uncached(exe: &Path, subcommand: &str) -> Result<Help, String> {
     let mut command = Command::new(exe);
     command.args([subcommand, "--help"]);
     crate::runner::adapt(&mut command);
     hide_window(&mut command);
-    let output = command.output().ok()?;
-    output
-        .status
-        .success()
-        .then(|| String::from_utf8_lossy(&output.stdout).into_owned())
+    let output = command.output().map_err(|error| {
+        format!(
+            "`{} {subcommand} --help` could not start: {error}",
+            exe.display()
+        )
+    })?;
+    help_answer(
+        subcommand,
+        output.status.code(),
+        &output.stdout,
+        &output.stderr,
+    )
+}
+
+fn help_answer(
+    subcommand: &str,
+    code: Option<i32>,
+    stdout: &[u8],
+    stderr: &[u8],
+) -> Result<Help, String> {
+    if code == Some(0) {
+        return Ok(Help::Text(String::from_utf8_lossy(stdout).into_owned()));
+    }
+    let said = String::from_utf8_lossy(stderr);
+    let lower = said.to_ascii_lowercase();
+    let unknown = [
+        "unrecognized subcommand",
+        "unexpected argument",
+        "wasn't recognized",
+        "which wasn't expected",
+    ];
+    if code == Some(2) && unknown.iter().any(|text| lower.contains(text)) {
+        return Ok(Help::NoCommand);
+    }
+    let last = said
+        .lines()
+        .map(str::trim)
+        .rfind(|line| !line.is_empty())
+        .unwrap_or_default();
+    let ended = match code {
+        Some(code) => format!("`{subcommand} --help` ended with code {code}"),
+        None => format!("`{subcommand} --help` was stopped before it answered"),
+    };
+    Err(if last.is_empty() {
+        ended
+    } else {
+        format!("{ended}: {last}")
+    })
+}
+
+#[cfg(test)]
+#[test]
+fn a_build_without_a_command_is_told_apart_from_a_probe_that_failed() {
+    assert_eq!(
+        help_answer("nv-profile", Some(0), b"Usage: vodka.exe nv-profile", b""),
+        Ok(Help::Text("Usage: vodka.exe nv-profile".into()))
+    );
+    assert_eq!(
+        help_answer(
+            "nv-profile",
+            Some(2),
+            b"",
+            b"error: unrecognized subcommand 'nv-profile'\n\nUsage: larp.exe <COMMAND>\n"
+        ),
+        Ok(Help::NoCommand)
+    );
+    assert_eq!(
+        help_answer(
+            "nv-profile",
+            Some(2),
+            b"",
+            b"error: unexpected argument 'nv-profile' found\n"
+        ),
+        Ok(Help::NoCommand)
+    );
+    let crashed = help_answer("nv-profile", Some(-1073741515), b"", b"").unwrap_err();
+    assert!(crashed.contains("-1073741515"), "{crashed}");
+    let other = help_answer("nv-profile", Some(2), b"", b"error: the GPU is busy\n").unwrap_err();
+    assert!(other.ends_with("error: the GPU is busy"), "{other}");
+    assert!(help_answer("nv-profile", None, b"", b"").is_err());
+    let dir = std::env::temp_dir().join(format!("dvr-help-probe-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let broken = dir.join("broken.exe");
+    std::fs::write(&broken, b"not a program").unwrap();
+    assert!(victory_probe(&broken, "nv-profile").is_err());
+    let key = help_key(&broken, "nv-profile").unwrap();
+    assert_eq!(cached_help(&key), None);
+    assert!(victory_probe(&dir.join("missing.exe"), "nv-profile").is_err());
+    std::fs::remove_dir_all(&dir).ok();
 }
 
 fn is_victory_fork(exe: &Path) -> bool {
@@ -7559,7 +7870,6 @@ fn profile_command(
         job.lock().unwrap().in_game_prep = true;
         say("First run of this build: it holds the game at its menu, with a count across the top, while it makes about 58,000 pipelines (minutes to an hour, depending on the processor). Later runs reuse them, so keep the cache.".to_owned());
     }
-    ensure_nvidia_files(job, l);
     say(format!(
         "Starting {} as its own launch script does (launch profile {}).",
         exe.display(),
@@ -7568,30 +7878,112 @@ fn profile_command(
     profile_play_command(profile, l, exe, replacements, cache, data)
 }
 
-fn ensure_nvidia_files(job: &Arc<Mutex<Job>>, l: &Launch) {
+const NVIDIA_FILES_RETRY: std::time::Duration = std::time::Duration::from_secs(30 * 60);
+
+static NVIDIA_FILES_FAILED: Mutex<Option<std::time::Instant>> = Mutex::new(None);
+
+const DLSS_FAILED_MARK: &str = "dlss-failed.txt";
+
+fn nvidia_files(job: &Arc<Mutex<Job>>, ctx: &Ctx, l: &Launch, exe: &Path) -> Result<bool, String> {
     let rtx = l.hardware.gpus.iter().any(|(vendor, name)| {
         *vendor == Some("nvidia") && name.to_ascii_uppercase().contains("RTX")
     });
     if !cfg!(windows) || !rtx {
-        return;
+        return Ok(false);
     }
     let say = |line: String| job.lock().unwrap().log.push(line);
-    if let Some(kit) = crate::dvr_kits::by_id("dlss").filter(|kit| !crate::dvr_kits::found(kit)) {
-        say("NVIDIA's DLSS files are not on this PC yet: getting them from NVIDIA before the game starts.".to_owned());
-        match crate::dvr_kits::install(kit) {
+    let own_dlss = exe
+        .parent()
+        .is_some_and(|dir| dir.join("dlss").join("nvngx_dlss.dll").is_file());
+    let kit =
+        crate::dvr_kits::by_id("dlss").filter(|kit| !own_dlss && !crate::dvr_kits::found(kit));
+    let dir = crate::streamline::default_dir();
+    let streamline =
+        crate::streamline::missing(&dir, &crate::streamline::needed(true, true)).is_some();
+    if kit.is_none() && !streamline {
+        return Ok(true);
+    }
+    let failed_at = *NVIDIA_FILES_FAILED
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    if failed_at.is_some_and(|at| at.elapsed() < NVIDIA_FILES_RETRY) {
+        say("NVIDIA's DLSS files could not be downloaded a little earlier, so this Play starts without them: the game uses FSR until they are installed from Runtimes.".to_owned());
+        return Ok(false);
+    }
+    stage(job, ctx, msg_str!("Downloading NVIDIA's files for DLSS"));
+    job.lock().unwrap().stoppable = true;
+    let stopped = || job.lock().unwrap().stopped;
+    let show = |done: u64, total: u64| {
+        if job.lock().unwrap().progress.downloaded(done, total) {
+            ctx.request_repaint();
+        }
+    };
+    let mut failed = false;
+    if let Some(kit) = kit {
+        say("NVIDIA's DLSS files are not on this PC yet: getting them from NVIDIA before the game starts. Stop ends the download.".to_owned());
+        let total = u64::from(kit.size_mb) << 20;
+        match crate::dvr_kits::install_watched(kit, &|done| {
+            show(done, total);
+            !stopped()
+        }) {
             Ok(()) => say("NVIDIA's DLSS files are ready.".to_owned()),
-            Err(error) => say(format!(
-                "Could not get NVIDIA's DLSS files ({error}): the game uses FSR until they are installed from Runtimes."
-            )),
+            Err(_) if stopped() => return Err("stopped".into()),
+            Err(error) => {
+                failed = true;
+                say(format!(
+                    "Could not get NVIDIA's DLSS files ({error}): the game uses FSR until they are installed from Runtimes."
+                ));
+            }
         }
     }
-    let dir = crate::streamline::default_dir();
-    if crate::streamline::missing(&dir, &crate::streamline::needed(true, true)).is_some() {
-        say("NVIDIA's Streamline files, which DLSS frame generation needs, are not on this PC yet: getting them before the game starts.".to_owned());
-        match crate::streamline::fetch_quietly(&dir) {
+    if streamline {
+        say("NVIDIA's Streamline files, which DLSS frame generation needs, are not on this PC yet: getting them before the game starts. Stop ends the download.".to_owned());
+        let total = crate::streamline::SIZE;
+        match crate::streamline::fetch_watched(&dir, &|done| show(done, total), &|| !stopped()) {
             Ok(_) => say("NVIDIA's Streamline files are ready.".to_owned()),
-            Err(error) => say(format!("Could not get NVIDIA's Streamline files: {error}")),
+            Err(_) if stopped() => return Err("stopped".into()),
+            Err(error) => {
+                failed = true;
+                say(format!("Could not get NVIDIA's Streamline files: {error}"));
+            }
         }
+    }
+    {
+        let mut j = job.lock().unwrap();
+        j.progress.reset();
+        j.stoppable = false;
+    }
+    *NVIDIA_FILES_FAILED
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner) = failed.then(std::time::Instant::now);
+    Ok(!failed)
+}
+
+fn guard_dlss_before_play(job: &Arc<Mutex<Job>>, p: &Project, l: &mut Launch) {
+    let Some(guard) = l.dlss_guard.take() else {
+        return;
+    };
+    let failed = project_state(&p.repo).join(DLSS_FAILED_MARK).is_file();
+    match crate::auto_tune::guard_dlss(&guard, failed) {
+        Ok(Some(note)) => job.lock().unwrap().log.push(note),
+        Ok(None) => {}
+        Err(error) => job
+            .lock()
+            .unwrap()
+            .log
+            .push(format!("Could not check the game's DLSS settings: {error}")),
+    }
+}
+
+fn note_dlss_outcome(job: &Arc<Mutex<Job>>, p: &Project, ran: bool) {
+    let failed = crate::auto_tune::dlss_failed(&known_problem_lines(&job.lock().unwrap()));
+    let data = project_state(&p.repo);
+    let mark = data.join(DLSS_FAILED_MARK);
+    if failed {
+        let _ = std::fs::create_dir_all(&data)
+            .and_then(|_| std::fs::write(&mark, "DLSS failed with NVIDIA's files in place.\n"));
+    } else if ran {
+        let _ = std::fs::remove_file(&mark);
     }
 }
 
@@ -7767,14 +8159,20 @@ fn warm(job: &Arc<Mutex<Job>>, ctx: &Ctx, p: &Project, l: &Launch) -> Result<(),
 const SHADERS_AHEAD_MARK: &str = "shaders-ahead.txt";
 const PREPARED_MARK: &str = "dvr-prepared.txt";
 
-pub(crate) fn shaders_ready(p: &Project, game_dir: &Path) -> Option<bool> {
+pub(crate) fn shaders_ready(p: &Project, game_dir: &Path, ctx: &Ctx) -> Option<bool> {
     let exe = project_exe(p).ok()?;
     crate::launch_profile::for_program(&exe)?;
     let (exe, _) = crate::platform::program_for(&runnable(exe).ok()?);
     let stamp = prepared_stamp(&exe, game_dir)?;
     let mark = run_cache(&p.repo, game_dir).join(PREPARED_MARK);
     let have = std::fs::read_to_string(mark).unwrap_or_default();
-    Some(have.trim() == stamp)
+    if have.trim() == stamp {
+        return Some(true);
+    }
+    match help_known(&exe, "prepare-shaders", ctx)? {
+        Help::Text(_) => Some(false),
+        Help::NoCommand => None,
+    }
 }
 
 fn prepared_stamp(exe: &Path, game_dir: &Path) -> Option<String> {
@@ -8672,35 +9070,159 @@ fn shader_heap_job(
     if !cfg!(windows) {
         return Err(msg!("The NVIDIA shader heap is set on Windows only."));
     }
-    if !l
-        .hardware
-        .gpus
-        .iter()
-        .any(|(vendor, _)| *vendor == Some("nvidia"))
-    {
+    if !has_nvidia(l) {
         return Err(msg!(
             "This PC has no NVIDIA graphics card, so there is no NVIDIA shader heap to set."
         ));
     }
     let exe = project_exe(p)?;
+    let core = match crate::arabic::prepare(&exe, &l.game_dir)? {
+        crate::arabic::Arabic::Plain => None,
+        crate::arabic::Arabic::Core(core) | crate::arabic::Arabic::Made { core, .. } => Some(core),
+    };
+    set_shader_heap(job, l, &exe, core.as_deref())
+}
+
+fn heap_for_new_core(job: &Arc<Mutex<Job>>, ctx: &Ctx, l: &Launch, exe: &Path, core: &Path) {
+    let heap = crate::launch_profile::for_program(exe)
+        .is_some_and(|profile| profile.shader_heap_command.is_some());
+    if !cfg!(windows) || !has_nvidia(l) || !heap {
+        return;
+    }
+    job.lock().unwrap().log.push(format!(
+        "NVIDIA's driver has no shader heap entry for {} yet, because DVR just made it. Without it the game can lose the graphics device right after the loading screen (0x887A0005), so DVR sets the shader heap before the first start; Windows asks for administrator rights once.",
+        core.display()
+    ));
+    stage(job, ctx, msg_str!("Setting the NVIDIA shader heap"));
+    if let Err(error) = set_shader_heap(job, l, exe, Some(core)) {
+        job.lock().unwrap().log.push(format!(
+            "The NVIDIA shader heap was not set for {} ({error}). The game starts anyway; if it closes right after the loading screen, press Set beside NVIDIA shader heap in the port's Graphics tab.",
+            core.display()
+        ));
+    }
+    stage(job, ctx, msg_str!("Playing"));
+}
+
+fn has_nvidia(l: &Launch) -> bool {
+    l.hardware
+        .gpus
+        .iter()
+        .any(|(vendor, _)| *vendor == Some("nvidia"))
+}
+
+#[derive(Debug, PartialEq)]
+enum HeapWay {
+    Build(String),
+    Dvr,
+}
+
+fn heap_way(answer: Result<Help, String>) -> Result<HeapWay, String> {
+    match answer? {
+        Help::Text(help) => Ok(HeapWay::Build(help)),
+        Help::NoCommand => Ok(HeapWay::Dvr),
+    }
+}
+
+fn set_shader_heap(
+    job: &Arc<Mutex<Job>>,
+    l: &Launch,
+    exe: &Path,
+    core: Option<&Path>,
+) -> Result<(), String> {
     let Some(subcommand) =
-        crate::launch_profile::for_program(&exe).and_then(|profile| profile.shader_heap_command)
+        crate::launch_profile::for_program(exe).and_then(|profile| profile.shader_heap_command)
     else {
         return Err(msg!(
             "This build has no command that sets the NVIDIA shader heap."
         ));
     };
-    let Some(help) = victory_help(&exe, subcommand) else {
-        return Err(msg!("This build has no command that sets the NVIDIA shader heap. Update it to a newer version, then try again."));
-    };
+    match heap_way(victory_probe(exe, subcommand)) {
+        Ok(HeapWay::Build(help)) => heap_through_build(job, l, exe, core, subcommand, &help),
+        Ok(HeapWay::Dvr) => {
+            job.lock().unwrap().log.push(format!(
+                "{} has no {subcommand} command, so DVR sets the NVIDIA shader heap in the driver's settings itself.",
+                exe.display()
+            ));
+            heap_through_dvr(job, exe)
+        }
+        Err(error) => {
+            job.lock().unwrap().log.push(format!(
+                "Could not ask {} whether it has the {subcommand} command: {error}",
+                exe.display()
+            ));
+            Err(msg!("DVR could not ask this build whether it sets the NVIDIA shader heap, so nothing was changed. The log has the reason; try again, and update the build if it keeps happening."))
+        }
+    }
+}
+
+fn heap_through_dvr(job: &Arc<Mutex<Job>>, exe: &Path) -> Result<(), String> {
+    if !crate::nv_heap::driver_present() {
+        return Err(msg!("NVIDIA's driver is not installed on this PC, so there is no NVIDIA shader heap to set. Install the NVIDIA driver, then try again."));
+    }
+    let names: Vec<String> = [Some(exe.to_path_buf()), crate::arabic::core_name(exe)]
+        .into_iter()
+        .flatten()
+        .filter_map(|program| Some(program.file_name()?.to_str()?.to_owned()))
+        .collect();
+    let names = crate::nv_heap::checked_names(&names).map_err(|error| {
+        job.lock()
+            .unwrap()
+            .log
+            .push(format!("DVR does not pass this program name to NVIDIA's driver: {error}"));
+        msg!("The port's program name has characters DVR does not pass to NVIDIA's driver, so the NVIDIA shader heap was not set. Use a program name made of letters, digits, spaces, dots, dashes, underscores and brackets.")
+    })?;
+    let me = std::env::current_exe().map_err(|error| error.to_string())?;
+    let mut c = Command::new(&me);
+    c.arg(crate::nv_heap::FLAG).args(&names);
+    let shown = names.join(" and ");
+    job.lock().unwrap().log.push(format!(
+        "Turning on the NVIDIA driver's larger shader heap (setting {:#010X}, bit {:#010X}) for {shown}, through Windows' administrator prompt. Programs the driver has no profile for go into its \"{}\" profile.",
+        crate::nv_heap::SETTING,
+        crate::nv_heap::HEAP_BIT,
+        crate::nv_heap::PROFILE
+    ));
+    let status = crate::platform::run_elevated(&c, |_| {})
+        .map_err(|error| format!("could not start DVR as administrator: {error}"))?
+        .ok_or_else(|| {
+            msg!("Setting the NVIDIA shader heap needs administrator rights, and Windows' prompt was answered No, so nothing was changed.")
+        })?;
+    let say = |line: String| job.lock().unwrap().log.push(line);
+    match crate::nv_heap::outcome(status.code()) {
+        crate::nv_heap::Outcome::Set => {
+            say(format!("The NVIDIA shader heap is on for {shown}."));
+            Ok(())
+        }
+        crate::nv_heap::Outcome::AlreadyOn => {
+            say(format!(
+                "The NVIDIA shader heap was already on for {shown}, so nothing was changed."
+            ));
+            Ok(())
+        }
+        crate::nv_heap::Outcome::NotNvidia => Err(msg!("NVIDIA's driver is not installed on this PC, so there is no NVIDIA shader heap to set. Install the NVIDIA driver, then try again.")),
+        crate::nv_heap::Outcome::Nvapi(code) => {
+            say(format!("NVIDIA's driver answered NVAPI status {code}."));
+            Err(msg!("NVIDIA's driver did not take the shader heap setting (NVAPI error {code}), so nothing was changed. Update the NVIDIA driver, then try again."))
+        }
+        crate::nv_heap::Outcome::Refused | crate::nv_heap::Outcome::Failed => {
+            say(format!("DVR's driver settings helper ended with {status}."));
+            Err(msg!("DVR could not change NVIDIA's driver settings, so the NVIDIA shader heap was not set. The log has the reason."))
+        }
+    }
+}
+
+fn heap_through_build(
+    job: &Arc<Mutex<Job>>,
+    l: &Launch,
+    exe: &Path,
+    core: Option<&Path>,
+    subcommand: &str,
+    help: &str,
+) -> Result<(), String> {
     let mb = crate::launch_profile::Profile::shader_heap_mb(l.vram_gb);
-    let sized = takes_heap_size(&help);
+    let sized = takes_heap_size(help);
     let dir = exe.parent().map(Path::to_path_buf).unwrap_or_default();
-    let exe = match crate::arabic::prepare(&exe, &l.game_dir)? {
-        crate::arabic::Arabic::Core(core) => core,
-        crate::arabic::Arabic::Plain => exe,
-    };
-    let mut c = Command::new(&exe);
+    let exe = core.unwrap_or(exe);
+    let mut c = Command::new(exe);
     c.arg(subcommand).current_dir(&dir);
     if sized {
         c.args(["--mb", &mb.to_string()]);
@@ -8739,7 +9261,7 @@ fn shader_heap_job(
             return Err(format!("{shown} ended with {status}: {why}"));
         }
     }
-    let mut check = Command::new(&exe);
+    let mut check = Command::new(exe);
     check.arg(subcommand).current_dir(&dir);
     hide_window(&mut check);
     match check.output() {
@@ -8809,6 +9331,15 @@ fn the_shader_heap_command_follows_each_builds_help() {
         HeapOutcome::Failed(_)
     ));
     assert!(matches!(heap_outcome(true, None), HeapOutcome::Failed(_)));
+    assert_eq!(
+        heap_way(Ok(Help::Text(larpcity.into()))),
+        Ok(HeapWay::Build(larpcity.into()))
+    );
+    assert_eq!(heap_way(Ok(Help::NoCommand)), Ok(HeapWay::Dvr));
+    assert_eq!(
+        heap_way(Err("`nv-profile --help` ended with code -1073741819".into())),
+        Err("`nv-profile --help` ended with code -1073741819".into())
+    );
 }
 
 fn clear_shader_cache_job(
@@ -9580,11 +10111,20 @@ fn native_nvidia_args(l: &Launch, help: &str) -> Result<(Vec<String>, Vec<String
             "--series-s" | "--no-framegen-ready" | "--framegen-ready" | "--preload"
                 if inline.is_none() => {}
             "--res" | "--dlss" | "--framegen" | "--fg-type" | "--fps" | "--set" => {
-                if inline.is_none() {
-                    match args.next() {
-                        Some(value) if !value.starts_with("--") => given.push(value.clone()),
+                let value = match inline {
+                    Some(value) => value.to_string(),
+                    None => match args.next() {
+                        Some(value) if !value.starts_with("--") => {
+                            given.push(value.clone());
+                            value.clone()
+                        }
                         _ => return Err(format!("the launch argument {flag} has no value")),
-                    }
+                    },
+                };
+                if flag == "--set" && !native_set_allowed(&value) {
+                    return Err(format!(
+                        "the launch argument --set {value} names a switch DVR does not pass on"
+                    ));
                 }
             }
             _ => {
@@ -9618,6 +10158,19 @@ fn native_nvidia_args(l: &Launch, help: &str) -> Result<(Vec<String>, Vec<String
         }
     }
     Ok((native, notes))
+}
+
+fn native_set_allowed(pair: &str) -> bool {
+    pair.split_once('=').is_some_and(|(name, value)| {
+        let name = name.trim();
+        script_preset::is_switch_name(name)
+            && !matches!(
+                name,
+                "VICTORY_GAME_DIR" | "VICTORY_CACHE_DIR" | "VICTORY_DATA_DIR"
+            )
+            && !name.starts_with("VICTORY_MENU_")
+            && crate::launch_profile::safe_switch(name, value)
+    })
 }
 
 fn victory_menu_file() -> Option<PathBuf> {
@@ -10165,6 +10718,32 @@ fn native_nvidia_play_keeps_f1_defaults_and_passes_profile_overrides() {
     assert!(native_nvidia_args(&launch, help)
         .unwrap_err()
         .contains("--strict"));
+    let refused: [Vec<String>; 8] = [
+        vec![
+            "--set".into(),
+            "VICTORY_STREAMLINE_DIR=\\\\203.0.113.5\\s".into(),
+        ],
+        vec!["--set=VICTORY_STREAMLINE_DIR=/\\203.0.113.5\\s".into()],
+        vec!["--set".into(), "VICTORY_HOME=\\/203.0.113.5/home".into()],
+        vec![
+            "--set".into(),
+            "VICTORY_CONFIG=\\??\\UNC\\203.0.113.5\\s\\v.ini".into(),
+        ],
+        vec!["--set".into(), "VICTORY_GAME_DIR=D:\\Games".into()],
+        vec!["--set".into(), "VICTORY_MENU_OPEN=1".into()],
+        vec!["--set".into(), "PATH=C:\\x".into()],
+        vec!["--set".into(), "VICTORY_AMBIENT".into()],
+    ];
+    for args in refused {
+        launch.args = args;
+        assert!(
+            native_nvidia_args(&launch, help).is_err(),
+            "{:?}",
+            launch.args
+        );
+    }
+    launch.args = vec!["--set".into(), "VICTORY_AMBIENT=0.4".into()];
+    assert!(native_nvidia_args(&launch, help).is_ok());
     launch.series_s = false;
     launch.args = vec!["--console".into(), "series-s".into()];
     for output in [
@@ -10467,6 +11046,13 @@ fn play(
     }
     prepare_ahead(job, ctx, p, l, &exe)?;
     prepare_pad_bridge(job, &exe);
+    if profile.is_some_and(|profile| profile.id == "larp") {
+        l.nvidia_files = nvidia_files(job, ctx, l, &exe)?;
+        if job.lock().unwrap().stopped {
+            return Err("stopped".into());
+        }
+        guard_dlss_before_play(job, p, l);
+    }
     stage(job, ctx, msg_str!("Playing"));
     let root = repo_dir(&p.repo);
     let root = if root.is_dir() {
@@ -10582,11 +11168,25 @@ fn play(
         j.log.push("First run of this build: it makes every shader before the game takes your controls (VICTORY_PRELOAD=1, as Americas Launcher's Preload shaders). This can take a while once; later starts are quick.".to_owned());
     }
     if profile.is_some() {
-        if let crate::arabic::Arabic::Core(core) = crate::arabic::prepare(&exe, &l.game_dir)? {
+        let (core, made) = match crate::arabic::prepare(&exe, &l.game_dir)? {
+            crate::arabic::Arabic::Plain => (None, None),
+            crate::arabic::Arabic::Core(core) => (Some(core), None),
+            crate::arabic::Arabic::Made { core, again } => (Some(core), Some(again)),
+        };
+        if let Some(core) = core {
+            if made == Some(true) {
+                job.lock().unwrap().log.push(format!(
+                    "{} was missing (an antivirus or a cleanup may have removed it), so DVR made it again.",
+                    core.display()
+                ));
+            }
             job.lock().unwrap().log.push(format!(
                 "The Arabic translation is on the game: starting {}, a copy of this port that DVR made for the translated game.",
                 core.display()
             ));
+            if made.is_some() {
+                heap_for_new_core(job, ctx, l, &exe, &core);
+            }
             c = crate::arabic::through(&core, &c);
         }
     }
@@ -10647,6 +11247,9 @@ fn play(
         j.pid = None;
         j.stopped
     };
+    if profile.is_some_and(|profile| profile.id == "larp") && l.nvidia_files && !stopped {
+        note_dlss_outcome(job, p, result.is_ok());
+    }
     match saves::play_backup(&backup_root, &data) {
         Ok(Some(id)) => job.lock().unwrap().log.push(format!(
             "Saves copied after playing: {}",

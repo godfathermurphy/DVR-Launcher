@@ -27,6 +27,7 @@ pub(crate) struct Snapshot {
     backgrounds: Vec<String>,
     system: Option<crate::system::SystemInfo>,
     autoplay: Option<String>,
+    settings_set_aside: Option<String>,
 }
 
 #[derive(Serialize)]
@@ -186,6 +187,7 @@ pub(crate) struct ProjectView {
     standalone: bool,
     runnable: bool,
     launch_profile: Option<&'static str>,
+    port_switches: Option<Vec<&'static str>>,
     shaders_ready: Option<bool>,
     reshade: Option<ReshadeView>,
     vicemods: Option<crate::vicemods_bridge::BuildView>,
@@ -793,6 +795,8 @@ impl App {
                 super::autoplay::Autoplay::Chosen(repo) => Some(repo.clone()),
                 _ => None,
             },
+            settings_set_aside: crate::settings_store::set_aside()
+                .map(|kept| kept.display().to_string()),
         }
     }
 
@@ -1040,8 +1044,22 @@ impl App {
                 .flatten()
                 .and_then(|exe| crate::launch_profile::for_program(&exe))
                 .map(|profile| profile.id),
+            port_switches: installed
+                .then(|| project_exe(p).ok())
+                .flatten()
+                .filter(|exe| {
+                    crate::launch_profile::for_program(exe)
+                        .is_some_and(|profile| profile.id == "larp")
+                })
+                .and_then(|exe| crate::launch_profile::switches_in(&exe)),
             shaders_ready: installed
-                .then(|| shaders_ready(p, std::path::Path::new(self.saved.game_dir.trim())))
+                .then(|| {
+                    shaders_ready(
+                        p,
+                        std::path::Path::new(self.saved.game_dir.trim()),
+                        &self.ctx,
+                    )
+                })
                 .flatten(),
             reshade: self.reshade_view(p, installed),
             vicemods: installed

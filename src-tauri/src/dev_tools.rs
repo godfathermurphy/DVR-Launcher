@@ -339,7 +339,11 @@ fn install(via: Via) -> Result<(), String> {
         String::from_utf8_lossy(&output.stdout),
         String::from_utf8_lossy(&output.stderr)
     );
-    if matches!(via, Via::Winget(_)) && crate::tools::winget_already_installed(&text) {
+    if matches!(via, Via::Winget(_))
+        && (crate::tools::winget_exit_outcome(output.status.code())
+            == crate::tools::WingetOutcome::AlreadyInstalled
+            || crate::tools::winget_already_installed(&text))
+    {
         return Ok(());
     }
     let last: Vec<&str> = text

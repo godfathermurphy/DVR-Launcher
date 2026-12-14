@@ -4,6 +4,7 @@ import type { Translation } from "../../types"
 export default {
   "unlocked": "پوستهٔ تازه‌ای باز شد. آن را در تنظیمات، زیر ظاهر پیدا کنید.",
   "notifications": "اعلان‌ها",
+  "settingsReset": "فایل تنظیمات شما خوانده نشد، برای همین DVR با تنظیمات پیش‌فرض باز شد. یک نسخه از فایل قبلی در {file} نگه داشته شده است.",
   "nav": {
     "builds": "بیلدها",
     "mods": "مودها",

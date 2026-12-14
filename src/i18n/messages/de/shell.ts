@@ -4,6 +4,7 @@ import type { Translation } from "../../types"
 export default {
   "unlocked": "Ein neues Design ist freigeschaltet. Du findest es in den Einstellungen unter Erscheinungsbild.",
   "notifications": "Benachrichtigungen",
+  "settingsReset": "Deine Einstellungsdatei konnte nicht gelesen werden, deshalb ist DVR mit den Standardeinstellungen gestartet. Eine Kopie der alten Datei liegt unter {file}.",
   "nav": {
     "builds": "Builds",
     "mods": "Mods",
