@@ -32,6 +32,13 @@ pub(crate) fn agent() -> ureq::Agent {
     builder().build()
 }
 
+pub(crate) fn download_agent() -> ureq::Agent {
+    builder()
+        .timeout_connect(std::time::Duration::from_secs(20))
+        .timeout_read(std::time::Duration::from_secs(60))
+        .build()
+}
+
 pub(crate) const JSON_LIMIT: u64 = 16 << 20;
 
 pub(crate) fn capped(response: ureq::Response, limit: u64) -> std::io::Result<Vec<u8>> {

@@ -287,8 +287,10 @@ fn put(dir: &Path, file: &KitFile, bytes: &[u8]) -> Result<(), String> {
     fs::rename(&partial, &to).map_err(|e| e.to_string())
 }
 
-fn fetch(url: &str, max: u64) -> Result<Vec<u8>, String> {
-    let response = crate::net::agent()
+pub(crate) const STOPPED: &str = "stopped";
+
+fn fetch(url: &str, max: u64, watch: &dyn Fn(u64) -> bool) -> Result<Vec<u8>, String> {
+    let response = crate::net::download_agent()
         .get(url)
         .set("User-Agent", crate::brand::USER_AGENT)
         .timeout(std::time::Duration::from_secs(3600))
@@ -297,12 +299,21 @@ fn fetch(url: &str, max: u64) -> Result<Vec<u8>, String> {
             ureq::Error::Status(code, _) => format!("the server answered {code}: nothing was kept"),
             other => format!("could not download ({other}): nothing was kept"),
         })?;
+    let mut reader = response.into_reader().take(max + 1);
     let mut body = Vec::new();
-    response
-        .into_reader()
-        .take(max + 1)
-        .read_to_end(&mut body)
-        .map_err(|e| format!("the download stopped ({e}): nothing was kept"))?;
+    let mut buffer = vec![0u8; 1 << 20];
+    loop {
+        let read = reader
+            .read(&mut buffer)
+            .map_err(|e| format!("the download stopped ({e}): nothing was kept"))?;
+        if read == 0 {
+            break;
+        }
+        body.extend_from_slice(&buffer[..read]);
+        if !watch(body.len() as u64) {
+            return Err(STOPPED.into());
+        }
+    }
     if body.len() as u64 > max {
         return Err("the download is larger than expected: nothing was kept".into());
     }
@@ -310,6 +321,10 @@ fn fetch(url: &str, max: u64) -> Result<Vec<u8>, String> {
 }
 
 pub(crate) fn install(kit: &Kit) -> Result<(), String> {
+    install_watched(kit, &|_| true)
+}
+
+pub(crate) fn install_watched(kit: &Kit, watch: &dyn Fn(u64) -> bool) -> Result<(), String> {
     if !safe(kit.folder) {
         return Err("unsafe folder".into());
     }
@@ -319,13 +334,13 @@ pub(crate) fn install(kit: &Kit) -> Result<(), String> {
     match kit.source {
         Source::Files { base } => {
             for file in kit.files {
-                let bytes = fetch(&format!("{base}/{}", file.name), MAX_FILE)?;
+                let bytes = fetch(&format!("{base}/{}", file.name), MAX_FILE, watch)?;
                 put(&dir, file, &bytes)?;
                 lines.push(format!("{}\t{}\t{}", file.name, file.sha256, bytes.len()));
             }
         }
         Source::Archive { url, pin } => {
-            let bytes = fetch(url, MAX_DOWNLOAD)?;
+            let bytes = fetch(url, MAX_DOWNLOAD, watch)?;
             if let Some(pin) = pin {
                 let got = sha256(&bytes);
                 if got != pin {

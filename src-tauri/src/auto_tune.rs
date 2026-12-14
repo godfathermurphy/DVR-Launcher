@@ -12,6 +12,7 @@ pub(crate) struct Facts {
     pub threads: u32,
     pub ram_gb: f64,
     pub mfg_unlocker: bool,
+    pub int8_frame_generation: bool,
     pub hags_on: Option<bool>,
     pub display: Option<(u32, u32)>,
     pub hz: Option<u32>,
@@ -407,6 +408,23 @@ pub(crate) fn picks(f: &Facts, defs: &[Def], now: &dyn Fn(&str) -> String) -> Ve
     out
 }
 
+pub(crate) fn int8_frame_generation(switches: &str, kit: bool) -> bool {
+    let on = |name: &str| {
+        switches
+            .lines()
+            .filter_map(|line| line.split_once('='))
+            .rev()
+            .find(|(key, _)| key.trim() == name)
+            .is_some_and(|(_, value)| {
+                !matches!(
+                    value.trim().to_ascii_lowercase().as_str(),
+                    "" | "0" | "false" | "off" | "no"
+                )
+            })
+    };
+    kit && on("LARP_DLSS_INT8") && on("LARP_DLSS_INT8_FG")
+}
+
 pub(crate) fn dlss_failed(log: &[String]) -> bool {
     log.iter().any(|line| {
         let lower = line.to_ascii_lowercase();
@@ -423,7 +441,7 @@ pub(crate) fn dlss_guard(f: &Facts, now: &dyn Fn(&str) -> String, failed: bool) 
         None => false,
     };
     let frame_generation = match family(f) {
-        Family::Rtx(g) => g >= 40 || f.mfg_unlocker,
+        Family::Rtx(g) => g >= 40 || f.mfg_unlocker || f.int8_frame_generation,
         _ => false,
     };
     let mut out = Vec::new();
@@ -456,6 +474,130 @@ pub(crate) fn changes(picks: &[Pick], now: &dyn Fn(&str) -> String) -> Vec<(Pick
 
 pub(crate) fn backup_path(settings: &Path) -> PathBuf {
     settings.with_file_name("settings.before-dvr.ini")
+}
+
+fn no_file_path(settings: &Path) -> PathBuf {
+    settings.with_file_name("settings.before-dvr.none")
+}
+
+fn record_backup_path(settings: &Path) -> PathBuf {
+    settings.with_file_name("dvr-auto.before-dvr.json")
+}
+
+pub(crate) fn has_backup(settings: &Path) -> bool {
+    backup_path(settings).is_file() || no_file_path(settings).is_file()
+}
+
+pub(crate) fn write_atomic(path: &Path, text: &str) -> std::io::Result<()> {
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir)?;
+    }
+    let part = path.with_extension("dvr-part");
+    std::fs::write(&part, text)?;
+    std::fs::rename(&part, path).inspect_err(|_| {
+        let _ = std::fs::remove_file(&part);
+    })
+}
+
+fn remove_if_there(path: &Path) -> std::io::Result<()> {
+    match std::fs::remove_file(path) {
+        Err(error) if error.kind() != std::io::ErrorKind::NotFound => Err(error),
+        _ => Ok(()),
+    }
+}
+
+pub(crate) fn keep_backup(settings: &Path, text: Option<&str>) -> std::io::Result<()> {
+    if has_backup(settings) {
+        return Ok(());
+    }
+    match std::fs::read_to_string(record_path(settings)) {
+        Ok(record) => write_atomic(&record_backup_path(settings), &record)?,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+        Err(error) => return Err(error),
+    }
+    match text {
+        Some(text) => write_atomic(&backup_path(settings), text),
+        None => write_atomic(&no_file_path(settings), ""),
+    }
+}
+
+pub(crate) fn restore_backup(settings: &Path) -> std::io::Result<bool> {
+    let none = no_file_path(settings);
+    let backup = backup_path(settings);
+    if none.is_file() {
+        remove_if_there(settings)?;
+        std::fs::remove_file(&none)?;
+    } else {
+        let text = match std::fs::read_to_string(&backup) {
+            Ok(text) => text,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(false),
+            Err(error) => return Err(error),
+        };
+        crate::larp_settings::write(settings, &text)?;
+        std::fs::remove_file(&backup)?;
+    }
+    let saved = record_backup_path(settings);
+    match std::fs::read_to_string(&saved) {
+        Ok(record) => {
+            write_atomic(&record_path(settings), &record)?;
+            std::fs::remove_file(&saved)?;
+        }
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            remove_if_there(&record_path(settings))?
+        }
+        Err(error) => return Err(error),
+    }
+    Ok(true)
+}
+
+#[derive(Clone, Debug)]
+pub(crate) struct Guard {
+    pub facts: Facts,
+    pub defs: Vec<Def>,
+    pub path: PathBuf,
+}
+
+pub(crate) fn guard_dlss(guard: &Guard, failed: bool) -> std::io::Result<Option<String>> {
+    let text = match std::fs::read_to_string(&guard.path) {
+        Ok(text) => text,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(error) => return Err(error),
+    };
+    let now = |key: &str| crate::larp_settings::current(&text, key);
+    let picks = dlss_guard(&guard.facts, &now, failed);
+    if picks.is_empty() {
+        return Ok(None);
+    }
+    let mut record = read_record(&guard.path);
+    let (changed, done) = apply_all(&text, &picks, &mut record, &guard.defs);
+    if done.is_empty() {
+        return Ok(None);
+    }
+    keep_backup(&guard.path, Some(&text))?;
+    crate::larp_settings::write(&guard.path, &changed)?;
+    write_record(&guard.path, &record)?;
+    Ok(Some(guard_note(&guard.facts, &done, failed)))
+}
+
+fn guard_note(f: &Facts, done: &[Pick], failed: bool) -> String {
+    let keys: Vec<&str> = done.iter().map(|p| p.key.as_str()).collect();
+    if failed {
+        format!(
+            "DLSS failed on this PC in the last session while NVIDIA's files were in place (error 6, no supported card), so {} now use FSR. Update the NVIDIA driver to use DLSS again.",
+            keys.join(" and ")
+        )
+    } else if matches!(family(f), Family::Rtx(_)) {
+        format!(
+            "This graphics card ({}) runs DLSS upscaling but not DLSS frame generation, so frame generation now uses FSR.",
+            f.gpu
+        )
+    } else {
+        format!(
+            "This graphics card ({}) cannot run DLSS, so {} now use FSR.",
+            f.gpu,
+            keys.join(" and ")
+        )
+    }
 }
 
 pub(crate) fn apply_all(
@@ -577,7 +719,7 @@ pub(crate) fn read_record(settings: &Path) -> Record {
 
 pub(crate) fn write_record(settings: &Path, record: &Record) -> std::io::Result<()> {
     let text = serde_json::to_string_pretty(record).map_err(std::io::Error::other)?;
-    std::fs::write(record_path(settings), text)
+    write_atomic(&record_path(settings), &text)
 }
 
 pub(crate) fn mark_mine(settings: &Path, key: &str) {
@@ -685,6 +827,22 @@ mod tests {
         let mut unlocked = rtx30.clone();
         unlocked.mfg_unlocker = true;
         assert!(dlss_guard(&unlocked, &ini("dlss", "dlss"), false).is_empty());
+        let mut int8 = rtx30.clone();
+        int8.int8_frame_generation = true;
+        assert!(dlss_guard(&int8, &ini("dlss", "dlss"), false).is_empty());
+        assert!(int8_frame_generation(
+            "LARP_DLSS_INT8=1\nLARP_DLSS_INT8_FG=1",
+            true
+        ));
+        assert!(!int8_frame_generation(
+            "LARP_DLSS_INT8=1\nLARP_DLSS_INT8_FG=1",
+            false
+        ));
+        assert!(!int8_frame_generation(
+            "LARP_DLSS_INT8=1\nLARP_DLSS_INT8_FG=0",
+            true
+        ));
+        assert!(!int8_frame_generation("LARP_DLSS_INT8_FG=1", true));
         let rtx50 = card("NVIDIA GeForce RTX 5050", Vendor::Nvidia, 8.0);
         assert!(dlss_guard(&rtx50, &ini("dlss", "dlss"), false).is_empty());
         assert_eq!(dlss_guard(&rtx50, &ini("dlss", "dlss"), true).len(), 2);
@@ -698,6 +856,57 @@ mod tests {
             "DLSS error 6 - No supported GPU found.".to_owned()
         ]));
         assert!(!dlss_failed(&["DLSS ready".to_owned()]));
+    }
+
+    #[test]
+    fn the_dlss_guard_keeps_a_way_back_and_names_frame_generation_alone() {
+        let dir = std::env::temp_dir().join(format!("dvr-dlss-guard-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("settings.ini");
+        let ini = "[picture]\r\nupscaler = dlss\r\nframe_generator = dlss\r\n";
+        std::fs::write(&path, ini).unwrap();
+        let mut facts = card("NVIDIA GeForce RTX 3060", Vendor::Nvidia, 12.0);
+        facts.int8_frame_generation = true;
+        let guard = Guard {
+            facts: facts.clone(),
+            defs: larp(),
+            path: path.clone(),
+        };
+        assert_eq!(guard_dlss(&guard, false).unwrap(), None);
+        assert!(!has_backup(&path));
+        facts.int8_frame_generation = false;
+        let guard = Guard { facts, ..guard };
+        let note = guard_dlss(&guard, false).unwrap().unwrap();
+        assert!(note.contains("not DLSS frame generation"), "{note}");
+        let now = std::fs::read_to_string(&path).unwrap();
+        assert_eq!(
+            crate::larp_settings::current(&now, "frame_generator"),
+            "fsr"
+        );
+        assert_eq!(crate::larp_settings::current(&now, "upscaler"), "dlss");
+        assert_eq!(std::fs::read_to_string(backup_path(&path)).unwrap(), ini);
+        assert!(restore_backup(&path).unwrap());
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), ini);
+        assert!(!record_path(&path).exists());
+        assert!(!restore_backup(&path).unwrap());
+
+        std::fs::remove_file(&path).unwrap();
+        keep_backup(&path, None).unwrap();
+        std::fs::write(&path, "[picture]\r\nupscaler = fsr\r\n").unwrap();
+        write_record(&path, &Record::default()).unwrap();
+        assert!(restore_backup(&path).unwrap());
+        assert!(!path.exists());
+        assert!(!record_path(&path).exists());
+
+        let mut kept = Record::default();
+        kept.mine.insert("upscaler".into());
+        write_record(&path, &kept).unwrap();
+        keep_backup(&path, Some("[picture]\r\n")).unwrap();
+        write_record(&path, &Record::default()).unwrap();
+        assert!(restore_backup(&path).unwrap());
+        assert_eq!(read_record(&path), kept);
+        std::fs::remove_dir_all(&dir).ok();
     }
 
     #[test]

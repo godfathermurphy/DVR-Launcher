@@ -313,6 +313,20 @@ impl Tracker {
         self.now.clone()
     }
 
+    pub fn downloaded(&mut self, done: u64, total: u64) -> bool {
+        self.now = Some(Progress {
+            phase: Phase::Receiving,
+            done: done.min(total),
+            total: Some(total),
+            failed: 0,
+        });
+        let due = self.repainted.is_none_or(|at| at.elapsed() >= REPAINT_GAP);
+        if due {
+            self.repainted = Some(Instant::now());
+        }
+        due
+    }
+
     pub fn memory_low(&self) -> bool {
         self.memory_low
     }

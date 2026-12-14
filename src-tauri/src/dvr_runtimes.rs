@@ -49,6 +49,11 @@ const VCREDIST_URL: &str = "https://aka.ms/vs/17/release/vc_redist.x64.exe";
 const VCREDIST_WINGET: &str = "Microsoft.VCRedist.2015+.x64";
 const DOTNET_WINGET: &str = "Microsoft.DotNet.DesktopRuntime.8";
 const DIRECTX_WINGET: &str = "Microsoft.DirectX";
+const DIRECTX_URL: &str = "https://download.microsoft.com/download/8/4/A/84A35BF1-DAFE-4AE8-82AF-AD2AE20B6B14/directx_Jun2010_redist.exe";
+const DIRECTX_MAX: u64 = 128 << 20;
+const DIRECTX_FILES: [&str; 2] = ["d3dx9_43.dll", "xinput1_3.dll"];
+
+pub(crate) type Log = std::sync::Arc<dyn Fn(String) + Send + Sync>;
 
 const AGILITY_VERSION: &str = "1.620.2";
 const AGILITY_SHA256: &str = "70489669c2bbeaf318b62d72b0ac3e753d521387bfc848c9763791c4e920bfcc";
@@ -173,8 +178,22 @@ fn dotnet8() -> (bool, Option<String>) {
 }
 
 fn directx9() -> bool {
-    let s = system32();
-    s.join("d3dx9_43.dll").is_file() && s.join("xinput1_3.dll").is_file()
+    let windows = system32()
+        .parent()
+        .map(Path::to_path_buf)
+        .unwrap_or_default();
+    directx9_in(&windows)
+}
+
+fn directx9_in(windows: &Path) -> bool {
+    let wow = windows.join("SysWOW64");
+    let mut folders = vec![windows.join("System32")];
+    if wow.is_dir() {
+        folders.push(wow);
+    }
+    folders
+        .iter()
+        .all(|folder| DIRECTX_FILES.iter().all(|file| folder.join(file).is_file()))
 }
 
 fn agility() -> bool {
@@ -191,7 +210,14 @@ pub(crate) fn report() -> Report {
     }
     let build = windows_build();
     let installs = INSTALLS.lock().unwrap().clone();
-    let state = |id: &str| installs.get(id).cloned();
+    let state = |id: &str| {
+        installs.get(id).cloned().map(|install| match install {
+            Install::Failed { error } => Install::Failed {
+                error: crate::i18n::localize(&error),
+            },
+            other => other,
+        })
+    };
     let s = system32();
     let (vc, vc_version) = vcredist();
     let (net, net_version) = dotnet8();
@@ -280,7 +306,12 @@ pub(crate) fn report() -> Report {
     }
 }
 
-pub(crate) fn start_install(id: &str, ports: Vec<PathBuf>, ctx: &Ctx) -> Result<(), String> {
+pub(crate) fn start_install(
+    id: &str,
+    ports: Vec<PathBuf>,
+    ctx: &Ctx,
+    log: Log,
+) -> Result<(), String> {
     let id: &'static str = match id {
         "vcredist" => "vcredist",
         "agility" => "agility",
@@ -302,15 +333,17 @@ pub(crate) fn start_install(id: &str, ports: Vec<PathBuf>, ctx: &Ctx) -> Result<
     let ctx = ctx.clone();
     std::thread::spawn(move || {
         let result = match id {
-            "vcredist" => install_vcredist(),
+            "vcredist" => install_vcredist(&log),
             "agility" => install_agility(&ports),
-            "dotnet8" => winget(DOTNET_WINGET).and_then(|_| {
-                dotnet8()
-                    .0
-                    .then_some(())
-                    .ok_or_else(|| "installed, but not found afterwards".to_string())
-            }),
-            "directx9" => winget(DIRECTX_WINGET),
+            "dotnet8" => winget(DOTNET_WINGET, false, &log)
+                .map_err(|(_, error)| error)
+                .and_then(|_| {
+                    dotnet8()
+                        .0
+                        .then_some(())
+                        .ok_or_else(|| "installed, but not found afterwards".to_string())
+                }),
+            "directx9" => install_directx9(&log),
             kit => match crate::dvr_kits::by_id(kit) {
                 Some(kit) => crate::dvr_kits::install(kit),
                 None => Err("Unknown runtime".into()),
@@ -318,9 +351,11 @@ pub(crate) fn start_install(id: &str, ports: Vec<PathBuf>, ctx: &Ctx) -> Result<
         };
         let state = match result {
             Ok(()) => Install::Done,
-            Err(error) => Install::Failed {
-                error: crate::report::scrub(&error, &[]),
-            },
+            Err(error) => {
+                let error = crate::report::scrub(&error, &[]);
+                log(format!("Installing {id} failed: {error}"));
+                Install::Failed { error }
+            }
         };
         INSTALLS.lock().unwrap().insert(id, state);
         ctx.request_repaint();
@@ -328,7 +363,15 @@ pub(crate) fn start_install(id: &str, ports: Vec<PathBuf>, ctx: &Ctx) -> Result<
     Ok(())
 }
 
-fn winget(package: &str) -> Result<(), String> {
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Winget {
+    Installed,
+    AlreadyThere,
+}
+
+type WingetError = (crate::tools::WingetOutcome, String);
+
+fn winget(package: &str, force: bool, log: &Log) -> Result<Winget, WingetError> {
     let mut c = Command::new("winget");
     c.args([
         "install",
@@ -342,44 +385,191 @@ fn winget(package: &str) -> Result<(), String> {
         "--accept-source-agreements",
     ])
     .stdin(Stdio::null());
+    if force {
+        c.arg("--force");
+    }
     crate::platform::configure_background_command(&mut c);
     let out = c.output().map_err(|e| {
-        format!("winget could not start ({e}); update App Installer from the Microsoft Store")
+        log(format!("winget could not start for {package}: {e}"));
+        (
+            crate::tools::WingetOutcome::Failed,
+            msg!("winget, Windows' package installer, could not start. Update App Installer from the Microsoft Store, then try again."),
+        )
     })?;
-    if out.status.success() {
-        return Ok(());
-    }
     let text = format!(
         "{}{}",
         String::from_utf8_lossy(&out.stdout),
         String::from_utf8_lossy(&out.stderr)
     );
-    if crate::tools::winget_already_installed(&text) {
-        return Ok(());
-    }
     let tail: Vec<&str> = text
         .lines()
         .map(str::trim)
         .filter(|l| l.len() > 1 && l.chars().any(char::is_alphanumeric))
         .collect();
-    let tail = &tail[tail.len().saturating_sub(3)..];
-    Err(format!(
-        "winget exit {}: {}",
-        out.status.code().unwrap_or(-1),
-        tail.join(" | ")
-    ))
+    let tail = tail[tail.len().saturating_sub(3)..].join(" | ");
+    let code = out.status.code();
+    log(format!(
+        "winget install {package}{} ended with exit code {}: {tail}",
+        if force { " --force" } else { "" },
+        code.map_or("none".to_owned(), |code| format!(
+            "{code} ({:#010X})",
+            code as u32
+        ))
+    ));
+    winget_result(code, &tail)
 }
 
-fn install_vcredist() -> Result<(), String> {
-    let first = winget(VCREDIST_WINGET);
+fn winget_result(code: Option<i32>, text: &str) -> Result<Winget, WingetError> {
+    use crate::tools::WingetOutcome;
+    if code == Some(0) {
+        return Ok(Winget::Installed);
+    }
+    let outcome = match crate::tools::winget_exit_outcome(code) {
+        WingetOutcome::Failed if crate::tools::winget_already_installed(text) => {
+            WingetOutcome::AlreadyInstalled
+        }
+        outcome => outcome,
+    };
+    let error = match outcome {
+        WingetOutcome::AlreadyInstalled => return Ok(Winget::AlreadyThere),
+        WingetOutcome::RestartToFinish => msg!(
+            "Windows needs a restart to finish this install. Restart the PC, then check again."
+        ),
+        WingetOutcome::Cancelled => msg!(
+            "The install was cancelled, so nothing was changed. Press Install again and choose Yes on Windows' prompt."
+        ),
+        WingetOutcome::Blocked => msg!(
+            "Another installer is running or Windows blocked this one. Wait for it to finish, then press Install again."
+        ),
+        WingetOutcome::Failed => {
+            let code = code.map_or("none".to_owned(), |code| format!("{:#010X}", code as u32));
+            msg!("winget could not install this runtime (exit code {code}); the log has winget's own message.")
+        }
+    };
+    Err((outcome, error))
+}
+
+fn install_directx9(log: &Log) -> Result<(), String> {
+    use crate::tools::WingetOutcome;
+    let first = winget(DIRECTX_WINGET, false, log);
+    if directx9() {
+        return Ok(());
+    }
+    match first {
+        Ok(Winget::AlreadyThere) => {
+            log("winget lists the DirectX runtime as installed, but its files are missing from Windows' system folders: installing it again with --force.".into());
+            let again = winget(DIRECTX_WINGET, true, log);
+            if directx9() {
+                return Ok(());
+            }
+            if let Err((WingetOutcome::Cancelled, error)) = again {
+                return Err(error);
+            }
+        }
+        Ok(Winget::Installed) => log(
+            "winget installed the DirectX runtime, but its files are missing from Windows' system folders.".into(),
+        ),
+        Err((WingetOutcome::Cancelled, error)) => return Err(error),
+        Err(_) => {}
+    }
+    log("Installing Microsoft's full DirectX June 2010 redistributable from download.microsoft.com instead.".into());
+    directx_from_microsoft(log)?;
+    if directx9() {
+        Ok(())
+    } else {
+        Err(msg!("The DirectX runtime installed, but its files are still missing from Windows' system folders. Restart the PC, then check again."))
+    }
+}
+
+fn directx_from_microsoft(log: &Log) -> Result<(), String> {
+    let work = dir().join("download").join("directx");
+    let _ = fs::remove_dir_all(&work);
+    fs::create_dir_all(&work).map_err(|e| e.to_string())?;
+    let result = directx_in(&work, log);
+    let _ = fs::remove_dir_all(&work);
+    result
+}
+
+fn directx_in(work: &Path, log: &Log) -> Result<(), String> {
+    let package = work.join("directx_Jun2010_redist.exe");
+    let fetched = download(DIRECTX_URL, &package, DIRECTX_MAX, None)
+        .and_then(|()| signed_by(&package, "Microsoft Corporation"));
+    if let Err(error) = fetched {
+        log(format!(
+            "Microsoft's DirectX redistributable was not used: {error}"
+        ));
+        return Err(msg!("Could not download Microsoft's DirectX installer, or it was not signed by Microsoft, so nothing was installed. Check the internet connection, then try again."));
+    }
+    let files = work.join("files");
+    fs::create_dir_all(&files).map_err(|e| e.to_string())?;
+    unpack_directx(&package, &files, log)?;
+    let setup = files.join("DXSETUP.exe");
+    if let Err(error) = signed_by(&setup, "Microsoft Corporation") {
+        log(format!("DXSETUP.exe was not run: {error}"));
+        return Err(msg!(
+            "Microsoft's DirectX installer did not unpack as expected, so nothing was installed."
+        ));
+    }
+    let code = run_elevated(&setup, "/silent")?;
+    log(format!("DXSETUP.exe /silent ended with code {code}."));
+    match code {
+        0 => Ok(()),
+        1223 => Err(msg!(
+            "The install was cancelled, so nothing was changed. Press Install again and choose Yes on Windows' prompt."
+        )),
+        _ => Err(msg!("Microsoft's DirectX installer could not finish. The launcher log has its exit code.")),
+    }
+}
+
+fn unpack_directx(package: &Path, files: &Path, log: &Log) -> Result<(), String> {
+    let target = format!("/T:\"{}\"", files.display());
+    let mut c = Command::new(package);
+    c.stdin(Stdio::null());
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        c.raw_arg("/Q").raw_arg(&target);
+    }
+    #[cfg(not(windows))]
+    c.arg("/Q").arg(&target);
+    crate::platform::configure_background_command(&mut c);
+    let code = match c.status() {
+        Ok(status) => status.code().unwrap_or(-1),
+        Err(error) if crate::platform::needs_elevation(&error) => {
+            run_elevated(package, &format!("/Q {target}"))?
+        }
+        Err(error) => {
+            log(format!(
+                "The DirectX redistributable could not unpack: {error}"
+            ));
+            return Err(msg!("Microsoft's DirectX installer did not unpack as expected, so nothing was installed."));
+        }
+    };
+    if code != 0 || !files.join("DXSETUP.exe").is_file() {
+        log(format!(
+            "Unpacking the DirectX redistributable ended with code {code}."
+        ));
+        return Err(msg!(
+            "Microsoft's DirectX installer did not unpack as expected, so nothing was installed."
+        ));
+    }
+    Ok(())
+}
+
+fn install_vcredist(log: &Log) -> Result<(), String> {
+    let first = winget(VCREDIST_WINGET, false, log);
     if vcredist().0 {
         return Ok(());
     }
     let work = dir().join("download");
     fs::create_dir_all(&work).map_err(|e| e.to_string())?;
     let exe = work.join("vc_redist.x64.exe");
-    download(VCREDIST_URL, &exe, 64 << 20, None)
-        .map_err(|e| format!("{e} (winget: {})", first.err().unwrap_or_default()))?;
+    download(VCREDIST_URL, &exe, 64 << 20, None).map_err(|e| {
+        format!(
+            "{e} (winget: {})",
+            first.err().map(|(_, error)| error).unwrap_or_default()
+        )
+    })?;
     signed_by(&exe, "Microsoft Corporation")?;
     let code = run_elevated(&exe, "/install /quiet /norestart")?;
     let _ = fs::remove_file(&exe);
@@ -517,7 +707,7 @@ fn signed_by(_path: &Path, _signer: &str) -> Result<(), String> {
 
 #[cfg(windows)]
 fn run_elevated(exe: &Path, args: &str) -> Result<i32, String> {
-    const SCRIPT: &str = "$p = Start-Process -FilePath $env:DVR_RUN_FILE -ArgumentList $env:DVR_RUN_ARGS -Verb RunAs -Wait -PassThru; exit $p.ExitCode";
+    const SCRIPT: &str = "try { $p = Start-Process -FilePath $env:DVR_RUN_FILE -ArgumentList $env:DVR_RUN_ARGS -Verb RunAs -Wait -PassThru -ErrorAction Stop } catch { exit 1223 }; exit $p.ExitCode";
     let powershell = system32().join(r"WindowsPowerShell\v1.0\powershell.exe");
     let mut c = Command::new(powershell);
     c.args([
@@ -568,7 +758,58 @@ mod tests {
 
     #[test]
     fn unknown_runtimes_are_refused() {
-        assert!(start_install("evil", Vec::new(), &Ctx::new(|| {})).is_err());
+        let log: Log = std::sync::Arc::new(|_| {});
+        assert!(start_install("evil", Vec::new(), &Ctx::new(|| {}), log).is_err());
+    }
+
+    #[test]
+    fn winget_is_read_from_its_exit_code_not_its_words() {
+        use crate::tools::WingetOutcome;
+        let words = "Found an existing package already installed. Trying to upgrade the installed package... | No available upgrade found. | No newer package versions are available from the configured sources.";
+        assert_eq!(winget_result(Some(0), ""), Ok(Winget::Installed));
+        assert_eq!(
+            winget_result(Some(-1978335189), words),
+            Ok(Winget::AlreadyThere)
+        );
+        assert_eq!(
+            winget_result(Some(0x8A15_0061_u32 as i32), ""),
+            Ok(Winget::AlreadyThere)
+        );
+        assert_eq!(
+            winget_result(Some(0x8A15_010D_u32 as i32), ""),
+            Ok(Winget::AlreadyThere)
+        );
+        let (outcome, error) = winget_result(Some(0x8A15_0011_u32 as i32), words).unwrap_err();
+        assert_eq!(outcome, WingetOutcome::Failed);
+        assert!(error.contains("0x8A150011"), "{error}");
+        assert!(!error.contains("upgrade"), "{error}");
+        assert_eq!(
+            winget_result(Some(1223), "").unwrap_err().0,
+            WingetOutcome::Cancelled
+        );
+    }
+
+    #[test]
+    fn directx_needs_its_files_in_both_system_folders() {
+        let windows = std::env::temp_dir().join(format!("dvr-directx-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&windows);
+        let system = windows.join("System32");
+        fs::create_dir_all(&system).unwrap();
+        assert!(!directx9_in(&windows));
+        for file in DIRECTX_FILES {
+            fs::write(system.join(file), b"MZ").unwrap();
+        }
+        assert!(directx9_in(&windows));
+        let wow = windows.join("SysWOW64");
+        fs::create_dir_all(&wow).unwrap();
+        assert!(!directx9_in(&windows));
+        fs::write(wow.join(DIRECTX_FILES[0]), b"MZ").unwrap();
+        assert!(!directx9_in(&windows));
+        fs::write(wow.join(DIRECTX_FILES[1]), b"MZ").unwrap();
+        assert!(directx9_in(&windows));
+        assert!(DIRECTX_URL.starts_with("https://download.microsoft.com/"));
+        assert!(DIRECTX_URL.ends_with("/directx_Jun2010_redist.exe"));
+        let _ = fs::remove_dir_all(&windows);
     }
 
     #[test]

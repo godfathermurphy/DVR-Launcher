@@ -41,18 +41,50 @@ pub struct DownloadedUpdate {
     tag: String,
 }
 
-pub(crate) fn newer_than(update: &DownloadedUpdate, latest: &str) -> bool {
-    match (version(latest), version(&update.tag)) {
-        (Some(latest), Some(have)) => latest > have,
-        _ => false,
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Verdict {
+    Install,
+    Newer,
+    Pulled,
+    Unknown,
+    NoAnswer,
+}
+
+pub(crate) fn verdict(downloaded: &str, latest: Option<Option<&str>>) -> Verdict {
+    let Some(latest) = latest else {
+        return Verdict::Unknown;
+    };
+    match (latest.and_then(version), version(downloaded)) {
+        (Some(latest), Some(have)) if latest == have => Verdict::Install,
+        (Some(latest), Some(have)) if latest > have => Verdict::Newer,
+        (Some(_), Some(_)) => Verdict::Pulled,
+        _ => Verdict::NoAnswer,
     }
 }
 
-pub(crate) fn newest_tag() -> Option<String> {
+fn newest_tag() -> Option<String> {
     match manifest_release().ok()? {
         Lookup::Found(release) => Some(release.tag_name),
         _ => None,
     }
+}
+
+const LATEST_FRESH: Duration = Duration::from_secs(15 * 60);
+const LATEST_REFRESH: Duration = Duration::from_secs(5 * 60);
+
+#[derive(Default)]
+struct Latest {
+    answer: Option<(std::time::Instant, Option<String>)>,
+    asking: bool,
+}
+
+fn remember_latest(latest: &std::sync::Mutex<Latest>) {
+    let tag = newest_tag();
+    let mut latest = latest
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    latest.answer = Some((std::time::Instant::now(), tag));
+    latest.asking = false;
 }
 
 #[derive(Default)]
@@ -77,6 +109,7 @@ pub struct Updater {
     pub progress: Arc<Progress>,
     result: Option<Receiver<Result<State, String>>>,
     checked_at: Option<std::time::Instant>,
+    latest: Arc<std::sync::Mutex<Latest>>,
 }
 
 #[derive(Default)]
@@ -154,9 +187,76 @@ impl Updater {
         let progress = Arc::new(Progress::default());
         self.progress = progress.clone();
         let repaint = ctx.clone();
+        let latest = self.latest.clone();
         self.start(ctx, State::Downloading, move || {
-            download_release(&release, &progress, &repaint)
+            let state = download_release(&release, &progress, &repaint)?;
+            remember_latest(&latest);
+            Ok(state)
         });
+    }
+
+    pub fn check_and_download(&mut self, ctx: &Ctx) {
+        if !SELF_UPDATE {
+            self.check(ctx);
+            return;
+        }
+        self.restart_requested = true;
+        self.restart_error = None;
+        self.checked_at = Some(std::time::Instant::now());
+        let progress = Arc::new(Progress::default());
+        self.progress = progress.clone();
+        let repaint = ctx.clone();
+        let latest = self.latest.clone();
+        self.start(ctx, State::Downloading, move || match check_release()? {
+            State::Available(release) => {
+                let state = download_release(&release, &progress, &repaint)?;
+                remember_latest(&latest);
+                Ok(state)
+            }
+            other => Ok(other),
+        });
+    }
+
+    pub(crate) fn verdict_for(&self, update: &DownloadedUpdate) -> Verdict {
+        let latest = self
+            .latest
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let fresh = latest
+            .answer
+            .as_ref()
+            .filter(|(at, _)| at.elapsed() < LATEST_FRESH)
+            .map(|(_, tag)| tag.as_deref());
+        verdict(&update.tag, fresh)
+    }
+
+    pub(crate) fn ask_latest(&self, ctx: &Ctx, older_than: Duration) {
+        {
+            let mut latest = self
+                .latest
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            let recent = latest
+                .answer
+                .as_ref()
+                .is_some_and(|(at, _)| at.elapsed() < older_than);
+            if latest.asking || recent {
+                return;
+            }
+            latest.asking = true;
+        }
+        let latest = self.latest.clone();
+        let ctx = ctx.clone();
+        std::thread::spawn(move || {
+            remember_latest(&latest);
+            ctx.request_repaint();
+        });
+    }
+
+    pub(crate) fn keep_latest_fresh(&self, ctx: &Ctx) {
+        if matches!(self.state, State::Downloaded(_)) {
+            self.ask_latest(ctx, LATEST_REFRESH);
+        }
     }
 
     fn start(
@@ -401,6 +501,17 @@ fn read_counting(
 
 #[cfg(windows)]
 static PLACED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+pub fn placed() -> bool {
+    #[cfg(windows)]
+    {
+        PLACED.load(Ordering::Relaxed)
+    }
+    #[cfg(not(windows))]
+    {
+        false
+    }
+}
 
 #[cfg(windows)]
 pub fn install_on_exit(update: &DownloadedUpdate) -> Result<(), String> {
@@ -733,6 +844,36 @@ fn compares_stable_versions_numerically() {
     assert_eq!(version("v0.2.0"), version("0.2.0"));
     assert!(version("v0.3.0-beta").is_none());
     assert!(version("v0.3.0/other").is_none());
+}
+
+#[cfg(test)]
+#[test]
+fn a_downloaded_update_installs_only_while_it_is_the_latest_release() {
+    assert_eq!(verdict("v0.1.12", Some(Some("v0.1.12"))), Verdict::Install);
+    assert_eq!(verdict("v0.1.12", Some(Some("0.1.12"))), Verdict::Install);
+    assert_eq!(verdict("v0.1.12", Some(Some("v0.1.13"))), Verdict::Newer);
+    assert_eq!(verdict("v0.1.12", Some(Some("v0.1.11"))), Verdict::Pulled);
+    assert_eq!(verdict("v0.1.12", Some(None)), Verdict::NoAnswer);
+    assert_eq!(verdict("v0.1.12", Some(Some("nightly"))), Verdict::NoAnswer);
+    assert_eq!(verdict("v0.1.12", None), Verdict::Unknown);
+    let updater = Updater::default();
+    let update = DownloadedUpdate {
+        path: PathBuf::from("dvr.exe"),
+        size: 1,
+        digest: String::new(),
+        tag: "v0.1.12".into(),
+    };
+    assert_eq!(updater.verdict_for(&update), Verdict::Unknown);
+    updater.latest.lock().unwrap().answer = Some((std::time::Instant::now(), None));
+    assert_eq!(updater.verdict_for(&update), Verdict::NoAnswer);
+    updater.latest.lock().unwrap().answer =
+        Some((std::time::Instant::now(), Some("v0.1.12".into())));
+    assert_eq!(updater.verdict_for(&update), Verdict::Install);
+    let old = std::time::Instant::now().checked_sub(LATEST_FRESH + Duration::from_secs(1));
+    if let Some(old) = old {
+        updater.latest.lock().unwrap().answer = Some((old, Some("v0.1.12".into())));
+        assert_eq!(updater.verdict_for(&update), Verdict::Unknown);
+    }
 }
 
 #[cfg(test)]

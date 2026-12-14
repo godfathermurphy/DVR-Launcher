@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { PORT_SWITCHES, skipsIntro, switchOn, withSkipIntro, withSwitch } from "./port-options"
+import { PORT_SWITCHES, offered, portSwitchesValue, sameSwitches, switchOn, withSwitch } from "./port-options"
 
 const by = (id: string) => PORT_SWITCHES.find((s) => s.id === id)!
 
@@ -21,10 +21,23 @@ describe("port options", () => {
     expect(withSwitch(null, by("async"), false)).toBe("LARP_ASYNC_COMPUTE=0")
   })
 
-  it("adds and removes the skip intro argument once", () => {
-    expect(withSkipIntro("--foo", true)).toBe("--foo -skipToIIS")
-    expect(withSkipIntro("--foo -skipToIIS", true)).toBe("--foo -skipToIIS")
-    expect(withSkipIntro("-skipToIIS", false)).toBeNull()
-    expect(skipsIntro("a -skipToIIS")).toBe(true)
+  it("starts from the switches in effect and keeps the global ones", () => {
+    const global = "LARP_VSYNC=1\nLARP_DLSS_INT8=1"
+    expect(switchOn(global, by("vsync"))).toBe(true)
+    expect(portSwitchesValue(null, global, by("rt"), false)).toBe("LARP_VSYNC=1\nLARP_DLSS_INT8=1\nLARP_RT=off")
+    expect(portSwitchesValue(null, global, by("vsync"), false)).toBe("LARP_DLSS_INT8=1")
+    expect(portSwitchesValue("LARP_DLSS_INT8=1", global, by("vsync"), true)).toBeNull()
+    expect(portSwitchesValue(null, "", by("vsync"), false)).toBeNull()
+    expect(portSwitchesValue(null, "LARP_VSYNC=1", by("vsync"), false)).toBe("")
+    expect(sameSwitches("A=1\n\nB=2 ", "A=1\nB=2")).toBe(true)
+    expect(sameSwitches("B=2\nA = 1", "A=1\nB=2")).toBe(true)
+    expect(sameSwitches("A=1\nA=2", "A=2")).toBe(true)
+    expect(sameSwitches("A=1", "A=2")).toBe(false)
+  })
+
+  it("offers a switch only when the program reads it", () => {
+    expect(offered(by("ultrawide"), null)).toBe(true)
+    expect(offered(by("ultrawide"), ["LARP_RT"])).toBe(false)
+    expect(offered(by("rt"), ["LARP_RT"])).toBe(true)
   })
 })

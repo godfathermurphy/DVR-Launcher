@@ -23,12 +23,12 @@ import type { FoundSpot } from "@/lib/types"
 import { imageKey, loadPortImages, PortArt } from "./art"
 import { DISCORD_INVITE, DiscordMark } from "./brands"
 import { DvrHome } from "./home"
-import { DvrPorts } from "./ports"
+import { DvrPorts, openPortLater } from "./ports"
 import { DvrPc } from "./pc"
 import { DvrMods } from "./mods"
 import { DvrProgress } from "./progress"
 import { DvrRuntime, RuntimeGate } from "./runtimes"
-import { DvrSettings } from "./settings"
+import { DvrSettings, openFoldersLater } from "./settings"
 import { UpdateBell, UpdateWatch, WhatsNewSheet } from "./updates"
 import { usePlayed } from "./parts"
 import { StoryGuard } from "./story"
@@ -175,6 +175,24 @@ export function DvrApp() {
   const rtl = isRtl(useLocale())
   const ready = useStore((s) => s.snap !== null)
   const [screen, setScreen] = useState<DvrScreen>(startScreen)
+  const [visit, setVisit] = useState(0)
+  const goTo = (next: DvrScreen) => {
+    setVisit((n) => n + 1)
+    setScreen(next)
+  }
+  const openFolders = () => {
+    openFoldersLater()
+    goTo("settings")
+  }
+  const openLog = (repo: string | null) => {
+    if (repo) {
+      openPortLater(repo)
+      void run({ type: "select", repo })
+    }
+    useStore.getState().setTab("activity")
+    goTo("ports")
+  }
+  const setAside = useStore((s) => s.snap?.settings_set_aside ?? null)
   const played = usePlayed()
   const playedRef = useRef(played)
   playedRef.current = played
@@ -223,6 +241,15 @@ export function DvrApp() {
     return () => document.removeEventListener("visibilitychange", once)
   }, [version, t])
   useEffect(() => {
+    if (!setAside) return
+    const id = "settings-set-aside"
+    const seen = () => {
+      toast.dismiss(id)
+      void act({ type: "dismiss_settings_notice" }).then(scheduleRefresh, () => undefined)
+    }
+    toast.warning(t("shell.settingsReset", { file: setAside }), { id, duration: Infinity, cancel: { label: t("common.ok"), onClick: seen }, onDismiss: seen })
+  }, [setAside, t])
+  useEffect(() => {
     if (!ready || !inTauri) return
     requestAnimationFrame(() => requestAnimationFrame(() => {
       void import("@tauri-apps/api/core").then(({ invoke }) => invoke("main_ready").catch(() => undefined))
@@ -243,8 +270,8 @@ export function DvrApp() {
             return
           }
           void startPlay(p.repo)
-            .then(() => {
-              if (useStore.getState().dialog) tray("open")
+            .then((started) => {
+              if (!started || useStore.getState().dialog) tray("open")
             })
             .catch(() => tray("open"))
           return
@@ -280,7 +307,7 @@ export function DvrApp() {
             {!ready ? null : screen === "home" ? (
               <DvrHome onScreen={setScreen} />
             ) : screen === "ports" ? (
-              <DvrPorts onScreen={setScreen} />
+              <DvrPorts key={visit} onScreen={setScreen} />
             ) : screen === "pc" ? (
               <DvrPc />
             ) : screen === "runtime" ? (
@@ -290,14 +317,14 @@ export function DvrApp() {
             ) : screen === "mods" ? (
               <DvrMods />
             ) : (
-              <DvrSettings onScreen={setScreen} />
+              <DvrSettings key={visit} onScreen={setScreen} />
             )}
           </div>
           <div className="pointer-events-none absolute bottom-4 end-4 z-30 flex w-[300px] flex-col gap-2 [&>*]:pointer-events-auto">
             {ready && <LauncherUpdate />}
-            {ready && <JobCard />}
+            {ready && <JobCard onLog={openLog} />}
           </div>
-          {ready && <OfflineStrip />}
+          {ready && <OfflineStrip onOpen={openFolders} />}
           </div>
           <TopControls />
         </div>

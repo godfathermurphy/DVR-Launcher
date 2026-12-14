@@ -4,6 +4,7 @@ import type { Translation } from "../../types"
 export default {
   unlocked: "已解鎖新主題，可以在「設定」的「外觀」中找到。",
   notifications: "通知",
+  settingsReset: "無法讀取你的設定檔，DVR 已使用預設設定啟動。舊檔案的副本保存在 {file}。",
   nav: {
     builds: "建置版本",
     mods: "模組",

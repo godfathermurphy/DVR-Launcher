@@ -15,8 +15,6 @@ export const PORT_SWITCHES: PortSwitch[] = [
   { id: "async", key: "LARP_ASYNC_COMPUTE", on: "", off: "0", fallback: true },
 ]
 
-export const SKIP_INTRO = "-skipToIIS"
-
 function lines(text: string | null) {
   return (text ?? "").split(/\r?\n/).filter((line) => line.trim() !== "")
 }
@@ -47,12 +45,27 @@ export function withSwitch(text: string | null, s: PortSwitch, on: boolean): str
   return kept.length ? kept.join("\n") : null
 }
 
-export function skipsIntro(args: string | null) {
-  return (args ?? "").split(/\s+/).includes(SKIP_INTRO)
+function inEffect(text: string | null): string[] {
+  const last = new Map<string, string>()
+  for (const line of lines(text)) {
+    const at = line.indexOf("=")
+    const key = at > 0 ? line.slice(0, at).trim() : line.trim()
+    last.set(key, at > 0 ? `${key}=${line.slice(at + 1).trim()}` : key)
+  }
+  return [...last.values()].sort()
 }
 
-export function withSkipIntro(args: string | null, on: boolean): string | null {
-  const parts = (args ?? "").split(/\s+/).filter((a) => a && a !== SKIP_INTRO)
-  if (on) parts.push(SKIP_INTRO)
-  return parts.length ? parts.join(" ") : null
+export function sameSwitches(a: string | null, b: string | null): boolean {
+  const x = inEffect(a)
+  const y = inEffect(b)
+  return x.length === y.length && x.every((line, i) => line === y[i])
+}
+
+export function portSwitchesValue(current: string | null, global: string, s: PortSwitch, on: boolean): string | null {
+  const next = withSwitch(current ?? global, s, on) ?? ""
+  return sameSwitches(next, global) ? null : next
+}
+
+export function offered(s: PortSwitch, found: string[] | null): boolean {
+  return found === null || found.includes(s.key)
 }

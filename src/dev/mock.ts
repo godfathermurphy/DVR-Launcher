@@ -287,6 +287,7 @@ function project(s: (typeof SAMPLE)[number], index: number): Project {
     standalone: fromRelease,
     runnable: true,
     launch_profile: installed && index === 1 ? params.get("profile") : null,
+    port_switches: null,
     reshade: installed && index === 1 && params.get("profile") ? reshadeView(s.repo) : null,
     vicemods: installed ? mockViceModsBuild(s.repo, s.name, params.get("vicemods"), platform) : null,
     activity: installed ? { updated_ago: "Updated 2 days ago", updated_when: "2 days ago", pending: null, new_install: false, last_run: "Yesterday, 21:14", warm_up: index === 0 } : null,
@@ -462,6 +463,7 @@ function snapshot(): Snapshot {
     backgrounds: [],
     system,
     autoplay: state.autoplay,
+    settings_set_aside: null,
   }
 }
 
@@ -1238,6 +1240,7 @@ async function act(a: Action): Promise<unknown> {
       break
     case "leave_update":
     case "restart_to_update":
+    case "dismiss_settings_notice":
       break
     case "clear_cache":
     case "clear_previous":

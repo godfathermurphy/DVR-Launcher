@@ -258,7 +258,7 @@ function Presets({ project: p }: { project: Project }) {
               >
                 <Download /> {t("library.presets.exportFile")}
               </MenuItem>
-              <MenuItem onSelect={() => void run<string>({ type: "preset_text", name: selectedName }).then((text) => text && copyText(text).then(() => toast.success(t("library.presets.textCopied"))))}>
+              <MenuItem onSelect={() => void run<string>({ type: "preset_text", name: selectedName }).then((text) => text && copyText(text).then(() => toast.success(t("library.presets.textCopied")), (e) => toast.error(String(e))))}>
                 <Copy /> {t("library.presets.copyText")}
               </MenuItem>
               <MenuSeparator />

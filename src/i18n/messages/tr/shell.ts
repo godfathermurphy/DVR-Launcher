@@ -4,6 +4,7 @@ import type { Translation } from "../../types"
 export default {
   "unlocked": "Yeni bir görünüm açıldı. Onu Ayarlar’da, Görünüm altında bulabilirsin.",
   "notifications": "Bildirimler",
+  "settingsReset": "Ayar dosyan okunamadı, bu yüzden DVR varsayılan ayarlarla açıldı. Eski dosyanın bir kopyası şurada duruyor: {file}.",
   "nav": {
     "builds": "Derlemeler",
     "mods": "Modlar",

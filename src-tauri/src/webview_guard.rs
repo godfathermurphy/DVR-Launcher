@@ -20,20 +20,21 @@ pub(crate) enum Failure {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Fix {
     Reload,
+    ReloadIn(Duration),
     Reshow,
     Nothing,
 }
 
+const RELOAD_GAP: Duration = Duration::from_secs(30);
+
 pub(crate) fn fix_for(failure: Failure, since_last_reload: Option<Duration>) -> Fix {
-    match failure {
-        Failure::Page | Failure::PageStuck
-            if since_last_reload.is_none_or(|gap| gap >= Duration::from_secs(30)) =>
-        {
-            Fix::Reload
+    match (failure, since_last_reload) {
+        (Failure::Page | Failure::PageStuck, Some(gap)) if gap < RELOAD_GAP => {
+            Fix::ReloadIn(RELOAD_GAP - gap)
         }
-        Failure::Page | Failure::PageStuck => Fix::Reshow,
-        Failure::Drawing => Fix::Reshow,
-        Failure::Browser | Failure::Other(_) => Fix::Nothing,
+        (Failure::Page | Failure::PageStuck, _) => Fix::Reload,
+        (Failure::Drawing, _) => Fix::Reshow,
+        (Failure::Browser | Failure::Other(_), _) => Fix::Nothing,
     }
 }
 
@@ -95,6 +96,7 @@ pub(crate) fn record_in(logs: &Path, line: &str) {
         let _ = writeln!(file, "{stamp} {}", line.trim());
     }
 }
+static RELOAD_PLANNED: AtomicBool = AtomicBool::new(false);
 
 fn now_secs() -> u64 {
     SystemTime::now()
@@ -154,6 +156,27 @@ pub(crate) fn watch(window: &WebviewWindow, note: Arc<dyn Fn(String) + Send + Sy
                             unsafe { core.Reload()? };
                         }
                     }
+                    Fix::ReloadIn(wait) => {
+                        if !RELOAD_PLANNED.swap(true, Ordering::Relaxed) {
+                            note(format!(
+                                "It stopped again within 30 s of the last reload, so the page is opened again in {} s.",
+                                wait.as_secs().max(1)
+                            ));
+                            let window = target.clone();
+                            std::thread::spawn(move || {
+                                std::thread::sleep(wait);
+                                let again = window.clone();
+                                let planned = window.run_on_main_thread(move || {
+                                    RELOAD_PLANNED.store(false, Ordering::Relaxed);
+                                    LAST_RELOAD.store(now_secs(), Ordering::Relaxed);
+                                    reload(&again);
+                                });
+                                if planned.is_err() {
+                                    RELOAD_PLANNED.store(false, Ordering::Relaxed);
+                                }
+                            });
+                        }
+                    }
                     Fix::Reshow => {
                         let window = target.clone();
                         std::thread::spawn(move || {
@@ -172,6 +195,15 @@ pub(crate) fn watch(window: &WebviewWindow, note: Arc<dyn Fn(String) + Send + Sy
     }
     #[cfg(not(windows))]
     let _ = (window, note);
+}
+
+#[cfg(windows)]
+fn reload(window: &WebviewWindow) {
+    let _ = window.with_webview(|webview| unsafe {
+        if let Ok(core) = webview.controller().CoreWebView2() {
+            let _ = core.Reload();
+        }
+    });
 }
 
 #[cfg(windows)]
@@ -224,7 +256,15 @@ fn a_dead_page_is_opened_again_but_never_in_a_loop() {
     );
     assert_eq!(
         fix_for(Failure::Page, Some(Duration::from_secs(5))),
-        Fix::Reshow
+        Fix::ReloadIn(Duration::from_secs(25))
+    );
+    assert_eq!(
+        fix_for(Failure::PageStuck, Some(Duration::from_secs(29))),
+        Fix::ReloadIn(Duration::from_secs(1))
+    );
+    assert_eq!(
+        fix_for(Failure::Page, Some(Duration::from_secs(30))),
+        Fix::Reload
     );
 }
 

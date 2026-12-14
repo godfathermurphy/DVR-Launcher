@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils"
 import { shortStage } from "@/lib/format"
 import { JobBar, progressLabel } from "./job-progress"
 
-export function JobCard() {
+export function JobCard({ onLog }: { onLog?: (repo: string | null) => void }) {
   const t = useT()
 
   const snap = useStore(useShallow((s) => (s.snap ? { list: s.snap.list, custom: s.snap.custom, selected: s.snap.selected } : null)))
@@ -53,6 +53,10 @@ export function JobCard() {
               <button
                 type="button"
                 onClick={() => {
+                  if (onLog) {
+                    onLog(job.repo)
+                    return
+                  }
                   if (job.repo) void run({ type: "select", repo: job.repo })
                   setView("library")
                   setTab("activity")
@@ -83,6 +87,10 @@ export function JobCard() {
                 {builds.filter((p) => p.repo !== job.repo).map((p) => (
                   <li key={p.repo}>
                     <button type="button" className="w-full truncate text-start hover:underline" onClick={() => {
+                      if (onLog) {
+                        onLog(p.repo)
+                        return
+                      }
                       void run({ type: "select", repo: p.repo })
                       setView("library")
                       setTab("activity")

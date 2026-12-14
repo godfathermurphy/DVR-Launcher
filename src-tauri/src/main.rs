@@ -45,6 +45,7 @@ mod live_stats;
 mod mods;
 mod net;
 mod notify;
+mod nv_heap;
 mod own_launcher;
 mod pad_bridge;
 mod patches;
@@ -102,8 +103,20 @@ struct Shared {
 }
 
 impl Shared {
+    fn app(&self) -> std::sync::MutexGuard<'_, App> {
+        self.app
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+
     fn persist(&self, app: &App) {
-        settings_store::save(&app.saved, &mut self.written.lock().unwrap());
+        settings_store::save(
+            &app.saved,
+            &mut self
+                .written
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner),
+        );
     }
 }
 
@@ -122,10 +135,7 @@ async fn off_window<T: Send + 'static>(
 #[tauri::command]
 async fn snapshot(handle: tauri::AppHandle) -> Result<launcher::Snapshot, String> {
     off_window(handle, |state, _| {
-        let mut app = state
-            .app
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let mut app = state.app();
         let snapshot = app.snapshot();
         state.persist(&app);
         Ok(snapshot)
@@ -138,11 +148,7 @@ async fn act(action: Action, handle: tauri::AppHandle) -> Result<serde_json::Val
     if let Action::BenchSend { repo, at, note } = &action {
         let (repo, at, note) = (repo.clone(), *at, note.clone());
         return off_window(handle, move |state, _| {
-            let payload = state
-                .app
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner)
-                .bench_payload(&repo, at)?;
+            let payload = state.app().bench_payload(&repo, at)?;
             bench::send_to_team(&payload, &note)?;
             Ok(serde_json::Value::Bool(true))
         })
@@ -150,11 +156,7 @@ async fn act(action: Action, handle: tauri::AppHandle) -> Result<serde_json::Val
     }
     if matches!(action, Action::PcChecks) {
         return off_window(handle, |state, _| {
-            let driver = state
-                .app
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner)
-                .nvidia_driver();
+            let driver = state.app().nvidia_driver();
             let checks = pc_checks::checks(
                 driver.as_deref(),
                 dvr_runtimes::hags_on(),
@@ -198,10 +200,7 @@ fn act_now(
     state: &Shared,
     handle: &tauri::AppHandle,
 ) -> Result<serde_json::Value, String> {
-    let mut app = state
-        .app
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let mut app = state.app();
     let outcome = app.act(action);
     state.persist(&app);
     match outcome.map_err(|error| i18n::localize(&error))? {
@@ -229,11 +228,7 @@ async fn log(
     handle: tauri::AppHandle,
 ) -> Result<launcher::LogView, String> {
     off_window(handle, move |state, _| {
-        Ok(state
-            .app
-            .lock()
-            .unwrap()
-            .project_log_from(repo.as_deref(), from))
+        Ok(state.app().project_log_from(repo.as_deref(), from))
     })
     .await
 }
@@ -249,10 +244,7 @@ async fn probe_link(
     state: tauri::State<'_, Shared>,
 ) -> Result<download::Probed, String> {
     let (vendor, os_build) = {
-        let app = state
-            .app
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let app = state.app();
         (
             download::Vendor::from_word(app.gpu_vendor()),
             app.hardware().os_build,
@@ -269,12 +261,7 @@ async fn project_update_notes(
     repo: String,
     state: tauri::State<'_, Shared>,
 ) -> Result<update_notes::Notes, String> {
-    let key = state
-        .app
-        .lock()
-        .unwrap()
-        .update_notes_key(&repo)
-        .ok_or("unavailable")?;
+    let key = state.app().update_notes_key(&repo).ok_or("unavailable")?;
     tauri::async_runtime::spawn_blocking(move || update_notes::get(key))
         .await
         .map_err(|_| "unavailable".to_string())?
@@ -328,12 +315,7 @@ async fn project_versions(
     repo: String,
     state: tauri::State<'_, Shared>,
 ) -> Result<versions::Versions, String> {
-    let source = state
-        .app
-        .lock()
-        .unwrap()
-        .versions_source(&repo)
-        .ok_or("unavailable")?;
+    let source = state.app().versions_source(&repo).ok_or("unavailable")?;
     tauri::async_runtime::spawn_blocking(move || versions::get(&source))
         .await
         .map_err(|_| "unavailable".to_string())?
@@ -413,6 +395,10 @@ fn main_ready(handle: tauri::AppHandle) {
 }
 
 fn main() {
+    let args: Vec<String> = std::env::args().collect();
+    if let Some(code) = nv_heap::run_if_asked(&args) {
+        std::process::exit(code);
+    }
     platform::init_environment();
     proxy::apply(settings_store::load().proxy_url());
     cli::run_if_asked();
@@ -492,33 +478,20 @@ fn main() {
             let handle = tauri_app.handle().clone();
             std::thread::spawn(move || loop {
                 std::thread::sleep(std::time::Duration::from_secs(2));
-                handle
-                    .state::<Shared>()
-                    .app
-                    .lock()
-                    .unwrap_or_else(std::sync::PoisonError::into_inner)
-                    .advance_bulk();
+                handle.state::<Shared>().app().advance_bulk();
             });
             let handle = tauri_app.handle().clone();
             std::thread::spawn(move || {
                 for _ in 0..150 {
                     std::thread::sleep(std::time::Duration::from_secs(2));
                     let state = handle.state::<Shared>();
-                    if !state
-                        .app
-                        .lock()
-                        .unwrap_or_else(std::sync::PoisonError::into_inner)
-                        .has_projects()
-                    {
+                    if !state.app().has_projects() {
                         continue;
                     }
                     let scan = elsewhere::scan();
                     let kits = dvr_kits::adopt_from(&scan.kit_roots);
                     let places = {
-                        let mut app = state
-                            .app
-                            .lock()
-                            .unwrap_or_else(std::sync::PoisonError::into_inner);
+                        let mut app = state.app();
                         if app.adopt_elsewhere(&scan, kits) {
                             state.persist(&app);
                             app.ctx.request_repaint();
@@ -532,12 +505,7 @@ fn main() {
             let handle = tauri_app.handle().clone();
             std::thread::spawn(move || loop {
                 std::thread::sleep(std::time::Duration::from_secs(5 * 60));
-                handle
-                    .state::<Shared>()
-                    .app
-                    .lock()
-                    .unwrap_or_else(std::sync::PoisonError::into_inner)
-                    .quiet_refresh();
+                handle.state::<Shared>().app().quiet_refresh();
                 let bench = launcher::workspace().join("bench");
                 portwatch::refresh(bench.clone(), || {});
                 let _ = bench::aggregate(&bench, || {});
@@ -551,10 +519,7 @@ fn main() {
                         .is_some_and(|w| !w.is_visible().unwrap_or(true));
                 let restarted = {
                     let state = handle.state::<Shared>();
-                    let mut app = state
-                        .app
-                        .lock()
-                        .unwrap_or_else(std::sync::PoisonError::into_inner);
+                    let mut app = state.app();
                     let ctx = app.ctx.clone();
                     app.auto_check(&ctx);
                     app.updater

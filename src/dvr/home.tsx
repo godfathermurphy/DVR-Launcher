@@ -23,7 +23,7 @@ import { openPortLater } from "./ports"
 import { Kebab } from "@/features/library/library-view"
 import { ProjectTabs } from "@/features/library/project-tabs"
 import { BestSettingsButton } from "./best-settings"
-import { PORT_SWITCHES, skipsIntro, switchOn as portSwitchOn, withSkipIntro, withSwitch as withPortSwitch } from "./port-options"
+import { PORT_SWITCHES, offered, portSwitchesValue, switchOn as portSwitchOn } from "./port-options"
 import { Toggle } from "./settings"
 import { SeriesSArt, SeriesXArt } from "./console-art"
 
@@ -205,8 +205,9 @@ function ConsolePicker({ p }: { p: Project }) {
 function PortOptions({ p }: { p: Project }) {
   const t = useT()
   const [open, setOpen] = useState(false)
-  const switches = p.launch.switches
-  const args = p.launch.args
+  const global = useStore((s) => s.snap?.settings.extra_env ?? "")
+  const switches = p.launch.switches ?? global
+  const g = p.launch.graphics
   return (
     <div className="mt-3 w-[320px] rounded-[14px] border border-white/10 bg-white/[0.04]">
       <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex w-full items-center justify-between px-4 py-3 text-[14px] font-semibold">
@@ -215,15 +216,15 @@ function PortOptions({ p }: { p: Project }) {
       </button>
       {open && (
         <div className="space-y-2.5 border-t border-white/10 px-4 py-3">
-          {PORT_SWITCHES.map((s) => (
+          {PORT_SWITCHES.filter((s) => offered(s, p.port_switches)).map((s) => (
             <label key={s.id} className="flex items-center justify-between gap-3 text-[13px]">
               <span>{t(`dvr.portOptions.${s.id}`)}</span>
-              <Toggle on={portSwitchOn(switches, s)} onChange={(on) => void run({ type: "set_project_switches", repo: p.repo, value: withPortSwitch(switches, s, on) })} label={t(`dvr.portOptions.${s.id}`)} />
+              <Toggle on={portSwitchOn(switches, s)} onChange={(on) => void run({ type: "set_project_switches", repo: p.repo, value: portSwitchesValue(p.launch.switches, global, s, on) })} label={t(`dvr.portOptions.${s.id}`)} />
             </label>
           ))}
           <label className="flex items-center justify-between gap-3 text-[13px]">
             <span>{t("dvr.portOptions.skip")}</span>
-            <Toggle on={skipsIntro(args)} onChange={(on) => void run({ type: "set_project_args", repo: p.repo, value: withSkipIntro(args, on) })} label={t("dvr.portOptions.skip")} />
+            <Toggle on={g.runtime.skip_intro} onChange={(skip_intro) => void run({ type: "set_project_graphics", repo: p.repo, graphics: { ...g, runtime: { ...g.runtime, skip_intro } } })} label={t("dvr.portOptions.skip")} />
           </label>
           <p className="text-[11.5px] text-fg-4">{t("dvr.portOptions.hint")}</p>
         </div>

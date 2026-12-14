@@ -82,11 +82,38 @@ fn data_base() -> std::path::PathBuf {
         .unwrap_or_else(|| ".".into())
 }
 
+pub fn private_temp() -> std::path::PathBuf {
+    if cfg!(windows) {
+        return std::env::temp_dir();
+    }
+    let home = std::env::var_os("HOME").map(std::path::PathBuf::from);
+    let base = if cfg!(target_os = "macos") {
+        home.map(|h| h.join("Library").join("Caches"))
+    } else {
+        std::env::var_os("XDG_CACHE_HOME")
+            .map(std::path::PathBuf::from)
+            .filter(|dir| dir.is_absolute())
+            .or_else(|| home.map(|h| h.join(".cache")))
+    };
+    base.unwrap_or_else(local_base).join(FOLDER)
+}
+
 pub const USER_AGENT: &str = concat!("DVRLauncher/", env!("CARGO_PKG_VERSION"));
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn scratch_files_stay_in_a_folder_only_this_account_owns() {
+        let dir = private_temp();
+        if cfg!(windows) {
+            assert_eq!(dir, std::env::temp_dir());
+        } else {
+            assert!(dir.ends_with(FOLDER), "{}", dir.display());
+            assert!(!dir.starts_with("/tmp"), "{}", dir.display());
+        }
+    }
 
     #[test]
     fn the_settings_and_projects_folders_are_under_one_data_folder() {

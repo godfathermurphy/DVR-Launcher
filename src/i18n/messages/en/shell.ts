@@ -1,6 +1,7 @@
 export default {
   unlocked: "A new look is unlocked. Find it in Settings, under Appearance.",
   notifications: "Notifications",
+  settingsReset: "Your settings file could not be read, so DVR started with default settings. A copy of the old file is kept at {file}.",
   nav: {
     builds: "Builds",
     mods: "Mods",

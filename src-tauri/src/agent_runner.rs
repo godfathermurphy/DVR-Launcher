@@ -289,7 +289,7 @@ pub(crate) fn start(s: Start) -> Result<(), String> {
     let kit = crate::dev_kit::write(s.workspace)?;
     let id = run_id();
     let approvals = kit.join("approvals").join(&id);
-    let scratch = std::env::temp_dir().join(format!("vilauncher-agent-{id}"));
+    let scratch = kit.join("runs").join(&id);
     let patches = scratch.join("patches");
     for dir in [&approvals, &patches] {
         std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;

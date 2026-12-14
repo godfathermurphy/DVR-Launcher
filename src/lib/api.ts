@@ -67,24 +67,39 @@ export async function act<T = unknown>(action: Action): Promise<T> {
   return (await getBackend()).act(action) as Promise<T>
 }
 
+export async function askOrTell<T>(ask: () => Promise<T>): Promise<T | null> {
+  try {
+    return await ask()
+  } catch (error) {
+    void import("sonner").then(({ toast }) => toast.error(String(error)))
+    return null
+  }
+}
+
 export async function pickFolder(title: string): Promise<string | null> {
   if (!inTauri) return null
-  const { open } = await import("@tauri-apps/plugin-dialog")
-  const picked = await open({ directory: true, title })
+  const picked = await askOrTell(async () => {
+    const { open } = await import("@tauri-apps/plugin-dialog")
+    return open({ directory: true, title })
+  })
   return typeof picked === "string" ? picked : null
 }
 
 export async function pickFile(title: string, filters: { name: string; extensions: string[] }[]): Promise<string | null> {
   if (!inTauri) return null
-  const { open } = await import("@tauri-apps/plugin-dialog")
-  const picked = await open({ title, filters, multiple: false })
+  const picked = await askOrTell(async () => {
+    const { open } = await import("@tauri-apps/plugin-dialog")
+    return open({ title, filters, multiple: false })
+  })
   return typeof picked === "string" ? picked : null
 }
 
 export async function saveFile(title: string, defaultPath: string, filters: { name: string; extensions: string[] }[]) {
   if (!inTauri) return null
-  const { save } = await import("@tauri-apps/plugin-dialog")
-  return save({ title, defaultPath, filters })
+  return askOrTell(async () => {
+    const { save } = await import("@tauri-apps/plugin-dialog")
+    return save({ title, defaultPath, filters })
+  })
 }
 
 export async function copyText(text: string) {

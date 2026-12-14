@@ -7,7 +7,7 @@ import { ArrowRight, Bell, ExternalLink, GitCommitHorizontal, Loader2, RefreshCw
 import { Dialog } from "@/components/ui/dialog"
 import { askUpdate } from "@/features/library/update-button"
 import { useT } from "@/i18n"
-import { inTauri, openUrl } from "@/lib/api"
+import { inTauri, openLink } from "@/lib/api"
 import { shortCommit } from "@/lib/format"
 import { allProjects, useStore } from "@/lib/store"
 import type { Project, ProjectVersions, UpdateNotes } from "@/lib/types"
@@ -124,7 +124,7 @@ function WhatsNew({ p }: { p: Project }) {
         </div>
       )}
       {page && (
-        <button type="button" onClick={() => void openUrl(page)} className="inline-flex items-center gap-1.5 text-[12.5px] text-[var(--dvr-accent-text)] hover:underline">
+        <button type="button" onClick={() => openLink(page)} className="inline-flex items-center gap-1.5 text-[12.5px] text-[var(--dvr-accent-text)] hover:underline">
           <ExternalLink className="size-3.5" />{t("dvr.update.openPage")}
         </button>
       )}

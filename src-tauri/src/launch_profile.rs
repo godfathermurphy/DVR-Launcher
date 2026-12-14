@@ -169,49 +169,105 @@ pub(crate) const SMALL_CARD_GB: f64 = 10.0;
 
 pub(crate) fn safe_switch(name: &str, value: &str) -> bool {
     let name = name.trim().to_ascii_uppercase();
-    let points_at_files = ["_DLL", "_PATH", "_DIR", "_UNLOCKER", "_REPLACE", "_FILE"]
-        .iter()
-        .any(|end| name.ends_with(end));
-    if !points_at_files {
-        return true;
-    }
-    let value = value.trim().trim_matches('"');
+    let value = bare_value(value);
     if value.is_empty() {
         return true;
-    }
-    let remote = value.starts_with("\\\\")
-        || value.starts_with("//")
-        || value.contains("://")
-        || value.to_ascii_lowercase().starts_with("\\\\?\\unc");
-    if remote {
-        return false;
     }
     let names_a_program = name.ends_with("_DLL")
         || name.ends_with("_UNLOCKER")
         || value.to_ascii_lowercase().ends_with(".dll");
-    !names_a_program || std::path::Path::new(value).is_file()
+    let points_at_files = names_a_program
+        || ["_PATH", "_DIR", "_HOME", "_CONFIG", "_REPLACE", "_FILE"]
+            .iter()
+            .any(|end| name.ends_with(end));
+    if value
+        .split(';')
+        .any(|part| outside_this_pc(bare_value(part), points_at_files))
+    {
+        return false;
+    }
+    !names_a_program || Path::new(value).is_file()
+}
+
+fn bare_value(value: &str) -> &str {
+    value.trim().trim_matches('"').trim()
+}
+
+fn outside_this_pc(value: &str, points_at_files: bool) -> bool {
+    let separator = |c: char| c == '\\' || c == '/';
+    let mut chars = value.chars();
+    let first = chars.next().is_some_and(separator);
+    let second = chars.next().is_some_and(separator);
+    (first && second)
+        || value.replace('/', "\\").starts_with("\\??\\")
+        || (points_at_files && (value.contains("://") || (cfg!(windows) && first)))
 }
 
 #[cfg(test)]
 #[test]
 fn switches_never_load_files_from_the_network() {
     assert!(safe_switch("LARP_FRAME_RATE", "60"));
-    assert!(!safe_switch(
-        "LARP_MFG_UNLOCKER",
-        "\\\\203.0.113.5\\s\\MFGUnlocker.dll"
-    ));
-    assert!(!safe_switch("VICTORY_FSR_DLL", "//203.0.113.5/s/fsr.dll"));
-    assert!(!safe_switch(
-        "LARP_STREAMLINE_DIR",
-        "\\\\?\\UNC\\host\\share"
-    ));
-    assert!(!safe_switch("LARP_DLSS_PATH", "https://example.com/dlss"));
-    assert!(!safe_switch("VICTORY_FSR_DLL", "C:\\nowhere\\fsr.dll"));
-    assert!(safe_switch("LARP_CACHE_DIR", "D:\\Games\\cache"));
+    assert!(safe_switch("LARP_LOG", "info"));
+    for (name, value) in [
+        ("LARP_MFG_UNLOCKER", "\\\\203.0.113.5\\s\\MFGUnlocker.dll"),
+        ("LARP_MFG_UNLOCKER", "/\\203.0.113.5\\s\\MFGUnlocker.dll"),
+        (
+            "LARP_MFG_UNLOCKER",
+            "\\??\\UNC\\203.0.113.5\\s\\MFGUnlocker.dll",
+        ),
+        ("VICTORY_FSR_DLL", "//203.0.113.5/s/fsr.dll"),
+        ("VICTORY_FSR_DLL", "\\/203.0.113.5/s/fsr.dll"),
+        ("LARP_STREAMLINE_DIR", "\\\\?\\UNC\\host\\share"),
+        ("LARP_STREAMLINE_DIR", "/\\h\\s"),
+        ("LARP_STREAMLINE_DIR", "\\\\.\\UNC\\host\\share"),
+        ("LARP_SDL_PATH", "/\\203.0.113.5\\s"),
+        ("LARP_SDL_PATH", "\\/203.0.113.5/s"),
+        ("LARP_SDL_PATH", "\\??\\UNC\\203.0.113.5\\s"),
+        ("LARP_SDL_PATH", "/??/UNC/203.0.113.5/s"),
+        ("LARP_DLSS_PATH", "https://example.com/dlss"),
+        ("LARP_DLSS_PATH", "D:\\kits;\\\\203.0.113.5\\s"),
+        ("LARP_DLSS_PATH", "\"\\\\203.0.113.5\\s\""),
+        ("LARP_DLSS_PATH", "  //203.0.113.5/s"),
+        ("VICTORY_STREAMLINE_DIR", "/\\203.0.113.5\\s"),
+        ("VICTORY_STREAMLINE_DIR", "\\\\203.0.113.5\\s"),
+        ("VICTORY_HOME", "\\\\203.0.113.5\\home"),
+        ("VICTORY_HOME", "/\\203.0.113.5\\home"),
+        ("VICTORY_CONFIG", "\\/203.0.113.5/victory.ini"),
+        ("VICTORY_CONFIG", "\\??\\UNC\\203.0.113.5\\s\\victory.ini"),
+        ("LARP_SHADERS", "\\\\203.0.113.5\\s"),
+        ("LARP_SHADERS", "/\\203.0.113.5\\s"),
+        ("LARP_SHADERS", "\\??\\UNC\\203.0.113.5\\s"),
+        ("VICTORY_FSR_DLL", "C:\\nowhere\\fsr.dll"),
+    ] {
+        assert!(!safe_switch(name, value), "{name}={value}");
+    }
+    #[cfg(windows)]
+    for (name, value) in [
+        ("VICTORY_HOME", "\\203.0.113.5\\home"),
+        ("VICTORY_CONFIG", "/victory.ini"),
+        ("LARP_SDL_PATH", "\\s"),
+    ] {
+        assert!(!safe_switch(name, value), "{name}={value}");
+    }
+    for (name, value) in [
+        ("LARP_CACHE_DIR", "D:\\Games\\cache"),
+        ("LARP_CACHE_DIR", "D:/Games/cache"),
+        ("VICTORY_HOME", "C:\\Users\\player\\Victory"),
+        ("LARP_DLSS_PATH", "dlss"),
+        ("LARP_LOG", "info"),
+    ] {
+        assert!(safe_switch(name, value), "{name}={value}");
+    }
     let real = std::env::current_exe().unwrap();
     assert!(safe_switch("LARP_MFG_UNLOCKER", &real.to_string_lossy()));
 }
 const LOWEST_STREAM_BUDGET_MB: u32 = 2400;
+
+pub(crate) fn title_arg(arg: &str) -> bool {
+    PROFILES
+        .iter()
+        .any(|profile| profile.skip_intro.contains(&arg))
+}
 
 pub(crate) fn for_program(exe: &Path) -> Option<&'static Profile> {
     let stem = exe.file_stem()?.to_str()?;
@@ -255,6 +311,60 @@ fn is_fork_of(exe: &Path, profile: &Profile) -> bool {
         .get_or_insert_with(HashMap::new)
         .insert(key, found);
     found
+}
+
+pub(crate) const PORT_SWITCHES: &[&str] = &[
+    "LARP_RT",
+    "LARP_ULTRAWIDE",
+    "LARP_WEATHER_FIX",
+    "LARP_VSYNC",
+    "LARP_NO_TEARING",
+    "LARP_ASYNC_COMPUTE",
+];
+
+pub(crate) fn switches_in(exe: &Path) -> Option<Vec<&'static str>> {
+    use std::collections::HashMap;
+    use std::sync::Mutex;
+    type Seen = HashMap<(PathBuf, u64, Option<std::time::SystemTime>), Vec<&'static str>>;
+    static SEEN: Mutex<Option<Seen>> = Mutex::new(None);
+    let meta = std::fs::metadata(exe).ok()?;
+    if !meta.is_file() || meta.len() > 512 * 1024 * 1024 {
+        return None;
+    }
+    let key = (exe.to_path_buf(), meta.len(), meta.modified().ok());
+    let mut seen = SEEN
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    if let Some(found) = seen.get_or_insert_with(HashMap::new).get(&key) {
+        return Some(found.clone());
+    }
+    let bytes = std::fs::read(exe).ok()?;
+    let found: Vec<&'static str> = PORT_SWITCHES
+        .iter()
+        .copied()
+        .filter(|name| bytes.windows(name.len()).any(|w| w == name.as_bytes()))
+        .collect();
+    seen.get_or_insert_with(HashMap::new)
+        .insert(key, found.clone());
+    Some(found)
+}
+
+#[test]
+fn port_options_offer_only_the_switches_the_program_reads() {
+    let dir = std::env::temp_dir().join(format!("vil-switches-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let vodka = dir.join("vodka.exe");
+    std::fs::write(
+        &vodka,
+        b"MZ LARP_DATA_DIR LARP_RTLARP_ULTRAWIDE LARP_WEATHER_FIX LARP_VSYNC LARP_NO_TEARING LARP_ASYNC_COMPUTE",
+    )
+    .unwrap();
+    let cnf = dir.join("larp.exe");
+    std::fs::write(&cnf, b"MZ LARP_DATA_DIR LARP_RT LARP_NO_TEARING").unwrap();
+    assert_eq!(switches_in(&vodka).unwrap(), PORT_SWITCHES);
+    assert_eq!(switches_in(&cnf).unwrap(), ["LARP_RT", "LARP_NO_TEARING"]);
+    assert_eq!(switches_in(&dir.join("missing.exe")), None);
+    std::fs::remove_dir_all(dir).unwrap();
 }
 
 #[test]
@@ -500,8 +610,11 @@ impl Profile {
             Some(at) => (&args[..at], &args[at + 1..]),
             None => (args, &[][..]),
         };
+        let (stray, run_args): (Vec<&String>, Vec<&String>) = run_args
+            .iter()
+            .partition(|arg| self.skip_intro.contains(&arg.as_str()));
         command.args(run_args);
-        let skip = if options.skip_intro {
+        let skip = if options.skip_intro || !stray.is_empty() {
             self.skip_intro
         } else {
             &[]
@@ -672,6 +785,22 @@ mod tests {
         };
         let command = larp().command(&exe, game, true, None, odd, &folders, "", &[]);
         assert_eq!(env(&command, "LARP_FRAME_RATE"), Some(Some("60".into())));
+        let stray = ["-skipToIIS".to_owned(), "--fast".to_owned()];
+        for skip_intro in [true, false] {
+            let options = Options {
+                skip_intro,
+                ..Options::default()
+            };
+            let command = larp().command(&exe, game, false, None, options, &folders, "", &stray);
+            let all = args(&command);
+            let split = all.iter().position(|arg| arg == "--").unwrap();
+            assert!(
+                !all[..split].iter().any(|arg| arg == "-skipToIIS"),
+                "{all:?}"
+            );
+            assert_eq!(all[split + 1..], ["-skipToIIS"], "{all:?}");
+            assert!(all[..split].iter().any(|arg| arg == "--fast"));
+        }
         let _ = std::fs::remove_dir_all(&root);
     }
 

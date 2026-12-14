@@ -903,9 +903,29 @@ fn safe_rel(name: &str) -> Option<PathBuf> {
     (!out.as_os_str().is_empty()).then_some(out)
 }
 
+const MAX_EXPANDED: u64 = 1 << 30;
+
 fn entries(zip_path: &Path, strip_top: bool) -> Result<Vec<(String, Vec<u8>)>, String> {
+    entries_within(zip_path, strip_top, MAX_EXPANDED)
+}
+
+fn entries_within(
+    zip_path: &Path,
+    strip_top: bool,
+    cap: u64,
+) -> Result<Vec<(String, Vec<u8>)>, String> {
     let file = File::open(zip_path).map_err(|e| e.to_string())?;
     let mut zip = zip::ZipArchive::new(file).map_err(|e| format!("not a zip ({e})"))?;
+    let too_big = || format!("the download expands to more than {} MB", cap >> 20);
+    let mut declared = 0u64;
+    for i in 0..zip.len() {
+        let entry = zip.by_index_raw(i).map_err(|e| e.to_string())?;
+        declared = declared.saturating_add(entry.size());
+        if declared > cap {
+            return Err(too_big());
+        }
+    }
+    let mut left = cap;
     let mut out = Vec::new();
     for i in 0..zip.len() {
         let mut entry = zip.by_index(i).map_err(|e| e.to_string())?;
@@ -920,7 +940,14 @@ fn entries(zip_path: &Path, strip_top: bool) -> Result<Vec<(String, Vec<u8>)>, S
             }
         }
         let mut data = Vec::new();
-        entry.read_to_end(&mut data).map_err(|e| e.to_string())?;
+        (&mut entry)
+            .take(left + 1)
+            .read_to_end(&mut data)
+            .map_err(|e| e.to_string())?;
+        if data.len() as u64 > left {
+            return Err(too_big());
+        }
+        left -= data.len() as u64;
         out.push((name, data));
     }
     Ok(out)
@@ -1222,6 +1249,28 @@ fn darner_mods_on() -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_mod_archive_is_expanded_only_up_to_the_cap() {
+        let dir = std::env::temp_dir().join(format!("dvr-mod-cap-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        let archive = dir.join("mod.zip");
+        let mut writer = zip::ZipWriter::new(File::create(&archive).unwrap());
+        let options = zip::write::SimpleFileOptions::default();
+        for name in ["top/a.dll", "top/b.dll"] {
+            writer.start_file(name, options).unwrap();
+            writer.write_all(&[7u8; 600]).unwrap();
+        }
+        writer.finish().unwrap();
+        let read = entries_within(&archive, true, 2000).unwrap();
+        assert_eq!(read.len(), 2);
+        assert_eq!(read[0].0, "a.dll");
+        assert_eq!(read[1].1.len(), 600);
+        let refused = entries_within(&archive, true, 1000).unwrap_err();
+        assert!(refused.contains("expands to more than"), "{refused}");
+        fs::remove_dir_all(&dir).ok();
+    }
 
     #[test]
     fn families_come_from_the_program() {

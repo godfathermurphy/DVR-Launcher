@@ -5,7 +5,7 @@ import { BookOpen, Check, CircleAlert, Download, ExternalLink, Gamepad2, Globe, 
 import { ModsView } from "@/features/library/mods-view"
 import { useShallow } from "zustand/react/shallow"
 import { useLocale, useT } from "@/i18n"
-import { act, inTauri, openUrl } from "@/lib/api"
+import { act, inTauri, openLink } from "@/lib/api"
 import { allProjects, run, useStore } from "@/lib/store"
 import type { DvrFamily, DvrModState, DvrModsView, ReshadeLook } from "@/lib/types"
 import { BrandMark, GitHubMark, isGitHub } from "./brands"
@@ -221,7 +221,7 @@ function Library() {
             {m.works && m.works.length > 0 && (
               <p className="mt-2 text-[11.5px] text-[#8fe9c5]" dir="auto">{t("dvr.modsHub.library.worksOn", { ports: m.works.join(" · ") })}</p>
             )}
-            <button type="button" onClick={() => void openUrl(m.repo)} className="mt-3 flex h-9 items-center justify-center gap-2 rounded-xl border border-white/10 text-[13px] font-semibold text-fg transition hover:bg-white/[0.07]">
+            <button type="button" onClick={() => openLink(m.repo)} className="mt-3 flex h-9 items-center justify-center gap-2 rounded-xl border border-white/10 text-[13px] font-semibold text-fg transition hover:bg-white/[0.07]">
               {isGitHub(m.repo) ? <GitHubMark className="size-4" /> : <ExternalLink className="size-4" />}
               {isGitHub(m.repo) ? "GitHub" : t("dvr.modsHub.open")}
             </button>
@@ -388,7 +388,7 @@ function InstallBar({ m, state, repo, latest, refresh }: { m: Mod; state: DvrMod
             <Download className="size-4" />{state.tool ? t("dvr.modsHub.getTool") : t("dvr.modsHub.install")}
           </button>
         )}
-        <button type="button" onClick={() => void openUrl(m.url)} aria-label={t("dvr.modsHub.open")} className="grid size-10 place-items-center rounded-xl border border-white/10 text-fg-2 hover:bg-white/[0.06]"><ExternalLink className="size-4" /></button>
+        <button type="button" onClick={() => openLink(m.url)} aria-label={t("dvr.modsHub.open")} className="grid size-10 place-items-center rounded-xl border border-white/10 text-fg-2 hover:bg-white/[0.06]"><ExternalLink className="size-4" /></button>
       </div>
     </div>
   )
@@ -433,7 +433,7 @@ function ModCard({ m, i, state, repo, refresh }: { m: Mod; i: number; state: Dvr
             {m.id === "enmaArabic" && state.installed && <ArabicSteps repo={repo} refresh={refresh} />}
           </>
         ) : (
-          <button type="button" onClick={() => void openUrl(release?.url ?? m.url)} className={cn("flex h-10 w-full items-center justify-center gap-2 rounded-xl text-[13.5px] font-semibold transition", soon ? "border border-white/10 text-fg-2 hover:bg-white/[0.06]" : "dvr-primary")}>
+          <button type="button" onClick={() => openLink(release?.url ?? m.url)} className={cn("flex h-10 w-full items-center justify-center gap-2 rounded-xl text-[13.5px] font-semibold transition", soon ? "border border-white/10 text-fg-2 hover:bg-white/[0.06]" : "dvr-primary")}>
             <ExternalLink className="size-4" />{soon ? t("dvr.modsHub.open") : t("dvr.modsHub.external")}
           </button>
         )}

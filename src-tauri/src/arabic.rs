@@ -79,6 +79,7 @@ pub(crate) fn core_name(exe: &Path) -> Option<PathBuf> {
 pub(crate) enum Arabic {
     Plain,
     Core(PathBuf),
+    Made { core: PathBuf, again: bool },
 }
 
 pub(crate) fn prepare(exe: &Path, game_dir: &Path) -> Result<Arabic, String> {
@@ -95,13 +96,16 @@ pub(crate) fn prepare(exe: &Path, game_dir: &Path) -> Result<Arabic, String> {
     let mark = core.with_extension("dvr");
     let port_stamp = stamp_of(exe).unwrap_or_default();
     let want_prefix = format!("{port_stamp}|{game_stamp}|");
+    let mut again = false;
     if let Ok(text) = std::fs::read_to_string(&mark) {
         if let Some(rest) = text.trim().strip_prefix(&want_prefix) {
-            return Ok(if rest == "plain" || !core.is_file() {
-                Arabic::Plain
-            } else {
-                Arabic::Core(core)
-            });
+            if rest == "plain" {
+                return Ok(Arabic::Plain);
+            }
+            if core.is_file() {
+                return Ok(Arabic::Core(core));
+            }
+            again = true;
         }
     }
     let arabic = game_hash(&game_exe).ok_or_else(|| {
@@ -123,7 +127,7 @@ pub(crate) fn prepare(exe: &Path, game_dir: &Path) -> Result<Arabic, String> {
         )));
     }
     let _ = std::fs::write(&mark, format!("{want_prefix}{arabic}"));
-    Ok(Arabic::Core(core))
+    Ok(Arabic::Made { core, again })
 }
 
 pub(crate) fn game_translated(game_dir: &Path) -> bool {
@@ -183,7 +187,7 @@ mod tests {
         assert!(matches!(prepare(&exe, &game), Ok(Arabic::Plain)));
         std::fs::create_dir_all(game.join(BACKUP)).unwrap();
         std::fs::write(game.join(BACKUP).join("state.json"), b"{}").unwrap();
-        let Ok(Arabic::Core(core)) = prepare(&exe, &game) else {
+        let Ok(Arabic::Made { core, again: false }) = prepare(&exe, &game) else {
             panic!("no Arabic copy")
         };
         assert_eq!(core, port.join("vodka-ar-core.exe"));
@@ -191,9 +195,27 @@ mod tests {
         let hash = game_hash(&game.join(crate::launcher::EXE_NAME)).unwrap();
         assert!(String::from_utf8_lossy(&made).contains(&hash));
         assert!(matches!(prepare(&exe, &game), Ok(Arabic::Core(_))));
+        std::fs::remove_file(&core).unwrap();
+        assert!(matches!(
+            prepare(&exe, &game),
+            Ok(Arabic::Made { again: true, .. })
+        ));
+        assert!(core.is_file());
+        assert!(matches!(prepare(&exe, &game), Ok(Arabic::Core(_))));
         let larp = port.join("larp.exe");
-        std::fs::write(&larp, b"MZ no hash").unwrap();
-        assert!(matches!(prepare(&larp, &game), Ok(Arabic::Plain)));
+        let mut cnf = b"MZ larpcity ".to_vec();
+        for _ in 0..5 {
+            cnf.extend_from_slice(RETAIL.as_bytes());
+            cnf.extend_from_slice(b" build ");
+        }
+        std::fs::write(&larp, &cnf).unwrap();
+        let Ok(Arabic::Made { core, .. }) = prepare(&larp, &game) else {
+            panic!("LarpCity's larp.exe names the game's hash, so it gets an Arabic copy too")
+        };
+        assert_eq!(core, port.join("larp-ar-core.exe"));
+        let plain = port.join("other.exe");
+        std::fs::write(&plain, b"MZ no hash").unwrap();
+        assert!(matches!(prepare(&plain, &game), Ok(Arabic::Plain)));
         let _ = std::fs::remove_dir_all(&root);
     }
 

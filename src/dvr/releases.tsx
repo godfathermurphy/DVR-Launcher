@@ -1,7 +1,7 @@
 import { type ReactNode, useEffect, useState } from "react"
 import { Download, ExternalLink, Loader2, Tag } from "lucide-react"
 import { useT } from "@/i18n"
-import { inTauri, openUrl } from "@/lib/api"
+import { inTauri, openLink } from "@/lib/api"
 import { useStore } from "@/lib/store"
 import { cn } from "@/lib/utils"
 
@@ -81,8 +81,8 @@ export function DvrReleases() {
               </div>
               {r.body && <div className="mt-3"><Notes body={r.body} /></div>}
               <div className="mt-3 flex flex-wrap gap-2">
-                {asset && <button type="button" onClick={() => void openUrl(asset.url)} className="dvr-primary inline-flex h-9 items-center gap-1.5 rounded-xl px-3.5 text-[13px] font-semibold"><Download className="size-3.5" />{t("dvr.rel.download")} <span className="font-normal opacity-80" dir="ltr">{asset.name}</span></button>}
-                <button type="button" onClick={() => void openUrl(r.url)} className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/10 px-3 text-[13px] hover:bg-white/[0.07]"><ExternalLink className="size-3.5" />{t("dvr.rel.page")}</button>
+                {asset && <button type="button" onClick={() => openLink(asset.url)} className="dvr-primary inline-flex h-9 items-center gap-1.5 rounded-xl px-3.5 text-[13px] font-semibold"><Download className="size-3.5" />{t("dvr.rel.download")} <span className="font-normal opacity-80" dir="ltr">{asset.name}</span></button>}
+                <button type="button" onClick={() => openLink(r.url)} className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/10 px-3 text-[13px] hover:bg-white/[0.07]"><ExternalLink className="size-3.5" />{t("dvr.rel.page")}</button>
               </div>
             </article>
           )

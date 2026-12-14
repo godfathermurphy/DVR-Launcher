@@ -5,7 +5,7 @@ import { SettingsView } from "@/features/settings/settings-view"
 import { type SectionId, useSettingsSection, useSettingsSections } from "@/features/settings/sections"
 import { LOCALE_NAMES, LOCALES } from "@/i18n/locales"
 import { useT } from "@/i18n"
-import { openUrl, pickFolder } from "@/lib/api"
+import { openLink, pickFolder } from "@/lib/api"
 import { validProxy } from "@/lib/proxy"
 import { PRESETS, presetId, setTheme, useLook } from "@/lib/theme"
 import { run, useStore } from "@/lib/store"
@@ -18,6 +18,12 @@ import { openWelcome } from "./welcome"
 import { DvrNeon } from "@/components/fx/dvr-neon"
 
 type Tab = "general" | "look" | "play" | "folders" | "network" | "releases" | "advanced" | "about"
+
+let pendingTab: Tab | null = null
+
+export function openFoldersLater() {
+  pendingTab = "folders"
+}
 
 const TABS: { id: Tab; icon: typeof Info }[] = [
   { id: "general", icon: Settings2 },
@@ -87,7 +93,7 @@ function General() {
           {u.state === "available" && <button type="button" className={primary} disabled={busy} onClick={() => void run({ type: "update_now" })}>{t("dvr.set.install")}</button>}
           {u.state === "downloaded" && <button type="button" className={primary} disabled={busy} onClick={() => void run({ type: "update_now" })}>{t("dvr.set.restart")}</button>}
           {!["available", "downloaded", "checking", "downloading"].includes(u.state) && <button type="button" className={btn} onClick={() => void run({ type: "check_update" })}><RefreshCw className="size-3.5" />{t("dvr.set.check")}</button>}
-          <button type="button" className={btn} onClick={() => void openUrl(u.releases)}><ExternalLink className="size-3.5" />{t("dvr.set.notes")}</button>
+          <button type="button" className={btn} onClick={() => openLink(u.releases)}><ExternalLink className="size-3.5" />{t("dvr.set.notes")}</button>
         </Row>
         <Row label={t("dvr.set.warnUpdate")}>
           <Toggle on={!s.skip_update_warning} onChange={(show) => void run({ type: "set_update_warning", show })} label={t("dvr.set.warnUpdate")} />
@@ -287,8 +293,8 @@ function About() {
         <p className="border-t border-white/[0.06] py-3 text-[12.5px] text-fg-3">{t("dvr.set.licence")}</p>
       </Block>
       <div className="flex gap-2">
-        <button type="button" className={cn(btn, "bg-[#5865f2] text-white hover:bg-[#4752c4]")} onClick={() => void openUrl(DISCORD_INVITE)}><DiscordMark className="size-4" />{t("dvr.set.discordServer")}</button>
-        <button type="button" className={btn} onClick={() => void openUrl(snap.brand.source)}><ExternalLink className="size-3.5" />{t("dvr.set.source")}</button>
+        <button type="button" className={cn(btn, "bg-[#5865f2] text-white hover:bg-[#4752c4]")} onClick={() => openLink(DISCORD_INVITE)}><DiscordMark className="size-4" />{t("dvr.set.discordServer")}</button>
+        <button type="button" className={btn} onClick={() => openLink(snap.brand.source)}><ExternalLink className="size-3.5" />{t("dvr.set.source")}</button>
       </div>
     </div>
   )
@@ -296,7 +302,11 @@ function About() {
 
 export function DvrSettings({ onScreen }: { onScreen: (s: DvrScreen) => void }) {
   const t = useT()
-  const [tab, setTab] = useState<Tab>("general")
+  const [tab, setTab] = useState<Tab>(() => {
+    const asked = pendingTab ?? "general"
+    pendingTab = null
+    return asked
+  })
   return (
     <div className="grid grid-cols-[230px_1fr] gap-8 p-8 pt-4">
       <aside className="space-y-1.5 self-start">
