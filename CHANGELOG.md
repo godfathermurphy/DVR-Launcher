@@ -2,17 +2,6 @@
 
 ## 0.1.10
 
-### Arabic translation
-- When the Enma World Arabic translation is on the game, DVR starts it through the Arabic runner the translation's installer makes for the port (vodka-ar.exe, tequila-ar.exe, larp-ar.exe), so the game no longer stops at once with "no table of the pieces' functions for this build". If the port is not prepared yet, DVR says so before starting and names the exact folder to choose.
-- The translation's card lists the steps, the port's folder to choose in the installer with Copy and Open buttons, and whether everything is ready. The installer opens by itself when its download finishes, and its button reads "Run the program".
-- Setting the NVIDIA shader heap goes through the Arabic runner too, so the setting lands on the program that runs.
-
-### Ports
-- Ready builds first: when a port publishes a ready Windows build (vodka, LarpCity with its NVIDIA, AMD and Arc builds, TEQUILA), DVR downloads it instead of building from source, for much faster installs and updates. A setting turns this off.
-- "Show in folder" opens the folder of the program DVR runs, with the program selected, instead of the port's source folder.
-
-## 0.1.9
-
 ### Safety
 - Downloads, port sources and mod files go over https only, never plain http or git:// links, and a download that is redirected to plain http stops. Mod files come only from their own host (GitHub or Gitea).
 - Switches from a shared preset can no longer load a program from a network share: a switch that names a DLL needs a file on this PC, and network or device paths are refused. Switch names must be plain capital letters, digits and underscores.
@@ -22,6 +11,15 @@
 - Agility SDK files that do not match their expected checksum are not used.
 - Moving DVR's folder to another drive keeps adopted builds' folder links as links.
 - The build pipeline uses each GitHub action at a fixed commit.
+
+### Arabic translation
+- When the Enma World Arabic translation is on the game, DVR starts it through the Arabic runner the translation's installer makes for the port (vodka-ar.exe, tequila-ar.exe, larp-ar.exe), so the game no longer stops at once with "no table of the pieces' functions for this build". If the port is not prepared yet, DVR says so before starting and names the exact folder to choose.
+- The translation's card lists the steps, the port's folder to choose in the installer with Copy and Open buttons, and whether everything is ready. The installer opens by itself when its download finishes, and its button reads "Run the program".
+- Setting the NVIDIA shader heap goes through the Arabic runner too, so the setting lands on the program that runs.
+
+### Ports
+- Ready builds first: when a port publishes a ready Windows build (vodka, LarpCity with its NVIDIA, AMD and Arc builds, TEQUILA), DVR downloads it instead of building from source, for much faster installs and updates. A setting turns this off.
+- "Show in folder" opens the folder of the program DVR runs, with the program selected, instead of the port's source folder.
 
 ## 0.1.8
 
