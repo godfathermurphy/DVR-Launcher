@@ -50,7 +50,7 @@
   "Could not put the update in place: {error}": "ما قدرنا نحط التحديث مكانه: {error}",
   "Could not start the new version: {error}": "ما قدرنا نشغّل النسخة الجديدة: {error}",
   "GitHub answered the update check with an error (HTTP {status}).": "GitHub رد على فحص التحديث بخطأ (HTTP {status}).",
-  "GitHub was limiting requests from your network. Try again now, or download the update from the releases page.": "GitHub كان حادّ الطلبات من شبكتك. جرّب الحين، أو حمّل التحديث من صفحة الإصدارات.",
-  "GitHub is limiting requests from your network right now. Try again in {minutes} min, or download the update from the releases page.": "GitHub حادّ الطلبات من شبكتك الحين. جرّب بعد {minutes} د، أو حمّل التحديث من صفحة الإصدارات.",
+  "GitHub was limiting requests from your network. Try again now, or download the update from the releases page.": "GitHub كان مقيّد الطلبات من شبكتك. جرّب الحين، أو حمّل التحديث من صفحة الإصدارات.",
+  "GitHub is limiting requests from your network right now. Try again in {minutes} min, or download the update from the releases page.": "GitHub مقيّد الطلبات من شبكتك الحين. جرّب بعد {minutes} د، أو حمّل التحديث من صفحة الإصدارات.",
   "GitHub’s answer to the update check was too large.": "رد GitHub على فحص التحديث كان كبير مرة."
 }

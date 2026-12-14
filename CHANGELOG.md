@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.1.12
+
+### Arabic translation
+- DVR prepares the port for the Enma World translation itself: when the translation is on the game, it makes a copy of the port beside it (vodka-ar-core.exe, as the translation's own runner names it) that knows the translated game, and starts that copy. There is no runner to prepare and no folder to choose any more, so the game no longer refuses to start after the translation is installed. Ports that do not key on the game program (LarpCity, CNF) start as they are.
+- The translation's card shows whether the translation is on the game and has two steps instead of three.
+
+### DLSS
+- Before a Vodka-family or LarpCity port starts on an RTX card, DVR gets NVIDIA's DLSS and Streamline files if they are missing, so DLSS and DLSS frame generation have what they need.
+- A card that cannot run DLSS (GTX, AMD, Intel) is switched to FSR, DLSS frame generation is switched to FSR on RTX 20 and 30 without the MFG Unlocker, and after a session that ended with "DLSS error 6" DVR switches to FSR and says why in the log.
+
+### Ports
+- A port's page shows its family (LarpCity, VIctory, Darner) with the other ports built on the same base, ranked for this PC by the leaderboard, with their place and frame rate.
+- Port options on the port's page: hardware ray tracing, ultrawide, weather fix, VSync, tearing, async compute and skip intro, without typing switches.
+- A Warm shaders button appears beside Play when the port changed and its shaders are not ready for the new build.
+- The port list refreshes every 5 minutes instead of 20.
+
+### Updates
+- DVR only ever installs the newest release: if a newer one came out after an update was downloaded, it downloads that one instead of installing the older one first.
+
+### Discord
+- Choose what Discord shows while you play: game, port and DVR; game and port; game only; or DVR only. Discord's text is in English whatever DVR's language.
+
+### Look
+- The Arabic play button reads "تشغيل". Buttons no longer glow, and the welcome card has no moving border.
+- The Vice City mark in the corner is solid, not see-through.
+- Arabic wording fixes, such as "تثبّت" instead of "انثبّت".
+
 ## 0.1.11
 
 ### Fixed

@@ -366,8 +366,6 @@
   "The downloaded Vice Mods VI setup does not match its published SHA-256 checksum, so it was not started.": "Le programme d'installation de Vice Mods VI téléchargé ne correspond pas à sa somme SHA-256 publiée : il n'a pas été lancé.",
   "Could not start {program}: {error}": "Impossible de lancer {program} : {error}",
   "Vice Mods VI is not installed on this PC.": "Vice Mods VI n'est pas installé sur ce PC.",
-  "Playing {name}": "Joue à {name}",
-  "Playing a custom build": "Joue à une version personnalisée",
   "The download from reshade.me is not ReShade: nothing was kept.": "Le téléchargement depuis reshade.me n'est pas ReShade : rien n'a été conservé.",
   "Could not change ReShade's files: {error}": "Impossible de modifier les fichiers de ReShade : {error}",
   "This build's folder already has a dxgi.dll that is not the launcher's ReShade. It is left alone, so ReShade cannot go beside it.": "Le dossier de ce build contient déjà un dxgi.dll qui n'est pas le ReShade du launcher. Il n'est pas touché, donc ReShade ne peut pas aller à côté.",
@@ -439,5 +437,7 @@
   "Preparing the game's shaders with the whole PC before it opens (fast build)": "Préparation des shaders du jeu avec toute la puissance du PC avant son ouverture (préparation rapide)",
   "Sent too many reports this hour. Try again later.": "Trop de rapports envoyés cette heure-ci. Réessayez plus tard.",
   "This build has no address for the DVR team.": "Cette version n'a pas l'adresse de l'équipe DVR.",
-  "The Arabic translation changed the game's files, so this port cannot start the game until it is prepared for it. Open the translation's installer (Mods, Arabic), press the red button to prepare the runner, and choose this folder: {folder}": "La traduction arabe a modifié les fichiers du jeu : ce port ne peut pas le lancer tant qu'il n'est pas préparé. Ouvrez l'installateur de la traduction (Mods, Arabe), appuyez sur le bouton rouge pour préparer le lanceur et choisissez ce dossier : {folder}"
+  "The game's program is missing from the game folder.": "Le programme du jeu manque dans le dossier du jeu.",
+  "Could not make the Arabic copy of the port ({error}). Close the game if it is still running, then press Play again.": "Impossible de créer la copie arabe du port ({error}). Ferme le jeu s'il tourne encore, puis appuie à nouveau sur Jouer.",
+  "A newer update came out: DVR is downloading it now. Press Update again when it is ready.": "Une mise à jour plus récente est sortie : DVR la télécharge. Appuie de nouveau sur Mettre à jour quand elle est prête."
 }

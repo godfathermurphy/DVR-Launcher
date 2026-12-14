@@ -12,7 +12,7 @@ export default {
   showAll: "اعرض الكل ({count})",
   retry: "جرّب مرة ثانية",
   error: {
-    rateLimit: "GitHub حادّ الطلبات من شبكتك. جرّب بعد كم دقيقة.",
+    rateLimit: "GitHub مقيّد الطلبات من شبكتك. جرّب بعد كم دقيقة.",
     unavailable: "ما نقدر نعرض نسخ هالمشروع.",
     error: "ما قدرنا نحمّل النسخ.",
   },

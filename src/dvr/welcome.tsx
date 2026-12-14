@@ -3,7 +3,6 @@ import { create } from "zustand"
 import { useShallow } from "zustand/react/shallow"
 import { AnimatePresence, motion } from "motion/react"
 import { ArrowLeft, ArrowRight, Check, CheckCircle2, Cpu, Download, FolderOpen, Gpu, Loader2, MemoryStick, Search, AlertTriangle, Trophy, Zap } from "lucide-react"
-import { BorderBeam } from "@/components/dvr/border-beam"
 import { isRtl, useLocale, useT } from "@/i18n"
 import { pickFolder } from "@/lib/api"
 import { allProjects, run, useStore } from "@/lib/store"
@@ -230,7 +229,6 @@ export function Welcome() {
       <div data-tauri-drag-region className="absolute inset-x-0 top-0 h-12" />
       <div className="relative w-[min(760px,92vw)]">
         <div className="relative overflow-hidden rounded-[28px] border border-white/10 bg-[#140d1c]/85 p-8 shadow-[0_40px_120px_-30px_rgb(0_0_0/0.9)] backdrop-blur-2xl">
-          <BorderBeam size={220} duration={10} colorFrom="var(--dvr-accent)" colorTo="var(--dvr-accent-text)" />
           <div className="mb-6 flex items-center gap-2">
             {STEPS.map((s, i) => (
               <motion.span key={s} animate={{ width: i === at ? 28 : 8, opacity: i <= at ? 1 : 0.35 }} className="h-2 rounded-full bg-[var(--dvr-accent-text)]" />

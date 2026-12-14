@@ -1,8 +1,10 @@
 import { useShallow } from "zustand/react/shallow"
-import { useBoardPercent, useTopForYou } from "./leaderboard"
+import { useBoardPercent, useLeaderboard, useTopForYou } from "./leaderboard"
+import { FAMILY_NAMES, familyOf } from "./port-family"
+import { welcomePicks } from "./welcome-picks"
 import { motion } from "motion/react"
-import { useState } from "react"
-import { History, Layers, Puzzle, RefreshCw, Sparkles, Star } from "lucide-react"
+import { useMemo, useState } from "react"
+import { Check, ChevronDown, Flame, History, Layers, Puzzle, RefreshCw, Sparkles, Star, Trophy } from "lucide-react"
 import { Dialog } from "@/components/ui/dialog"
 import { VersionsList, foundPort, hasVersions } from "@/features/library/versions-list"
 import { useT } from "@/i18n"
@@ -21,6 +23,8 @@ import { openPortLater } from "./ports"
 import { Kebab } from "@/features/library/library-view"
 import { ProjectTabs } from "@/features/library/project-tabs"
 import { BestSettingsButton } from "./best-settings"
+import { PORT_SWITCHES, skipsIntro, switchOn as portSwitchOn, withSkipIntro, withSwitch as withPortSwitch } from "./port-options"
+import { Toggle } from "./settings"
 
 function Stat({ value, label }: { value: string; label: string }) {
   return (
@@ -111,9 +115,92 @@ export function Hero({ onScreen, port, top }: { onScreen: (s: DvrScreen) => void
           <Kebab project={p} />
         </div>
         {p.installed && p.launch_profile === "larp" && <BestSettingsButton p={p} quiet className="mt-3 w-[320px]" />}
+        {p.installed && p.shaders_ready === false && <WarmButton p={p} />}
+        {p.installed && p.launch_profile === "larp" && <PortOptions p={p} />}
         <LivePanel p={p} />
+        <FamilyCard p={p} />
       </motion.div>
     </section>
+  )
+}
+
+function FamilyCard({ p }: { p: Project }) {
+  const t = useT()
+  const family = familyOf(p)
+  const projects = useStore(useShallow((s) => (s.snap ? allProjects(s.snap) : [])))
+  const system = useStore((s) => s.snap?.system ?? null)
+  const { data: board } = useLeaderboard()
+  const ranked = useMemo(() => (family ? welcomePicks(projects.filter((x) => familyOf(x) === family), board, system, 5) : []), [family, projects, board, system])
+  if (!family) return null
+  return (
+    <div className="mt-5 w-[min(560px,100%)] rounded-[16px] border border-white/10 bg-black/30 p-4 backdrop-blur">
+      <div className="mb-2.5 flex items-center gap-2 text-[13px] font-semibold"><Trophy className="size-4 text-[#ffd479]" />{t("dvr.family.title", { family: FAMILY_NAMES[family] })}</div>
+      {ranked.length === 0 ? (
+        <p className="text-[12.5px] text-fg-3">{t("dvr.family.none")}</p>
+      ) : (
+        <ol className="space-y-1.5">
+          {ranked.map(({ project: x, rank, fps, fpsYours }, i) => (
+            <li key={x.repo}>
+              <button type="button" onClick={() => void run({ type: "select", repo: x.repo })} className={cn("flex w-full items-center gap-3 rounded-xl px-3 py-2 text-start transition hover:bg-white/[0.06]", x.repo === p.repo && "bg-white/[0.06]")}>
+                <span className="w-5 text-center font-display text-[15px] font-extrabold text-fg-3 tabular-nums">{i + 1}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[13.5px] font-semibold" dir="ltr">{x.name}</span>
+                  <span className="block truncate text-[11.5px] text-fg-3">
+                    {[x.repo === p.repo ? t("dvr.family.current") : null, rank !== null ? t("dvr.welcome.port.rank", { n: rank + 1 }) : null, fps !== null ? (fpsYours ? t("dvr.board.fpsYours", { n: Math.round(fps) }) : t("dvr.board.fps", { n: Math.round(fps) })) : null].filter(Boolean).join(" · ")}
+                  </span>
+                </span>
+                {x.installed && <Check className="size-4 shrink-0 text-[#7ee6bf]" />}
+              </button>
+            </li>
+          ))}
+        </ol>
+      )}
+    </div>
+  )
+}
+
+function PortOptions({ p }: { p: Project }) {
+  const t = useT()
+  const [open, setOpen] = useState(false)
+  const switches = p.launch.switches
+  const args = p.launch.args
+  return (
+    <div className="mt-3 w-[320px] rounded-[14px] border border-white/10 bg-white/[0.04]">
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex w-full items-center justify-between px-4 py-3 text-[14px] font-semibold">
+        {t("dvr.portOptions.title")}
+        <ChevronDown className={cn("size-4 text-fg-3 transition-transform", open && "rotate-180")} />
+      </button>
+      {open && (
+        <div className="space-y-2.5 border-t border-white/10 px-4 py-3">
+          {PORT_SWITCHES.map((s) => (
+            <label key={s.id} className="flex items-center justify-between gap-3 text-[13px]">
+              <span>{t(`dvr.portOptions.${s.id}`)}</span>
+              <Toggle on={portSwitchOn(switches, s)} onChange={(on) => void run({ type: "set_project_switches", repo: p.repo, value: withPortSwitch(switches, s, on) })} label={t(`dvr.portOptions.${s.id}`)} />
+            </label>
+          ))}
+          <label className="flex items-center justify-between gap-3 text-[13px]">
+            <span>{t("dvr.portOptions.skip")}</span>
+            <Toggle on={skipsIntro(args)} onChange={(on) => void run({ type: "set_project_args", repo: p.repo, value: withSkipIntro(args, on) })} label={t("dvr.portOptions.skip")} />
+          </label>
+          <p className="text-[11.5px] text-fg-4">{t("dvr.portOptions.hint")}</p>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function WarmButton({ p }: { p: Project }) {
+  const t = useT()
+  const busy = useStore((s) => !!s.snap?.job.running)
+  const filesOk = useStore((s) => !!s.snap?.files.ok)
+  return (
+    <button type="button" disabled={busy || !filesOk} onClick={() => void run({ type: "warm", repo: p.repo })} className="mt-3 flex w-[320px] items-center gap-3 rounded-[14px] border border-[#f6cf7f]/30 bg-[#f6cf7f]/[0.07] px-4 py-3 text-start transition hover:bg-[#f6cf7f]/[0.12] disabled:opacity-50">
+      <Flame className="size-5 shrink-0 text-[#f6cf7f]" />
+      <span className="min-w-0">
+        <span className="block text-[14px] font-semibold">{t("library.menu.warm")}</span>
+        <span className="block text-[12px] leading-snug text-fg-3">{t("dvr.home.warmHint")}</span>
+      </span>
+    </button>
   )
 }
 

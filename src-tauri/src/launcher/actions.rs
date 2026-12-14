@@ -230,6 +230,9 @@ pub(crate) enum Action {
     SetDiscordPresence {
         value: bool,
     },
+    SetDiscordShow {
+        show: String,
+    },
     SetNeverAskShare {
         value: bool,
     },
@@ -1057,7 +1060,7 @@ impl App {
                     value["runner_dir"] = json!(exe.parent().map(|d| d.display().to_string()));
                     value["arabic"] = json!({
                         "translated": crate::arabic::game_translated(&game),
-                        "ready": crate::arabic::runner_beside(exe).is_some(),
+                        "ready": crate::arabic::game_translated(&game),
                     });
                 }
                 value
@@ -1311,7 +1314,15 @@ impl App {
             }
             Action::SetDiscordPresence { value } => {
                 self.saved.discord_presence_off = !value;
-                crate::discord::configure(value);
+                crate::discord::configure(value, &self.saved.discord_show);
+                Value::Null
+            }
+            Action::SetDiscordShow { show } => {
+                self.saved.discord_show = crate::discord::Show::from_name(&show).name().to_owned();
+                crate::discord::configure(
+                    !self.saved.discord_presence_off,
+                    &self.saved.discord_show,
+                );
                 Value::Null
             }
             Action::SetNeverAskShare { value } => {
@@ -1938,6 +1949,10 @@ impl App {
                 let updater::State::Downloaded(update) = &self.updater.state else {
                     return Err(msg_str!("No update is ready.").into());
                 };
+                if updater::newest_tag().is_some_and(|tag| updater::newer_than(update, &tag)) {
+                    self.updater.check(&ctx);
+                    return Err(msg_str!("A newer update came out: DVR is downloading it now. Press Update again when it is ready.").into());
+                }
                 match updater::restart_with(update, false) {
                     Ok(()) => return Ok(Outcome::Exit),
                     Err(error) => {
@@ -2569,6 +2584,43 @@ impl App {
             "hags_off": facts.hags_on == Some(false),
             "budget_forced": self.saved.graphics_for(repo).runtime.stream_budget,
         }))
+    }
+
+    pub(crate) fn guard_dlss(&self, repo: &str, last_log: &[String]) -> Option<String> {
+        let TuneInputs {
+            facts,
+            defs,
+            path,
+            larp,
+            ..
+        } = self.tune_inputs(repo).ok()?;
+        let path = path.filter(|_| larp)?;
+        let text = std::fs::read_to_string(&path).ok()?;
+        let now = |key: &str| crate::larp_settings::current(&text, key);
+        let failed = crate::auto_tune::dlss_failed(last_log);
+        let picks = crate::auto_tune::dlss_guard(&facts, &now, failed);
+        if picks.is_empty() {
+            return None;
+        }
+        let mut record = crate::auto_tune::read_record(&path);
+        let (changed, done) = crate::auto_tune::apply_all(&text, &picks, &mut record, &defs);
+        if done.is_empty() || crate::larp_settings::write(&path, &changed).is_err() {
+            return None;
+        }
+        let _ = crate::auto_tune::write_record(&path, &record);
+        let keys: Vec<&str> = done.iter().map(|p| p.key.as_str()).collect();
+        Some(if failed {
+            format!(
+                "DLSS failed on this PC in the last session (error 6, no supported card), so {} now use FSR. Update the NVIDIA driver to use DLSS again.",
+                keys.join(" and ")
+            )
+        } else {
+            format!(
+                "This graphics card ({}) cannot run DLSS, so {} now use FSR.",
+                facts.gpu,
+                keys.join(" and ")
+            )
+        })
     }
 
     fn budget_mark(path: Option<&std::path::Path>) -> Option<std::path::PathBuf> {

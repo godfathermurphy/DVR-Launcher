@@ -186,7 +186,7 @@ export function UpdateBell() {
     <div ref={box} className="relative">
       <button type="button" onClick={() => setOpen((o) => !o)} aria-label={t("dvr.update.bell")} aria-expanded={open} className="relative grid size-9 place-items-center rounded-xl border border-white/10 text-fg-2 transition hover:bg-white/[0.06] hover:text-fg">
         <Bell className="size-4" />
-        {items.length > 0 && <span className="absolute -end-1 -top-1 grid min-w-[18px] place-items-center rounded-full bg-[var(--dvr-accent)] px-1 text-[10.5px] font-bold text-white shadow-[0_0_12px_rgb(var(--dvr-accent-rgb)/0.8)]">{items.length}</span>}
+        {items.length > 0 && <span className="absolute -end-1 -top-1 grid min-w-[18px] place-items-center rounded-full bg-[var(--dvr-accent)] px-1 text-[10.5px] font-bold text-white">{items.length}</span>}
       </button>
       <AnimatePresence>
         {open && (

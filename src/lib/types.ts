@@ -324,6 +324,7 @@ export interface Project {
   standalone: boolean
   runnable: boolean
   launch_profile: string | null
+  shaders_ready?: boolean | null
   reshade: ReshadeView | null
   vicemods: ViceModsBuild | null
   activity: {
@@ -425,6 +426,7 @@ export interface Snapshot {
     ps_pads: { on: boolean; available: boolean }
     never_ask_share?: boolean
     discord_presence?: boolean
+    discord_show?: "full" | "port" | "game" | "launcher"
   }
   offline: OfflineFolder[]
   files: {
@@ -983,6 +985,7 @@ export type Action =
   | { type: "story_save_get"; file: string }
   | { type: "set_never_ask_share"; value: boolean }
   | { type: "set_discord_presence"; value: boolean }
+  | { type: "set_discord_show"; show: string }
 
 export interface UpdateNotes {
   base: string

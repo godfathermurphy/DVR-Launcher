@@ -330,7 +330,7 @@
 .dvr-primary {
   color: #fff;
   background: linear-gradient(90deg, var(--dvr-accent, #9d06fb), var(--dvr-accent-2, #6a02a0));
-  box-shadow: 0 12px 40px -12px rgb(var(--dvr-accent-rgb, 157 6 251) / 0.8);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.16), 0 2px 8px rgb(0 0 0 / 0.35);
   transition: filter 0.15s ease, transform 0.1s ease;
 }
 .dvr-primary:hover:not(:disabled) {

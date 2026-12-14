@@ -11,5 +11,5 @@ export default {
   count: "{phase} · {done} من {total}",
   counted: "{phase} · {done}",
   percent: "{phase} · {percent}",
-  failed: { one: "{count} ما انسوّى", other: "{count} ما انسوّت" },
+  failed: { one: "{count} ما تسوّى", other: "{count} ما تسوّت" },
 } as const

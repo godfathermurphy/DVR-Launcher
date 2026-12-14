@@ -143,6 +143,7 @@ const state = {
   harnessVerdicts: MOCK_HARNESS_VERDICTS,
   neverAskShare: false,
   discordPresence: false,
+  discordShow: "full" as "full" | "port" | "game" | "launcher",
   ingameBar: false,
   quitHotkey: "Alt+F4",
   controllerKeysOn: false,
@@ -391,6 +392,7 @@ function snapshot(): Snapshot {
       },
       never_ask_share: state.neverAskShare,
       discord_presence: state.discordPresence,
+      discord_show: state.discordShow,
       controller_keys: {
         on: state.controllerKeysOn,
         controls: CONTROLLER_CONTROLS.map((c) => ({ ...c, key: state.controllerBindings[c.id] ?? c.default_key })),
@@ -725,6 +727,9 @@ async function act(a: Action): Promise<unknown> {
       break
     case "set_discord_presence":
       state.discordPresence = a.value
+      break
+    case "set_discord_show":
+      state.discordShow = a.show as "full" | "port" | "game" | "launcher"
       break
     case "install_tools":
       state.toolsReady = true

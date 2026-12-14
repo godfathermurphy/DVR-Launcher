@@ -1,6 +1,6 @@
 [package]
 name = "dvr-launcher"
-version = "0.1.11"
+version = "0.1.12"
 edition = "2021"
 rust-version = "1.82"
 description = "DVR Launcher: an all-in-one launcher for GTA VI PC ports, with mods, runtimes and story progress across ports."
@@ -30,6 +30,7 @@ ureq = { version = "2.10", features = ["json", "proxy-from-env"] }
 url = "2"
 regex = { version = "1", default-features = false, features = ["std", "unicode-perl"] }
 ring = "0.17"
+blake3 = "1"
 zip = { version = "9.8.2", default-features = false, features = ["deflate"] }
 
 [target.'cfg(windows)'.dependencies]

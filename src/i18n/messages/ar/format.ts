@@ -47,7 +47,7 @@ export default {
     vram: "ذاكرة الكرت",
     commit: "حد الذاكرة",
     noCommitUsage: "صاحب البورت ما ذكر أعلى استهلاك للذاكرة",
-    commitUnknown: "حد الذاكرة ما انقرى بهالجهاز",
+    commitUnknown: "حد الذاكرة ما انقرأ بهالجهاز",
     commitAbove: "فوق الـ {amount} اللي ذكره صاحب البورت، ومعه مساحة زيادة",
     commitBelow: "تحت الـ {amount} اللي ذكره صاحب البورت مع هامش أمان",
     madeForYours: "مصمم لكروت {vendor}، مثل كرتك",

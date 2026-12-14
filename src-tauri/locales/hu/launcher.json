@@ -366,8 +366,6 @@
   "The downloaded Vice Mods VI setup does not match its published SHA-256 checksum, so it was not started.": "A letöltött Vice Mods VI telepítő nem egyezik a közzétett SHA-256 ellenőrzőösszegével, ezért nem indult el.",
   "Could not start {program}: {error}": "Nem sikerült elindítani: {program}: {error}",
   "Vice Mods VI is not installed on this PC.": "A Vice Mods VI nincs telepítve ezen a gépen.",
-  "Playing {name}": "Játékban: {name}",
-  "Playing a custom build": "Egyéni buildet játszik",
   "The download from reshade.me is not ReShade: nothing was kept.": "A reshade.me-ről letöltött fájl nem ReShade: semmi sem maradt meg.",
   "Could not change ReShade's files: {error}": "Nem sikerült módosítani a ReShade fájljait: {error}",
   "This build's folder already has a dxgi.dll that is not the launcher's ReShade. It is left alone, so ReShade cannot go beside it.": "Ennek a buildnek a mappájában már van egy dxgi.dll, amely nem a launcher ReShade-je. Érintetlenül marad, így a ReShade nem kerülhet mellé.",
@@ -439,5 +437,7 @@
   "Preparing the game's shaders with the whole PC before it opens (fast build)": "A játék shadereinek előkészítése a gép teljes erejével, mielőtt elindul (gyors építés)",
   "Sent too many reports this hour. Try again later.": "Ebben az órában túl sok jelentést küldtél. Próbáld később.",
   "This build has no address for the DVR team.": "Ebben a változatban nincs meg a DVR csapat címe.",
-  "The Arabic translation changed the game's files, so this port cannot start the game until it is prepared for it. Open the translation's installer (Mods, Arabic), press the red button to prepare the runner, and choose this folder: {folder}": "Az arab fordítás megváltoztatta a játék fájljait, így ez a port addig nem tudja elindítani, amíg nincs rá előkészítve. Nyisd meg a fordítás telepítőjét (Modok, Arab), nyomd meg a piros előkészítő gombot, és válaszd ezt a mappát: {folder}"
+  "The game's program is missing from the game folder.": "A játék programja hiányzik a játék mappájából.",
+  "Could not make the Arabic copy of the port ({error}). Close the game if it is still running, then press Play again.": "Nem sikerült elkészíteni a port arab másolatát ({error}). Zárd be a játékot, ha még fut, majd nyomd meg újra a Játék gombot.",
+  "A newer update came out: DVR is downloading it now. Press Update again when it is ready.": "Újabb frissítés jelent meg: a DVR most tölti le. Nyomd meg újra a Frissítés gombot, ha kész."
 }

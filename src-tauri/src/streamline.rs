@@ -228,6 +228,10 @@ pub(crate) fn start(state: &Shared, ctx: &Ctx, dir: PathBuf) {
     });
 }
 
+pub(crate) fn fetch_quietly(dir: &Path) -> Result<String, String> {
+    fetch_into(dir, &|_| {}, &|_| {})
+}
+
 fn fetch_into(dir: &Path, progress: &dyn Fn(u64), say: &dyn Fn(String)) -> Result<String, String> {
     if dir.as_os_str().is_empty() {
         return Err(msg_str!(

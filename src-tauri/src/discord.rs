@@ -23,14 +23,51 @@ enum Doing {
     Playing { name: Option<String>, since: u64 },
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Show {
+    Full,
+    Port,
+    Game,
+    Launcher,
+}
+
+impl Show {
+    pub(crate) fn from_name(name: &str) -> Show {
+        match name {
+            "port" => Show::Port,
+            "game" => Show::Game,
+            "launcher" => Show::Launcher,
+            _ => Show::Full,
+        }
+    }
+
+    pub(crate) fn name(self) -> &'static str {
+        match self {
+            Show::Full => "full",
+            Show::Port => "port",
+            Show::Game => "game",
+            Show::Launcher => "launcher",
+        }
+    }
+
+    fn app_id(self) -> &'static str {
+        match self {
+            Show::Launcher => brand::DISCORD_LAUNCHER_ID,
+            _ => brand::DISCORD_APP_ID.trim(),
+        }
+    }
+}
+
 struct State {
     on: bool,
+    show: Show,
     doing: Doing,
     started: bool,
 }
 
 static STATE: Mutex<State> = Mutex::new(State {
     on: false,
+    show: Show::Full,
     doing: Doing::Launcher,
     started: false,
 });
@@ -40,12 +77,13 @@ pub(crate) fn available() -> bool {
     !brand::DISCORD_APP_ID.trim().is_empty()
 }
 
-pub(crate) fn configure(on: bool) {
+pub(crate) fn configure(on: bool, show: &str) {
     if !available() {
         return;
     }
     let mut state = STATE.lock().unwrap();
     state.on = on;
+    state.show = Show::from_name(show);
     if on && !state.started {
         state.started = true;
         std::thread::Builder::new()
@@ -76,58 +114,79 @@ fn set(doing: Doing) {
 }
 
 fn worker() {
-    let mut link: Option<Link> = None;
+    let mut link: Option<(Link, Show)> = None;
     let mut shown: Option<(String, Instant)> = None;
     loop {
-        let (on, doing) = {
+        let (on, show, doing) = {
             let state = STATE.lock().unwrap();
-            (state.on, state.doing.clone())
+            (state.on, state.show, state.doing.clone())
         };
-        if let Some(wanted) = activity(&doing).filter(|_| on) {
+        if link
+            .as_ref()
+            .is_some_and(|(_, linked)| linked.app_id() != show.app_id())
+        {
+            if let Some((mut l, _)) = link.take() {
+                let _ = l.set_activity(None);
+            }
+            shown = None;
+        }
+        if let Some(wanted) = activity(&doing, show).filter(|_| on) {
             let text = wanted.to_string();
             let due = shown
                 .as_ref()
                 .is_none_or(|(last, at)| *last != text || at.elapsed() >= RESEND);
             if due {
                 if link.is_none() {
-                    link = Link::connect(brand::DISCORD_APP_ID.trim());
+                    link = Link::connect(show.app_id()).map(|l| (l, show));
                 }
-                if let Some(l) = link.as_mut() {
+                if let Some((l, _)) = link.as_mut() {
                     match l.set_activity(Some(&wanted)) {
                         Ok(()) => shown = Some((text, Instant::now())),
                         Err(_) => (link, shown) = (None, None),
                     }
                 }
             }
-        } else if let Some(mut l) = link.take() {
+        } else if let Some((mut l, _)) = link.take() {
             let _ = l.set_activity(None);
             shown = None;
         }
         let state = STATE.lock().unwrap();
         let _ = WAKE
-            .wait_timeout_while(state, RETRY, |s| s.on == on && s.doing == doing)
+            .wait_timeout_while(state, RETRY, |s| {
+                s.on == on && s.show == show && s.doing == doing
+            })
             .unwrap();
     }
 }
 
-fn activity(doing: &Doing) -> Option<Value> {
-    use crate::i18n::localize;
+fn activity(doing: &Doing, show: Show) -> Option<Value> {
     let Doing::Playing { name, since } = doing else {
         return None;
     };
-    let details = match name {
-        Some(name) => localize(&msg!("Playing {name}")),
-        None => localize(msg_str!("Playing a custom build")),
-    };
-    Some(json!({
-        "details": cut(&details),
-        "state": brand::NAME,
-        "timestamps": { "start": since },
-        "assets": {
-            "small_image": brand::DISCORD_BADGE,
-            "small_text": brand::NAME,
-        },
-    }))
+    let mut value = json!({ "timestamps": { "start": since } });
+    let port = name.as_deref().map(cut);
+    match show {
+        Show::Full => {
+            if let Some(port) = port {
+                value["details"] = json!(port);
+            }
+            value["state"] = json!(brand::NAME);
+            value["assets"] = json!({
+                "small_image": brand::DISCORD_BADGE,
+                "small_text": brand::NAME,
+            });
+        }
+        Show::Port => {
+            if let Some(port) = port {
+                value["details"] = json!(port);
+            }
+        }
+        Show::Game => {}
+        Show::Launcher => {
+            value["details"] = json!(brand::NAME);
+        }
+    }
+    Some(value)
 }
 
 fn cut(text: &str) -> String {
@@ -320,10 +379,13 @@ mod tests {
             (FRAME, r#"{"cmd":"SET_ACTIVITY"}"#),
         ]);
         let mut link = Link::handshake(stream, "1").unwrap();
-        let shown = activity(&Doing::Playing {
-            name: None,
-            since: 1,
-        })
+        let shown = activity(
+            &Doing::Playing {
+                name: None,
+                since: 1,
+            },
+            Show::Full,
+        )
         .unwrap();
         link.set_activity(Some(&shown)).unwrap();
         link.set_activity(None).unwrap();
@@ -340,30 +402,32 @@ mod tests {
     }
 
     #[test]
-    fn the_activity_shows_only_while_playing_and_names_only_listed_projects() {
-        assert_eq!(activity(&Doing::Launcher), None);
-        let listed = activity(&Doing::Playing {
-            name: Some("VIctory".into()),
+    fn the_activity_shows_only_while_playing_in_english_as_chosen() {
+        let playing = |name: Option<&str>| Doing::Playing {
+            name: name.map(str::to_owned),
             since: 1_800_000_000,
-        })
-        .unwrap();
-        assert_eq!(listed["details"], "Playing VIctory");
-        assert_eq!(listed["state"], brand::NAME);
-        assert_eq!(listed["timestamps"]["start"], 1_800_000_000u64);
-        assert!(listed["assets"].get("large_image").is_none());
-        assert_eq!(listed["assets"]["small_image"], brand::DISCORD_BADGE);
-        let custom = activity(&Doing::Playing {
-            name: None,
-            since: 5,
-        })
-        .unwrap();
-        assert_eq!(custom["details"], "Playing a custom build");
-        assert_eq!(custom["timestamps"]["start"], 5);
-        let long = activity(&Doing::Playing {
-            name: Some("x".repeat(500)),
-            since: 5,
-        })
-        .unwrap();
+        };
+        assert_eq!(activity(&Doing::Launcher, Show::Full), None);
+        let full = activity(&playing(Some("VIctory")), Show::Full).unwrap();
+        assert_eq!(full["details"], "VIctory");
+        assert_eq!(full["state"], brand::NAME);
+        assert_eq!(full["timestamps"]["start"], 1_800_000_000u64);
+        assert_eq!(full["assets"]["small_image"], brand::DISCORD_BADGE);
+        let port = activity(&playing(Some("VIctory")), Show::Port).unwrap();
+        assert_eq!(port["details"], "VIctory");
+        assert!(port.get("state").is_none() && port.get("assets").is_none());
+        let game = activity(&playing(Some("VIctory")), Show::Game).unwrap();
+        assert!(game.get("details").is_none() && game.get("state").is_none());
+        let launcher = activity(&playing(Some("VIctory")), Show::Launcher).unwrap();
+        assert_eq!(launcher["details"], brand::NAME);
+        assert_ne!(Show::Launcher.app_id(), Show::Game.app_id());
+        let custom = activity(&playing(None), Show::Full).unwrap();
+        assert!(custom.get("details").is_none());
+        let long = activity(&playing(Some(&"x".repeat(500))), Show::Port).unwrap();
         assert_eq!(long["details"].as_str().unwrap().chars().count(), LINE_MAX);
+        for name in ["full", "port", "game", "launcher"] {
+            assert_eq!(Show::from_name(name).name(), name);
+        }
+        assert_eq!(Show::from_name("anything"), Show::Full);
     }
 }

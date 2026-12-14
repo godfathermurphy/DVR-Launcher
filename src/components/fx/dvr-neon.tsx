@@ -29,14 +29,13 @@ export function DvrNeon({ size, idle = "lit", className }: { size: number; idle?
   )
 }
 
-export function ViceCityNeon({ width, idle = "lit", className }: { width: number; idle?: NeonLogoIdle; className?: string }) {
-  const gameOn = useGameOn()
-  if (gameOn || !hasWebgl2()) {
-    return <img src="/vice-city-mark.webp" alt="" width={width} height={Math.round(width * 0.52)} draggable={false} aria-hidden className={cn("shrink-0 object-contain", className)} />
-  }
+export function ViceCityNeon({ width, className }: { width: number; idle?: NeonLogoIdle; className?: string }) {
+  const mask = "url(/vice-city-mark.webp) center / contain no-repeat"
   return (
-    <div style={{ width, height: Math.round(width * 0.52) }} className={cn("shrink-0", className)} aria-hidden>
-      <NeonLogo src="/vice-city-mark.webp" scale={0.86} idle={idle} heat={0.85} radius={1.5} softness={0.2} swell={0.1} speed={2} />
-    </div>
+    <div
+      aria-hidden
+      className={cn("shrink-0", className)}
+      style={{ width, height: Math.round(width * 0.52), background: "linear-gradient(100deg, #ff4fb4 0%, #c86bff 45%, #4f9dff 100%)", WebkitMask: mask, mask }}
+    />
   )
 }

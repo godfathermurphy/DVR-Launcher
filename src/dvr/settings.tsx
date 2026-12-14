@@ -30,7 +30,7 @@ const TABS: { id: Tab; icon: typeof Info }[] = [
   { id: "about", icon: Info },
 ]
 
-function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
+export function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
   return (
     <button type="button" role="switch" aria-checked={on} aria-label={label} onClick={() => onChange(!on)} className={cn("relative h-7 w-12 shrink-0 rounded-full border transition-colors", on ? "border-[var(--dvr-accent)] bg-[var(--dvr-accent)]" : "border-white/15 bg-white/[0.08]")}>
       <motion.span layout transition={{ type: "spring", stiffness: 600, damping: 36 }} className={cn("absolute top-[3px] size-5 rounded-full bg-white shadow", on ? "end-[3px]" : "start-[3px]")} />
@@ -103,6 +103,16 @@ function General() {
         {snap.brand.discord && (
           <Row label={t("dvr.set.discord")}>
             <Toggle on={s.discord_presence ?? false} onChange={(value) => void run({ type: "set_discord_presence", value })} label={t("dvr.set.discord")} />
+          </Row>
+        )}
+        {snap.brand.discord && (s.discord_presence ?? false) && (
+          <Row label={t("dvr.set.discordShow")}>
+            <Select value={s.discord_show ?? "full"} onChange={(e) => void run({ type: "set_discord_show", show: e.target.value })} aria-label={t("dvr.set.discordShow")} className="min-w-[200px]">
+              <option value="full">{t("dvr.set.discordFull")}</option>
+              <option value="port">{t("dvr.set.discordPort")}</option>
+              <option value="game">{t("dvr.set.discordGame")}</option>
+              <option value="launcher">{t("dvr.set.discordLauncher")}</option>
+            </Select>
           </Row>
         )}
       </Block>

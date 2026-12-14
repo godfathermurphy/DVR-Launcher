@@ -224,6 +224,8 @@ pub(crate) struct Saved {
     harness_on: bool,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub(crate) discord_presence_off: bool,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub(crate) discord_show: String,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     never_ask_share: bool,
     controller_keys_on: bool,
@@ -3579,6 +3581,10 @@ impl App {
                 false
             }
             updater::State::Downloaded(update) if unseen && !self.job_running().0 => {
+                if updater::newest_tag().is_some_and(|tag| updater::newer_than(update, &tag)) {
+                    self.updater.check(ctx);
+                    return false;
+                }
                 match updater::restart_with(update, true) {
                     Ok(()) => true,
                     Err(error) => {
@@ -3599,6 +3605,9 @@ impl App {
     pub(crate) fn install_update_on_exit(&mut self) {
         self.updater.poll();
         if let updater::State::Downloaded(update) = &self.updater.state {
+            if updater::newest_tag().is_some_and(|tag| updater::newer_than(update, &tag)) {
+                return;
+            }
             if let Err(error) = updater::install_on_exit(update) {
                 eprintln!("update on exit: {error}");
             }
@@ -3689,6 +3698,12 @@ impl App {
                 last_log: last,
                 ..Default::default()
             };
+        }
+        if matches!(kind, Kind::Play(_)) {
+            let last = job.lock().unwrap().last_log.clone();
+            if let Some(note) = self.guard_dlss(&p.repo, &last) {
+                job.lock().unwrap().log.push(note);
+            }
         }
         let settings = self.saved.project_launch.get(&project_key(&p.repo));
         let (args, extra) = self.saved.launch_overrides(&p.repo);
@@ -7544,12 +7559,40 @@ fn profile_command(
         job.lock().unwrap().in_game_prep = true;
         say("First run of this build: it holds the game at its menu, with a count across the top, while it makes about 58,000 pipelines (minutes to an hour, depending on the processor). Later runs reuse them, so keep the cache.".to_owned());
     }
+    ensure_nvidia_files(job, l);
     say(format!(
         "Starting {} as its own launch script does (launch profile {}).",
         exe.display(),
         profile.id
     ));
     profile_play_command(profile, l, exe, replacements, cache, data)
+}
+
+fn ensure_nvidia_files(job: &Arc<Mutex<Job>>, l: &Launch) {
+    let rtx = l.hardware.gpus.iter().any(|(vendor, name)| {
+        *vendor == Some("nvidia") && name.to_ascii_uppercase().contains("RTX")
+    });
+    if !cfg!(windows) || !rtx {
+        return;
+    }
+    let say = |line: String| job.lock().unwrap().log.push(line);
+    if let Some(kit) = crate::dvr_kits::by_id("dlss").filter(|kit| !crate::dvr_kits::found(kit)) {
+        say("NVIDIA's DLSS files are not on this PC yet: getting them from NVIDIA before the game starts.".to_owned());
+        match crate::dvr_kits::install(kit) {
+            Ok(()) => say("NVIDIA's DLSS files are ready.".to_owned()),
+            Err(error) => say(format!(
+                "Could not get NVIDIA's DLSS files ({error}): the game uses FSR until they are installed from Runtimes."
+            )),
+        }
+    }
+    let dir = crate::streamline::default_dir();
+    if crate::streamline::missing(&dir, &crate::streamline::needed(true, true)).is_some() {
+        say("NVIDIA's Streamline files, which DLSS frame generation needs, are not on this PC yet: getting them before the game starts.".to_owned());
+        match crate::streamline::fetch_quietly(&dir) {
+            Ok(_) => say("NVIDIA's Streamline files are ready.".to_owned()),
+            Err(error) => say(format!("Could not get NVIDIA's Streamline files: {error}")),
+        }
+    }
 }
 
 fn profile_play_command(
@@ -7723,6 +7766,16 @@ fn warm(job: &Arc<Mutex<Job>>, ctx: &Ctx, p: &Project, l: &Launch) -> Result<(),
 
 const SHADERS_AHEAD_MARK: &str = "shaders-ahead.txt";
 const PREPARED_MARK: &str = "dvr-prepared.txt";
+
+pub(crate) fn shaders_ready(p: &Project, game_dir: &Path) -> Option<bool> {
+    let exe = project_exe(p).ok()?;
+    crate::launch_profile::for_program(&exe)?;
+    let (exe, _) = crate::platform::program_for(&runnable(exe).ok()?);
+    let stamp = prepared_stamp(&exe, game_dir)?;
+    let mark = run_cache(&p.repo, game_dir).join(PREPARED_MARK);
+    let have = std::fs::read_to_string(mark).unwrap_or_default();
+    Some(have.trim() == stamp)
+}
 
 fn prepared_stamp(exe: &Path, game_dir: &Path) -> Option<String> {
     let meta = std::fs::metadata(exe).ok()?;
@@ -8643,10 +8696,10 @@ fn shader_heap_job(
     let mb = crate::launch_profile::Profile::shader_heap_mb(l.vram_gb);
     let sized = takes_heap_size(&help);
     let dir = exe.parent().map(Path::to_path_buf).unwrap_or_default();
-    let exe = crate::arabic::game_translated(&l.game_dir)
-        .then(|| crate::arabic::runner_beside(&exe))
-        .flatten()
-        .unwrap_or(exe);
+    let exe = match crate::arabic::prepare(&exe, &l.game_dir)? {
+        crate::arabic::Arabic::Core(core) => core,
+        crate::arabic::Arabic::Plain => exe,
+    };
     let mut c = Command::new(&exe);
     c.arg(subcommand).current_dir(&dir);
     if sized {
@@ -10528,21 +10581,13 @@ fn play(
         j.in_game_prep = true;
         j.log.push("First run of this build: it makes every shader before the game takes your controls (VICTORY_PRELOAD=1, as Americas Launcher's Preload shaders). This can take a while once; later starts are quick.".to_owned());
     }
-    if profile.is_some() && crate::arabic::game_translated(&l.game_dir) {
-        match crate::arabic::runner_beside(&exe) {
-            Some(runner) => {
-                job.lock().unwrap().log.push(format!(
-                    "The Arabic translation is on the game: starting through {}, which the translation's installer made for this port.",
-                    runner.display()
-                ));
-                c = crate::arabic::through(&runner, &c);
-            }
-            None => {
-                let folder = exe.parent().unwrap_or(&exe).display().to_string();
-                return Err(msg!(
-                    "The Arabic translation changed the game's files, so this port cannot start the game until it is prepared for it. Open the translation's installer (Mods, Arabic), press the red button to prepare the runner, and choose this folder: {folder}"
-                ));
-            }
+    if profile.is_some() {
+        if let crate::arabic::Arabic::Core(core) = crate::arabic::prepare(&exe, &l.game_dir)? {
+            job.lock().unwrap().log.push(format!(
+                "The Arabic translation is on the game: starting {}, a copy of this port that DVR made for the translated game.",
+                core.display()
+            ));
+            c = crate::arabic::through(&core, &c);
         }
     }
     if profile.is_some_and(|profile| profile.first_run(&cache)) {

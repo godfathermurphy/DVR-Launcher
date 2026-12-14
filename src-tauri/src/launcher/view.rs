@@ -186,6 +186,7 @@ pub(crate) struct ProjectView {
     standalone: bool,
     runnable: bool,
     launch_profile: Option<&'static str>,
+    shaders_ready: Option<bool>,
     reshade: Option<ReshadeView>,
     vicemods: Option<crate::vicemods_bridge::BuildView>,
     activity: Option<ActivityView>,
@@ -332,6 +333,7 @@ struct SettingsView {
     developer: DeveloperView,
     never_ask_share: bool,
     discord_presence: bool,
+    discord_show: &'static str,
     controller_keys: ControllerKeysView,
     mods: Option<ModsView>,
     ps_pads: PsPadsView,
@@ -748,6 +750,7 @@ impl App {
                 developer: self.developer_view(),
                 never_ask_share: self.saved.never_ask_share,
                 discord_presence: !self.saved.discord_presence_off,
+                discord_show: crate::discord::Show::from_name(&self.saved.discord_show).name(),
                 controller_keys: controller_keys_view(&self.saved),
                 mods: mods_view(),
                 ps_pads: PsPadsView {
@@ -1037,6 +1040,9 @@ impl App {
                 .flatten()
                 .and_then(|exe| crate::launch_profile::for_program(&exe))
                 .map(|profile| profile.id),
+            shaders_ready: installed
+                .then(|| shaders_ready(p, std::path::Path::new(self.saved.game_dir.trim())))
+                .flatten(),
             reshade: self.reshade_view(p, installed),
             vicemods: installed
                 .then(|| self.vicemods_build_view(p, crate::vicemods_status::cached().as_deref()))

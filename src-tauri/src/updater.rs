@@ -38,6 +38,21 @@ pub struct DownloadedUpdate {
     pub path: PathBuf,
     size: u64,
     digest: String,
+    tag: String,
+}
+
+pub(crate) fn newer_than(update: &DownloadedUpdate, latest: &str) -> bool {
+    match (version(latest), version(&update.tag)) {
+        (Some(latest), Some(have)) => latest > have,
+        _ => false,
+    }
+}
+
+pub(crate) fn newest_tag() -> Option<String> {
+    match manifest_release().ok()? {
+        Lookup::Found(release) => Some(release.tag_name),
+        _ => None,
+    }
 }
 
 #[derive(Default)]
@@ -354,6 +369,7 @@ fn download_release(release: &Release, progress: &Progress, ctx: &Ctx) -> Result
         return Err(error.to_string());
     }
     Ok(State::Downloaded(DownloadedUpdate {
+        tag: release.tag_name.clone(),
         path: executable,
         size: asset.size,
         digest: digest.to_owned(),

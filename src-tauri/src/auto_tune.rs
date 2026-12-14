@@ -282,6 +282,43 @@ pub(crate) fn picks(f: &Facts, defs: &[Def], now: &dyn Fn(&str) -> String) -> Ve
     out
 }
 
+pub(crate) fn dlss_failed(log: &[String]) -> bool {
+    log.iter().any(|line| {
+        let lower = line.to_ascii_lowercase();
+        lower.contains("dlss error 6") || lower.contains("no supported gpu found")
+    })
+}
+
+pub(crate) fn dlss_guard(f: &Facts, now: &dyn Fn(&str) -> String, failed: bool) -> Vec<Pick> {
+    let is = |key: &str, value: &str| now(key).eq_ignore_ascii_case(value);
+    let name = f.gpu.to_ascii_uppercase();
+    let cannot = match f.vendor {
+        Some(Vendor::Nvidia) => name.contains("GTX") || name.contains("MX"),
+        Some(_) => true,
+        None => false,
+    };
+    let frame_generation = match family(f) {
+        Family::Rtx(g) => g >= 40 || f.mfg_unlocker,
+        _ => false,
+    };
+    let mut out = Vec::new();
+    if (failed || cannot) && is("upscaler", "dlss") {
+        out.push(Pick {
+            key: "upscaler".into(),
+            value: "fsr".into(),
+            why: "noDlss",
+        });
+    }
+    if (failed || (f.vendor.is_some() && !frame_generation)) && is("frame_generator", "dlss") {
+        out.push(Pick {
+            key: "frame_generator".into(),
+            value: "fsr".into(),
+            why: "noDlss",
+        });
+    }
+    out
+}
+
 pub(crate) fn changes(picks: &[Pick], now: &dyn Fn(&str) -> String) -> Vec<(Pick, String)> {
     picks
         .iter()
@@ -463,6 +500,52 @@ mod tests {
             display: Some((2560, 1440)),
             ..Facts::default()
         }
+    }
+
+    #[test]
+    fn dlss_is_taken_off_cards_that_cannot_run_it_or_after_it_failed() {
+        let ini = |up: &'static str, fg: &'static str| {
+            move |key: &str| match key {
+                "upscaler" => up.to_owned(),
+                "frame_generator" => fg.to_owned(),
+                _ => String::new(),
+            }
+        };
+        let keys = |picks: Vec<Pick>| {
+            picks
+                .into_iter()
+                .map(|p| (p.key, p.value))
+                .collect::<Vec<_>>()
+        };
+        let gtx = card("NVIDIA GeForce GTX 1660 SUPER", Vendor::Nvidia, 6.0);
+        assert_eq!(
+            keys(dlss_guard(&gtx, &ini("dlss", "dlss"), false)),
+            [
+                ("upscaler".to_owned(), "fsr".to_owned()),
+                ("frame_generator".to_owned(), "fsr".to_owned())
+            ]
+        );
+        let rtx30 = card("NVIDIA GeForce RTX 3060", Vendor::Nvidia, 12.0);
+        assert_eq!(
+            keys(dlss_guard(&rtx30, &ini("dlss", "dlss"), false)),
+            [("frame_generator".to_owned(), "fsr".to_owned())]
+        );
+        let mut unlocked = rtx30.clone();
+        unlocked.mfg_unlocker = true;
+        assert!(dlss_guard(&unlocked, &ini("dlss", "dlss"), false).is_empty());
+        let rtx50 = card("NVIDIA GeForce RTX 5050", Vendor::Nvidia, 8.0);
+        assert!(dlss_guard(&rtx50, &ini("dlss", "dlss"), false).is_empty());
+        assert_eq!(dlss_guard(&rtx50, &ini("dlss", "dlss"), true).len(), 2);
+        let amd = card("AMD Radeon RX 7800 XT", Vendor::Amd, 16.0);
+        assert_eq!(
+            keys(dlss_guard(&amd, &ini("dlss", "fsr"), false)),
+            [("upscaler".to_owned(), "fsr".to_owned())]
+        );
+        assert!(dlss_guard(&Facts::default(), &ini("dlss", "dlss"), false).is_empty());
+        assert!(dlss_failed(&[
+            "DLSS error 6 - No supported GPU found.".to_owned()
+        ]));
+        assert!(!dlss_failed(&["DLSS ready".to_owned()]));
     }
 
     #[test]

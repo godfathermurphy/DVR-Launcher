@@ -35,6 +35,8 @@ pub const DISCORD_APP_ID: &str = match option_env!("DVR_DISCORD_APP_ID") {
     None => "1445160676522856458",
 };
 
+pub const DISCORD_LAUNCHER_ID: &str = "1581343712863326261";
+
 pub const DISCORD_BADGE: &str =
     "https://raw.githubusercontent.com/godfathermurphy/DVR-Launcher/main/public/logo.png";
 

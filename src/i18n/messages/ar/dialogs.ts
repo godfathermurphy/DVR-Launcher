@@ -8,7 +8,7 @@ export default {
     checkout: "نسخة Git، للحين ما انبنت",
     checkoutBuilt: "نسخة Git مع البيلد حقها",
     program: "مجلد برنامج",
-    guess: "انطابق باسم المجلد، فتأكد إنه هالمشروع",
+    guess: "تطابق باسم المجلد، فتأكد إنه هالمشروع",
     installed: "مركّب من قبل",
     duplicate: "موجود بمجلد ثاني بعد",
     added: { one: "انضاف بيلد واحد", other: "انضاف {count} بيلد" },
@@ -163,7 +163,7 @@ export default {
     imported: "انضاف “{name}” للمفضلة",
     exportTitle: "تصدير هالحفظ",
     exportType: "ملف ZIP",
-    exported: "انصدّر الحفظ",
+    exported: "تصدّر الحفظ",
     needFiles: "اختر ملفات لعبتك من الإعدادات عشان تلعب.",
   },
   trust: {
