@@ -539,7 +539,6 @@ export default {
       adultGate: "Cette section contient des mods réservés aux adultes, comme la nudité et le contenu sexuel. Ils sont séparés des autres mods. Ouvrez-la seulement si vous avez 18 ans ou plus.",
       adultConfirm: "J’ai 18 ans ou plus",
       adultBack: "Retour à tous les mods",
-      adultHere: "Mods réservés aux adultes. Ils n’apparaissent jamais dans les autres sections.",
       needs: "Nécessite {name}",
     },
     title: "Espace mods",

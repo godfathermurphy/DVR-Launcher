@@ -539,7 +539,6 @@ export default {
       adultGate: "这个分区只放成人模组，例如裸露和性内容，与其他模组分开。只有年满 18 岁才打开。",
       adultConfirm: "我已年满 18 岁",
       adultBack: "返回全部模组",
-      adultHere: "仅限成人的模组，不会出现在其他分区。",
       needs: "需要 {name}",
     },
     title: "模组中心",

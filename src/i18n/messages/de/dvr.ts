@@ -539,7 +539,6 @@ export default {
       adultGate: "Dieser Bereich enthält Mods nur für Erwachsene, etwa Nacktheit und sexuelle Inhalte. Sie sind von den anderen Mods getrennt. Öffne ihn nur, wenn du 18 oder älter bist.",
       adultConfirm: "Ich bin 18 oder älter",
       adultBack: "Zurück zu allen Mods",
-      adultHere: "Mods nur für Erwachsene. Sie erscheinen nie in den anderen Bereichen.",
       needs: "Benötigt {name}",
     },
     title: "Mod-Zentrale",

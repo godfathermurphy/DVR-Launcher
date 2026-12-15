@@ -539,7 +539,6 @@ export default {
       adultGate: "Bu bölümde çıplaklık ve cinsel içerik gibi yalnızca yetişkinlere yönelik modlar var. Diğer modlardan ayrı tutulurlar. Yalnızca 18 yaşında veya daha büyükseniz açın.",
       adultConfirm: "18 yaşında veya daha büyüğüm",
       adultBack: "Tüm modlara dön",
-      adultHere: "Yalnızca yetişkinlere yönelik modlar. Diğer bölümlerde asla görünmezler.",
       needs: "{name} gerekir",
     },
     title: "Mod merkezi",

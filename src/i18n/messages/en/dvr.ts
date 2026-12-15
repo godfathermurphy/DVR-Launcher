@@ -459,7 +459,6 @@ export default {
       adultGate: "This section holds mods for adults only, such as nudity and sexual content. They are kept apart from the other mods. Open it only if you are 18 or older.",
       adultConfirm: "I am 18 or older",
       adultBack: "Back to all mods",
-      adultHere: "Mods for adults only. They never show in the other sections.",
       needs: "Needs {name}",
     },
     title: "Mods hub",

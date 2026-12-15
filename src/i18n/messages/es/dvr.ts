@@ -539,7 +539,6 @@ export default {
       adultGate: "Esta sección tiene mods solo para adultos, como desnudos y contenido sexual. Están separados del resto. Ábrela solo si tienes 18 años o más.",
       adultConfirm: "Tengo 18 años o más",
       adultBack: "Volver a todos los mods",
-      adultHere: "Mods solo para adultos. Nunca aparecen en las demás secciones.",
       needs: "Necesita {name}",
     },
     title: "Centro de mods",

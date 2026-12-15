@@ -215,7 +215,6 @@ function Library() {
         <span className="ms-auto text-[11.5px] text-fg-4">{t("dvr.modsHub.library.newest")}</span>
         <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("dvr.modsHub.library.search")} aria-label={t("dvr.modsHub.library.search")} className="h-8 w-[220px] rounded-lg border border-white/10 bg-[#140d1c] px-3 text-[12.5px] text-fg outline-none placeholder:text-fg-4 focus-visible:border-[var(--dvr-accent)]" />
       </div>
-      {inAdult && grown && <p className="mb-4 max-w-[760px] text-[12.5px] leading-relaxed text-[#ffb3c9]">{t("dvr.modsHub.library.adultHere")}</p>}
       {gated && (
         <div className="mx-auto my-8 max-w-[460px] rounded-2xl border border-[#ff5d8f]/25 bg-[#ff5d8f]/[0.06] p-6 text-center">
           <div className="text-[16px] font-semibold text-fg">{t("dvr.modsHub.library.adultTitle")}</div>

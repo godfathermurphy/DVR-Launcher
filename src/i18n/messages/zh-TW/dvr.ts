@@ -539,7 +539,6 @@ export default {
       adultGate: "這個分區只放成人模組，例如裸露和性內容，與其他模組分開。只有年滿 18 歲才開啟。",
       adultConfirm: "我已年滿 18 歲",
       adultBack: "返回全部模組",
-      adultHere: "僅限成人的模組，不會出現在其他分區。",
       needs: "需要 {name}",
     },
     title: "模組中心",

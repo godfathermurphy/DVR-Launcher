@@ -539,7 +539,6 @@ export default {
       adultGate: "Ez a rész csak felnőtteknek szóló modokat tartalmaz, például meztelenséget és szexuális tartalmat. Külön vannak a többi modtól. Csak akkor nyisd meg, ha elmúltál 18 éves.",
       adultConfirm: "Elmúltam 18 éves",
       adultBack: "Vissza az összes modhoz",
-      adultHere: "Csak felnőtteknek szóló modok. Soha nem jelennek meg a többi részben.",
       needs: "Kell hozzá: {name}",
     },
     title: "Modközpont",
