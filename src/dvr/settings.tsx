@@ -17,6 +17,7 @@ import { DvrReleases } from "./releases"
 import { openWelcome } from "./welcome"
 import { DvrNeon } from "@/components/fx/dvr-neon"
 import { BranchedMenu } from "@/components/ui/branched-menu"
+import { DiscordPreview } from "./discord-preview"
 
 type Tab = "general" | "look" | "play" | "folders" | "network" | "releases" | "advanced" | "about"
 
@@ -119,14 +120,17 @@ function General() {
           </Row>
         )}
         {snap.brand.discord && (s.discord_presence ?? false) && (
-          <Row label={t("dvr.set.discordShow")}>
-            <Select value={s.discord_show ?? "full"} onChange={(e) => void run({ type: "set_discord_show", show: e.target.value })} aria-label={t("dvr.set.discordShow")} className="min-w-[200px]">
-              <option value="full">{t("dvr.set.discordFull")}</option>
-              <option value="port">{t("dvr.set.discordPort")}</option>
-              <option value="game">{t("dvr.set.discordGame")}</option>
-              <option value="launcher">{t("dvr.set.discordLauncher")}</option>
-            </Select>
-          </Row>
+          <>
+            <Row label={t("dvr.set.discordShow")}>
+              <Select value={s.discord_show ?? "full"} onChange={(e) => void run({ type: "set_discord_show", show: e.target.value })} aria-label={t("dvr.set.discordShow")} className="min-w-[200px]">
+                <option value="full">{t("dvr.set.discordFull")}</option>
+                <option value="port">{t("dvr.set.discordPort")}</option>
+                <option value="game">{t("dvr.set.discordGame")}</option>
+                <option value="launcher">{t("dvr.set.discordLauncher")}</option>
+              </Select>
+            </Row>
+            <DiscordPreview show={s.discord_show ?? "full"} />
+          </>
         )}
       </Block>
     </div>
