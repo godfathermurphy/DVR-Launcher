@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub(crate) struct Spot {
     pub launcher: String,
     pub repo: String,
@@ -399,30 +399,32 @@ pub(crate) fn port_root(program: &Path) -> PathBuf {
     dir
 }
 
-fn vilauncher_like(name: &str, settings: &Path, scan: &mut Scan) {
-    let Some(text) = std::fs::read_to_string(settings).ok() else {
-        return;
-    };
-    let Ok(v) = serde_json::from_str::<serde_json::Value>(&text) else {
-        return;
-    };
-    for key in ["game_dir", "gameDir", "game_folder"] {
-        if let Some(dir) = v[key].as_str().map(str::trim).filter(|s| !s.is_empty()) {
-            push_game(&mut scan.game_dirs, name, PathBuf::from(dir));
-        }
+fn in_workspace(program: &Path, workspaces: &[(String, PathBuf)]) -> bool {
+    workspaces.iter().any(|(_, dir)| {
+        let mut parts = program.components();
+        dir.components()
+            .any(|part| matches!(part, std::path::Component::Normal(_)))
+            && dir.components().all(|part| {
+                parts
+                    .next()
+                    .is_some_and(|own| own.as_os_str().eq_ignore_ascii_case(part.as_os_str()))
+            })
+    })
+}
+
+fn predecessors(scan: &mut Scan) {
+    let (local, roaming) = (crate::brand::local_base(), crate::brand::roaming_base());
+    for (name, dir) in crate::launcher::predecessor_game_dirs(&roaming) {
+        push_game(&mut scan.game_dirs, &name, dir);
     }
-    if let Some(dir) = v["install_dir"]
-        .as_str()
-        .map(str::trim)
-        .filter(|s| !s.is_empty())
-    {
-        scan.workspaces.push((name.to_owned(), PathBuf::from(dir)));
-    }
+    scan.workspaces
+        .extend(crate::launcher::predecessor_workspaces(&local, &roaming));
 }
 
 pub(crate) fn scan() -> Scan {
     let mut out = Scan::default();
     if !cfg!(windows) {
+        predecessors(&mut out);
         return out;
     }
     let (Some(local), roaming) = (env_dir("LOCALAPPDATA"), env_dir("APPDATA")) else {
@@ -433,28 +435,7 @@ pub(crate) fn scan() -> Scan {
     {
         americas(&config, &local, &mut out);
     }
-    if let Some(roaming) = roaming.as_deref() {
-        vilauncher_like(
-            "VILauncher",
-            &roaming.join("VILauncher").join("settings.json"),
-            &mut out,
-        );
-        vilauncher_like(
-            "Mandyhub",
-            &roaming.join("Mandyhub").join("settings.json"),
-            &mut out,
-        );
-    }
-    for (name, folder) in [
-        ("VILauncher", "VI Launcher"),
-        ("VILauncher", "VILauncher"),
-        ("Mandyhub", "Mandyhub"),
-    ] {
-        let dir = local.join(folder);
-        if dir.join("repos").is_dir() {
-            out.workspaces.push((name.to_owned(), dir));
-        }
-    }
+    predecessors(&mut out);
     for extra in ["victory", "VILauncher", "Mandyhub", "VI Launcher"] {
         let dir = local.join(extra);
         if dir.is_dir() {
@@ -470,7 +451,7 @@ pub(crate) fn scan() -> Scan {
         .collect();
     let vodka_data = local.join("larp").join("data");
     for program in search(&search_roots(&local, roaming.as_deref(), &games)) {
-        if known.contains(&program) {
+        if known.contains(&program) || in_workspace(&program, &out.workspaces) {
             continue;
         }
         let root = port_root(&program);
@@ -739,5 +720,30 @@ mod tests {
         assert!(names.contains(&"larpcity/larp"));
         assert!(names.contains(&"skuza-oss/vodka"));
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn programs_in_an_earlier_launchers_folder_are_left_to_its_own_adoption() {
+        let local = std::env::temp_dir().join("Local");
+        let old = vec![("VILauncher".to_owned(), local.join("VILauncher"))];
+        let built = local
+            .join("vilauncher")
+            .join("target")
+            .join("owner_port")
+            .join("release")
+            .join("valhalla.exe");
+        assert!(in_workspace(&built, &old));
+        assert!(!in_workspace(
+            &local.join("VILauncher2").join("valhalla.exe"),
+            &old
+        ));
+        assert!(!in_workspace(&local.join("valhalla.exe"), &old));
+        for root in [
+            PathBuf::new(),
+            local.ancestors().last().unwrap().to_path_buf(),
+        ] {
+            assert!(!in_workspace(&built, &[("VILauncher".to_owned(), root)]));
+        }
+        assert!(!in_workspace(&built, &[]));
     }
 }

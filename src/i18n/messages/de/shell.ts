@@ -5,6 +5,22 @@ export default {
   "unlocked": "Ein neues Design ist freigeschaltet. Du findest es in den Einstellungen unter Erscheinungsbild.",
   "notifications": "Benachrichtigungen",
   "settingsReset": "Deine Einstellungsdatei konnte nicht gelesen werden, deshalb ist DVR mit den Standardeinstellungen gestartet. Eine Kopie der alten Datei liegt unter {file}.",
+  "broughtOver": {
+    "title": "Aus {from} übernommen",
+    "settings": "Deine Einstellungen, Favoriten, Startoptionen und Ordner.",
+    "pictures": {
+      "one": "{count} Hintergrundbild.",
+      "other": "{count} Hintergrundbilder."
+    },
+    "builds": {
+      "one": "{count} fertig kompilierter Port, spielbereit ohne neues Kompilieren: {names}.",
+      "other": "{count} fertig kompilierte Ports, spielbereit ohne neues Kompilieren: {names}."
+    },
+    "saves": {
+      "one": "Spielstände aus {count} Port. DVR bietet sie an, wenn du einen Port ohne Spielstände öffnest.",
+      "other": "Spielstände aus {count} Ports. DVR bietet sie an, wenn du einen Port ohne Spielstände öffnest."
+    }
+  },
   "nav": {
     "builds": "Builds",
     "mods": "Mods",

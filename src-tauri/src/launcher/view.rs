@@ -28,6 +28,7 @@ pub(crate) struct Snapshot {
     system: Option<crate::system::SystemInfo>,
     autoplay: Option<String>,
     settings_set_aside: Option<String>,
+    brought_over: Option<BroughtOver>,
 }
 
 #[derive(Serialize)]
@@ -657,8 +658,7 @@ impl App {
         let projects = self.projects.lock().unwrap().clone();
         if let Some(Ok(list)) = &projects {
             if !self.kept_synced {
-                self.sync_kept(list);
-                self.kept_synced = true;
+                self.kept_synced = self.sync_kept(list);
             }
         }
         let (status, error, mut listed) = match projects {
@@ -801,6 +801,7 @@ impl App {
             },
             settings_set_aside: crate::settings_store::set_aside()
                 .map(|kept| kept.display().to_string()),
+            brought_over: self.saved.brought_over.clone().filter(BroughtOver::ready),
         }
     }
 

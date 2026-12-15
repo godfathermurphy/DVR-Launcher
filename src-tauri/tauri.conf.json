@@ -31,8 +31,6 @@
         "enable": true,
         "scope": [
           "$LOCALDATA/DVR Launcher/backgrounds/**",
-          "$LOCALDATA/Mandyhub/backgrounds/**",
-          "$LOCALDATA/VI Launcher/backgrounds/**",
           "$DATA/DVR Launcher/backgrounds/**"
         ]
       }

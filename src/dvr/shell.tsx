@@ -32,6 +32,7 @@ import { DvrSettings, openFoldersLater } from "./settings"
 import { UpdateBell, UpdateWatch, WhatsNewSheet } from "./updates"
 import { usePlayed } from "./parts"
 import { StoryGuard } from "./story"
+import { BroughtOverNotice } from "./brought-over"
 import { Welcome } from "./welcome"
 import { ViceCityNeon } from "@/components/fx/dvr-neon"
 
@@ -335,6 +336,7 @@ export function DvrApp() {
         <UpdateWatch />
         <Welcome />
         <StoryGuard />
+        <BroughtOverNotice />
         <Toaster position="bottom-right" theme="dark" containerAriaLabel={t("shell.notifications")} toastOptions={{ className: "!rounded-xl !border-white/10 !bg-[#1b1226] !text-fg !text-[13px]" }} />
       </TooltipProvider>
     </Direction.Provider>

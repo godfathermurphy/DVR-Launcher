@@ -2,6 +2,28 @@ export default {
   unlocked: "Odblokowano nowy motyw. Znajdziesz go w Ustawieniach, w sekcji Wygląd.",
   notifications: "Powiadomienia",
   settingsReset: "Nie udało się odczytać pliku ustawień, więc DVR uruchomił się z ustawieniami domyślnymi. Kopia starego pliku została zachowana w {file}.",
+  broughtOver: {
+    title: "Przeniesione z {from}",
+    settings: "Twoje ustawienia, ulubione, opcje uruchamiania i foldery.",
+    pictures: {
+      one: "{count} obraz tła.",
+      few: "{count} obrazy tła.",
+      many: "{count} obrazów tła.",
+      other: "{count} obrazu tła.",
+    },
+    builds: {
+      one: "{count} skompilowany port, gotowy do gry bez ponownej kompilacji: {names}.",
+      few: "{count} skompilowane porty, gotowe do gry bez ponownej kompilacji: {names}.",
+      many: "{count} skompilowanych portów, gotowych do gry bez ponownej kompilacji: {names}.",
+      other: "{count} skompilowanego portu, gotowego do gry bez ponownej kompilacji: {names}.",
+    },
+    saves: {
+      one: "Zapisy z {count} portu. DVR zaproponuje je, gdy otworzysz port bez zapisów.",
+      few: "Zapisy z {count} portów. DVR zaproponuje je, gdy otworzysz port bez zapisów.",
+      many: "Zapisy z {count} portów. DVR zaproponuje je, gdy otworzysz port bez zapisów.",
+      other: "Zapisy z {count} portu. DVR zaproponuje je, gdy otworzysz port bez zapisów.",
+    },
+  },
   nav: {
     builds: "Kompilacje",
     mods: "Mody",

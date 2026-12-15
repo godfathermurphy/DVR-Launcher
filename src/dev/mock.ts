@@ -162,6 +162,9 @@ const state = {
   language: (isLocale(params.get("lang")) ? params.get("lang") : null) as string | null,
   systemLanguages: [] as string[],
   picked: new Map<string, { built: string; previous: string }>(),
+  broughtOver: (params.get("brought")
+    ? { from: ["VILauncher"], settings: true, pictures: 3, builds: ["ReVIctory", "Darner"], saves: 2, ready: true }
+    : null) as Snapshot["brought_over"],
 }
 
 if (params.get("playing")) state.job = { repo: params.get("playing")!, stage: "Playing" }
@@ -464,6 +467,7 @@ function snapshot(): Snapshot {
     system,
     autoplay: state.autoplay,
     settings_set_aside: null,
+    brought_over: state.broughtOver,
   }
 }
 
@@ -1241,6 +1245,9 @@ async function act(a: Action): Promise<unknown> {
     case "leave_update":
     case "restart_to_update":
     case "dismiss_settings_notice":
+      break
+    case "dismiss_brought_over":
+      state.broughtOver = null
       break
     case "clear_cache":
     case "clear_previous":

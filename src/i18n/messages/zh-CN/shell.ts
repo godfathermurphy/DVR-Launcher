@@ -5,6 +5,13 @@ export default {
   unlocked: "已解锁新主题，可以在“设置”的“外观”中找到。",
   notifications: "通知",
   settingsReset: "无法读取你的设置文件，DVR 已使用默认设置启动。旧文件的副本保存在 {file}。",
+  broughtOver: {
+    title: "已从 {from} 迁移过来",
+    settings: "你的设置、收藏、启动选项和文件夹。",
+    pictures: { other: "{count} 张背景图片。" },
+    builds: { other: "{count} 个已构建的移植版，无需重新构建即可游玩：{names}。" },
+    saves: { other: "{count} 个移植版的存档。打开没有存档的移植版时，DVR 会提供这些存档。" },
+  },
   nav: {
     builds: "构建版本",
     mods: "模组",
