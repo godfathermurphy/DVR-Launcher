@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/images/banner-neon-ar.webp" alt="DVR Launcher بالنيون فوق فايس سيتي: كل بورتات GTA VI للكمبيوتر في لانشر واحد" width="100%">
+  <img src="docs/images/banner-neon-ar.webp" alt="DVR Launcher" width="100%">
 </p>
 
 <p align="center">
@@ -7,196 +7,160 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/godfathermurphy/DVR-Launcher/releases/latest/download/DVR-Launcher.exe"><img src="docs/images/buttons/windows-ar.svg" alt="حمّل لويندوز" height="60"></a>
-  <a href="https://github.com/godfathermurphy/DVR-Launcher/releases/latest"><img src="docs/images/buttons/macos-ar.svg" alt="حمّل لماك" height="60"></a>
-  <a href="https://github.com/godfathermurphy/DVR-Launcher/releases/latest"><img src="docs/images/buttons/linux-ar.svg" alt="حمّل للينكس" height="60"></a>
-</p>
-
-<p align="center">
-  <a href="https://discord.gg/dvr"><img src="docs/images/buttons/discord-ar.svg" alt="انضم لنا على ديسكورد" height="60"></a>
-  <a href="#البناء-من-الكود"><img src="docs/images/buttons/source-ar.svg" alt="اقرأ الكود المصدري" height="60"></a>
+  <a href="https://github.com/godfathermurphy/DVR-Launcher/releases/latest/download/DVR-Launcher.exe"><img src="docs/images/buttons/windows-ar.svg" alt="التحميل لويندوز" height="60"></a>
+  <a href="https://github.com/godfathermurphy/DVR-Launcher/releases/latest"><img src="docs/images/buttons/macos-ar.svg" alt="التحميل لـ macOS" height="60"></a>
+  <a href="https://github.com/godfathermurphy/DVR-Launcher/releases/latest"><img src="docs/images/buttons/linux-ar.svg" alt="التحميل لـ Linux" height="60"></a>
 </p>
 
 <p align="center">
   <img src="docs/images/buttons/pill-windows.svg" alt="Windows 10 و 11" height="26">
   <img src="docs/images/buttons/pill-macos.svg" alt="macOS 13 أو أحدث" height="26">
   <img src="docs/images/buttons/pill-linux.svg" alt="Linux: AppImage و deb و rpm" height="26">
-  <img src="docs/images/buttons/pill-languages.svg" alt="الإنجليزية والعربية و11 لغة ثانية" height="26">
+  <img src="docs/images/buttons/pill-languages.svg" alt="13 لغة" height="26">
   <a href="LICENSE"><img src="docs/images/buttons/pill-license.svg" alt="الرخصة GPL-3.0" height="26"></a>
 </p>
 
 <div dir="rtl">
 
 <p align="center">
-  DVR Launcher يلقى بورتات GTA VI المجتمعية للكمبيوتر ويركّبها ويحدّثها ويشغّلها، ويحمي قصتك بنفسه، وينقل كل شي من اللانشر اللي كنت تستخدمه، ويركّب المودات اللي يدعمها كل بورت، ويضبط كل بورت على جهازك، ويجهّز كل اللي يحتاجه الويندوز عشان تشتغل.
+  <a href="https://github.com/godfathermurphy/DVR-Launcher/releases/latest">آخر إصدار</a> &nbsp;|&nbsp;
+  <a href="CHANGELOG.md">سجل التغييرات</a> &nbsp;|&nbsp;
+  <a href="docs/FALSE-POSITIVES.md">تنبيهات برامج الحماية</a> &nbsp;|&nbsp;
+  <a href="https://github.com/godfathermurphy/DVR-Launcher/issues/new/choose">الإبلاغ عن مشكلة</a> &nbsp;|&nbsp;
+  <a href="https://discord.gg/dvr">ديسكورد</a>
 </p>
+
+DVR Launcher مشغّل لبورتات GTA VI المجتمعية على الكمبيوتر. يثبّت البورتات ويحدّثها من إصداراتها أو من الكود المصدري، ويجهّز المكتبات التي تحتاجها، ويضبط الإعدادات حسب عتاد الجهاز، ويدير المودات، ويحتفظ بنسخ احتياطية موثّقة من حفظات القصة.
 
 </div>
 
 > [!IMPORTANT]
-> DVR Launcher يشتغل بس مع نسخة من اللعبة تملكها وتوفّرها بنفسك. ما يحتوي ولا يحمّل ولا يستضيف ولا يوزّع اللعبة ولا ملفاتها ولا أي محتوى محمي بحقوق النشر. شوف [LEGAL.md](LEGAL.md).
+> يعمل DVR Launcher فقط مع نسخة من اللعبة تملكها وتوفّرها بنفسك. لا يتضمن اللعبة أو ملفاتها أو أي محتوى محمي بحقوق النشر، ولا ينزّلها ولا يستضيفها ولا يوزّعها. راجع [LEGAL.md](LEGAL.md).
 
 <div dir="rtl">
 
-<p align="center">
-  <a href="#صور-من-اللانشر">الصور</a> &middot;
-  <a href="#الجديد-في-0112">الجديد في 0.1.12</a> &middot;
-  <a href="#التحميل">التحميل</a> &middot;
-  <a href="#المميزات">المميزات</a> &middot;
-  <a href="#أفضل-إعدادات-لجهازك">أفضل الإعدادات</a> &middot;
-  <a href="#المودات">المودات</a> &middot;
-  <a href="#المتطلبات">المتطلبات</a> &middot;
-  <a href="#المجتمع">المجتمع</a> &middot;
-  <a href="#الشكر">الشكر</a> &middot;
-  <a href="#الرخصة">الرخصة</a>
-</p>
+## المحتويات
 
----
+[الصور](#الصور) &middot; [المتطلبات](#المتطلبات) &middot; [التثبيت](#التثبيت) &middot; [التشغيل الأول](#التشغيل-الأول) &middot; [المزايا](#المزايا) &middot; [المودات](#المودات) &middot; [البناء من المصدر](#البناء-من-المصدر) &middot; [مجلدات البيانات](#مجلدات-البيانات) &middot; [الدعم](#الدعم) &middot; [الشكر](#الشكر) &middot; [الرخصة](#الرخصة)
 
-## صور من اللانشر
+## الصور
 
 <p align="center">
-  <img src="docs/images/home-ar.webp" alt="الرئيسية: البورت اللي تلعبه مع صورته وأرقامه وزر اللعب" width="100%">
+  <img src="docs/images/home-ar.webp" alt="الرئيسية" width="100%">
 </p>
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/images/progress-ar.webp" alt="التقدّم: قصتك محمية بنفسها، مع آخر حفظ وكل النسخ"></td>
-    <td width="50%"><img src="docs/images/mods-ar.webp" alt="المودات: العب مع أصحابك، وكل مود أونلاين بحالته الحقيقية"></td>
+    <td width="50%"><img src="docs/images/progress-ar.webp" alt="التقدّم والنسخ الاحتياطية"></td>
+    <td width="50%"><img src="docs/images/mods-ar.webp" alt="المودات، قسم الأونلاين"></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/images/ports-ar.webp" alt="البورتات: كل بورت مع صورته والكروت المصمم لها"></td>
-    <td width="50%"><img src="docs/images/runtime-ar.png" alt="المتطلبات: اللي تحتاجه البورتات، تنفحص وتتركّب"></td>
+    <td width="50%"><img src="docs/images/ports-ar.webp" alt="البورتات"></td>
+    <td width="50%"><img src="docs/images/runtime-ar.png" alt="المكتبات المطلوبة"></td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/images/pc-ar.webp" alt="جهازي: العتاد وفحوصات الجاهزية وحكم لكل بورت"></td>
-    <td width="50%"><img src="docs/images/settings-ar.webp" alt="الإعدادات في قائمة متفرعة"></td>
+    <td width="50%"><img src="docs/images/pc-ar.webp" alt="جهازي"></td>
+    <td width="50%"><img src="docs/images/settings-ar.webp" alt="الإعدادات"></td>
   </tr>
 </table>
 
-<div dir="rtl">
+## المتطلبات
 
-## الجديد في 0.1.12
+| | الحد الأدنى | المستحسن |
+|---|---|---|
+| النظام | Windows 10 بنظام 64 بت | Windows 11 24H2 |
+| المعالج | Intel Core i7-6700 أو AMD Ryzen 5 1600 (يدعم AVX2) | 8 أنوية أو أكثر |
+| كرت الشاشة | NVIDIA GeForce RTX 2060 أو AMD Radeon RX 6000 | RTX 4060 أو أقوى، بذاكرة فيديو 8 جيجابايت |
+| الذاكرة | 16 جيجابايت | 32 جيجابايت |
+| التخزين | SSD بمساحة تكفي اللعبة والبورتات | NVMe SSD |
 
-- **قصتك تحمي نفسها.** DVR ينسخ قصتك قبل كل تحديث أو إرجاع أو إزالة، وقبل وبعد كل جلسة لعب، ويتأكد من كل نسخة، ويعرض آخر وحدة في صفحة التقدّم. ما فيه زر تنساه.
-- **انتقل من أي لانشر وكل شي ينتقل معك.** الإعدادات والأزرار ومفاتيح التشغيل والمودات وReShade والصور والبورتات المبنية والحفظ، من LarpCity وVODKA وTequila وWhiskey وAmericas وXSEmu وVILauncher وMandyhub.
-- **الشيدرات اللي بنيتها ما تنعاد.** البورت اللي يركّبه DVR يقدر ياخذ كاش الشيدرات اللي بناه لانشر ثاني، بالنقل أو النسخ بموافقتك.
-- **تحديثات نظيفة.** النسخة الجاهزة الجديدة تنفك جنب القديمة وما تتبدّل إلا لما تكمل، وإعداداتك وحفظك ومودات DVR تنتقل معها، واللعبة الشغالة ما تتقفل غصب، وملفات التحميل والبناء القديمة تنحذف.
-- **كشف هبوط الفريمات.** إذا طاحت الفريمات وما رجعت لأن ذاكرة الكرت امتلت، DVR يقول لك داخل اللعبة ويخفّف التشغيل الجاي.
-- **تحكم مثل GTA V.** زر واحد يحط أزرار الكيبورد والماوس مثل GTA V على كل بورت يعرف DVR ملف أزراره، وأزرارك أنت ما تنلمس.
-- **العب مع أصحابك.** قسم الأونلاين يعرض مودات الأونلاين اللي تشتغل صدق اليوم، ويشرح كل طريقة تلعب فيها مع أصحابك.
-- **383 مود بوصف عربي.** المكتبة فيها 128 مود جديد انفحص بيدنا: جوالات فيها تطبيقات حقيقية، وتلفزيون وراديو داخل اللعبة، وكاميرات، وإصلاحات توليد الفريمات، وترينرات، ومودات عربية.
-- **نصايح التعريف بالدليل بس.** DVR ما يطلب تحديث التعريف إلا إذا كرتك وسجل البورت نفسه بيّنوا خلل معروف في التعريف.
-- **طلبات صلاحية المدير أقل.** الويندوز ما يطلب صلاحية المدير إلا إذا تعريف إنفيديا ناقصه الشيدر هيب، ومع رسايل واضحة لو ضغطت "لا".
-- **معاينة نشاط ديسكورد**، وقائمة إعدادات متفرعة، وشاشة جديدة لاختيار الحفظ، وشكل فايس سيتي النيون.
+يعمل المشغّل أيضًا على macOS 13 أو أحدث، وعلى توزيعات Linux بنظام 64 بت مع WebKitGTK 4.1. البورتات برامج ويندوز، وتعمل على macOS عبر CrossOver أو Game Porting Toolkit، وعلى Linux عبر Proton.
 
-القائمة كاملة في [CHANGELOG.md](CHANGELOG.md).
-
-</div>
-
-## التحميل
+## التثبيت
 
 | النظام | الملف | ملاحظات |
 |---|---|---|
-| Windows 10 / 11 (x64) | `DVR-Launcher.exe` | برنامج واحد بدون تثبيت، ويحدّث نفسه. |
+| Windows 10 / 11 (x64) | `DVR-Launcher.exe` | نسخة محمولة تحدّث نفسها. |
 | Windows 10 / 11 (x64) | `DVR-Launcher_<version>_x64-setup.exe` | مثبّت مع اختصار في قائمة ابدأ. |
-| macOS 13 أو أحدث | `DVR-Launcher_<version>_universal.dmg` | Apple silicon و Intel. اسحبه لمجلد Applications. شوف [docs/MACOS.md](docs/MACOS.md). |
-| Linux (x64) | `.AppImage` و `.deb` و `.rpm` | Debian و Ubuntu و Mint و Fedora و Arch وأغلب الأنظمة اللي فيها WebKitGTK 4.1. |
+| macOS 13 أو أحدث | `DVR-Launcher_<version>_universal.dmg` | Apple silicon و Intel. راجع [docs/MACOS.md](docs/MACOS.md). |
+| Linux (x64) | `.AppImage` و `.deb` و `.rpm` | يتطلب WebKitGTK 4.1. |
 
-كل الملفات في [صفحة الإصدارات](https://github.com/godfathermurphy/DVR-Launcher/releases/latest). كل إصدار فيه بصمة SHA-256 لكل ملف، واللانشر يتأكد منها قبل ما يحدّث نفسه.
+الملفات في [صفحة الإصدارات](https://github.com/godfathermurphy/DVR-Launcher/releases/latest). كل إصدار يذكر قيمة SHA-256 لكل ملف، والمحدّث المدمج يتحقق منها قبل استبدال البرنامج.
 
-بعض برامج الحماية في الويندوز تنبّه على البرامج الجديدة غير الموقّعة. شوف [docs/FALSE-POSITIVES.md](docs/FALSE-POSITIVES.md).
+نسخ ويندوز غير موقّعة رقميًا، لذلك قد يظهر تحذير SmartScreen أو برنامج الحماية في أول تشغيل. راجع [docs/FALSE-POSITIVES.md](docs/FALSE-POSITIVES.md).
 
-## المميزات
+## التشغيل الأول
+
+1. شغّل DVR Launcher واختر اللغة.
+2. يقرأ الإعداد عتاد الجهاز، ويفحص المكتبات المطلوبة، ويحدد مجلد اللعبة.
+3. اختر بورتًا ثم **تثبيت**. تُعرض المكتبات الناقصة قبل التثبيت.
+4. اختر **تشغيل**.
+
+## المزايا
 
 ### البورتات
-- **قائمة مباشرة.** كل بورت معروف للكمبيوتر مع صاحبه ونجومه وعدد الإطارات المقاس، وش يشتغل ووش ما يشتغل، حتى البورتات اللي انتقلت من GitHub مثل Mandy.
-- **مناسب لجهازك.** كل بورت يعرض الكروت المصمم لها، NVIDIA أو AMD أو Intel، بشعاراتها.
-- **تركيب ولعب بضغطة.** البورتات تتحمّل أو تنبني من الكود وتبقى جاهزة للعب.
-- **تجهيز الشيدرات قدّامك.** وقت ما البورت يترجم الشيدرات ويبني الـ pipelines، زر اللعب يعرض العدد وشريط التقدّم والوقت الباقي، مع تنبيه تخلّي اللعبة مفتوحة في أول تشغيل.
-- **التحديثات بكيفك.** أي نسخة جديدة تنعرض لك أول ما تنزل، مع قائمة التغييرات وحكم واضح: ترتيب بس، أو إصلاحات وسرعة، أو مميزات جديدة. ما يتحدّث شي من نفسه، والنسخة السابقة تنحفظ عشان ترجع لها.
-- **تحديثات نظيفة.** النسخة الجاهزة الجديدة تنفك جنب القديمة وما تتبدّل إلا لما تكمل. إعداداتك وحفظك ومودات DVR تنتقل معها، واللعبة الشغالة ما تتقفل، وملفات التحميل والبناء القديمة تنحذف بعدها.
-- **من اللانشر اللي كنت تستخدمه.** البورتات والإعدادات والأزرار والمودات وReShade والصور والحفظ اللي ينلقى من لانشرات ثانية ينضاف، وكاش الشيدرات اللي بناه لانشر ثاني يقدر ينستخدم.
+- قائمة البورتات مع المطوّر والنجوم ومعدل الإطارات المقاس والمشاكل المعروفة، بما فيها البورتات المستضافة خارج GitHub.
+- التثبيت من ملف الإصدار الجاهز عند توفّره، وإلا من الكود المصدري.
+- إشعارات بالتحديثات مع قائمة التغييرات. لا تُطبَّق التحديثات تلقائيًا، وتُحفظ النسخة السابقة للرجوع إليها.
+- تُحدَّث النسخ الجاهزة بفكّها في مجلد منفصل، ولا تحل محل القديمة إلا بعد اكتمال الفك. تُنقل إعدادات اللاعب وحفظاته وملفات المودات، ويُرفض التحديث أثناء تشغيل اللعبة.
+- عرض تقدّم تجهيز الشيدرات والـ pipelines مع العدد والوقت المتبقي.
+- استيراد البورتات والإعدادات والأزرار وخيارات التشغيل والمودات و ReShade والصور والحفظات من LarpCity و VODKA و Tequila و Whiskey و Americas Launcher و XSEmu و VILauncher و Mandyhub. ويمكن نقل كاش الشيدرات الذي بناه مشغّل آخر أو نسخه بعد التأكيد.
 
-### أفضل إعدادات لجهازك
-- قبل كل تشغيل لبورتات Vodka و LarpCity، DVR يختار نوع الجهاز والأبسكيلر ووضعه وتوليد الإطارات وتفاصيل التكستشرات وكثافة الناس والسيارات، حسب كرت الشاشة وذاكرته والرام والمعالج.
-- كل إعداد يقدّمه البورت ينعرض، مقروء من كود البورت نفسه، فأي إعداد جديد يطلع نفس اليوم اللي ينضاف فيه.
-- أي إعداد تغيّره بيدك، هنا أو من منيو اللعبة، يبقى على اختيارك. والميزة كلها تنطفي بزر واحد.
-- إذا طاحت الفريمات وما رجعت لأن ذاكرة الكرت امتلت، DVR يعرضها في شريط اللعبة ويخفّف التشغيل الجاي.
-- نصايح التعريف بالدليل بس: التحديث ما ينطلب إلا إذا كرتك وسجل البورت بيّنوا خلل معروف في التعريف.
+### الإعدادات حسب الجهاز
+- لبورتات LarpCity و VODKA، يُختار نوع الجهاز (Series S أو X) والتكبير ووضعه وتوليد الإطارات ودقة الخامات وكثافة الزحام والمرور حسب كرت الشاشة وذاكرته والرام والمعالج قبل كل تشغيل.
+- تُقرأ قائمة الإعدادات من كود كل بورت. الإعدادات المعدّلة يدويًا تبقى كما هي، ويمكن إيقاف الميزة.
+- رصد انخفاض معدل الإطارات المستمر بسبب امتلاء ذاكرة الفيديو وعرضه داخل اللعبة، مع إعدادات أخف في التشغيل التالي.
+- لا يُقترح تحديث التعريف إلا عند وجود خلل معروف يطابق كرت الشاشة ويظهر في سجل البورت.
 
-### المتطلبات (Runtime)
-- يفحص اللي تحتاجه البورتات على جهازك: Direct3D 12 و Microsoft Visual C++ و Direct3D 12 Agility SDK و .NET 8 و DirectX و Git و Rust وأدوات بناء C++.
-- ملفات التكبير وتوليد الإطارات لكل الكروت: NVIDIA Streamline، و DLSS 310.9.16 مع Ray Reconstruction ومسرّع INT8 لكروت RTX 20 و30، و AMD FidelityFX 2.4.0، و Intel XeSS 3.0.2، و SDL3 لليد. اللي تناسب كرتك تنصح فيها.
-- يركّب الناقص بضغطة قبل ما يتركّب البورت. كل ملف من إصدار صانعه الرسمي، وما ينحفظ إلا إذا بصمة SHA-256 طابقت، ومثبّتات مايكروسوفت ما تشتغل إلا إذا الويندوز أكّد توقيع مايكروسوفت.
+### المكتبات
+- فحص Direct3D 12 و Microsoft Visual C++ Redistributable و Direct3D 12 Agility SDK و .NET 8 و DirectX و Git و Rust وأدوات بناء C++، مع التثبيت بضغطة واحدة.
+- مكتبات التكبير وتوليد الإطارات: NVIDIA Streamline و DLSS 310.9.16 (مع Ray Reconstruction و INT8 لكروت RTX 20 و 30) و AMD FidelityFX 2.4.0 و Intel XeSS 3.0.2 و SDL3.
+- تُنزَّل الملفات من إصدارات مصنّعيها ولا تُحفظ إلا إذا طابقت قيمة SHA-256. مثبّتات Microsoft لا تعمل إلا بتوقيع Microsoft صالح.
 
-### تقدّمك في القصة
-- حماية دايمة: نسخة مفحوصة من قصتك قبل كل تحديث أو إرجاع أو إزالة، وقبل وبعد كل جلسة. وأي نسخة تفشل ما تفشل بصمت.
-- مجلد حفظ واحد لكل البورتات: بدّل البورت وكمّل نفس القصة.
-- انقل تقدّمك من بورت ثاني أو لانشر ثاني، ودايماً تنسوى نسخة قبلها.
-- بطاقة لقصتك في صفحة التقدّم فيها آخر حفظ وآخر نسخة وكل النسخ المحفوظة.
+### النسخ الاحتياطية للحفظ
+- نسخ احتياطية موثّقة قبل كل تحديث وإرجاع وإزالة، وقبل كل جلسة لعب وبعدها. البورت الذي ليس له نسخة يحصل على أول نسخة عند تشغيل المشغّل.
+- تظهر النسخ الفاشلة في صفحة التقدّم ويمكن إعادتها. وقبل تغيير البيلد، توقف النسخة الفاشلة التغيير ما لم يؤكده اللاعب.
+- استرجاع النسخ من صفحة التقدّم، ومجلد حفظ مشترك اختياري لعدة بورتات.
+- استيراد الحفظات من بورتات ومشغّلات أخرى، مع نسخة احتياطية قبل ذلك.
 
 ### التحكم
-- أزرار كيبورد وماوس مثل GTA V لكل بورت يعرف DVR ملف أزراره. ملفات أزرارك أنت ما تنكتب أبد، وآخر خمس نسخ تنحفظ.
+- إعداد أزرار كيبورد وماوس بأسلوب GTA V لكل بورت معروف ملف أزراره. لا تُستبدل الأزرار الحالية، وتُحفظ آخر خمس نسخ.
 
-### جهازك
-- المعالج وكرت الشاشة وذاكرته والرام مع شعارات صانعيها، وميزات الرسوميات اللي تحتاجها البورتات، وحكم لكل بورت.
-- فحوصات الجاهزية للعب: إصدار تعريف إنفيديا أو AMD أو Intel، وجدولة كرت الشاشة بالعتاد، وبرامج تغيير أزرار اليد، والبرامج اللي تطلع فوق اللعبة وتخرّب توليد الإطارات.
+### فحوصات الجهاز
+- عرض العتاد والتوافق مع كل بورت.
+- فحوصات الجاهزية: إصدار تعريف NVIDIA أو AMD أو Intel، وجدولة كرت الشاشة المسرّعة بالعتاد، وبرامج تغيير أزرار اليد، والبرامج التي تعمل فوق اللعبة وتعطّل توليد الإطارات.
 
-### الشكل واللغة
-- ١٨ ثيم ألوان تنطبق فوراً، وشعارات فايس سيتي وDVR بالنيون.
-- ١٣ لغة: الإنجليزية والعربية (من اليمين لليسار، بخط مصمم للعربي) والألمانية والإسبانية والفارسية والفرنسية والهنغارية والبولندية والبرتغالية والروسية والتركية والصينية المبسطة والتقليدية.
-- معاينة لنشاطك في ديسكورد قبل ما تشغّله.
-- جولة ترحيبية في أول تشغيل، وملاحظات الإصدار داخل اللانشر.
-- اللانشر يحدّث نفسه في الويندوز والماك بعد ما يتأكد من بصمة SHA-256 للتحميل.
+### الواجهة
+- 13 لغة: الإنجليزية والعربية والألمانية والإسبانية والفارسية والفرنسية والمجرية والبولندية والبرتغالية البرازيلية والروسية والتركية والصينية المبسطة والتقليدية.
+- سمات ألوان، وعرض اختياري للنشاط على ديسكورد، وملاحظات الإصدار داخل المشغّل.
+- تحديث ذاتي على ويندوز و macOS مع التحقق من SHA-256.
 
 ## المودات
 
-مركز المودات يركّب المودات على البورت اللي تلعبه، في نفس المجلد اللي البورت يقرا منه، مع التحديث والحذف. كل مود يعرض البورتات اللي يدعمها صاحبه.
+تُثبَّت المودات المدعومة في المجلد الذي يقرأ منه كل بورت، ويمكن تحديثها أو إزالتها من المشغّل.
 
-| المود | LarpCity و CNF و AMD | Vodka | VIctory و FoxHound | Darner | التركيب |
+| المود | LarpCity و CNF و AMD | Vodka | VIctory و FoxHound | Darner | التثبيت |
 |---|:-:|:-:|:-:|:-:|---|
-| [Kerosene](https://github.com/ACDevkit/Kerosene) | نعم | نعم | نعم | نعم | من داخل اللانشر، مع فحص SHA-256 |
-| [WorldSmith Trainer VI](https://git.gtahub.st/WorldSmith/WorldSmithTrainerVI) | نعم | نعم | نعم | نعم | من داخل اللانشر |
-| [Protagonist Swap](https://github.com/Sweet-Victory/protagonist-swap-mod) | نعم | نعم | | نعم | من داخل اللانشر |
-| [MFG Unlocker](https://github.com/dashdogy/MFG-Unlocker) (NVIDIA) | نعم | نعم | نعم | نعم | من داخل اللانشر، مع فحص SHA-256 |
-| [VISE](https://github.com/letilav0/VISE) | نعم | | | | من داخل اللانشر، مع فحص SHA-256 |
-| [Modmee Character Editor](https://github.com/Modmee/modmee-character-editor) | نعم | | | | من داخل اللانشر، ويحتاج VISE |
-| [LARP Trainer](https://github.com/Yoshi-233/larp-trainer) | نعم | | | | يتحمّل وينفتح من اللانشر |
-| [Controller Icons](https://github.com/thyaguster/gta-vi-controller-icons-mod) | نعم | | | نعم | يتحمّل وينفتح من اللانشر |
-| [GTA6-Arabic](https://github.com/Tetn5/GTA6-Arabic) و [Muarrab](https://muarrab.com/patches/grand-theft-auto-vi/) | | | | | من صفحات أصحابها |
-| [Menyoo DX12](https://github.com/joeplenty/menyoo-dx12) و [hdr-larp](https://github.com/sov87/hdr-larp) | | | | | من صفحات أصحابها |
+| [Kerosene](https://github.com/ACDevkit/Kerosene) | نعم | نعم | نعم | نعم | من المشغّل، مع فحص SHA-256 |
+| [WorldSmith Trainer VI](https://git.gtahub.st/WorldSmith/WorldSmithTrainerVI) | نعم | نعم | نعم | نعم | من المشغّل |
+| [Protagonist Swap](https://github.com/Sweet-Victory/protagonist-swap-mod) | نعم | نعم | | نعم | من المشغّل |
+| [MFG Unlocker](https://github.com/dashdogy/MFG-Unlocker) (NVIDIA) | نعم | نعم | نعم | نعم | من المشغّل، مع فحص SHA-256 |
+| [VISE](https://github.com/letilav0/VISE) | نعم | | | | من المشغّل، مع فحص SHA-256 |
+| [Modmee Character Editor](https://github.com/Modmee/modmee-character-editor) | نعم | | | | من المشغّل، ويتطلب VISE |
+| [LARP Trainer](https://github.com/Yoshi-233/larp-trainer) | نعم | | | | يُنزَّل ويُفتح من المشغّل |
+| [Controller Icons](https://github.com/thyaguster/gta-vi-controller-icons-mod) | نعم | | | نعم | يُنزَّل ويُفتح من المشغّل |
+| [GTA6-Arabic](https://github.com/Tetn5/GTA6-Arabic) و [Muarrab](https://muarrab.com/patches/grand-theft-auto-vi/) | | | | | من صفحات مطوّريها |
+| [Menyoo DX12](https://github.com/joeplenty/menyoo-dx12) و [hdr-larp](https://github.com/sov87/hdr-larp) | | | | | من صفحات مطوّريها |
 
-المكتبة فيها بعد مودات PortWatch وVIper وغيرها، ومنها 383 بوصف عربي، و128 انفحصت بيدنا لهالإصدار: جوالات فيها تطبيقات حقيقية، وتلفزيون ومحطات راديو داخل اللعبة، وكاميرات منظور أول وسينمائية، وإصلاحات توليد الفريمات، وترينرات ومنيوهات، ومودات عربية. تنفتح من صفحات أصحابها، وDVR ما يركّب شي بدونك.
+تعرض مكتبة المودات أيضًا مودات من PortWatch و VIper وفهارس أخرى، و383 منها بوصف عربي. عناصر المكتبة تفتح على صفحات مطوّريها ولا تُثبَّت تلقائيًا.
 
-**العب مع أصحابك.** قسم الأونلاين يقول لك أي مودات أونلاين تشتغل اليوم وكيف تلعب مع أصحابك: SixM للسيرفرات على LarpCity وVODKA، وKerosene Multi للغرف الخاصة على أي بورت فيه Kerosene، و4 Players Co-op لين 4 لاعبين على جهاز واحد. DVR للحين ما يركّب مودات الأونلاين بنفسه، والدليل يشرح كل خطوة.
+يعرض قسم الأونلاين مشاريع اللعب الجماعي مع حالتها الحالية: SixM (سيرفرات أونلاين على LarpCity و VODKA)، و Kerosene Multi (غرف خاصة، ألفا)، و Vice Link (بيتا)، و 4 Players Co-op (حتى أربعة لاعبين على جهاز واحد)، مع خطوات الإعداد لكل منها. لا يثبّت DVR Launcher مودات الأونلاين.
 
-المودات من صنع أصحابها وتشتغل داخل اللعبة بصلاحيات حسابك. DVR Launcher يحمّلها من إصدارات أصحابها نفسهم وما يعيد رفعها أبداً. للقصة بس: ما فيه مودات غش للأونلاين.
+المودات برامج من أطراف أخرى وتعمل داخل اللعبة بصلاحيات حسابك. ينزّلها DVR Launcher من إصدارات مطوّريها ولا يعيد توزيعها. المودات المصممة للغش في اللعب الجماعي غير مدرجة.
 
-## المتطلبات
+## البناء من المصدر
 
-| | الحد الأدنى | المنصوح فيه |
-|---|---|---|
-| النظام | Windows 10 64-bit | Windows 11 24H2 |
-| المعالج | Intel Core i7-6700 أو AMD Ryzen 5 1600 (AVX2) | ٨ أنوية أو أكثر |
-| كرت الشاشة | NVIDIA GeForce RTX 2060 أو AMD Radeon RX 6000 | RTX 4060 أو أقوى، بذاكرة ٨ جيجا |
-| الرام | ١٦ جيجا | ٣٢ جيجا |
-| التخزين | SSD فيه مساحة للعبة والبورتات | NVMe SSD |
-
-اللانشر يشتغل مباشرة على macOS 13 أو أحدث وعلى لينكس 64-bit فيه WebKitGTK 4.1. البورتات برامج ويندوز: في الماك تشتغل عن طريق CrossOver أو Game Porting Toolkit، وفي لينكس عن طريق Proton، واللانشر يلقاهم على جهازك.
-
-## أول تشغيل
-
-1. حمّل DVR Launcher وافتحه.
-2. اختر لغتك وكمّل الجولة الترحيبية: يقرا جهازك ويفحص المتطلبات ويلقى ملفات اللعبة.
-3. اختر بورت واضغط **ركّب**. أي شي ناقص يحتاجه البورت ينعرض عليك قبل.
-4. اضغط **العب**.
-
-## البناء من الكود
-
-تحتاج: [Node.js](https://nodejs.org) 22 أو أحدث، و [pnpm](https://pnpm.io)، و [Rust](https://rustup.rs) (stable)، و [متطلبات Tauri](https://v2.tauri.app/start/prerequisites/) لنظامك.
-
-</div>
+المتطلبات: [Node.js](https://nodejs.org) 22 أو أحدث، و [pnpm](https://pnpm.io)، و [Rust](https://rustup.rs) (stable)، و[متطلبات Tauri](https://v2.tauri.app/start/prerequisites/) لنظامك.
 
 ```sh
 pnpm install
@@ -207,49 +171,44 @@ pnpm tauri dev
 pnpm tauri build
 ```
 
+الفحوصات:
+
 ```sh
 pnpm typecheck
 pnpm i18n:check
 node scripts/ci.mjs --only typecheck,vite,test
 ```
 
-<div dir="rtl">
-
-الإصدارات تنبني لويندوز وماك ولينكس عن طريق [GitHub Actions](.github/workflows/build.yml) لما ينرفع tag يبدأ بـ `v`.
+تُبنى إصدارات ويندوز و macOS و Linux عبر [GitHub Actions](.github/workflows/build.yml) عند رفع وسم `v*`. التفاصيل في [docs/DEVELOPER.md](docs/DEVELOPER.md).
 
 ## مجلدات البيانات
 
-| المجلد | وش فيه |
+| المجلد | المحتوى |
 |---|---|
-| `%LOCALAPPDATA%\DVR Launcher` (ويندوز)، `~/Library/Application Support/DVR Launcher` (ماك)، `~/.local/share/DVR Launcher` (لينكس) | البورتات وكاش الشيدرات والحفظ والنسخ الاحتياطية والسجلات والمتطلبات والمودات المركّبة |
+| `%LOCALAPPDATA%\DVR Launcher` (ويندوز)، `~/Library/Application Support/DVR Launcher` (macOS)، `~/.local/share/DVR Launcher` (Linux) | البورتات وكاش الشيدرات والحفظات والنسخ الاحتياطية والسجلات والمكتبات والمودات المثبّتة |
 | `%APPDATA%\DVR Launcher\settings.json` (ويندوز) | الإعدادات |
 
-## المجتمع
+## الدعم
 
-الأسئلة والمساعدة والأخبار في سيرفر DVR على ديسكورد.
-
-<p align="center">
-  <a href="https://discord.gg/dvr"><img src="docs/images/buttons/discord-ar.svg" alt="انضم لنا على ديسكورد" height="60"></a>
-</p>
-
-مشاكل اللانشر نفسه تنرفع في [GitHub issues](https://github.com/godfathermurphy/DVR-Launcher/issues/new/choose).
+- الأسئلة والمساعدة: [ديسكورد](https://discord.gg/dvr)
+- مشاكل المشغّل: [GitHub issues](https://github.com/godfathermurphy/DVR-Launcher/issues/new/choose)
 
 ## الشكر
 
-DVR Launcher من صنع DVR (Drunk Vibes)، ومبني على شغل غيرنا:
+يطوّر DVR Launcher فريق DVR (Drunk Vibes)، ويعتمد على عمل:
 
-- [VILauncher](https://github.com/dazacode/vilauncher) من dazacode: أساس اللانشر، برخصة GPL-3.0.
-- [Mandyhub](https://github.com/TheGameOnAddict/mandyhub-sinkfinger) من Zettrox والمساهمين فيه، واللي VILauncher فورك منه.
-- [AmericasLauncher](https://github.com/isaac-btw/AmericasLauncher): أفكار فحص المتطلبات ومركّب المودات.
-- [VODKA](https://github.com/skuza-oss/vodka): ملفات المتطلبات وبصماتها اللي يستخدمها لانشره، وفحوصات الجاهزية، وقائمة الإعدادات اللي يقراها DVR.
-- [PortWatch VI](https://github.com/4lwayz/portwatch-vi): المتتبع العام اللي انختارت منه قائمة المودات.
+- [VILauncher](https://github.com/dazacode/vilauncher) من dazacode: أساس المشغّل، برخصة GPL-3.0.
+- [Mandyhub](https://github.com/TheGameOnAddict/mandyhub-sinkfinger) من Zettrox والمساهمين فيه، والذي تفرّع منه VILauncher.
+- [AmericasLauncher](https://github.com/isaac-btw/AmericasLauncher): أساس فحوصات المكتبات ومثبّت المودات.
+- [VODKA](https://github.com/skuza-oss/vodka): ملفات المكتبات وإصداراتها المعتمدة، وفحوصات الجاهزية، وقائمة الإعدادات.
+- [PortWatch VI](https://github.com/4lwayz/portwatch-vi): المتتبع العام الذي اختيرت منه قائمة المودات.
 - [Ignition](https://github.com/zro-zro-zro-zro/Ignition): إعدادات ReShade الجاهزة.
-- أصحاب كل بورت ومود موجود في اللانشر.
+- مطوّرو كل البورتات والمودات المدرجة في المشغّل.
 
 ## الرخصة
 
-DVR Launcher برنامج حر برخصة [GNU General Public License v3.0](LICENSE) أو أحدث. تقدر تستخدمه وتعدّله وتشاركه حسب الرخصة، وأي نسخة توزّعها لازم تبقى تحت GPL، وفيها الكود المصدري، وتحتفظ بالشكر اللي فوق.
+DVR Launcher برنامج حر برخصة [GNU General Public License v3.0](LICENSE) أو أحدث. أي نسخة تُوزَّع يجب أن تبقى تحت GPL وأن تتضمن الكود المصدري وأن تحتفظ بالشكر أعلاه.
 
-DVR Launcher ما له علاقة ولا تأييد ولا ارتباط بـ Rockstar Games أو Take-Two Interactive. أسماء الألعاب وعلاماتها لأصحابها.
+DVR Launcher غير تابع لـ Rockstar Games أو Take-Two Interactive ولا معتمد منهما ولا مرتبط بهما. أسماء الألعاب وعلاماتها ملك لأصحابها.
 
 </div>
