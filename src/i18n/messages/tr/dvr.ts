@@ -359,7 +359,7 @@ export default {
       agility: "Yalnızca Windows 10.",
       dotnet8: "Bazı mod menüleri için.",
       directx9: "Bazı trainer'lar için.",
-      build: "Kaynaktan derlenen portlar için.",
+      build: "DVR kaynak koddan portları bunlarla derler ve günceller.",
       nvidia: "DLSS ve kare oluşturma.",
       sdl3: "Vodka ve LarpCity sürümlerinde oyun kumandası.",
       dlss: "DLSS'i bir klasörden yükleyen sürümler için daha yeni DLSS.",

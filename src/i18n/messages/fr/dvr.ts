@@ -359,7 +359,7 @@ export default {
       agility: "Windows 10 uniquement.",
       dotnet8: "Pour certains menus de mods.",
       directx9: "Pour certains trainers.",
-      build: "Pour les ports compilés depuis le code.",
+      build: "DVR s’en sert pour compiler et mettre à jour les ports depuis les sources.",
       nvidia: "DLSS et génération d'images.",
       sdl3: "Manettes dans les builds Vodka et LarpCity.",
       dlss: "DLSS plus récent pour les builds qui le chargent depuis un dossier.",

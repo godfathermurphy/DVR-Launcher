@@ -329,7 +329,7 @@ export default {
       agility: "Windows 10 only.",
       dotnet8: "For some mod menus.",
       directx9: "For some trainers.",
-      build: "For ports built from source.",
+      build: "DVR builds and updates source ports with them.",
       nvidia: "DLSS and frame generation.",
       sdl3: "Controllers in Vodka and LarpCity builds.",
       dlss: "Newer DLSS for builds that load it from a folder.",

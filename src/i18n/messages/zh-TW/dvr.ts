@@ -359,7 +359,7 @@ export default {
       agility: "僅限 Windows 10。",
       dotnet8: "部分模組選單需要。",
       directx9: "部分修改器需要。",
-      build: "從原始碼建置的移植版需要。",
+      build: "DVR 用它們從原始碼建置並更新移植版。",
       nvidia: "DLSS 與影格生成。",
       sdl3: "Vodka 與 LarpCity 版本中的手把支援。",
       dlss: "為從資料夾載入 DLSS 的版本提供較新的 DLSS。",

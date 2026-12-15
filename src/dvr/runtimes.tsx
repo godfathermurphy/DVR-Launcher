@@ -89,7 +89,7 @@ export function allParts(rt: DvrRuntimes | null, snap: Snapshot, t: ReturnType<t
       id: "build",
       name: t("dvr.runtime.buildName"),
       found: snap.tools.ready,
-      need: allProjects(snap).some((p) => p.installed && buildsFromSource(p)) ? "required" : "optional",
+      need: "required",
       manual: false,
       busy: !!toolsBusy,
       failed: null,

@@ -359,7 +359,7 @@ export default {
       agility: "Csak Windows 10.",
       dotnet8: "Néhány modmenühöz.",
       directx9: "Néhány trainerhez.",
-      build: "Forráskódból fordított portokhoz.",
+      build: "Ezekkel építi és frissíti a DVR a forráskódból készülő portokat.",
       nvidia: "DLSS és képkocka-generálás.",
       sdl3: "Kontrollerek a Vodka és LarpCity buildekben.",
       dlss: "Újabb DLSS a mappából betöltő buildekhez.",

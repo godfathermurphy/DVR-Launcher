@@ -2,6 +2,9 @@
 
 ## 0.1.16
 
+### Requirements
+- Build tools (Git, Rust, C++) are marked essential: DVR builds and updates source ports with them.
+
 ### Whiskey 0.6.3
 - Whiskey 0.6.3 keeps larp.exe beside Whiskey.exe instead of in a bin folder. DVR now finds it in both places, so Whiskey's own settings apply again: with 0.6.3 the game started without them, skip intro included.
 - The settings Whiskey 0.6.3 added are shown and used: Reflex 2 Frame Warp and its reach, and the AMD ray tracing safe preset. Frame generation above 2x falls back to 2x until MFG Unlocker is installed, as in Whiskey.
