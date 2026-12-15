@@ -481,5 +481,8 @@
   "Copying the shader cache": "Kopiowanie pamięci podręcznej shaderów",
   "{program} is still running, and it uses that shader cache. Close it, then try again: nothing was changed.": "{program} nadal działa i używa tej pamięci podręcznej shaderów. Zamknij go i spróbuj ponownie: nic nie zostało zmienione.",
   "Shader cache moved: ready to play": "Przeniesiono pamięć podręczną shaderów: gotowe do gry",
-  "Shader cache copied: ready to play": "Skopiowano pamięć podręczną shaderów: gotowe do gry"
+  "Shader cache copied: ready to play": "Skopiowano pamięć podręczną shaderów: gotowe do gry",
+  "Another tool installed this mod on this port, so DVR leaves it as it is. Change or remove it with that tool.": "Ten mod zainstalowało w tym porcie inne narzędzie, więc DVR zostawia go bez zmian. Zmień go lub usuń tamtym narzędziem.",
+  "ReShade is no longer beside the program: nothing was changed.": "ReShade nie leży już obok programu: nic nie zostało zmienione.",
+  "The launcher's copy of ReShade did not match the one beside the program: nothing was changed.": "Kopia ReShade w launcherze nie zgadzała się z tą obok programu: nic nie zostało zmienione."
 }

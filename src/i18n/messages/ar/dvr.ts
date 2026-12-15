@@ -452,6 +452,10 @@ export default {
     working: "يشتغل",
     installedOn: "{tag} على {port}",
     foundOn: "مركّب من قبل على {port}",
+    foundOff: "مركّب على {port}، بس طافي",
+    managedBy: "يديره {tool}",
+    managedElsewhere: "تديره أداة ثانية",
+    managedOff: "طافي",
     checked: "تأكدنا من SHA-256",
     newer: "نزلت {tag}",
     reason: {
@@ -464,6 +468,7 @@ export default {
       conflict: "{file} مستخدم من مود ثاني. شيله أول.",
       needs: "ركّب {name} أول: هالمود يشتغل عليه.",
       neededBy: "{name} يحتاج هذا: شيل {name} أول.",
+      found: "هالمود ركّبته أداة ثانية. غيّره من نفس الأداة.",
     },
     features: {
       enmaArabic: { a: "575 ألف سطر بالعربية الفصحى: القصة والقوائم والجوال والواجهة", b: "خيار قوائم إنجليزية مع حوار عربي", c: "له مثبّت خاص فيه ويحفظ نسخة من ملفاتك" },
@@ -519,6 +524,8 @@ export default {
       looks: { none: "عادي", sharp: "حاد", vivid: "ألوان قوية", cinematic: "سينمائي", own: "حقي" },
       working: "يشتغل",
       foreign: "فيه dxgi.dll ثاني.",
+      byOther: "فيه ReShade ركّبته أداة ثانية.",
+      adopt: "أدره من هنا",
     },
   },
   set: {

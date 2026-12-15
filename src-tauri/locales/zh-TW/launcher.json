@@ -481,5 +481,8 @@
   "Copying the shader cache": "正在複製著色器快取",
   "{program} is still running, and it uses that shader cache. Close it, then try again: nothing was changed.": "{program} 仍在執行，並且正在使用這個著色器快取。請關閉它，然後再試一次：沒有做任何變更。",
   "Shader cache moved: ready to play": "著色器快取已搬移：可以開始遊戲",
-  "Shader cache copied: ready to play": "著色器快取已複製：可以開始遊戲"
+  "Shader cache copied: ready to play": "著色器快取已複製：可以開始遊戲",
+  "Another tool installed this mod on this port, so DVR leaves it as it is. Change or remove it with that tool.": "此模組是由其他工具安裝到此移植版上的，因此 DVR 不會更動它。請用那個工具來變更或移除它。",
+  "ReShade is no longer beside the program: nothing was changed.": "ReShade 已不在程式旁邊：沒有做任何變更。",
+  "The launcher's copy of ReShade did not match the one beside the program: nothing was changed.": "啟動器保存的 ReShade 副本與程式旁邊的不一致：沒有做任何變更。"
 }

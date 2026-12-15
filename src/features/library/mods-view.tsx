@@ -161,10 +161,12 @@ function StepRow({ n, step: s, next, view: v, vice }: { n: number; step: Step; n
         )
       }
       break
-    case "setup":
-      label = t(s.done ? "library.mods.setup.linked" : "library.mods.setup.link")
-      button = <StepButton step="not_linked" vice={vice} variant="primary" />
+    case "setup": {
+      const found = !s.done && v.builds.some((b) => b.loader && b.step === "not_linked" && !!b.unlinked_install)
+      label = t(s.done ? "library.mods.setup.linked" : found ? "library.mods.setup.linkFound" : "library.mods.setup.link")
+      button = <StepButton step="not_linked" vice={vice} variant="primary" label={found ? t("library.mods.link") : undefined} />
       break
+    }
     case "pick":
       label = t("library.mods.setup.pick")
       break
@@ -239,10 +241,19 @@ function BuildRow({ build: b, old, locked, vice, onOpen }: { build: ViceModsBuil
   const alias = useAlias()
 
   const problem = b.loader && !old ? b.problem : null
-  const hint = !b.loader ? t("library.mods.noLoader") : old ? undefined : problem ? problemLine(t, problem) : b.step === "not_linked" ? t("library.mods.stateNotLinked") : ownSaves(t, b)
+  const found = b.step === "not_linked" && !!b.unlinked_install
+  const hint = !b.loader
+    ? t("library.mods.noLoader")
+    : old
+      ? undefined
+      : problem
+        ? problemLine(t, problem)
+        : b.step === "not_linked"
+          ? t(found ? "library.mods.stateFound" : "library.mods.stateNotLinked")
+          : ownSaves(t, b)
   let control: React.ReactNode = null
   if (locked) control = null
-  else if (b.loader && !old && b.step === "not_linked") control = <StepButton step="not_linked" vice={vice} />
+  else if (b.loader && !old && b.step === "not_linked") control = <StepButton step="not_linked" vice={vice} label={found ? t("library.mods.link") : undefined} />
   else if (problem && problem.kind !== "preset_gone") control = <ProblemButton problem={problem} vice={vice} />
   else if (b.loader && !old && choosable(b))
     control = (

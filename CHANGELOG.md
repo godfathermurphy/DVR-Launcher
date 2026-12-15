@@ -17,6 +17,13 @@
 - A Warm shaders button appears beside Play when the port changed and its shaders are not ready for the new build.
 - The port list refreshes every 5 minutes instead of 20.
 
+### Mods
+- Mods another launcher or tool put on a port are recognized: MFG Unlocker in an mfg or mods folder (DVR, LarpCity, Americas Launcher, Whiskey), VISE by its core, its install record or its own loader, Modmee, Kerosene (also through Kerosene's own list of installs), Protagonist Swap, WorldSmith and Achievements, also in the Vodka mods folder of Americas Launcher. A mod renamed to .disabled shows as installed but turned off.
+- DVR never installs a mod a second time beside a copy another tool put there, and leaves that copy alone. The card says which tool manages it (Whiskey, Kerosene) and its version when the tool records one.
+- Mods VIper manages in the game folder and Whiskey's own add-ons are listed as managed by that tool.
+- ReShade that another tool put beside the port is no longer "another dxgi.dll in the way": one click lets DVR manage it, with a checked copy, and Stop managing hands it back as it was, removing only the looks and packages added in DVR. Effect packages never overwrite shader files DVR did not put there.
+- Vice Mods VI: a port folder Vice Mods VI already set up for another launcher is offered for linking to the DVR build, and Tequila and other Vodka-based ports get the Vodka mod loader.
+
 ### Updates
 - DVR only ever installs the newest release: if a newer one came out after an update was downloaded, it downloads that one instead of installing the older one first. A release that was taken off the releases page is never installed, and when DVR cannot tell which release is newest, it waits instead of installing.
 - When self-update is off, Update opens the release page through the same safe link check as other links.

@@ -481,5 +481,8 @@
   "Copying the shader cache": "Copiando o cache de shaders",
   "{program} is still running, and it uses that shader cache. Close it, then try again: nothing was changed.": "{program} ainda está aberto e usa esse cache de shaders. Feche-o e tente de novo: nada foi alterado.",
   "Shader cache moved: ready to play": "Cache de shaders movido: pronto para jogar",
-  "Shader cache copied: ready to play": "Cache de shaders copiado: pronto para jogar"
+  "Shader cache copied: ready to play": "Cache de shaders copiado: pronto para jogar",
+  "Another tool installed this mod on this port, so DVR leaves it as it is. Change or remove it with that tool.": "Outra ferramenta instalou este mod neste port, então o DVR o deixa como está. Altere ou remova o mod com essa ferramenta.",
+  "ReShade is no longer beside the program: nothing was changed.": "O ReShade não está mais ao lado do programa: nada foi alterado.",
+  "The launcher's copy of ReShade did not match the one beside the program: nothing was changed.": "A cópia do ReShade no launcher não bateu com a que está ao lado do programa: nada foi alterado."
 }

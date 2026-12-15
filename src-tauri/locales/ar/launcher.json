@@ -481,5 +481,8 @@
   "Copying the shader cache": "ينسخ كاش الشيدرات",
   "{program} is still running, and it uses that shader cache. Close it, then try again: nothing was changed.": "{program} للحين شغّال ويستخدم كاش الشيدرات هذا. سكّره، وبعدين جرّب مرة ثانية: ما تغيّر شي.",
   "Shader cache moved: ready to play": "انتقل كاش الشيدرات: جاهز للعب",
-  "Shader cache copied: ready to play": "انتسخ كاش الشيدرات: جاهز للعب"
+  "Shader cache copied: ready to play": "انتسخ كاش الشيدرات: جاهز للعب",
+  "Another tool installed this mod on this port, so DVR leaves it as it is. Change or remove it with that tool.": "هالمود ركّبته أداة ثانية على هالبورت، عشان كذا DVR يخليه مثل ما هو. غيّره أو شيله من نفس الأداة.",
+  "ReShade is no longer beside the program: nothing was changed.": "ReShade ما عاد موجود جنب البرنامج: ما تغيّر شي.",
+  "The launcher's copy of ReShade did not match the one beside the program: nothing was changed.": "نسخة ReShade اللي عند اللانشر ما طابقت اللي جنب البرنامج: ما تغيّر شي."
 }

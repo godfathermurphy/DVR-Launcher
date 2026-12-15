@@ -481,5 +481,8 @@
   "Copying the shader cache": "Копирование кэша шейдеров",
   "{program} is still running, and it uses that shader cache. Close it, then try again: nothing was changed.": "{program} всё ещё запущен и использует этот кэш шейдеров. Закройте его и попробуйте снова: ничего не изменено.",
   "Shader cache moved: ready to play": "Кэш шейдеров перемещён: готово к игре",
-  "Shader cache copied: ready to play": "Кэш шейдеров скопирован: готово к игре"
+  "Shader cache copied: ready to play": "Кэш шейдеров скопирован: готово к игре",
+  "Another tool installed this mod on this port, so DVR leaves it as it is. Change or remove it with that tool.": "Этот мод поставил в этот порт другой инструмент, поэтому DVR его не трогает. Меняйте или удаляйте его с помощью того инструмента.",
+  "ReShade is no longer beside the program: nothing was changed.": "ReShade больше нет рядом с программой: ничего не изменено.",
+  "The launcher's copy of ReShade did not match the one beside the program: nothing was changed.": "Копия ReShade в лаунчере не совпала с той, что лежит рядом с программой: ничего не изменено."
 }

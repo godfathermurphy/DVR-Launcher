@@ -481,5 +481,8 @@
   "Copying the shader cache": "Shader önbelleği kopyalanıyor",
   "{program} is still running, and it uses that shader cache. Close it, then try again: nothing was changed.": "{program} hâlâ çalışıyor ve bu shader önbelleğini kullanıyor. Kapat, sonra tekrar dene: hiçbir şey değişmedi.",
   "Shader cache moved: ready to play": "Shader önbelleği taşındı: oynamaya hazır",
-  "Shader cache copied: ready to play": "Shader önbelleği kopyalandı: oynamaya hazır"
+  "Shader cache copied: ready to play": "Shader önbelleği kopyalandı: oynamaya hazır",
+  "Another tool installed this mod on this port, so DVR leaves it as it is. Change or remove it with that tool.": "Bu modu bu porta başka bir araç kurdu, bu yüzden DVR ona dokunmuyor. Onu o araçla değiştirin ya da kaldırın.",
+  "ReShade is no longer beside the program: nothing was changed.": "ReShade artık programın yanında değil: hiçbir şey değiştirilmedi.",
+  "The launcher's copy of ReShade did not match the one beside the program: nothing was changed.": "Başlatıcıdaki ReShade kopyası programın yanındakiyle eşleşmedi: hiçbir şey değiştirilmedi."
 }

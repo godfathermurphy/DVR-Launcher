@@ -555,6 +555,10 @@ export default {
     working: "En cours",
     installedOn: "{tag} sur {port}",
     foundOn: "Déjà installé sur {port}",
+    foundOff: "Installé sur {port}, désactivé",
+    managedBy: "Géré par {tool}",
+    managedElsewhere: "Géré par un autre outil",
+    managedOff: "désactivé",
     checked: "SHA-256 vérifié",
     newer: "{tag} est sorti",
     reason: {
@@ -567,6 +571,7 @@ export default {
       conflict: "{file} est utilisé par un autre mod. Retire-le d'abord.",
       needs: "Installe d'abord {name} : ce mod tourne dessus.",
       neededBy: "{name} a besoin de celui-ci : retire d'abord {name}.",
+      found: "Un autre outil a installé ce mod. Modifie-le avec cet outil.",
     },
     features: {
       enmaArabic: { a: "575 000 lignes en arabe standard : histoire, menus, téléphone et HUD", b: "Menus en anglais en option avec dialogues en arabe", c: "Son propre installeur, qui sauvegarde tes fichiers" },
@@ -683,6 +688,8 @@ export default {
       },
       working: "En cours",
       foreign: "Un autre dxgi.dll gêne.",
+      byOther: "Un ReShade d'un autre outil est déjà là.",
+      adopt: "Gérer ici",
     },
   },
   set: {

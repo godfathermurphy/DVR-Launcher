@@ -1696,7 +1696,9 @@ impl App {
             .and_then(crate::dvr_mod_install::Port::from_program)
             .map(|mut port| {
                 port.mods = self.found_keys_of(&p.repo, Some(&port.exe)).mods;
-                port
+                let mods =
+                    crate::dvr_mod_install::spot_mods(&self.saved.found_elsewhere, &port.exe);
+                port.with_found_mods(mods)
             }))
     }
 }

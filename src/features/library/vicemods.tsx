@@ -88,7 +88,7 @@ export function stepLine(t: T, step: ViceModsStep, view?: ViceModsView | null): 
   }
 }
 
-export function StepButton({ step, vice, variant }: { step: ViceModsStep; vice: ViceMods | null; variant?: "primary" | "secondary" }) {
+export function StepButton({ step, vice, variant, label }: { step: ViceModsStep; vice: ViceMods | null; variant?: "primary" | "secondary"; label?: string }) {
   const t = useT()
   const [asking, setAsking] = useState(false)
   const v = vice?.view
@@ -108,7 +108,7 @@ export function StepButton({ step, vice, variant }: { step: ViceModsStep; vice: 
   if (step === "not_linked")
     return (
       <Button size="sm" variant={variant} onClick={() => void sendLink({ kind: "detect" }).then(() => vice?.ask(false))}>
-        {t("library.mods.setUp")}
+        {label ?? t("library.mods.setUp")}
       </Button>
     )
   return (
@@ -227,10 +227,11 @@ function OverviewModsRow({ build: b }: { build: ViceModsBuild }) {
   const t = useT()
   const ready = b.step === "ready"
   const vice = useViceMods(!ready)
+  const found = b.step === "not_linked" && !!b.unlinked_install
   return (
     <Group title={t("library.mods.title")}>
-      <Row label={t("library.mods.preset")} hint={ready ? ownSaves(t, b) : stepLine(t, b.step, vice.view)}>
-        {ready ? <PresetSelect build={b} /> : <StepButton step={b.step} vice={vice} />}
+      <Row label={t("library.mods.preset")} hint={ready ? ownSaves(t, b) : found ? t("library.mods.stateFound") : stepLine(t, b.step, vice.view)}>
+        {ready ? <PresetSelect build={b} /> : <StepButton step={b.step} vice={vice} label={found ? t("library.mods.link") : undefined} />}
       </Row>
     </Group>
   )

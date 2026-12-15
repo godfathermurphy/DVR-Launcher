@@ -1720,6 +1720,7 @@ Options:
                         version: Some("v1.3.0".into()),
                         data: None,
                         cache: None,
+                        ..Default::default()
                     },
                     crate::elsewhere::Spot {
                         launcher: crate::elsewhere::AMERICAS.into(),
@@ -1735,6 +1736,7 @@ Options:
                         version: None,
                         data: None,
                         cache: Some(vodka_cache.display().to_string()),
+                        ..Default::default()
                     },
                 ],
                 ..super::super::Saved::default()

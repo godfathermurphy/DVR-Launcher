@@ -107,7 +107,7 @@ const state = {
   autoTuneOff: false,
   nvidiaBusy: false,
   modJobs: {} as Record<string, DvrModState["job"]>,
-  modsInstalled: { worldsmith: { id: "worldsmith", tag: "v2026.12.09", sha256: "", verified: false, family: "larp", files: [], tool: null } } as Record<string, DvrModState["installed"]>,
+  modsInstalled: { worldsmith: { id: "worldsmith", tag: "v2026.12.09", sha256: "", verified: false, family: "larp", files: [], tool: null, off: false, by: null, version: null } } as Record<string, DvrModState["installed"]>,
   nvidiaReady: false,
   job: (mode === "job" || params.get("queue")
     ? { repo: params.get("jobrepo") ?? SAMPLE[0]?.repo ?? "", stage: params.get("stage") ?? "Building (the first time takes several minutes)", progress: mode === "job" ? { phase: (params.get("phase") ?? "compiling") as JobProgress["phase"], done: 812, total: 2410, failed: 0 } : null }
@@ -116,8 +116,8 @@ const state = {
   graphics,
   overrides: new Map<string, Graphics>(),
   keepGame: new Set<string>(),
-  reshade: new Map<string, { on: boolean; look: ReshadeLook; packages: string[] }>(
-    params.get("reshade") && SAMPLE[1] ? [[SAMPLE[1].repo, { on: true, look: "sharp", packages: ["Standard effects", "SweetFX by CeeJay.dk"] }]] : [],
+  reshade: new Map<string, { on: boolean; look: ReshadeLook; packages: string[]; adopted?: boolean }>(
+    params.get("reshade") && params.get("reshade") !== "other" && SAMPLE[1] ? [[SAMPLE[1].repo, { on: true, look: "sharp", packages: ["Standard effects", "SweetFX by CeeJay.dk"] }]] : [],
   ),
   addons: new Map<string, Set<string>>(),
   larpSettings: new Map<string, Map<string, string>>(),
@@ -260,11 +260,14 @@ const RESHADE_PACKAGES: Omit<ReshadePackage, "installed">[] = [
 function reshadeView(repo: string): ReshadeView | null {
   if (platform !== "windows") return null
   const r = state.reshade.get(repo)
+  const other = !r && params.get("reshade") === "other"
   return {
     installed: !!r,
     on: r?.on ?? false,
-    version: r ? "6.7.3" : null,
+    version: r || other ? "6.7.3" : null,
     foreign: false,
+    other,
+    adopted: !!r?.adopted,
     missing: false,
     look: r?.look ?? "none",
     packages: r?.packages ?? [],
@@ -1170,7 +1173,7 @@ async function act(a: Action): Promise<unknown> {
       setTimeout(() => {
         state.modJobs[id] = { state: "done" }
         if (remove) delete state.modsInstalled[id]
-        else state.modsInstalled[id] = { id, tag: id === "worldsmith" ? "v2026.12.10" : "v0.11.0-alpha", sha256: "62445e2197a55662655d963144290cd380a122e01d7e3689a072107523ceb257", verified: id !== "worldsmith", family: "larp", files: [], tool: null }
+        else state.modsInstalled[id] = { id, tag: id === "worldsmith" ? "v2026.12.10" : "v0.11.0-alpha", sha256: "62445e2197a55662655d963144290cd380a122e01d7e3689a072107523ceb257", verified: id !== "worldsmith", family: "larp", files: [], tool: null, off: false, by: null, version: null }
         changed()
       }, 1800)
       break
@@ -1268,6 +1271,9 @@ async function act(a: Action): Promise<unknown> {
     }
     case "reshade_remove":
       state.reshade.delete(a.repo)
+      break
+    case "reshade_adopt":
+      if (!state.reshade.has(a.repo)) state.reshade.set(a.repo, { on: true, look: "own", packages: [], adopted: true })
       break
     case "reshade_package": {
       const r = state.reshade.get(a.repo)
@@ -1456,8 +1462,19 @@ function mockVersions(repo: string): ProjectVersions {
 
 function mockMods(nvidia: boolean): DvrModsView {
   const fam: Record<string, DvrFamily[]> = { enmaArabic: ["larp", "vodka"], kerosene: ["larp", "vodka", "victory", "darner"], worldsmith: ["larp", "vodka", "victory", "darner"], protagonistSwap: ["larp", "vodka", "darner"], achievements: ["larp", "vodka"], mfgUnlocker: ["larp", "vodka", "victory", "darner"], vise: ["larp"], modmee: ["larp"], larpTrainer: ["larp"], controllerIcons: ["larp", "darner"] }
+  const shown = params.get("mods") === "found"
+  const foundAs = (id: string, off: boolean, by: string | null, version: string | null): DvrModState["installed"] => ({ id, tag: "found", sha256: "", verified: false, family: "larp", files: [], tool: null, off, by, version })
+  const found: Record<string, DvrModState["installed"]> = shown
+    ? { kerosene: foundAs("kerosene", false, "Kerosene", null), mfgUnlocker: foundAs("mfgUnlocker", true, "Whiskey", "v1.4.0"), vise: foundAs("vise", false, null, null), achievements: foundAs("achievements", true, null, null) }
+    : {}
   return {
     family: "larp",
+    managed: shown
+      ? [
+          { tool: "VIper", folder: "D:\\Games\\Scarlett\\mods", mods: [{ name: "FreeCam", on: false, version: null }, { name: "NativeTrainer", on: true, version: null }] },
+          { tool: "Whiskey", folder: "D:\\WHISKEY LAUNCHER\\bin\\addons", mods: [{ name: "Photo Mode", on: true, version: "2.1" }] },
+        ]
+      : [],
     mods: Object.entries(fam).map(([id, families]) => ({
       id,
       families,
@@ -1465,7 +1482,7 @@ function mockMods(nvidia: boolean): DvrModsView {
       needs: id === "modmee" ? "vise" : null,
       tool: id === "larpTrainer" || id === "controllerIcons" || id === "enmaArabic",
       fits: families.includes("larp") && (id !== "mfgUnlocker" || nvidia),
-      installed: state.modsInstalled[id] ?? null,
+      installed: state.modsInstalled[id] ?? found[id] ?? null,
       job: state.modJobs[id] ?? null,
     })),
   }

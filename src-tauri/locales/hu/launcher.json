@@ -481,5 +481,8 @@
   "Copying the shader cache": "A shader-gyorsítótár másolása",
   "{program} is still running, and it uses that shader cache. Close it, then try again: nothing was changed.": "A(z) {program} még fut, és ezt a shader-gyorsítótárat használja. Zárd be, majd próbáld újra: semmi sem változott.",
   "Shader cache moved: ready to play": "Shader-gyorsítótár áthelyezve, a játék indítható",
-  "Shader cache copied: ready to play": "Shader-gyorsítótár átmásolva, a játék indítható"
+  "Shader cache copied: ready to play": "Shader-gyorsítótár átmásolva, a játék indítható",
+  "Another tool installed this mod on this port, so DVR leaves it as it is. Change or remove it with that tool.": "Ezt a modot egy másik eszköz telepítette erre a portra, ezért a DVR úgy hagyja, ahogy van. Azzal az eszközzel módosítsd vagy távolítsd el.",
+  "ReShade is no longer beside the program: nothing was changed.": "A ReShade már nincs a program mellett: semmi sem változott.",
+  "The launcher's copy of ReShade did not match the one beside the program: nothing was changed.": "A launcher ReShade-másolata nem egyezett a program mellett lévővel: semmi sem változott."
 }

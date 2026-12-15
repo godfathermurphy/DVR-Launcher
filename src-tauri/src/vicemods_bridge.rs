@@ -27,7 +27,7 @@ pub(crate) fn runtime_of(repo: &str, program: &Path) -> &'static str {
         .and_then(|s| s.to_str())
         .unwrap_or("")
         .to_ascii_lowercase();
-    if stem == "vodka" || stem == "vodka-launcher" {
+    if stem.starts_with("vodka") || stem.starts_with("tequila") {
         "vodka"
     } else if crate::launch_profile::for_program(program).is_some_and(|p| p.id == "larp")
         || stem == "larp"
@@ -550,6 +550,38 @@ fn mods_folder(install: &Install) -> Option<ModsFolder> {
         })
 }
 
+fn same_path(a: &str, b: &Path) -> bool {
+    let norm = |s: &str| {
+        let s = s.replace('/', "\\");
+        let s = s.strip_prefix(r"\\?\").unwrap_or(&s);
+        s.trim_end_matches('\\').to_lowercase()
+    };
+    norm(a) == norm(&b.to_string_lossy())
+}
+
+fn set_up_for<'a>(status: &'a Status, program: &Path) -> Option<&'a Install> {
+    let given = |s: &'a Option<String>| s.as_deref().filter(|p| !p.trim().is_empty());
+    if let Some(found) = status
+        .installs
+        .iter()
+        .find(|i| given(&i.program).is_some_and(|p| same_path(p, program)))
+    {
+        return Some(found);
+    }
+    let root = crate::elsewhere::port_root(program);
+    let mut by_root = status.installs.iter().filter(|i| {
+        given(&i.root).is_some_and(|r| same_path(r, &root))
+            && given(&i.program).is_none_or(|p| {
+                same_path(
+                    &crate::elsewhere::port_root(Path::new(p)).to_string_lossy(),
+                    &root,
+                )
+            })
+    });
+    let first = by_root.next()?;
+    by_root.next().is_none().then_some(first)
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub(crate) enum Problem {
@@ -578,13 +610,9 @@ fn problem(
     if install.method.is_none() {
         return Some(Problem::NoLoader);
     }
-    let same = |a: &str, b: &Path| {
-        let norm = |s: &str| s.replace('/', "\\").trim_end_matches('\\').to_lowercase();
-        norm(a) == norm(&b.to_string_lossy())
-    };
     if install.vilauncher_build.as_deref() == Some(id) {
         if let Some(old) = install.program.as_deref().filter(|p| !p.is_empty()) {
-            if !same(old, program) && !exists(Path::new(old)) {
+            if !same_path(old, program) && !exists(Path::new(old)) {
                 return Some(Problem::Moved);
             }
         }
@@ -614,6 +642,7 @@ pub(crate) struct BuildView {
     pub own_saves: Option<OwnSaves>,
     pub problem: Option<Problem>,
     pub folder: Option<ModsFolder>,
+    pub unlinked_install: Option<String>,
 }
 
 pub(crate) fn build_view(
@@ -654,6 +683,11 @@ fn build_view_with(
         .unwrap_or_default();
     let found = presets.iter().find(|p| Some(&p.id) == preset.as_ref());
     let step = step(installed, status, install);
+    let unlinked_install = status
+        .filter(|_| step == Step::NotLinked)
+        .and_then(|s| set_up_for(s, program))
+        .map(|i| i.id.clone())
+        .filter(|i| is_id(i));
     let problem = install
         .filter(|_| step == Step::Ready && has_loader(runtime))
         .and_then(|i| {
@@ -687,6 +721,7 @@ fn build_view_with(
         folder: install
             .filter(|_| step == Step::Ready && has_loader(runtime))
             .and_then(mods_folder),
+        unlinked_install,
     }
 }
 
@@ -719,6 +754,79 @@ mod tests {
             "vodka"
         );
         assert!(has_loader("vodka"));
+        for program in [
+            "D:/t/tequila/tequila.exe",
+            "D:/t/Tequila.exe",
+            "D:/t/vodka-rdna.exe",
+            "D:/t/vodka-ar-core.exe",
+        ] {
+            assert_eq!(
+                runtime_of("recompdev/tequila", Path::new(program)),
+                "vodka",
+                "{program}"
+            );
+        }
+    }
+
+    #[test]
+    fn an_install_made_for_another_launchers_folder_is_offered_for_linking() {
+        let exe = Path::new("C:/Users/p/AppData/Local/CNF-Larp-Community/bin/larp.exe");
+        let status = |installs: serde_json::Value| {
+            let mut v = serde_json::json!({ "schema": 1, "auth": "signedIn", "tester": true });
+            v["installs"] = installs;
+            parse(v.to_string().as_bytes()).unwrap()
+        };
+        let view = |s: &Status| {
+            build_view_with(
+                "larpcity/larp",
+                "LarpCity",
+                "larpcity_larp",
+                exe,
+                None,
+                true,
+                Some(s),
+                &|_| true,
+            )
+        };
+        let by_program = status(serde_json::json!([
+            { "id": "01A", "program": r"C:\Games\Other\larp.exe" },
+            { "id": "01B", "program": r"c:/users/p/appdata/local/cnf-larp-community/BIN/larp.exe", "method": { "id": "cnf-larp" } }
+        ]));
+        let v = view(&by_program);
+        assert_eq!(v.step, Step::NotLinked);
+        assert_eq!(v.unlinked_install.as_deref(), Some("01B"));
+        assert_eq!(v.install, None);
+
+        let by_root = status(serde_json::json!([
+            { "id": "01C", "root": r"C:\Users\p\AppData\Local\CNF-Larp-Community\" }
+        ]));
+        assert_eq!(view(&by_root).unlinked_install.as_deref(), Some("01C"));
+
+        let two = status(serde_json::json!([
+            { "id": "01C", "root": r"C:\Users\p\AppData\Local\CNF-Larp-Community" },
+            { "id": "01D", "root": r"C:\Users\p\AppData\Local\CNF-Larp-Community" }
+        ]));
+        assert_eq!(
+            view(&two).unlinked_install,
+            None,
+            "two candidates: no guess"
+        );
+
+        let other_program = status(serde_json::json!([
+            { "id": "01E", "root": r"C:\Users\p\AppData\Local\CNF-Larp-Community", "program": "D:/Elsewhere/bin/larp.exe" }
+        ]));
+        assert_eq!(view(&other_program).unlinked_install, None);
+
+        let linked = status(serde_json::json!([
+            { "id": "01F", "program": exe.display().to_string(), "vilauncherBuilds": ["larpcity_larp"] }
+        ]));
+        let v = view(&linked);
+        assert_eq!((v.step, v.unlinked_install), (Step::Ready, None));
+
+        let bad_id = status(serde_json::json!([
+            { "id": "../01G", "program": exe.display().to_string() }
+        ]));
+        assert_eq!(view(&bad_id).unlinked_install, None);
     }
 
     #[test]

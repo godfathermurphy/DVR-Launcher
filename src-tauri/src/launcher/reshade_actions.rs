@@ -123,6 +123,11 @@ impl App {
         reshade::remove(&dir, &reshade_store(&p.repo))
     }
 
+    pub(super) fn reshade_adopt(&mut self, repo: &str) -> Result<(), String> {
+        let (p, dir) = self.reshade_ready(repo)?;
+        reshade::adopt(&dir, &reshade_store(&p.repo))
+    }
+
     fn reshade_package(&self, name: &str) -> Result<Package, String> {
         reshade::lock(&self.reshade)
             .packages

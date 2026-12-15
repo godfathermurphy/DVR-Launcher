@@ -142,6 +142,7 @@ export interface ViceModsBuild {
   mods: ViceModsPresetMod[]
   problem: ViceModsProblem | null
   folder: { path: string; kind: "loader" | "mods" | "game" } | null
+  unlinked_install: string | null
 }
 
 export type ViceModsProblem =
@@ -762,6 +763,15 @@ export interface DvrModInstalled {
   family: DvrFamily
   files: string[]
   tool: string | null
+  off: boolean
+  by: string | null
+  version: string | null
+}
+
+export interface DvrManaged {
+  tool: string
+  folder: string
+  mods: { name: string; on: boolean; version: string | null }[]
 }
 
 export interface DvrModState {
@@ -778,6 +788,7 @@ export interface DvrModState {
 export interface DvrModsView {
   family: DvrFamily | null
   mods: DvrModState[]
+  managed?: DvrManaged[]
   runner_dir?: string | null
   arabic?: { translated: boolean; ready: boolean }
 }
@@ -1019,6 +1030,7 @@ export type Action =
   | { type: "reshade_install"; repo: string }
   | { type: "reshade_set_on"; repo: string; on: boolean }
   | { type: "reshade_remove"; repo: string }
+  | { type: "reshade_adopt"; repo: string }
   | { type: "reshade_package"; repo: string; name: string; on: boolean }
   | { type: "reshade_look"; repo: string; look: ReshadeLook }
   | { type: "get_nvidia_files" }
@@ -1112,6 +1124,8 @@ export interface ReshadeView {
   on: boolean
   version: string | null
   foreign: boolean
+  other: boolean
+  adopted: boolean
   missing: boolean
   look: ReshadeLook
   packages: string[]

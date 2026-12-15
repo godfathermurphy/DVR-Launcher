@@ -481,5 +481,8 @@
   "Copying the shader cache": "در حال کپی کش شیدر",
   "{program} is still running, and it uses that shader cache. Close it, then try again: nothing was changed.": "{program} هنوز در حال اجراست و از این کش شیدر استفاده می‌کند. آن را ببندید و دوباره امتحان کنید: چیزی تغییر نکرد.",
   "Shader cache moved: ready to play": "کش شیدر جابه‌جا شد: آمادهٔ بازی",
-  "Shader cache copied: ready to play": "کش شیدر کپی شد: آمادهٔ بازی"
+  "Shader cache copied: ready to play": "کش شیدر کپی شد: آمادهٔ بازی",
+  "Another tool installed this mod on this port, so DVR leaves it as it is. Change or remove it with that tool.": "ابزار دیگری این ماد را روی این پورت نصب کرده، پس DVR به آن دست نمی‌زند. با همان ابزار تغییرش دهید یا حذفش کنید.",
+  "ReShade is no longer beside the program: nothing was changed.": "ReShade دیگر کنار برنامه نیست: چیزی تغییر نکرد.",
+  "The launcher's copy of ReShade did not match the one beside the program: nothing was changed.": "نسخهٔ ReShade لانچر با نسخهٔ کنار برنامه یکی نبود: چیزی تغییر نکرد."
 }

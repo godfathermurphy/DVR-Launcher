@@ -108,6 +108,29 @@ enum Kind {
     Tool,
 }
 
+#[derive(Clone, Copy, PartialEq)]
+enum Look {
+    At(Dest),
+    Root,
+    Mods,
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum Role {
+    Switch,
+    Part,
+    Parked,
+    Extra,
+}
+
+#[derive(Clone, Copy)]
+struct Mark {
+    look: Look,
+    name: &'static str,
+    role: Role,
+    inside: Option<&'static str>,
+}
+
 struct Recipe {
     id: &'static str,
     host: Host,
@@ -117,6 +140,8 @@ struct Recipe {
     needs: Option<&'static str>,
     strip_top: bool,
     plans: &'static [Plan],
+    marks: &'static [Mark],
+    whiskey: Option<&'static str>,
 }
 
 const fn file(path: &'static str, dest: Dest) -> Place {
@@ -174,6 +199,70 @@ const VISE_LARP: &[Place] = &[
 const MODMEE_LARP: &[Place] = &[folder("plugins/", Dest::ExeDir)];
 const TOOL: &[Place] = &[];
 
+const fn mark(look: Look, name: &'static str) -> Mark {
+    Mark {
+        look,
+        name,
+        role: Role::Switch,
+        inside: None,
+    }
+}
+const fn part(look: Look, name: &'static str) -> Mark {
+    Mark {
+        look,
+        name,
+        role: Role::Part,
+        inside: None,
+    }
+}
+const fn parked(look: Look, name: &'static str) -> Mark {
+    Mark {
+        look,
+        name,
+        role: Role::Parked,
+        inside: None,
+    }
+}
+const fn extra(look: Look, name: &'static str) -> Mark {
+    Mark {
+        look,
+        name,
+        role: Role::Extra,
+        inside: None,
+    }
+}
+
+const KEROSENE_MARKS: &[Mark] = &[
+    mark(Look::Mods, "Kerosene.asi"),
+    extra(Look::Mods, "Kerosene/"),
+];
+const WS_MARKS: &[Mark] = &[mark(Look::Mods, "worldsmith.dll")];
+const ACH_MARKS: &[Mark] = &[mark(Look::Mods, "Achievements.dll")];
+const PS_MARKS: &[Mark] = &[mark(Look::Mods, "protagonist-swap.dll")];
+const MFG_MARKS: &[Mark] = &[
+    mark(Look::At(Dest::ExeMfg), "MFGUnlocker.dll"),
+    mark(Look::At(Dest::ExeMfg), "winmm.dll"),
+    mark(Look::Root, "mfg/MFGUnlocker.dll"),
+    mark(Look::Mods, "MFGUnlocker.dll"),
+];
+const VISE_MARKS: &[Mark] = &[
+    part(Look::At(Dest::ExeDir), "vise_core.dll"),
+    part(Look::At(Dest::ExeDir), ".vise-install-manifest.json"),
+    Mark {
+        look: Look::At(Dest::ExeDir),
+        name: "xinput1_4.dll",
+        role: Role::Switch,
+        inside: Some("vise_core.dll"),
+    },
+];
+const MODMEE_MARKS: &[Mark] = &[
+    mark(Look::At(Dest::ExeDir), "plugins/modmee.asi"),
+    parked(Look::At(Dest::ExeDir), "plugins/disabled/modmee.asi"),
+    parked(Look::At(Dest::ExeDir), "plugins/.disabled/modmee.asi"),
+    extra(Look::At(Dest::ExeDir), "plugins/modmee_core/"),
+];
+const NO_MARKS: &[Mark] = &[];
+
 const RECIPES: &[Recipe] = &[
     Recipe {
         id: "kerosene",
@@ -205,6 +294,8 @@ const RECIPES: &[Recipe] = &[
                 places: KEROSENE_DARNER,
             },
         ],
+        marks: KEROSENE_MARKS,
+        whiskey: None,
     },
     Recipe {
         id: "worldsmith",
@@ -236,6 +327,8 @@ const RECIPES: &[Recipe] = &[
                 places: WS_DARNER,
             },
         ],
+        marks: WS_MARKS,
+        whiskey: None,
     },
     Recipe {
         id: "achievements",
@@ -257,6 +350,8 @@ const RECIPES: &[Recipe] = &[
                 places: ACH_VODKA,
             },
         ],
+        marks: ACH_MARKS,
+        whiskey: None,
     },
     Recipe {
         id: "protagonistSwap",
@@ -283,6 +378,8 @@ const RECIPES: &[Recipe] = &[
                 places: PS_DARNER,
             },
         ],
+        marks: PS_MARKS,
+        whiskey: None,
     },
     Recipe {
         id: "mfgUnlocker",
@@ -314,6 +411,8 @@ const RECIPES: &[Recipe] = &[
                 places: MFG_DARNER,
             },
         ],
+        marks: MFG_MARKS,
+        whiskey: Some("mfg"),
     },
     Recipe {
         id: "vise",
@@ -328,6 +427,8 @@ const RECIPES: &[Recipe] = &[
             asset: "-windows-x64.zip",
             places: VISE_LARP,
         }],
+        marks: VISE_MARKS,
+        whiskey: Some("vise-bundle"),
     },
     Recipe {
         id: "modmee",
@@ -342,6 +443,8 @@ const RECIPES: &[Recipe] = &[
             asset: ".zip",
             places: MODMEE_LARP,
         }],
+        marks: MODMEE_MARKS,
+        whiskey: None,
     },
     Recipe {
         id: "enmaArabic",
@@ -363,6 +466,8 @@ const RECIPES: &[Recipe] = &[
                 places: TOOL,
             },
         ],
+        marks: NO_MARKS,
+        whiskey: None,
     },
     Recipe {
         id: "larpTrainer",
@@ -377,6 +482,8 @@ const RECIPES: &[Recipe] = &[
             asset: "larp-trainer.exe",
             places: TOOL,
         }],
+        marks: NO_MARKS,
+        whiskey: None,
     },
     Recipe {
         id: "controllerIcons",
@@ -398,11 +505,17 @@ const RECIPES: &[Recipe] = &[
                 places: TOOL,
             },
         ],
+        marks: NO_MARKS,
+        whiskey: None,
     },
 ];
 
 const LOADERS: [&str; 4] = ["xinput1_4.dll", "winmm.dll", "dxgi.dll", "version.dll"];
 const MAX_DOWNLOAD: u64 = 256 << 20;
+const OFF: [&str; 2] = [".disabled", ".off"];
+const MAX_SNIFF: u64 = 32 << 20;
+const MAX_LISTED: usize = 200;
+const WHISKEY_RECORD: &str = ".whiskey-addon.json";
 
 #[derive(Clone, Serialize, Deserialize, Debug)]
 pub(crate) struct Installed {
@@ -414,6 +527,26 @@ pub(crate) struct Installed {
     pub files: Vec<PathBuf>,
     pub backups: Vec<(PathBuf, PathBuf)>,
     pub tool: Option<PathBuf>,
+    #[serde(default)]
+    pub off: bool,
+    #[serde(default)]
+    pub by: Option<String>,
+    #[serde(default)]
+    pub version: Option<String>,
+}
+
+#[derive(Serialize, Debug, PartialEq)]
+pub(crate) struct Managed {
+    pub tool: &'static str,
+    pub folder: String,
+    pub mods: Vec<ManagedMod>,
+}
+
+#[derive(Serialize, Debug, PartialEq)]
+pub(crate) struct ManagedMod {
+    pub name: String,
+    pub on: bool,
+    pub version: Option<String>,
 }
 
 #[derive(Clone, Serialize, Debug)]
@@ -449,6 +582,7 @@ pub(crate) struct Port {
     pub exe: PathBuf,
     pub family: Family,
     pub mods: Option<PathBuf>,
+    pub found_mods: Vec<PathBuf>,
 }
 
 impl Port {
@@ -461,7 +595,35 @@ impl Port {
             exe,
             family,
             mods: None,
+            found_mods: Vec::new(),
         })
+    }
+
+    pub(crate) fn with_found_mods(mut self, mods: Vec<PathBuf>) -> Port {
+        self.found_mods = mods;
+        self
+    }
+
+    fn mods_dirs(&self) -> Vec<PathBuf> {
+        let own = match self.family {
+            Family::Larp => Dest::LarpMods,
+            Family::Vodka => Dest::ExeMods,
+            Family::Victory => Dest::VictoryMods,
+            Family::Darner => Dest::DarnerMods,
+        };
+        let mut out: Vec<PathBuf> = self.dir(own).into_iter().collect();
+        for dir in &self.found_mods {
+            add_path(&mut out, dir.clone());
+        }
+        out
+    }
+
+    fn look_in(&self, look: Look) -> Vec<PathBuf> {
+        match look {
+            Look::At(dest) => self.dir(dest).into_iter().collect(),
+            Look::Root => vec![self.larp_root()],
+            Look::Mods => self.mods_dirs(),
+        }
     }
 
     fn exe_dir(&self) -> PathBuf {
@@ -545,22 +707,227 @@ fn read_manifest(port_key: &str, id: &str) -> Option<Installed> {
     serde_json::from_str(&text).ok()
 }
 
-fn found_in_place(recipe: &Recipe, port: &Port) -> Option<Installed> {
-    let plan = recipe.plans.iter().find(|p| p.family == port.family)?;
-    let mut files = Vec::new();
-    for place in plan.places {
-        let name = match (place.take, place.rename) {
-            (Take::Raw, Some(name)) => name,
-            _ => return None,
-        };
-        let path = port.dir(place.dest)?.join(name);
-        if !path.is_file() {
-            return None;
+fn plain_path(path: &Path) -> String {
+    let text = path.to_string_lossy().replace('/', "\\");
+    let text = text.strip_prefix(r"\\?\").unwrap_or(&text);
+    text.trim_end_matches('\\').to_lowercase()
+}
+
+fn same_path(a: &Path, b: &Path) -> bool {
+    plain_path(a) == plain_path(b)
+}
+
+fn add_path(list: &mut Vec<PathBuf>, dir: PathBuf) {
+    if !list.iter().any(|known| same_path(known, &dir)) {
+        list.push(dir);
+    }
+}
+
+fn at(dir: &Path, name: &str) -> PathBuf {
+    name.split('/')
+        .fold(dir.to_path_buf(), |path, part| path.join(part))
+}
+
+fn mentions(path: &Path, text: &str) -> bool {
+    let Ok(file) = File::open(path) else {
+        return false;
+    };
+    let mut bytes = Vec::new();
+    if file.take(MAX_SNIFF).read_to_end(&mut bytes).is_err() {
+        return false;
+    }
+    let wide: Vec<u8> = text.encode_utf16().flat_map(u16::to_le_bytes).collect();
+    [text.as_bytes(), wide.as_slice()]
+        .iter()
+        .any(|needle| bytes.windows(needle.len()).any(|window| window == *needle))
+}
+
+fn read_capped(path: &Path, cap: u64) -> Option<String> {
+    let file = File::open(path).ok()?;
+    let mut bytes = Vec::new();
+    file.take(cap).read_to_end(&mut bytes).ok()?;
+    let bytes = bytes.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(&bytes);
+    Some(String::from_utf8_lossy(bytes).into_owned())
+}
+
+fn local_folder(text: &str) -> Option<PathBuf> {
+    let text = text.trim().trim_matches('"').trim();
+    let separator = |c: char| c == '\\' || c == '/';
+    let mut chars = text.chars();
+    let doubled = chars.next().is_some_and(separator) && chars.next().is_some_and(separator);
+    let path = Path::new(text);
+    (path.is_absolute() && !doubled && !text.contains("://")).then(|| path.to_path_buf())
+}
+
+#[derive(Debug, PartialEq)]
+struct Listed {
+    layer: String,
+    folders: Vec<PathBuf>,
+}
+
+fn parse_installs(text: &str) -> Vec<Listed> {
+    text.lines()
+        .filter_map(|line| {
+            let fields: Vec<&str> = line.split('|').collect();
+            let [layer, _, target, mods] = fields.as_slice() else {
+                return None;
+            };
+            let mods = local_folder(mods)?;
+            Some(Listed {
+                layer: layer.trim().to_ascii_lowercase(),
+                folders: std::iter::once(mods).chain(local_folder(target)).collect(),
+            })
+        })
+        .collect()
+}
+
+fn kerosene_installs() -> Vec<Listed> {
+    local_app_data()
+        .and_then(|dir| read_capped(&dir.join("Kerosene").join("installs.txt"), 1 << 20))
+        .map(|text| parse_installs(&text))
+        .unwrap_or_default()
+}
+
+fn kerosene_dirs(port: &Port, listed: &[Listed]) -> Vec<PathBuf> {
+    let mut homes = vec![port.exe_dir(), port.larp_root()];
+    homes.extend(port.mods_dirs());
+    let word = match port.family {
+        Family::Victory => Some("victory"),
+        Family::Darner => Some("darner"),
+        _ => None,
+    };
+    let mut out = Vec::new();
+    for line in listed {
+        let same_family = word.is_some_and(|w| line.layer.contains(w));
+        for folder in &line.folders {
+            if same_family || homes.iter().any(|home| same_path(home, folder)) {
+                add_path(&mut out, folder.clone());
+                add_path(&mut out, folder.join("mods"));
+            }
         }
-        files.push(path);
+    }
+    out
+}
+
+struct WhiskeyAddon {
+    name: Option<String>,
+    version: Option<String>,
+    on: bool,
+}
+
+fn short_text(text: &str) -> bool {
+    (1..=60).contains(&text.chars().count()) && !text.chars().any(char::is_control)
+}
+
+fn looks_like_version(text: &str) -> bool {
+    let digits = text.strip_prefix(['v', 'V']).unwrap_or(text).chars().next();
+    short_text(text) && digits.is_some_and(|c| c.is_ascii_digit())
+}
+
+fn whiskey_addon(dir: &Path) -> Option<WhiskeyAddon> {
+    let text = read_capped(&dir.join(WHISKEY_RECORD), 64 << 10)?;
+    let meta: serde_json::Value = serde_json::from_str(&text).ok()?;
+    let text_of = |key: &str| {
+        meta[key]
+            .as_str()
+            .map(str::trim)
+            .filter(|s| short_text(s))
+            .map(str::to_owned)
+    };
+    Some(WhiskeyAddon {
+        name: text_of("name"),
+        version: text_of("version").filter(|v| looks_like_version(v)),
+        on: meta["enabled"].as_bool().unwrap_or(true),
+    })
+}
+
+fn found_in_place(recipe: &Recipe, port: &Port) -> Option<Installed> {
+    found_with(recipe, port, &kerosene_installs())
+}
+
+fn found_with(recipe: &Recipe, port: &Port, listed: &[Listed]) -> Option<Installed> {
+    if recipe.marks.is_empty() {
+        return None;
+    }
+    let kerosene = if recipe.id == "kerosene" {
+        kerosene_dirs(port, listed)
+    } else {
+        Vec::new()
+    };
+    let (mut files, mut extras) = (Vec::new(), Vec::new());
+    let mut by = None;
+    let (mut switch_on, mut part_off) = (false, false);
+    for mark in recipe.marks {
+        let mut dirs = port.look_in(mark.look);
+        if mark.look == Look::Mods {
+            for dir in &kerosene {
+                add_path(&mut dirs, dir.clone());
+            }
+        }
+        let name = mark.name.trim_end_matches('/');
+        let folder = name.len() < mark.name.len();
+        let named = |path: &Path| {
+            if folder {
+                path.is_dir()
+            } else {
+                path.is_file() && mark.inside.is_none_or(|text| mentions(path, text))
+            }
+        };
+        let (mut on, mut off) = (false, false);
+        for dir in &dirs {
+            let plain = Some(at(dir, name)).filter(|path| named(path));
+            let parked: Vec<PathBuf> = OFF
+                .iter()
+                .map(|suffix| at(dir, &format!("{name}{suffix}")))
+                .filter(|path| named(path))
+                .collect();
+            if plain.is_none() && parked.is_empty() {
+                continue;
+            }
+            let list = if mark.role == Role::Extra {
+                &mut extras
+            } else {
+                &mut files
+            };
+            if let Some(path) = plain {
+                if mark.role == Role::Parked {
+                    off = true;
+                } else {
+                    on = true;
+                }
+                add_path(list, path);
+            }
+            off |= !parked.is_empty();
+            for path in parked {
+                add_path(list, path);
+            }
+            if mark.role != Role::Extra && kerosene.iter().any(|k| same_path(k, dir)) {
+                by = Some("Kerosene".to_owned());
+            }
+        }
+        match mark.role {
+            Role::Part => part_off |= off && !on,
+            Role::Switch | Role::Parked => switch_on |= on,
+            Role::Extra => {}
+        }
     }
     if files.is_empty() {
         return None;
+    }
+    for path in extras {
+        add_path(&mut files, path);
+    }
+    let has_switch = recipe
+        .marks
+        .iter()
+        .any(|m| matches!(m.role, Role::Switch | Role::Parked));
+    let mut version = None;
+    if let Some(record) = recipe
+        .whiskey
+        .and_then(|sub| whiskey_addon(&port.exe_dir().join(sub)))
+    {
+        by = Some("Whiskey".to_owned());
+        version = record.version;
     }
     Some(Installed {
         id: recipe.id.to_string(),
@@ -571,7 +938,106 @@ fn found_in_place(recipe: &Recipe, port: &Port) -> Option<Installed> {
         files,
         backups: Vec::new(),
         tool: None,
+        off: (has_switch && !switch_on) || part_off,
+        by,
+        version,
     })
+}
+
+pub(crate) fn spot_mods(spots: &[crate::elsewhere::Spot], exe: &Path) -> Vec<PathBuf> {
+    let root = crate::elsewhere::port_root(exe);
+    let mut out = Vec::new();
+    for spot in spots
+        .iter()
+        .filter(|s| same_path(Path::new(&s.program), exe) || same_path(Path::new(&s.folder), &root))
+    {
+        let home = Path::new(&spot.folder);
+        if home.is_absolute() {
+            add_path(&mut out, home.join("mods"));
+        }
+    }
+    out
+}
+
+fn mods_in(folder: &Path) -> Vec<ManagedMod> {
+    let mut mods: Vec<ManagedMod> = fs::read_dir(folder)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter(|entry| entry.file_type().is_ok_and(|kind| kind.is_file()))
+        .filter_map(|entry| {
+            let name = entry.file_name().to_string_lossy().into_owned();
+            let lower = name.to_ascii_lowercase();
+            let (rest, on) = OFF
+                .iter()
+                .find_map(|suffix| lower.strip_suffix(suffix))
+                .map_or((lower.as_str(), true), |rest| (rest, false));
+            let stem = rest.strip_suffix(".dll").filter(|s| !s.is_empty())?.len();
+            Some(ManagedMod {
+                name: name[..stem].to_owned(),
+                on,
+                version: None,
+            })
+        })
+        .take(MAX_LISTED)
+        .collect();
+    mods.sort_by(|a, b| {
+        a.name
+            .to_lowercase()
+            .cmp(&b.name.to_lowercase())
+            .then(b.on.cmp(&a.on))
+    });
+    mods
+}
+
+fn viper(game: &Path) -> Option<Managed> {
+    if !game.join("viper.toml").is_file() {
+        return None;
+    }
+    let folder = game.join("mods");
+    let mods = mods_in(&folder);
+    (!mods.is_empty()).then(|| Managed {
+        tool: "VIper",
+        mods,
+        folder: folder.display().to_string(),
+    })
+}
+
+fn whiskey_addons(port: &Port) -> Option<Managed> {
+    let folder = port.exe_dir().join("addons");
+    let mut mods: Vec<ManagedMod> = fs::read_dir(&folder)
+        .ok()?
+        .flatten()
+        .filter(|entry| entry.file_type().is_ok_and(|kind| kind.is_dir()))
+        .take(MAX_LISTED)
+        .filter_map(|entry| {
+            let record = whiskey_addon(&entry.path())?;
+            Some(ManagedMod {
+                name: record
+                    .name
+                    .unwrap_or_else(|| entry.file_name().to_string_lossy().into_owned()),
+                on: record.on,
+                version: record.version,
+            })
+        })
+        .collect();
+    if mods.is_empty() {
+        return None;
+    }
+    mods.sort_by_key(|m| m.name.to_lowercase());
+    Some(Managed {
+        tool: "Whiskey",
+        folder: folder.display().to_string(),
+        mods,
+    })
+}
+
+pub(crate) fn managed(port: Option<&Port>, game: Option<&Path>) -> Vec<Managed> {
+    let game = game.filter(|g| g.is_absolute());
+    [game.and_then(viper), port.and_then(whiskey_addons)]
+        .into_iter()
+        .flatten()
+        .collect()
 }
 
 fn job_key(port_key: &str, id: &str) -> String {
@@ -580,6 +1046,11 @@ fn job_key(port_key: &str, id: &str) -> String {
 
 pub(crate) fn view(port: Option<&Port>, nvidia: bool) -> View {
     let jobs = JOBS.lock().unwrap().clone();
+    let listed = if port.is_some() {
+        kerosene_installs()
+    } else {
+        Vec::new()
+    };
     let mods = RECIPES
         .iter()
         .map(|r| {
@@ -598,7 +1069,7 @@ pub(crate) fn view(port: Option<&Port>, nvidia: bool) -> View {
                 installed: key
                     .as_deref()
                     .and_then(|k| read_manifest(k, r.id))
-                    .or_else(|| port.and_then(|p| found_in_place(r, p))),
+                    .or_else(|| port.and_then(|p| found_with(r, p, &listed))),
                 job: key.and_then(|k| jobs.get(&job_key(&k, r.id)).cloned()),
             }
         })
@@ -616,6 +1087,12 @@ pub(crate) fn start(id: &str, port: Port, remove: bool, ctx: &Ctx) -> Result<(),
         .ok_or_else(|| format!("Unknown mod: {id}"))?;
     if !remove && !recipe.plans.iter().any(|p| p.family == port.family) {
         return Err("This mod does not support this port.".into());
+    }
+    if read_manifest(&port.key(), recipe.id).is_none() && found_in_place(recipe, &port).is_some() {
+        return Err(msg_str!(
+            "Another tool installed this mod on this port, so DVR leaves it as it is. Change or remove it with that tool."
+        )
+        .into());
     }
     let key = job_key(&port.key(), recipe.id);
     {
@@ -1059,8 +1536,16 @@ fn install(recipe: &Recipe, port: &Port) -> Result<(), String> {
         .find(|p| p.family == port.family)
         .ok_or("This mod does not support this port.")?;
     let key = port.key();
+    if read_manifest(&key, recipe.id).is_none() && found_in_place(recipe, port).is_some() {
+        return Err(format!("found:{}", recipe.id));
+    }
     if let Some(need) = recipe.needs {
-        if read_manifest(&key, need).is_none() {
+        let have = read_manifest(&key, need).is_some()
+            || RECIPES
+                .iter()
+                .find(|r| r.id == need)
+                .is_some_and(|r| found_in_place(r, port).is_some());
+        if !have {
             return Err(format!("needs:{need}"));
         }
     }
@@ -1104,6 +1589,9 @@ fn install(recipe: &Recipe, port: &Port) -> Result<(), String> {
                 files: vec![tool.clone()],
                 backups: Vec::new(),
                 tool: Some(tool),
+                off: false,
+                by: None,
+                version: None,
             },
         );
     }
@@ -1181,6 +1669,9 @@ fn install(recipe: &Recipe, port: &Port) -> Result<(), String> {
             files: written,
             backups,
             tool: None,
+            off: false,
+            by: None,
+            version: None,
         },
     )
 }
@@ -1196,12 +1687,13 @@ fn save(key: &str, installed: Installed) -> Result<(), String> {
 
 fn uninstall(recipe: &Recipe, port: &Port) -> Result<(), String> {
     let key = port.key();
-    let installed = read_manifest(&key, recipe.id)
-        .or_else(|| found_in_place(recipe, port))
-        .ok_or("Not installed.")?;
+    let installed = read_manifest(&key, recipe.id).ok_or("Not installed.")?;
     let dependents: Vec<&str> = RECIPES
         .iter()
-        .filter(|r| r.needs == Some(recipe.id) && read_manifest(&key, r.id).is_some())
+        .filter(|r| {
+            r.needs == Some(recipe.id)
+                && (read_manifest(&key, r.id).is_some() || found_in_place(r, port).is_some())
+        })
         .map(|r| r.id)
         .collect();
     if let Some(d) = dependents.first() {
@@ -1306,11 +1798,7 @@ mod tests {
 
     #[test]
     fn larp_root_is_above_bin() {
-        let port = Port {
-            exe: PathBuf::from("C:/Larp/bin/larp.exe"),
-            family: Family::Larp,
-            mods: None,
-        };
+        let port = Port::from_program(PathBuf::from("C:/Larp/bin/larp.exe")).unwrap();
         assert_eq!(
             port.dir(Dest::LarpMods).unwrap(),
             PathBuf::from("C:/Larp/mods")
@@ -1323,11 +1811,7 @@ mod tests {
             port.dir(Dest::ExeMfg).unwrap(),
             PathBuf::from("C:/Larp/bin/mfg")
         );
-        let flat = Port {
-            exe: PathBuf::from("C:/Vodka/vodka.exe"),
-            family: Family::Vodka,
-            mods: None,
-        };
+        let flat = Port::from_program(PathBuf::from("C:/Vodka/vodka.exe")).unwrap();
         assert_eq!(
             flat.dir(Dest::ExeMods).unwrap(),
             PathBuf::from("C:/Vodka/mods")
@@ -1422,20 +1906,409 @@ mod tests {
         }
     }
 
+    fn scratch(name: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("dvr-mod-found-{name}-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    fn put(path: PathBuf, bytes: &[u8]) -> PathBuf {
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(&path, bytes).unwrap();
+        path
+    }
+
+    fn port_at(exe: PathBuf) -> Port {
+        Port::from_program(put(exe, b"MZ")).unwrap()
+    }
+
+    fn recipe(id: &str) -> &'static Recipe {
+        RECIPES.iter().find(|r| r.id == id).unwrap()
+    }
+
+    fn found(id: &str, port: &Port) -> Option<Installed> {
+        found_with(recipe(id), port, &[])
+    }
+
+    fn vise_loader() -> Vec<u8> {
+        let mut bytes = b"MZ proxy".to_vec();
+        bytes.extend(std::iter::repeat_n(0u8, 64));
+        bytes.extend("vise_core.dll".encode_utf16().flat_map(u16::to_le_bytes));
+        bytes
+    }
+
+    #[test]
+    fn each_mod_is_found_by_its_own_marks() {
+        let root = scratch("marks");
+        let larp = port_at(root.join("Larp").join("bin").join("larp.exe"));
+        for r in RECIPES {
+            assert!(found_with(r, &larp, &[]).is_none(), "{}", r.id);
+        }
+        put(root.join("Larp/mods/worldsmith.dll"), b"ws");
+        put(root.join("Larp/mods/Achievements.dll"), b"ach");
+        put(root.join("Larp/mods/Kerosene.asi"), b"menu");
+        put(root.join("Larp/bin/plugins/modmee.asi"), b"modmee");
+        for id in ["worldsmith", "achievements", "kerosene", "modmee"] {
+            let hit = found(id, &larp).unwrap_or_else(|| panic!("{id} not found"));
+            assert_eq!(
+                (hit.tag.as_str(), hit.off, hit.by.as_deref()),
+                ("found", false, None),
+                "{id}"
+            );
+            assert_eq!(hit.files.len(), 1, "{id}");
+        }
+        assert!(found("mfgUnlocker", &larp).is_none());
+        assert!(found("vise", &larp).is_none());
+
+        let vodka = port_at(root.join("Vodka").join("vodka.exe"));
+        put(root.join("Vodka/mods/protagonist-swap.dll"), b"swap");
+        assert!(found("protagonistSwap", &vodka).is_some());
+
+        let _ = fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn mfg_unlocker_is_found_where_each_launcher_puts_it() {
+        let root = scratch("mfg");
+        let cases: [(&str, &str); 5] = [
+            ("dvr", "bin/mfg/MFGUnlocker.dll"),
+            ("whiskey", "bin/mfg/winmm.dll"),
+            ("larpcity", "mfg/MFGUnlocker.dll"),
+            ("americas", "mods/MFGUnlocker.dll"),
+            ("none", "bin/mods/MFGUnlocker.dll"),
+        ];
+        for (name, file) in cases {
+            let port = port_at(root.join(name).join("bin").join("larp.exe"));
+            put(at(&root.join(name), file), b"mfg");
+            assert_eq!(
+                found("mfgUnlocker", &port).is_some(),
+                name != "none",
+                "{name}"
+            );
+        }
+        let flat = port_at(root.join("flat").join("vodka.exe"));
+        put(root.join("flat/mfg/MFGUnlocker.dll"), b"mfg");
+        assert_eq!(found("mfgUnlocker", &flat).unwrap().files.len(), 1);
+        let release = root.join("AL/sources/vodka/target/release");
+        let vodka = port_at(release.join("vodka.exe"));
+        let vodka_root = root.join("larp");
+        put(vodka_root.join("mods").join("MFGUnlocker.dll"), b"mfg");
+        put(vodka_root.join("mods").join("worldsmith.dll"), b"ws");
+        put(vodka_root.join("mods").join("Achievements.dll"), b"ach");
+        for id in ["mfgUnlocker", "worldsmith", "achievements"] {
+            assert!(found(id, &vodka).is_none(), "{id} before the spot");
+        }
+        let vodka = vodka.with_found_mods(vec![vodka_root.join("mods")]);
+        for id in ["mfgUnlocker", "worldsmith", "achievements"] {
+            assert!(
+                found(id, &vodka).is_some(),
+                "{id} in the spot's mods folder"
+            );
+        }
+        let _ = fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn vise_is_found_by_its_core_its_manifest_or_its_own_loader() {
+        let root = scratch("vise");
+        let bin = |name: &str| root.join(name).join("bin");
+        let core = port_at(bin("core").join("larp.exe"));
+        put(bin("core").join("vise_core.dll"), b"core");
+        let hit = found("vise", &core).unwrap();
+        assert!(hit.off, "no loader: VISE does not start");
+
+        let manifest = port_at(bin("manifest").join("larp.exe"));
+        put(bin("manifest").join(".vise-install-manifest.json"), b"{}");
+        assert!(found("vise", &manifest).is_some());
+
+        let loader = port_at(bin("loader").join("larp.exe"));
+        put(bin("loader").join("xinput1_4.dll"), &vise_loader());
+        let hit = found("vise", &loader).unwrap();
+        assert!(!hit.off);
+
+        let other = port_at(bin("other").join("larp.exe"));
+        put(
+            bin("other").join("xinput1_4.dll"),
+            b"MZ another mod's loader",
+        );
+        assert!(
+            found("vise", &other).is_none(),
+            "an xinput1_4.dll of another mod"
+        );
+
+        let parked = port_at(bin("parked").join("larp.exe"));
+        put(bin("parked").join("vise_core.dll"), b"core");
+        put(bin("parked").join("xinput1_4.dll.disabled"), &vise_loader());
+        let hit = found("vise", &parked).unwrap();
+        assert!(hit.off, "the loader is turned off");
+        assert_eq!(hit.files.len(), 2);
+        put(bin("parked").join("xinput1_4.dll"), &vise_loader());
+        assert!(!found("vise", &parked).unwrap().off);
+        let _ = fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn a_disabled_mod_is_installed_but_off() {
+        let root = scratch("off");
+        let larp = port_at(root.join("Larp").join("bin").join("larp.exe"));
+        put(root.join("Larp/mods/worldsmith.dll.disabled"), b"ws");
+        let hit = found("worldsmith", &larp).unwrap();
+        assert!(hit.off);
+        assert!(hit.files[0].ends_with("worldsmith.dll.disabled"));
+        put(root.join("Larp/mods/worldsmith.dll"), b"ws");
+        assert!(!found("worldsmith", &larp).unwrap().off);
+
+        put(root.join("Larp/mods/Kerosene.asi.off"), b"menu");
+        assert!(found("kerosene", &larp).unwrap().off);
+
+        put(root.join("Larp/bin/plugins/disabled/modmee.asi"), b"modmee");
+        assert!(found("modmee", &larp).unwrap().off, "moved aside by VISE");
+        put(root.join("Larp/bin/plugins/modmee.asi"), b"modmee");
+        assert!(!found("modmee", &larp).unwrap().off);
+
+        put(root.join("Larp/bin/vise_core.dll.disabled"), b"core");
+        put(root.join("Larp/bin/xinput1_4.dll"), &vise_loader());
+        assert!(found("vise", &larp).unwrap().off, "its core is turned off");
+        let _ = fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn a_mods_folder_left_behind_is_not_an_install() {
+        let root = scratch("folders");
+        let larp = port_at(root.join("Larp").join("bin").join("larp.exe"));
+        fs::create_dir_all(root.join("Larp/mods/Kerosene")).unwrap();
+        fs::create_dir_all(root.join("Larp/bin/plugins/modmee_core")).unwrap();
+        put(root.join("Larp/mods/kerosene.txt"), b"not a folder mark");
+        for id in ["kerosene", "modmee"] {
+            assert!(found(id, &larp).is_none(), "{id}: only its data is left");
+        }
+        put(root.join("Larp/mods/Kerosene.asi"), b"menu");
+        put(
+            root.join("Larp/bin/plugins/.disabled/modmee.asi"),
+            b"modmee",
+        );
+        for (id, off) in [("kerosene", false), ("modmee", true)] {
+            let hit = found(id, &larp).unwrap_or_else(|| panic!("{id}"));
+            assert_eq!(hit.off, off, "{id}");
+            assert_eq!(hit.files.len(), 2, "{id}: the mod and its folder");
+            assert!(hit.files[1].is_dir(), "{id}");
+        }
+        let elsewhere = port_at(root.join("Other").join("bin").join("larp.exe"));
+        put(root.join("Other/mods/Kerosene"), b"a file, not the folder");
+        put(root.join("Other/mods/Kerosene.asi"), b"menu");
+        assert_eq!(found("kerosene", &elsewhere).unwrap().files.len(), 1);
+        let _ = fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn kerosenes_own_list_points_at_its_copies() {
+        let root = scratch("kerosene");
+        let larp_root = root.join("Larp");
+        let larp = port_at(larp_root.join("bin").join("larp.exe"));
+        let list = format!(
+            "larp|larp|{dir}|{mods}\r\n\r\nMiniXS|any|minixs|{minixs}\nnot a folder\n{mods}\nNerr|larp|{dir}|\\\\203.0.113.5\\s\\mods\nbandaid|larp|{dir}|\n",
+            dir = larp_root.display(),
+            mods = larp_root.join("mods").display(),
+            minixs = root.join("minixs").join("mods").display(),
+        );
+        let listed = parse_installs(&list);
+        assert_eq!(listed.len(), 2);
+        assert_eq!(listed[0].layer, "larp");
+        assert_eq!(
+            listed[0].folders,
+            [larp_root.join("mods"), larp_root.clone()]
+        );
+        assert_eq!(listed[1].layer, "minixs");
+        assert_eq!(listed[1].folders, [root.join("minixs").join("mods")]);
+        assert!(found_with(recipe("kerosene"), &larp, &listed).is_none());
+        put(larp_root.join("mods").join("Kerosene.asi"), b"menu");
+        let hit = found_with(recipe("kerosene"), &larp, &listed).unwrap();
+        assert_eq!(hit.by.as_deref(), Some("Kerosene"));
+        assert_eq!(found("kerosene", &larp).unwrap().by, None);
+
+        let victory = port_at(root.join("VIctory").join("victory.exe"));
+        let home = root.join("victory-home").join("mods");
+        put(home.join("Kerosene.asi"), b"menu");
+        let listed = parse_installs(&format!(
+            "VIctory / foxhound / Ocean Drive|vd|victory|{}\n",
+            home.display()
+        ));
+        let hit = found_with(recipe("kerosene"), &victory, &listed).unwrap();
+        assert_eq!(hit.by.as_deref(), Some("Kerosene"));
+        let darner = port_at(root.join("Darner").join("darner.exe"));
+        assert!(found_with(recipe("kerosene"), &darner, &listed).is_none());
+        let elsewhere = port_at(root.join("Other").join("bin").join("larp.exe"));
+        assert!(found_with(recipe("kerosene"), &elsewhere, &listed).is_none());
+        let _ = fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn whiskey_records_name_the_tool_and_its_add_ons() {
+        let root = scratch("whiskey");
+        let bin = root.join("WHISKEY LAUNCHER").join("bin");
+        let port = port_at(bin.join("larp.exe"));
+        put(bin.join("mfg").join("MFGUnlocker.dll"), b"mfg");
+        put(
+            bin.join("mfg").join(WHISKEY_RECORD),
+            br#"{"version":"v1.4.0","source":"github"}"#,
+        );
+        let hit = found("mfgUnlocker", &port).unwrap();
+        assert_eq!(hit.by.as_deref(), Some("Whiskey"));
+        assert_eq!(hit.version.as_deref(), Some("v1.4.0"));
+
+        put(bin.join("vise_core.dll"), b"core");
+        put(bin.join(".vise-install-manifest.json"), b"{}");
+        put(bin.join("xinput1_4.dll.disabled"), &vise_loader());
+        put(
+            bin.join("vise-bundle").join(WHISKEY_RECORD),
+            br#"{"version":"VISE.zip","source":"local-zip"}"#,
+        );
+        let hit = found("vise", &port).unwrap();
+        assert!(hit.off);
+        assert_eq!(hit.by.as_deref(), Some("Whiskey"));
+        assert_eq!(hit.version, None, "a file name is not a version");
+
+        assert!(managed(Some(&port), None).is_empty());
+        put(
+            bin.join("addons").join("photo-mode").join(WHISKEY_RECORD),
+            br#"{"name":"Photo Mode","version":"Custom Add-on","source":"local","enabled":false}"#,
+        );
+        put(
+            bin.join("addons").join("photo-mode").join("photo.asi"),
+            b"asi",
+        );
+        put(
+            bin.join("addons").join("hud").join(WHISKEY_RECORD),
+            br#"{"version":"2.1","source":"local-file"}"#,
+        );
+        fs::create_dir_all(bin.join("addons").join("empty")).unwrap();
+        let list = managed(Some(&port), None);
+        assert_eq!(list.len(), 1);
+        assert_eq!(list[0].tool, "Whiskey");
+        assert_eq!(
+            list[0].mods,
+            [
+                ManagedMod {
+                    name: "hud".into(),
+                    on: true,
+                    version: Some("2.1".into()),
+                },
+                ManagedMod {
+                    name: "Photo Mode".into(),
+                    on: false,
+                    version: None,
+                },
+            ]
+        );
+        let _ = fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn viper_lists_the_game_mods_it_manages() {
+        let game = scratch("viper");
+        put(game.join("viper.toml"), b"[mods]");
+        put(game.join("mods").join("trainer.toml"), b"settings");
+        assert!(managed(None, Some(&game)).is_empty(), "no mods to list");
+        fs::remove_file(game.join("viper.toml")).unwrap();
+        put(game.join("mods").join("trainer.dll"), b"a");
+        put(game.join("mods").join("Camera.dll.disabled"), b"b");
+        put(game.join("mods").join("Speed.DLL.off"), b"c");
+        put(game.join("mods").join(".dll"), b"e");
+        put(game.join("mods").join("notes.disabled"), b"f");
+        put(game.join("mods").join(".backups").join("old.dll"), b"g");
+        assert!(managed(None, Some(&game)).is_empty(), "no viper.toml");
+        put(game.join("viper.toml"), b"[mods]");
+        let list = managed(None, Some(&game));
+        assert_eq!(list.len(), 1);
+        assert_eq!(list[0].tool, "VIper");
+        assert_eq!(list[0].folder, game.join("mods").display().to_string());
+        let mod_named = |name: &str, on: bool| ManagedMod {
+            name: name.into(),
+            on,
+            version: None,
+        };
+        assert_eq!(
+            list[0].mods,
+            [
+                mod_named("Camera", false),
+                mod_named("Speed", false),
+                mod_named("trainer", true),
+            ]
+        );
+        assert!(managed(None, Some(Path::new("relative"))).is_empty());
+        let _ = fs::remove_dir_all(game);
+    }
+
+    #[test]
+    fn a_found_mod_is_never_installed_a_second_time() {
+        let root = scratch("twice");
+        let larp = port_at(root.join("Larp").join("bin").join("larp.exe"));
+        put(root.join("Larp/mods/worldsmith.dll.disabled"), b"ws");
+        let ctx = Ctx::new(|| {});
+        for remove in [false, true] {
+            let refused = start("worldsmith", larp.clone(), remove, &ctx).unwrap_err();
+            assert!(
+                refused.starts_with("Another tool installed this mod"),
+                "{refused}"
+            );
+        }
+        let job = job_key(&larp.key(), "worldsmith");
+        assert!(
+            !JOBS.lock().unwrap().contains_key(&job),
+            "no job was started"
+        );
+        if cfg!(windows) {
+            assert_eq!(
+                install(recipe("worldsmith"), &larp).unwrap_err(),
+                "found:worldsmith"
+            );
+        }
+        assert_eq!(
+            fs::read(root.join("Larp/mods/worldsmith.dll.disabled")).unwrap(),
+            b"ws"
+        );
+        assert!(!root.join("Larp/mods/worldsmith.dll").exists());
+        let _ = fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn a_spots_mods_folder_is_only_the_one_beside_its_program() {
+        use crate::elsewhere::Spot;
+        let root = scratch("spot");
+        let source = root.join("AmericasLauncher").join("sources").join("vodka");
+        let exe = source.join("target").join("release").join("vodka.exe");
+        let spot = |folder: &Path, program: &Path, data: Option<PathBuf>| Spot {
+            launcher: "Americas Launcher".into(),
+            repo: "skuza-oss/vodka".into(),
+            label: "Vodka".into(),
+            folder: folder.display().to_string(),
+            program: program.display().to_string(),
+            version: None,
+            data: data.map(|d| d.display().to_string()),
+            cache: None,
+            ..Default::default()
+        };
+        let spots = [
+            spot(&source, &exe, Some(root.join("larp").join("data"))),
+            spot(
+                &root.join("Other"),
+                &root.join("Other").join("vodka.exe"),
+                None,
+            ),
+            spot(Path::new(""), &exe, Some(PathBuf::from("data"))),
+        ];
+        assert_eq!(spot_mods(&spots, &exe), [source.join("mods")]);
+        assert!(spot_mods(&spots, &root.join("Third").join("vodka.exe")).is_empty());
+        let _ = fs::remove_dir_all(root);
+    }
+
     #[test]
     #[ignore]
     fn real_archives_map_to_the_right_places() {
         let dir = PathBuf::from(std::env::var("DVR_PROBE").unwrap());
-        let larp = Port {
-            exe: PathBuf::from("C:/Larp/bin/larp.exe"),
-            family: Family::Larp,
-            mods: None,
-        };
-        let vodka = Port {
-            exe: PathBuf::from("C:/Vodka/vodka.exe"),
-            family: Family::Vodka,
-            mods: None,
-        };
+        let larp = Port::from_program(PathBuf::from("C:/Larp/bin/larp.exe")).unwrap();
+        let vodka = Port::from_program(PathBuf::from("C:/Vodka/vodka.exe")).unwrap();
         let cases = [
             ("kerosene", "Kerosene-0.11.0-alpha-larp.zip", &larp),
             ("kerosene", "Kerosene-0.11.0-alpha-larp.zip", &vodka),
