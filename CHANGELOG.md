@@ -2,6 +2,57 @@
 
 ## 0.1.12
 
+### Story saves
+- Story protection is always on and has no switch. DVR copies the story before every update, rollback and uninstall, and around every session, checks each copy against the story, and keeps a failed copy from passing silently: it is retried, shown on Progress and can be made again with Copy now.
+- When the story cannot be copied before a build change, the change is not made and a dialog says why; the player can close what holds the save and try again, or go ahead without a copy.
+- Copies, swaps and restores are written durably, and a save action that was cut off (a crash, a power cut) is finished or undone at the next start.
+- Progress opens with a story card: the port, the last save, that the story is protected, the last copy and how many copies are kept.
+
+### Moving from other launchers
+- Settings, launch switches, key bindings, frame rate, console choice, kits and the translated game folder come over from LarpCity, VODKA-family launchers, Americas Launcher, Whiskey, Tequila and XSEmu. A frame rate from another launcher becomes the port's own setting, and what DVR cannot keep is named.
+- From VILauncher and Mandyhub: settings on the first start, pictures, built ports and imported ZIPs taken in without building again, and old saves offered, with one plain notice of what came over.
+- A real VODKA install is named VODKA, not a fork its README credits.
+- A port DVR installs can take the shader cache another launcher already built: moved on the same drive or copied with progress and Stop, only with the player's OK and never while the other launcher runs.
+
+### Clean updates
+- Updating a ready build unpacks it beside the old one and swaps it in only when it is complete; a failed unpack leaves the old build working. The player's settings, saves, mods folders and DVR's mods move into the new build.
+- An update never closes a running game: it says to close the game first.
+- Downloaded release files are removed after the install (an MSI is kept for uninstall), old DVR update downloads and leftover staging files go at start, only one waiting DVR update is kept, and the previous DVR is removed a week after it was replaced.
+- A port that moved to its ready build drops its source build files, and uninstall also removes the port's rollback build.
+- A pipeline library the port rejects and rebuilds after a driver or port update no longer wipes the whole shader cache before the next Play; only an unreadable cache is reported, and only Fix and verify deletes it.
+
+### Frame rate
+- When the frame rate falls and stays down because the graphics card's memory filled up, DVR shows one steady warning in the in-game bar from the minute it began, with no false alarms on 8 GB cards. With best settings on, the next start of a larp-family port turns frame generation off and lowers texture detail, keeping a backup.
+- Lower stream budget never asks for less than larp's own floor of 2400 MB.
+- While a port makes its pipelines on the first start, DVR shows a calm screen over the game with how many are made and the real time left, and lifts it when the game is ready.
+
+### Controls
+- A GTA V style keyboard and mouse preset for every port whose key file DVR knows. The player's own key files are never written, sensitivity is kept in each port's own unit, and the last five versions are kept for Restore.
+
+### Online and mods library
+- The Online tab shows each online mod with its real state: SixM (works today), Kerosene Multi (alpha), Vice Link (beta) and 4 Players Co-op (one PC), with a Play together guide in all 13 languages. The old SixM card pointed at an archived project, and the GotTwoApples card at an old trainer; both are replaced.
+- The library adds 128 mods checked by hand, each with an Arabic text: phones with real apps, in-game TV and radio stations, first-person and cinematic cameras, frame generation fixes, trainers and mod menus, car dashboards and Arabic mods. They are links; DVR does not install them.
+- One failing repository no longer stops the version lookup of every mod after it, and a failed lookup waits 10 minutes before trying again.
+- A port counts as working for a mod only when players besides its developer say so, and more say yes than no.
+- Online projects that unlock paid content, read browser logins, run hidden PowerShell or install code when joining are never listed.
+
+### Drivers
+- The NVIDIA 616-620 update advice appears only on RTX 50 cards whose last session hit the shader compiler bug, and no longer calls the safe shader slower.
+- A lost graphics device no longer says the video driver may be behind.
+- A failed DLSS frame generation check moves only frame generation to FSR; DLSS upscaling stays.
+- The AMD shader compiler crash points at the build fix, not at a driver update, and the driver row no longer promises fewer crashes.
+
+### Windows prompts
+- Windows asks for administrator rights only when NVIDIA's driver lacks the shader heap for the programs that will run, and a No is remembered so Play does not ask again. A No, Smart App Control and other blocks are explained in plain words.
+- DVR started from a downloaded file is elevated as it is, after a warning that Windows may show its SmartScreen box first.
+
+### Look
+- The DVR and Vice City logos glow in neon in the sidebar, Settings and the update screen.
+- Settings are grouped in a branched menu.
+- The continue or new story chooser uses the game's pictures, and the Series S or Series X choice shows both consoles drawn to their real sizes.
+- Settings show a preview of what Discord will display while you play.
+- Arabic texts use plain Saudi words instead of Gulf words that read as Emirati.
+
 ### Arabic translation
 - DVR prepares the port for the Enma World translation itself: when the translation is on the game, it makes a copy of the port beside it (vodka-ar-core.exe, as the translation's own runner names it) that knows the translated game, and starts that copy. There is no runner to prepare and no folder to choose any more, so the game no longer refuses to start after the translation is installed. LarpCity and CNF builds that carry the game's own build mark get a copy too (larp-ar-core.exe); a program without it starts as it is. A copy that goes missing is made again at the next Play.
 - On an NVIDIA PC, DVR sets the NVIDIA shader heap for a new copy before its first start, with one Windows prompt, so the copy does not lose the graphics card after the loading screen. Setting the shader heap from a port's page covers the copy and the plain program in the same prompt.
@@ -9,7 +60,7 @@
 
 ### DLSS
 - Before a Vodka-family or LarpCity port starts on an RTX card, DVR gets NVIDIA's DLSS and Streamline files if they are missing, so DLSS and DLSS frame generation have what they need. The download shows its progress and can be stopped; a port that brings its own DLSS file keeps it, and after a failed download Play starts without the files for the next 30 minutes instead of trying again each time.
-- A card that cannot run DLSS (GTX, AMD, Intel) is switched to FSR, and DLSS frame generation is switched to FSR on RTX 20 and 30 unless the MFG Unlocker or the DLSS INT8 kit with its frame generation is on. After a session that ended with "DLSS error 6" while NVIDIA's files were in place, the next start uses FSR and the log says why; a later session without the error clears it. The game's settings from before DVR changed them are kept, so Undo in best settings brings them back.
+- A card that cannot run DLSS (GTX, AMD, Intel) is switched to FSR, and DLSS frame generation is switched to FSR on RTX 20 and 30 unless the MFG Unlocker or the DLSS INT8 kit with its frame generation is on. After a session that ended with "DLSS error 6" while NVIDIA's files were in place, the next start uses FSR for frame generation and the log says why; a later session without the error clears it. The game's settings from before DVR changed them are kept, so Undo in best settings brings them back.
 
 ### Ports
 - A port's page shows its family (LarpCity, VIctory, Darner) with the other ports built on the same base, ranked for this PC by the leaderboard, with their place and frame rate.
