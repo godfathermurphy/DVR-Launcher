@@ -159,35 +159,38 @@ function Library() {
   const { list: all, failed } = useCatalog()
   const texts = useModTexts()
   const ports = useStore(useShallow((s) => (s.snap ? allProjects(s.snap).map((p) => repoKey(p.repo)) : [])))
-  const [cat, setCat] = useState<Cat>("all")
+  const [cat, setCat] = useState<Cat | "adult">("all")
   const [query, setQuery] = useState("")
-  const [adult, setAdult] = useState(() => localStorage.getItem(ADULT_KEY) === "1")
-  const adultCount = useMemo(() => (all ?? []).filter((m) => m.adult).length, [all])
-  const showAdult = (on: boolean) => {
-    localStorage.setItem(ADULT_KEY, on ? "1" : "0")
-    setAdult(on)
+  const [grown, setGrown] = useState(() => localStorage.getItem(ADULT_KEY) === "1")
+  const confirmAge = () => {
+    localStorage.setItem(ADULT_KEY, "1")
+    setGrown(true)
   }
   useEffect(() => void loadCatalog(), [])
-  const list = useMemo(() => {
+  const everything = useMemo(() => {
     const own = new Set(ports)
     return (all ?? [])
       .filter((m) => !own.has(repoKey(m.repo)))
-      .filter((m) => adult || !m.adult)
       .sort((a, b) => (b.updated ?? "").localeCompare(a.updated ?? "") || a.trust.localeCompare(b.trust) || a.name.localeCompare(b.name))
-  }, [all, ports, adult])
+  }, [all, ports])
+  const list = useMemo(() => everything.filter((m) => !m.adult), [everything])
+  const adults = useMemo(() => everything.filter((m) => m.adult), [everything])
+  const inAdult = cat === "adult"
+  const gated = inAdult && !grown
   const counts = useMemo(() => {
     const c: Record<string, number> = { all: list.length }
     for (const m of list) c[m.category] = (c[m.category] ?? 0) + 1
     return c
   }, [list])
+  const pool = inAdult ? (grown ? adults : []) : list
   useEffect(() => {
-    if (list.length) void loadModImages(list.map((m) => imageRepo(m.repo)))
-  }, [list])
-  const haystacks = useMemo(() => new Map(list.map((m) => [m.id, modHaystack(m, texts)])), [list, texts])
+    if (pool.length) void loadModImages(pool.map((m) => imageRepo(m.repo)))
+  }, [pool])
+  const haystacks = useMemo(() => new Map(pool.map((m) => [m.id, modHaystack(m, texts)])), [pool, texts])
   const shown = useMemo(() => {
     const terms = searchTerms(query)
-    return list.filter((m) => (cat === "all" || m.category === cat) && matchesTerms(haystacks.get(m.id) ?? "", terms))
-  }, [list, cat, query, haystacks])
+    return pool.filter((m) => (cat === "all" || inAdult || m.category === cat) && matchesTerms(haystacks.get(m.id) ?? "", terms))
+  }, [pool, cat, inAdult, query, haystacks])
   if (failed && !all) return <p className="py-10 text-center text-[13px] text-fg-3">{t("dvr.modsHub.library.failed")}</p>
   if (!all) return <p className="py-10 text-center text-[13px] text-fg-3">{t("dvr.modsHub.library.loading")}</p>
   return (
@@ -200,16 +203,30 @@ function Library() {
             <span className="text-[11px] tabular-nums text-fg-4">{counts[c] ?? 0}</span>
           </button>
         ))}
-        {adultCount > 0 && (
-          <label className="ms-auto flex h-8 cursor-pointer items-center gap-2 rounded-lg border border-white/[0.08] px-3 text-[12.5px] text-fg-3">
-            <input type="checkbox" checked={adult} onChange={(e) => showAdult(e.target.checked)} className="accent-[var(--dvr-accent)]" />
-            {t("dvr.modsHub.library.adultShow")}
-          </label>
+        {adults.length > 0 && (
+          <>
+            <span aria-hidden className="mx-1 h-5 w-px bg-white/10" />
+            <button type="button" aria-pressed={inAdult} onClick={() => setCat("adult")} className={cn("flex h-8 items-center gap-1.5 rounded-lg border px-3 text-[12.5px] font-semibold transition", inAdult ? "border-[#ff5d8f]/60 bg-[#ff5d8f]/15 text-[#ffd0de]" : "border-[#ff5d8f]/25 text-[#ffb3c9] hover:border-[#ff5d8f]/50")}>
+              {t("dvr.modsHub.library.catAdult")}
+              <span className="text-[11px] tabular-nums opacity-70">{adults.length}</span>
+            </button>
+          </>
         )}
-        <span className={cn("text-[11.5px] text-fg-4", adultCount === 0 && "ms-auto")}>{t("dvr.modsHub.library.newest")}</span>
+        <span className="ms-auto text-[11.5px] text-fg-4">{t("dvr.modsHub.library.newest")}</span>
         <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("dvr.modsHub.library.search")} aria-label={t("dvr.modsHub.library.search")} className="h-8 w-[220px] rounded-lg border border-white/10 bg-[#140d1c] px-3 text-[12.5px] text-fg outline-none placeholder:text-fg-4 focus-visible:border-[var(--dvr-accent)]" />
       </div>
-      {shown.length === 0 && <p className="py-10 text-center text-[13px] text-fg-3">{t("dvr.modsHub.library.none")}</p>}
+      {inAdult && grown && <p className="mb-4 max-w-[760px] text-[12.5px] leading-relaxed text-[#ffb3c9]">{t("dvr.modsHub.library.adultHere")}</p>}
+      {gated && (
+        <div className="mx-auto my-8 max-w-[460px] rounded-2xl border border-[#ff5d8f]/25 bg-[#ff5d8f]/[0.06] p-6 text-center">
+          <div className="text-[16px] font-semibold text-fg">{t("dvr.modsHub.library.adultTitle")}</div>
+          <p className="mt-2 text-[13px] leading-relaxed text-fg-3">{t("dvr.modsHub.library.adultGate")}</p>
+          <div className="mt-5 flex justify-center gap-2">
+            <button type="button" onClick={confirmAge} className="h-9 rounded-xl bg-[#ff5d8f]/20 px-4 text-[13px] font-semibold text-[#ffd0de] transition hover:bg-[#ff5d8f]/30">{t("dvr.modsHub.library.adultConfirm")}</button>
+            <button type="button" onClick={() => setCat("all")} className="h-9 rounded-xl border border-white/10 px-4 text-[13px] text-fg-3 transition hover:text-fg">{t("dvr.modsHub.library.adultBack")}</button>
+          </div>
+        </div>
+      )}
+      {!gated && shown.length === 0 && <p className="py-10 text-center text-[13px] text-fg-3">{t("dvr.modsHub.library.none")}</p>}
       <div className="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-3">
         {shown.map((m) => (
           <div key={m.id} className="flex flex-col overflow-hidden rounded-2xl border border-white/[0.07] bg-white/[0.025]">

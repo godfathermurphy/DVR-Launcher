@@ -20,6 +20,9 @@
 - The ports in the family card open their own page, from Home and from another port's page.
 - A port DVR installed is no longer labelled as coming from another launcher (such as "from Whiskey") after that launcher once saw it, and labels saved that way earlier are cleared.
 
+### Mods
+- 18+ mods have their own section at the end of the mod library, marked 18+, instead of a checkbox that mixed them into the list. They never show in the other sections or in All, and the section asks once that you are 18 or older before it shows them.
+
 ### Game settings
 - Vodka and Tequila only understand the older names of 21 draw distance and texture settings. DVR now reads which names each port's program knows and writes those, so a change in Graphics is no longer silently ignored there. A setting already in the file keeps the name the file uses.
 - Most beautiful keeps the game's internal picture at 2560x1440 or less. Above that some ports draw squares and clouds, so on 4K and ultrawide screens big cards get quality mode instead of native or ultra quality.
