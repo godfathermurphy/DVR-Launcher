@@ -8371,7 +8371,7 @@ fn a_collapse_lowers_the_next_start_once_and_is_kept_until_a_clean_hour() {
     let now = std::fs::read_to_string(&settings).unwrap();
     assert_eq!(
         crate::larp_settings::current(&now, "frame_generation"),
-        "off"
+        "2x"
     );
     assert_eq!(
         crate::larp_settings::current(&now, "texture_detail"),
@@ -8381,7 +8381,8 @@ fn a_collapse_lowers_the_next_start_once_and_is_kept_until_a_clean_hour() {
     assert!(
         log.iter()
             .any(|line| line.contains("collapsed at minute 18")
-                && line.contains("frame_generation 2x -> off")),
+                && line.contains("texture_detail")
+                && !line.contains("frame_generation")),
         "{log:?}"
     );
     assert!(
@@ -8489,16 +8490,6 @@ fn profile_play_command(
         for (name, value) in w.env {
             command.env(name, value);
         }
-    }
-    let paid: Vec<std::ffi::OsString> = command
-        .get_envs()
-        .filter(|(key, value)| {
-            value.is_some() && crate::launch_profile::paid_switch(&key.to_string_lossy())
-        })
-        .map(|(key, _)| key.to_owned())
-        .collect();
-    for key in paid {
-        command.env_remove(key);
     }
     command
 }

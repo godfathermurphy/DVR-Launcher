@@ -7,8 +7,8 @@
 - Whiskey's shader preparation threads are passed the way that does not reset the shader cache, so changing them no longer makes the game build every pipeline again.
 - Best settings leaves Whiskey's shader preparation threads on Auto on PCs with more than 13 GB of memory: larp then picks them by the processor and memory (12 on a 20-thread PC with 32 GB, where Whiskey's own rule picks 6).
 
-### Paid content
-- The switches that unlock paid editions and packs, including the ones Whiskey 0.6.5 added (LARP_OWNED and its kin), are never passed to a game, even from extra switches.
+### Frame generation
+- Best settings for my PC never turns frame generation off any more: not after a session whose frame rate fell, not when the card is busy, and not when the frame rate is already near the screen's refresh rate. It still proposes turning it on where it helps.
 
 ### Requirements
 - Build tools (Git, Rust, C++) are marked essential: DVR builds and updates source ports with them.

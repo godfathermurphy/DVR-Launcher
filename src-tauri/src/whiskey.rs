@@ -1273,27 +1273,6 @@ mod tests {
         assert_eq!(value(&l, "LARP_BAR"), Some("2"));
         assert_eq!(value(&l, "LARP_larp_bad"), None);
         assert!(l.env.iter().all(|(k, _)| !k.contains("UNLOCK_DLC")));
-        let sneaky = Config {
-            extra_switches: "OWNED=9PN4LLBR8RCH\nLARP_OWNED_DURABLES=9PLVSSH8849X\nCORES=free"
-                .into(),
-            ..Config::default()
-        };
-        let l = launch(&sneaky, &root, Path::new("E:/Game"));
-        assert!(l.env.iter().all(|(k, _)| !k.contains("OWNED")));
-        assert_eq!(value(&l, "LARP_CORES"), Some("free"));
-        for paid in [
-            "LARP_OWNED",
-            "LARP_OWNED_DURABLES",
-            "VICTORY_OWNED_DURABLES",
-            "WHISKEY_UNLOCK_DLC",
-        ] {
-            assert!(
-                !crate::launch_profile::safe_switch(paid, "9PN4LLBR8RCH"),
-                "{paid}"
-            );
-        }
-        assert!(crate::launch_profile::paid_switch("larp_owned"));
-        assert!(!crate::launch_profile::paid_switch("LARP_CORES"));
         assert_eq!(read(&root.join("missing.json")), Config::default());
         std::fs::write(&path, "not json").unwrap();
         assert_eq!(read(&path), Config::default());

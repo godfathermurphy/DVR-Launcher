@@ -269,11 +269,7 @@ fn generation_by_measure(
         }
     };
     if m.collapsed.is_some() {
-        if on {
-            set(out, "off", "fgCollapse");
-        } else {
-            keep(out);
-        }
+        keep(out);
         return;
     }
     if generation_most(f) < 2 {
@@ -283,7 +279,6 @@ fn generation_by_measure(
         return;
     };
     match (room, fitting(f, m)) {
-        (Room::Full, _) if on => set(out, "off", "fgFull"),
         (Room::Free, Some(times)) => {
             let why = match times {
                 4 => "mfg4x",
@@ -304,7 +299,6 @@ fn generation_by_measure(
                 });
             }
         }
-        (Room::Free, None) if on && m.fps * 2.0 > refresh(f) * 1.05 => set(out, "off", "fgOverHz"),
         _ => keep(out),
     }
 }
@@ -1669,10 +1663,7 @@ mod tests {
             _ => "default".to_owned(),
         };
         let p = tuned(&rtx40, &larp(), Some(&fell), &with);
-        assert_eq!(get(&p, "frame_generation"), Some("off"));
-        assert!(p
-            .iter()
-            .any(|x| x.key == "frame_generation" && x.why == "fgCollapse"));
+        assert_eq!(get(&p, "frame_generation"), None);
         assert!(p
             .iter()
             .any(|x| x.key == "texture_detail" && x.why == "texCollapse"));
@@ -1707,7 +1698,7 @@ mod tests {
     }
 
     #[test]
-    fn a_collapse_turns_frame_generation_off_on_cards_without_their_own() {
+    fn a_collapse_never_turns_frame_generation_off() {
         let rtx30 = card("NVIDIA GeForce RTX 3070", Vendor::Nvidia, 8.0);
         assert!(generation_most(&rtx30) < 2);
         let fsr = |key: &str| match key {
@@ -1716,11 +1707,7 @@ mod tests {
             _ => "default".to_owned(),
         };
         let p = tuned(&rtx30, &larp(), Some(&collapsed_at(20.0)), &fsr);
-        assert!(
-            p.iter()
-                .any(|x| x.key == "frame_generation" && x.value == "off" && x.why == "fgCollapse"),
-            "{p:?}"
-        );
+        assert!(p.iter().all(|x| x.key != "frame_generation"), "{p:?}");
         let big = card("NVIDIA GeForce RTX 4070", Vendor::Nvidia, 12.0);
         assert_eq!(
             get(&picks(&big, &larp(), &fresh), "frame_generation"),
@@ -1800,14 +1787,14 @@ mod tests {
         let fell = collapsed_at(20.0);
         let note = guard_collapse(&guard, &fell).unwrap().unwrap();
         assert!(note.contains("minute 20"), "{note}");
-        assert!(note.contains("frame_generation 2x -> off"), "{note}");
+        assert!(!note.contains("frame_generation"), "{note}");
         assert!(
             note.contains("texture_detail full -> 2 levels down"),
             "{note}"
         );
         let now = std::fs::read_to_string(&path).unwrap();
         let value = |key: &str| crate::larp_settings::current(&now, key);
-        assert_eq!(value("frame_generation"), "off");
+        assert_eq!(value("frame_generation"), "2x");
         assert_eq!(value("texture_detail"), "2 levels down");
         assert_eq!(value("upscaler"), "fsr", "only the collapse picks change");
         assert_eq!(value("upscaler_mode"), "performance");
@@ -1815,9 +1802,9 @@ mod tests {
         assert_eq!(
             read_record(&path)
                 .set
-                .get("frame_generation")
+                .get("texture_detail")
                 .map(String::as_str),
-            Some("off")
+            Some("2 levels down")
         );
         assert!(!lowers_after_collapse(&guard), "nothing is left to lower");
         let stepped = Measured {
@@ -1977,8 +1964,7 @@ mod tests {
             }
         };
         let over = tuned(&at_60, &larp(), Some(&faster), &on("2x"));
-        assert_eq!(get(&over, "frame_generation"), Some("off"));
-        assert!(over.iter().any(|x| x.why == "fgOverHz"));
+        assert_eq!(get(&over, "frame_generation"), None);
         let busy = Measured {
             busy: Some(85.0),
             ..room
@@ -2003,9 +1989,8 @@ mod tests {
             busy: Some(97.0),
             ..room
         };
-        let off = tuned(&rtx50, &larp(), Some(&full), &on("4x"));
-        assert_eq!(get(&off, "frame_generation"), Some("off"));
-        assert!(off.iter().any(|x| x.why == "fgFull"));
+        let kept = tuned(&rtx50, &larp(), Some(&full), &on("4x"));
+        assert_eq!(get(&kept, "frame_generation"), None);
         let mut rtx40 = card("NVIDIA GeForce RTX 4070", Vendor::Nvidia, 12.0);
         rtx40.hz = Some(144);
         assert_eq!(
