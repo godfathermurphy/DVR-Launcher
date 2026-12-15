@@ -587,6 +587,7 @@ function ManagedElsewhere({ groups }: { groups: DvrManaged[] }) {
 const LOOKS: ReshadeLook[] = ["none", "sharp", "vivid", "cinematic", "own"]
 
 const useFits = create<{ fits: GraphicsFit[] }>(() => ({ fits: [] }))
+const RESHADE_NAME = "ReShade"
 
 function FitBadge({ fit }: { fit: GraphicsFit["fit"] }) {
   const t = useT()
@@ -654,7 +655,7 @@ function LookForYourPc() {
           {fits.map((f) => (
             <li key={f.id} className="rounded-xl bg-black/20 p-3">
               <div className="flex items-center justify-between gap-2">
-                <span className="truncate text-[13px] font-semibold text-fg" dir="ltr">{f.id === "reshade" ? "ReShade" : t(`dvr.modsHub.names.${f.id}`)}</span>
+                <span className="truncate text-[13px] font-semibold text-fg" dir="ltr">{f.id === "reshade" ? RESHADE_NAME : t(`dvr.modsHub.names.${f.id}`)}</span>
                 <FitBadge fit={f.fit} />
               </div>
               <p className="mt-1.5 text-[12px] leading-relaxed text-fg-3">{t(`dvr.beauty.why.${f.why}`)}</p>
