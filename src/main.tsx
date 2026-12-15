@@ -1,4 +1,4 @@
-import { StrictMode } from "react"
+import { lazy, StrictMode, Suspense } from "react"
 import { createRoot } from "react-dom/client"
 import { DvrApp } from "./dvr/shell"
 import { TrayMenu } from "./dvr/tray-menu"
@@ -16,6 +16,8 @@ const label = inTauri
       ?.currentWindow?.label
   : new URLSearchParams(location.search).get("view")
 const updater = label === "updater"
+const banner = !inTauri && label === "readme-banner"
+const ReadmeBanner = lazy(() => import("./dev/readme-banner"))
 
 const bar = label === "ingame-bar"
 const tray = label === "tray-menu"
@@ -29,6 +31,6 @@ document.addEventListener("contextmenu", (e) => {
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    {bar ? <IngameBar /> : hold ? <StartHold /> : tray ? <TrayMenu /> : updater ? <UpdateScreen /> : <DvrApp />}
+    {banner ? <Suspense fallback={null}><ReadmeBanner /></Suspense> : bar ? <IngameBar /> : hold ? <StartHold /> : tray ? <TrayMenu /> : updater ? <UpdateScreen /> : <DvrApp />}
   </StrictMode>,
 )
