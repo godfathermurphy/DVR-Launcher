@@ -281,6 +281,73 @@ fn lines(text: &str) -> Vec<&str> {
     text.split_inclusive('\n').collect()
 }
 
+fn old_name(key: &str) -> Option<&'static str> {
+    RENAMED_KEYS
+        .iter()
+        .find(|(old, new)| *old == key || *new == key)
+        .map(|(old, _)| *old)
+}
+
+pub(crate) fn old_spelling(text: &str) -> String {
+    let rows = lines(text);
+    let olds: Vec<Option<&str>> = rows
+        .iter()
+        .map(|l| entry(split_end(l).0).and_then(|(k, _)| old_name(k)))
+        .collect();
+    let mut out = String::with_capacity(text.len());
+    for (i, line) in rows.iter().enumerate() {
+        let Some(old) = olds[i] else {
+            out.push_str(line);
+            continue;
+        };
+        if olds[i + 1..].contains(&Some(old)) {
+            continue;
+        }
+        let (body, end) = split_end(line);
+        let key = entry(body).map_or(old, |(k, _)| k);
+        match body.find(key) {
+            Some(at) if key != old => {
+                out.push_str(&body[..at]);
+                out.push_str(old);
+                out.push_str(&body[at + key.len()..]);
+                out.push_str(end);
+            }
+            _ => out.push_str(line),
+        }
+    }
+    out
+}
+
+pub(crate) fn reads_old_names(exe: &Path) -> bool {
+    type Seen =
+        std::collections::HashMap<std::path::PathBuf, (u64, Option<std::time::SystemTime>, bool)>;
+    static SEEN: std::sync::Mutex<Option<Seen>> = std::sync::Mutex::new(None);
+    let Ok(meta) = std::fs::metadata(exe) else {
+        return false;
+    };
+    let stamp = (meta.len(), meta.modified().ok());
+    if let Some(&(len, modified, old)) = SEEN
+        .lock()
+        .unwrap()
+        .get_or_insert_with(Default::default)
+        .get(exe)
+    {
+        if (len, modified) == stamp {
+            return old;
+        }
+    }
+    let Ok(bytes) = std::fs::read(exe) else {
+        return false;
+    };
+    let has = |needle: &[u8]| bytes.windows(needle.len()).any(|w| w == needle);
+    let old = has(b"tex_lod_scale_global") && !has(b"texture_distance_all");
+    SEEN.lock()
+        .unwrap()
+        .get_or_insert_with(Default::default)
+        .insert(exe.to_path_buf(), (stamp.0, stamp.1, old));
+    old
+}
+
 fn split_end(line: &str) -> (&str, &str) {
     let body = line.trim_end_matches(['\r', '\n']);
     (body, &line[body.len()..])
@@ -309,6 +376,8 @@ pub(crate) fn set(text: &str, key: &str, value: &str, section: Section) -> Strin
         } else {
             ""
         };
+        let written = entry(body).map_or(key, |(k, _)| k);
+        let fresh = format!("{written} = {value}");
         let line = match inline_comment(body) {
             Some(comment) => format!("{bom}{fresh} {comment}{end}"),
             None => format!("{bom}{fresh}{end}"),
@@ -582,16 +651,13 @@ keep_graphics_pipelines = default\r\n";
         let changed = change(&changed, "upscaler_mode", "default").unwrap();
         assert!(changed.contains("\r\nupscaler_mode = default ; mine\r\n"));
         let changed = change(&changed, "object_detail_distance", "1").unwrap();
-        assert!(changed.contains("\r\nobject_detail_distance = 1\r\n"));
-        assert!(!changed.contains("lod_scale"));
+        assert!(changed.contains("\r\nlod_scale = 1\r\n"));
+        assert!(!changed.contains("object_detail_distance"));
         let back = change(&changed, "upscaler", "default").unwrap();
         let back = change(&back, "reflex", "on").unwrap();
         let back = change(&back, "upscaler_mode", "quality").unwrap();
         let back = change(&back, "object_detail_distance", "2").unwrap();
-        assert_eq!(
-            back,
-            FILE_TEXT.replace("lod_scale = 2", "object_detail_distance = 2")
-        );
+        assert_eq!(back, FILE_TEXT);
     }
 
     #[test]
@@ -674,6 +740,39 @@ keep_graphics_pipelines = default\r\n";
             assert!(setting(old).is_none(), "{old} is still an option");
         }
         assert!(SETTINGS.iter().any(|s| s.section == Section::Untested));
+    }
+
+    #[test]
+    fn a_changed_setting_keeps_the_name_the_file_already_uses() {
+        let text = "[untested]\ntex_lod_scale_global = 1 ; far\n";
+        assert_eq!(
+            change(text, "texture_distance_all", "0.75").unwrap(),
+            "[untested]\ntex_lod_scale_global = 0.75 ; far\n"
+        );
+        assert_eq!(current(text, "texture_distance_all"), "1");
+    }
+
+    #[test]
+    fn a_port_that_reads_only_the_old_names_gets_them() {
+        let text = "[untested]\r\ntexture_distance_all = 0.75\r\nlod_scale = 1\r\ntaa = 1\r\nobject_detail_distance = 1.5\r\n";
+        assert_eq!(
+            old_spelling(text),
+            "[untested]\r\ntex_lod_scale_global = 0.75\r\ntaa = 1\r\nlod_scale = 1.5\r\n"
+        );
+        let dir = std::env::temp_dir().join(format!("vil-old-names-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let only_old = dir.join("vodka.exe");
+        std::fs::write(&only_old, b"MZ..tex_lod_scale_global..lod_scale..").unwrap();
+        let both = dir.join("larp.exe");
+        std::fs::write(&both, b"MZ..tex_lod_scale_global..texture_distance_all..").unwrap();
+        let neither = dir.join("other.exe");
+        std::fs::write(&neither, b"MZ....").unwrap();
+        assert!(reads_old_names(&only_old));
+        assert!(!reads_old_names(&both));
+        assert!(!reads_old_names(&neither));
+        assert!(!reads_old_names(&dir.join("missing.exe")));
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

@@ -2466,6 +2466,12 @@ impl App {
             None => crate::larp_settings::change(&text, key, value),
         }
         .map_err(|_| msg_str!("That is not a value larp offers for this setting.").to_owned())?;
+        let changed = match self.project(repo).ok().and_then(|p| project_exe(&p).ok()) {
+            Some(exe) if crate::larp_settings::reads_old_names(&exe) => {
+                crate::larp_settings::old_spelling(&changed)
+            }
+            _ => changed,
+        };
         crate::larp_settings::write(&path, &changed)
             .map_err(|error| msg!("Could not save the game's settings: {error}"))?;
         crate::auto_tune::mark_mine(&path, key);
