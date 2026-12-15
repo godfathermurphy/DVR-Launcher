@@ -294,6 +294,7 @@ export default {
     noBackups: "Henüz yedek yok",
     restore: "Bu yedeği geri yükle",
     protectedAuto: "Otomatik korunuyor",
+    hero: { title: "Hikâyeniz", lastSave: "Son kayıt: {name}", savedAt: "kaydedildi {when}", noSave: "Henüz kayıt yok. Bir kez oynayın, hikâyeniz burada görünsün.", copies: "Saklanan kopyalar: {n}" },
     copying: "Hikâyeniz kopyalanıyor",
     copyFailed: "Son kopya tamamlanmadı",
     copyNow: "Şimdi kopyala",

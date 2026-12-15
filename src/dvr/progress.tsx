@@ -15,6 +15,46 @@ const seconds = () => Math.floor(Date.now() / 1000)
 const when = (unix: number | null) => (unix ? new Date(unix * 1000).toLocaleString() : "—")
 const size = (bytes: number) => (bytes >= 1 << 30 ? `${(bytes / (1 << 30)).toFixed(1)} GB` : `${Math.max(1, Math.round(bytes / (1 << 20)))} MB`)
 
+function StoryHero({ repo, name }: { repo: string; name: string }) {
+  const t = useT()
+  const [slots, setSlots] = useState<SaveSlot[] | null>(null)
+  const [copies, setCopies] = useState<number | null>(null)
+  const story = useStore((s) => (s.snap ? allProjects(s.snap).find((p) => p.repo === repo)?.story ?? null : null))
+  useEffect(() => {
+    setSlots(null)
+    void run<SaveSlot[]>({ type: "save_slots", repo }).then((l) => setSlots(l ?? []))
+    void run<SaveBackup[]>({ type: "save_backups", repo }).then((l) => setCopies(l?.length ?? 0))
+  }, [repo, story?.last_copy])
+  const latest = slots?.slice().sort((a, b) => (b.modified ?? 0) - (a.modified ?? 0))[0] ?? null
+  return (
+    <motion.section initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }} className="relative overflow-hidden rounded-2xl">
+      <img src="/gta6/art/jason-lucia-02.webp" alt="" draggable={false} className="absolute inset-0 size-full object-cover" />
+      <div className="absolute inset-0 bg-[#0b0b10]/65" />
+      <div className="relative flex flex-wrap items-end justify-between gap-4 p-6">
+        <div className="min-w-0">
+          <div className="text-[12px] uppercase tracking-[0.14em] text-white/60 rtl:text-right" dir="ltr">{name}</div>
+          <h2 className="mt-1 font-display text-[28px] font-extrabold leading-tight text-white">{t("dvr.progress.hero.title")}</h2>
+          {latest ? (
+            <p className="mt-1 text-[14px] text-white/85"><bdi>{t("dvr.progress.hero.lastSave", { name: latest.display })}</bdi> · {t("dvr.progress.hero.savedAt", { when: when(latest.modified) })}</p>
+          ) : slots ? (
+            <p className="mt-1 text-[14px] text-white/75">{t("dvr.progress.hero.noSave")}</p>
+          ) : null}
+        </div>
+        <div className="flex flex-col items-start gap-1.5 text-[12.5px] rtl:items-end">
+          {story?.failed ? (
+            <button type="button" onClick={() => void run({ type: "copy_story", repo })} className="rounded-full bg-[#f5b544]/20 px-3 py-1 font-semibold text-[#f5c46b] hover:bg-[#f5b544]/30">{t("dvr.progress.copyFailed")} · {t("dvr.progress.copyNow")}</button>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#35d49a]/20 px-3 py-1 font-semibold text-[#9ef0cf]"><ShieldCheck className="size-3.5" />{story?.copying ? t("dvr.progress.copying") : t("dvr.progress.protectedAuto")}</span>
+          )}
+          {(story?.last_copy || copies) ? (
+            <span className="text-white/70">{[story?.last_copy ? t("dvr.progress.lastCopy", { when: when(story.last_copy) }) : null, copies ? t("dvr.progress.hero.copies", { n: copies }) : null].filter(Boolean).join(" · ")}</span>
+          ) : null}
+        </div>
+      </div>
+    </motion.section>
+  )
+}
+
 function Shared() {
   const t = useT()
   const shared = useStore((s) => s.snap?.settings.saves_shared ?? false)
@@ -215,6 +255,7 @@ export function DvrProgress() {
   return (
     <div className="space-y-5 p-8 pt-4">
       <h1 className="font-display text-[34px] font-extrabold leading-none">{t("dvr.nav.progress")}</h1>
+      {target && <StoryHero repo={target.repo} name={target.name} />}
       <Shared />
       {!target ? (
         <p className="py-12 text-center text-fg-3">{t("dvr.progress.noPorts")}</p>

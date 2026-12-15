@@ -294,6 +294,7 @@ export default {
     noBackups: "Még nincsenek biztonsági mentések",
     restore: "Ennek a biztonsági mentésnek a visszaállítása",
     protectedAuto: "Automatikusan védett",
+    hero: { title: "A történeted", lastSave: "Utolsó mentés: {name}", savedAt: "mentve: {when}", noSave: "Még nincs mentés. Játssz egyszer, és itt megjelenik a történeted.", copies: "Megőrzött másolatok: {n}" },
     copying: "A történeted másolása",
     copyFailed: "Az utolsó másolás nem fejeződött be",
     copyNow: "Másolás most",

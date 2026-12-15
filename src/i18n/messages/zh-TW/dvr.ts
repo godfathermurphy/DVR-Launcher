@@ -294,6 +294,7 @@ export default {
     noBackups: "還沒有備份",
     restore: "還原此備份",
     protectedAuto: "已自動保護",
+    hero: { title: "你的劇情", lastSave: "最近存檔：{name}", savedAt: "儲存於 {when}", noSave: "還沒有存檔。玩一次後，你的劇情會顯示在這裡。", copies: "已保留的副本：{n}" },
     copying: "正在複製你的劇情存檔",
     copyFailed: "上一次複製沒有完成",
     copyNow: "立即複製",

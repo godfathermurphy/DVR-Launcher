@@ -294,6 +294,7 @@ export default {
     noBackups: "Ainda não há backups",
     restore: "Restaurar este backup",
     protectedAuto: "Protegida automaticamente",
+    hero: { title: "Sua história", lastSave: "Último save: {name}", savedAt: "salvo {when}", noSave: "Ainda não há save. Jogue uma vez e sua história aparece aqui.", copies: "Cópias guardadas: {n}" },
     copying: "Copiando sua história",
     copyFailed: "A última cópia não terminou",
     copyNow: "Copiar agora",

@@ -278,6 +278,7 @@ export default {
     noBackups: "ما فيه نسخ احتياطية للحين",
     restore: "رجّع هالنسخة",
     protectedAuto: "محمية تلقائيًا",
+    hero: { title: "قصتك", lastSave: "آخر حفظ: {name}", savedAt: "انحفظ {when}", noSave: "ما فيه حفظ للحين. العب مرة وتطلع قصتك هنا.", copies: "النسخ المحفوظة: {n}" },
     copying: "ينسخ قصتك",
     copyFailed: "آخر نسخة ما كملت",
     copyNow: "انسخ الحين",

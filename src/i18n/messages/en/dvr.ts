@@ -278,6 +278,7 @@ export default {
     noBackups: "No backups yet",
     restore: "Restore this backup",
     protectedAuto: "Protected automatically",
+    hero: { title: "Your story", lastSave: "Last save: {name}", savedAt: "saved {when}", noSave: "No save yet. Play once and your story shows here.", copies: "Copies kept: {n}" },
     copying: "Copying your story",
     copyFailed: "The last copy did not finish",
     copyNow: "Copy now",
