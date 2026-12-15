@@ -1,9 +1,11 @@
+use crate::save_fs;
 use std::fs;
 use std::io::{self, ErrorKind};
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 const SAVE_PATH: &str = "7952987A/saves";
+const POINTER: &str = "active-save";
 
 pub fn delete_save(workspace: &Path, shared: Option<&Path>, source: &Path) -> io::Result<PathBuf> {
     let workspace = workspace.canonicalize()?;
@@ -50,17 +52,20 @@ pub fn delete_save(workspace: &Path, shared: Option<&Path>, source: &Path) -> io
     let backup = deleted.join(format!("{}-{id}", std::process::id()));
     fs::create_dir(&backup)?;
     let destination = backup.join(relative);
-    let result = fs::create_dir_all(destination.parent().unwrap()).and_then(|()| {
-        fs::rename(&source, &destination).or_else(|error| {
+    let kept = fs::create_dir_all(destination.parent().unwrap()).and_then(|()| {
+        save_fs::rename_durable(&source, &destination).or_else(|error| {
             if in_shared.is_none() {
                 return Err(error);
             }
-            copy_tree(&source, &destination).and_then(|()| fs::remove_dir_all(&source))
+            save_fs::copy_verified(&source, &destination, &save_fs::every).map(|_| ())
         })
     });
-    if let Err(error) = result {
-        let _ = fs::remove_dir_all(&backup);
+    if let Err(error) = kept {
+        let _ = save_fs::remove_retry(&backup);
         return Err(error);
+    }
+    if save_fs::exists(&source) {
+        save_fs::remove_retry(&source)?;
     }
     Ok(destination)
 }
@@ -72,26 +77,113 @@ pub enum LaunchSave {
     Copy(PathBuf),
 }
 
-pub fn active_data(project: &Path) -> io::Result<PathBuf> {
-    match fs::read_to_string(project.join("active-save")) {
-        Ok(id) if !id.is_empty() && id.bytes().all(|b| b.is_ascii_digit()) => {
-            let profile = project.join("profiles").join(id);
-            if profile.is_dir() {
-                Ok(profile)
-            } else {
-                Err(io::Error::new(
-                    ErrorKind::NotFound,
-                    msg_str!("The active save profile is missing"),
-                ))
+pub(crate) struct Story {
+    pub(crate) data: PathBuf,
+    pub(crate) healed: Option<String>,
+}
+
+fn pointed(project: &Path, bytes: &[u8]) -> Option<PathBuf> {
+    let id = std::str::from_utf8(bytes).ok()?;
+    if id.is_empty() || !id.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    let profile = project.join("profiles").join(id);
+    profile.is_dir().then_some(profile)
+}
+
+fn stories(project: &Path) -> Vec<PathBuf> {
+    let mut profiles: Vec<PathBuf> = fs::read_dir(project.join("profiles"))
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter(|entry| {
+            let name = entry.file_name().to_string_lossy().into_owned();
+            !name.is_empty()
+                && name.bytes().all(|b| b.is_ascii_digit())
+                && entry.file_type().is_ok_and(|kind| kind.is_dir())
+        })
+        .map(|entry| entry.path())
+        .collect();
+    profiles.sort();
+    let mut all = vec![project.to_path_buf()];
+    all.extend(profiles);
+    all
+}
+
+fn newest_save(data: &Path) -> Option<u64> {
+    crate::save_transfer::newest(&crate::save_transfer::slots(&data.join(SAVE_PATH)))
+}
+
+pub(crate) fn resolve_story(project: &Path, write: bool) -> Story {
+    match fs::read(project.join(POINTER)) {
+        Ok(bytes) => {
+            if let Some(profile) = pointed(project, &bytes) {
+                return Story {
+                    data: profile,
+                    healed: None,
+                };
             }
         }
-        Ok(_) => Err(io::Error::new(
-            ErrorKind::InvalidData,
-            msg_str!("Invalid active save profile"),
-        )),
-        Err(error) if error.kind() == ErrorKind::NotFound => Ok(project.to_owned()),
-        Err(error) => Err(error),
+        Err(error) if error.kind() == ErrorKind::NotFound => {
+            let elsewhere = !contains_files(&project.join(SAVE_PATH))
+                && stories(project)
+                    .iter()
+                    .skip(1)
+                    .any(|profile| contains_files(&profile.join(SAVE_PATH)));
+            if !elsewhere {
+                return Story {
+                    data: project.to_path_buf(),
+                    healed: None,
+                };
+            }
+        }
+        Err(_) => {}
     }
+    pick_story(project, write)
+}
+
+fn pick_story(project: &Path, write: bool) -> Story {
+    let best = stories(project)
+        .into_iter()
+        .filter(|data| contains_files(&data.join(SAVE_PATH)))
+        .max_by_key(|data| newest_save(data));
+    let data = best.clone().unwrap_or_else(|| project.to_path_buf());
+    if !write {
+        return Story { data, healed: None };
+    }
+    let pointer = project.join(POINTER);
+    let written = if data == project {
+        save_fs::remove_retry(&pointer)
+    } else {
+        let id = data
+            .file_name()
+            .map(|name| name.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        save_fs::write_small(&pointer, id.as_bytes())
+    };
+    let healed = best
+        .filter(|_| written.is_ok())
+        .and_then(|found| {
+            crate::save_transfer::slots(&found.join(SAVE_PATH))
+                .into_iter()
+                .next()
+        })
+        .map(|slot| {
+            let name = slot.display;
+            msg!("Continue lost track of your story, so it now plays the one you saved last: {name}.")
+        });
+    Story { data, healed }
+}
+
+pub(crate) fn heal(project: &Path) -> Option<String> {
+    if !project.is_dir() {
+        return None;
+    }
+    resolve_story(project, true).healed
+}
+
+pub fn active_data(project: &Path) -> io::Result<PathBuf> {
+    Ok(resolve_story(project, false).data)
 }
 
 pub fn active_save_folder(project: &Path) -> Option<PathBuf> {
@@ -104,9 +196,7 @@ pub fn save_folder(project: &Path) -> Option<PathBuf> {
 }
 
 pub fn previous_saves(project: &Path) -> Vec<(String, PathBuf)> {
-    let Ok(active) = active_data(project) else {
-        return Vec::new();
-    };
+    let active = resolve_story(project, false).data;
     let mut profiles: Vec<_> = fs::read_dir(project.join("profiles"))
         .into_iter()
         .flatten()
@@ -130,7 +220,7 @@ pub fn previous_saves(project: &Path) -> Vec<(String, PathBuf)> {
     saves
 }
 
-fn contains_files(path: &Path) -> bool {
+pub(crate) fn contains_files(path: &Path) -> bool {
     fs::read_dir(path)
         .into_iter()
         .flatten()
@@ -140,26 +230,6 @@ fn contains_files(path: &Path) -> bool {
                 kind.is_file() || (kind.is_dir() && contains_files(&entry.path()))
             })
         })
-}
-
-fn copy_tree(from: &Path, to: &Path) -> io::Result<()> {
-    fs::create_dir_all(to)?;
-    for entry in fs::read_dir(from)? {
-        let entry = entry?;
-        let destination = to.join(entry.file_name());
-        let kind = entry.file_type()?;
-        if kind.is_dir() {
-            copy_tree(&entry.path(), &destination)?;
-        } else if kind.is_file() {
-            fs::copy(entry.path(), destination)?;
-        } else {
-            return Err(io::Error::new(
-                ErrorKind::InvalidData,
-                msg_str!("Unsupported entry in save folder"),
-            ));
-        }
-    }
-    Ok(())
 }
 
 const TITLE_DIR: &str = "7952987A";
@@ -178,36 +248,33 @@ fn copy_save(from: &Path, to: &Path) -> io::Result<()> {
             msg_str!("The selected save is empty or missing"),
         ));
     }
-    copy_tree(from, to)
+    save_fs::copy_verified(from, to, &save_fs::every).map(|_| ())
 }
 
 pub fn prepare(project: &Path, choice: &LaunchSave) -> io::Result<PathBuf> {
     if *choice == LaunchSave::Continue {
         return active_data(project);
     }
-    let id = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_err(io::Error::other)?
-        .as_nanos()
-        .to_string();
+    let id = save_fs::nanos().to_string();
     let profiles = project.join("profiles");
     fs::create_dir_all(&profiles)?;
     let data = profiles.join(&id);
     fs::create_dir(&data)?;
-    let marker = project.join(format!("active-save-{id}.tmp"));
     let result = (|| {
         if let LaunchSave::Copy(source) = choice {
             copy_save(source, &data.join(SAVE_PATH))?;
             if let Some(storage) = storage_beside(source) {
-                copy_tree(&storage, &data.join(TITLE_DIR).join("storage"))?;
+                save_fs::copy_verified(
+                    &storage,
+                    &data.join(TITLE_DIR).join("storage"),
+                    &crate::save_store::keep_storage,
+                )?;
             }
         }
-        fs::write(&marker, &id)?;
-        fs::rename(&marker, project.join("active-save"))
+        save_fs::write_small(&project.join(POINTER), id.as_bytes())
     })();
     if let Err(error) = result {
-        let _ = fs::remove_file(marker);
-        let _ = fs::remove_dir_all(data);
+        let _ = save_fs::remove_retry(&data);
         return Err(error);
     }
     Ok(data)
@@ -228,397 +295,27 @@ pub fn checkpoint(root: &Path, name: &str, source: &Path) -> io::Result<PathBuf>
     }
     fs::create_dir_all(root)?;
     let destination = root.join(format!("Checkpoint - {name}"));
-    fs::create_dir(&destination)?;
-    if let Err(error) = copy_save(source, &destination) {
-        let _ = fs::remove_dir_all(destination);
+    if save_fs::exists(&destination) {
+        return Err(io::Error::from(ErrorKind::AlreadyExists));
+    }
+    if !contains_files(source) {
+        return Err(io::Error::new(
+            ErrorKind::NotFound,
+            msg_str!("The selected save is empty or missing"),
+        ));
+    }
+    let pending = root.join(format!(
+        ".pending-{}-{}",
+        std::process::id(),
+        save_fs::nanos()
+    ));
+    let result = save_fs::copy_verified(source, &pending, &save_fs::every)
+        .and_then(|_| save_fs::rename_durable(&pending, &destination));
+    if let Err(error) = result {
+        let _ = save_fs::remove_retry(&pending);
         return Err(error);
     }
     Ok(destination)
-}
-
-type SaveFingerprint = std::collections::BTreeMap<PathBuf, Option<[u8; 32]>>;
-
-fn checked_metadata(path: &Path) -> io::Result<fs::Metadata> {
-    let metadata = fs::symlink_metadata(path)?;
-    if crate::platform::is_reparse_point(&metadata) || metadata.file_type().is_symlink() {
-        return Err(io::Error::new(
-            ErrorKind::InvalidData,
-            msg_str!("Redirected save entry"),
-        ));
-    }
-    Ok(metadata)
-}
-
-fn fingerprint(root: &Path) -> io::Result<SaveFingerprint> {
-    fn walk(root: &Path, dir: &Path, entries: &mut SaveFingerprint) -> io::Result<()> {
-        use std::io::Read;
-        if !checked_metadata(dir)?.is_dir() {
-            return Err(io::Error::new(
-                ErrorKind::InvalidData,
-                msg_str!("Expected save directory"),
-            ));
-        }
-        for entry in fs::read_dir(dir)? {
-            let path = entry?.path();
-            let relative = path
-                .strip_prefix(root)
-                .map_err(io::Error::other)?
-                .to_owned();
-            let metadata = checked_metadata(&path)?;
-            if metadata.is_dir() {
-                entries.insert(relative, None);
-                walk(root, &path, entries)?;
-            } else if metadata.is_file() {
-                let mut file = fs::File::open(&path)?;
-                let mut hash = ring::digest::Context::new(&ring::digest::SHA256);
-                let mut buffer = [0; 65536];
-                loop {
-                    let n = file.read(&mut buffer)?;
-                    if n == 0 {
-                        break;
-                    }
-                    hash.update(&buffer[..n]);
-                }
-                let mut digest = [0; 32];
-                digest.copy_from_slice(hash.finish().as_ref());
-                entries.insert(relative, Some(digest));
-            } else {
-                return Err(io::Error::new(
-                    ErrorKind::InvalidData,
-                    msg_str!("Unsupported save entry"),
-                ));
-            }
-        }
-        Ok(())
-    }
-    let mut entries = SaveFingerprint::new();
-    walk(root, root, &mut entries)?;
-    Ok(entries)
-}
-
-pub fn before_change(
-    workspace: &Path,
-    project: &Path,
-    operation: &str,
-) -> io::Result<Option<PathBuf>> {
-    let active = active_data(project)?;
-    let source = active.join(SAVE_PATH);
-    match fs::symlink_metadata(&source) {
-        Ok(_) => {}
-        Err(error) if error.kind() == ErrorKind::NotFound => return Ok(None),
-        Err(error) => return Err(error),
-    }
-    let project_real = project.canonicalize()?;
-    let active_real = active.canonicalize()?;
-    let source_real = source.canonicalize()?;
-    if active_real != project_real.join(active.strip_prefix(project).map_err(io::Error::other)?)
-        || source_real != active_real.join(SAVE_PATH)
-    {
-        return Err(io::Error::new(
-            ErrorKind::InvalidData,
-            msg_str!("Redirected active save folder"),
-        ));
-    }
-    let before = fingerprint(&source)?;
-    if !before.values().any(Option::is_some) {
-        return Ok(None);
-    }
-    let root = workspace.join("checkpoints");
-    fs::create_dir_all(&root)?;
-    if root.canonicalize()? != workspace.canonicalize()?.join("checkpoints")
-        || root.canonicalize()?.starts_with(&source_real)
-    {
-        return Err(io::Error::new(
-            ErrorKind::InvalidInput,
-            msg_str!("Unsafe checkpoint destination"),
-        ));
-    }
-    let id = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_err(io::Error::other)?
-        .as_nanos();
-    let pid = std::process::id();
-    let pending = root.join(format!(".pending-{pid}-{id}"));
-    let destination = root.join(format!("Checkpoint - Before {operation} {pid}-{id}"));
-    fs::create_dir(&pending)?;
-    let result = (|| {
-        copy_tree(&source, &pending)?;
-        if fingerprint(&pending)? != before || fingerprint(&source)? != before {
-            return Err(io::Error::new(
-                ErrorKind::InvalidData,
-                msg_str!("Save changed during backup"),
-            ));
-        }
-        if destination.try_exists()? {
-            return Err(io::Error::new(
-                ErrorKind::AlreadyExists,
-                msg_str!("Checkpoint already exists"),
-            ));
-        }
-        fs::rename(&pending, &destination)?;
-        Ok(Some(destination))
-    })();
-    if result.is_err() {
-        let _ = fs::remove_dir_all(&pending);
-    }
-    result
-}
-
-pub const BACKUP_REASONS: &[&str] = &["import", "restore", "rename", "modded", "play"];
-
-const PLAY_BACKUPS_KEPT: usize = 40;
-
-pub fn play_backup(root: &Path, data: &Path) -> io::Result<Option<String>> {
-    let source = data.join(SAVE_PATH);
-    if !contains_files(&source) {
-        return Ok(None);
-    }
-    let mut plays: Vec<Backup> = backups(root)
-        .into_iter()
-        .filter(|b| b.reason == "play")
-        .collect();
-    plays.sort_by(|a, b| b.at.cmp(&a.at).then_with(|| b.id.cmp(&a.id)));
-    if let Some(last) = plays.first() {
-        if fingerprint(&root.join(&last.id)).ok() == fingerprint(&source).ok() {
-            return Ok(None);
-        }
-    }
-    let made = backup_from(root, data, "play", None)?;
-    for old in plays.iter().skip(PLAY_BACKUPS_KEPT.saturating_sub(1)) {
-        if parse_backup_id(&old.id).is_some() && !old.id.contains(['/', '\\']) {
-            let _ = fs::remove_dir_all(root.join(&old.id));
-        }
-    }
-    Ok(made)
-}
-
-#[cfg(test)]
-#[test]
-fn every_play_keeps_a_copy_of_the_saves_once() {
-    let dir = std::env::temp_dir().join(format!("dvr-play-backup-{}", std::process::id()));
-    let _ = fs::remove_dir_all(&dir);
-    let (data, root) = (dir.join("data"), dir.join("backups"));
-    assert_eq!(play_backup(&root, &data).unwrap(), None);
-    let save = data.join(SAVE_PATH);
-    fs::create_dir_all(&save).unwrap();
-    fs::write(save.join("slot1"), b"boat mission").unwrap();
-    assert!(play_backup(&root, &data).unwrap().is_some());
-    assert_eq!(play_backup(&root, &data).unwrap(), None);
-    fs::write(save.join("slot1"), b"jason's house").unwrap();
-    let id = play_backup(&root, &data).unwrap().unwrap();
-    assert_eq!(
-        fs::read(root.join(&id).join("slot1")).unwrap(),
-        b"jason's house"
-    );
-    assert_eq!(backups(&root).len(), 2);
-    let _ = fs::remove_dir_all(&dir);
-}
-
-#[derive(Debug, PartialEq)]
-pub struct Backup {
-    pub id: String,
-    pub at: u64,
-    pub reason: String,
-    pub bytes: u64,
-}
-
-fn parse_backup_id(id: &str) -> Option<(u64, &str)> {
-    let (at, rest) = id.split_once('-')?;
-    let reason = rest.split_once('-').map_or(rest, |(reason, n)| {
-        if !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()) {
-            reason
-        } else {
-            ""
-        }
-    });
-    (!at.is_empty() && at.bytes().all(|b| b.is_ascii_digit()) && BACKUP_REASONS.contains(&reason))
-        .then(|| Some((at.parse().ok()?, reason)))
-        .flatten()
-}
-
-fn tree_bytes(path: &Path) -> u64 {
-    fs::read_dir(path)
-        .into_iter()
-        .flatten()
-        .flatten()
-        .map(|entry| match entry.file_type() {
-            Ok(kind) if kind.is_dir() => tree_bytes(&entry.path()),
-            Ok(kind) if kind.is_file() => entry.metadata().map_or(0, |m| m.len()),
-            _ => 0,
-        })
-        .sum()
-}
-
-pub(crate) fn backup_time(at: Option<u64>) -> io::Result<u64> {
-    let now = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_err(io::Error::other)?
-        .as_secs();
-    Ok(at.filter(|at| at.abs_diff(now) < 86_400).unwrap_or(now))
-}
-
-fn safe_backup_root(root: &Path) -> io::Result<()> {
-    fs::create_dir_all(root)?;
-    let metadata = fs::symlink_metadata(root)?;
-    if metadata.file_type().is_symlink() || crate::platform::is_reparse_point(&metadata) {
-        return Err(io::Error::new(
-            ErrorKind::InvalidInput,
-            msg_str!("The save backups folder is redirected."),
-        ));
-    }
-    Ok(())
-}
-
-pub fn backup(
-    root: &Path,
-    project: &Path,
-    reason: &str,
-    at: Option<u64>,
-) -> io::Result<Option<String>> {
-    backup_from(root, &active_data(project)?, reason, at)
-}
-
-pub fn backup_from(
-    root: &Path,
-    data: &Path,
-    reason: &str,
-    at: Option<u64>,
-) -> io::Result<Option<String>> {
-    debug_assert!(BACKUP_REASONS.contains(&reason));
-    let source = data.join(SAVE_PATH);
-    if !contains_files(&source) {
-        return Ok(None);
-    }
-    let before = fingerprint(&source)?;
-    safe_backup_root(root)?;
-    let at = backup_time(at)?;
-    let pid = std::process::id();
-    let pending = root.join(format!(".pending-{pid}-{}", now_nanos()?));
-    fs::create_dir(&pending)?;
-    let result = (|| {
-        copy_tree(&source, &pending)?;
-        if fingerprint(&pending)? != before || fingerprint(&source)? != before {
-            return Err(io::Error::new(
-                ErrorKind::InvalidData,
-                msg_str!("Save changed during backup"),
-            ));
-        }
-        let mut id = format!("{at}-{reason}");
-        let mut n = 1;
-        while root.join(&id).try_exists()? {
-            n += 1;
-            id = format!("{at}-{reason}-{n}");
-        }
-        fs::rename(&pending, root.join(&id))?;
-        Ok(Some(id))
-    })();
-    if result.is_err() {
-        let _ = fs::remove_dir_all(&pending);
-    }
-    result
-}
-
-#[cfg(test)]
-#[test]
-fn the_saves_a_loader_kept_beside_the_program_are_backed_up() {
-    let dir = std::env::temp_dir().join(format!("vl-modded-saves-{}", std::process::id()));
-    let _ = fs::remove_dir_all(&dir);
-    let (data, root) = (dir.join("release").join("data"), dir.join("backups"));
-    assert_eq!(backup_from(&root, &data, "modded", None).unwrap(), None);
-    let slot = data.join(SAVE_PATH).join("user").join("slot~1").join("v1");
-    fs::create_dir_all(&slot).unwrap();
-    fs::write(slot.join("manifest"), b"save").unwrap();
-    let id = backup_from(&root, &data, "modded", None)
-        .unwrap()
-        .expect("a backup");
-    assert!(id.ends_with("-modded"));
-    let listed = backups(&root);
-    assert_eq!((listed.len(), listed[0].reason.as_str()), (1, "modded"));
-    assert!(root
-        .join(&id)
-        .join("user")
-        .join("slot~1")
-        .join("v1")
-        .join("manifest")
-        .is_file());
-    let _ = fs::remove_dir_all(&dir);
-}
-
-fn now_nanos() -> io::Result<u128> {
-    Ok(SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_err(io::Error::other)?
-        .as_nanos())
-}
-
-pub fn backups(root: &Path) -> Vec<Backup> {
-    let mut list: Vec<Backup> = fs::read_dir(root)
-        .into_iter()
-        .flatten()
-        .flatten()
-        .filter(|entry| entry.file_type().is_ok_and(|kind| kind.is_dir()))
-        .filter_map(|entry| {
-            let id = entry.file_name().to_str()?.to_owned();
-            let (at, reason) = parse_backup_id(&id)?;
-            Some(Backup {
-                at,
-                reason: reason.to_owned(),
-                bytes: tree_bytes(&entry.path()),
-                id,
-            })
-        })
-        .collect();
-    list.sort_by(|a, b| b.at.cmp(&a.at).then_with(|| b.id.cmp(&a.id)));
-    list
-}
-
-pub fn restore(
-    root: &Path,
-    project: &Path,
-    id: &str,
-    at: Option<u64>,
-) -> io::Result<Option<String>> {
-    let source = root.join(id);
-    if parse_backup_id(id).is_none() || checked_metadata(&source).map_or(true, |m| !m.is_dir()) {
-        return Err(io::Error::new(
-            ErrorKind::NotFound,
-            msg_str!("This save backup is missing."),
-        ));
-    }
-    let wanted = fingerprint(&source)?;
-    let kept = backup(root, project, "restore", at)?;
-    let target = active_data(project)?.join(SAVE_PATH);
-    let parent = target.parent().unwrap();
-    fs::create_dir_all(parent)?;
-    let id = now_nanos()?;
-    let pid = std::process::id();
-    let stage = parent.join(format!(".restore-{pid}-{id}"));
-    let replaced = parent.join(format!(".replaced-{pid}-{id}"));
-    let result = (|| {
-        copy_tree(&source, &stage)?;
-        if fingerprint(&stage)? != wanted {
-            return Err(io::Error::new(
-                ErrorKind::InvalidData,
-                msg_str!("Save changed during backup"),
-            ));
-        }
-        let had = fs::symlink_metadata(&target).is_ok();
-        if had {
-            fs::rename(&target, &replaced)?;
-        }
-        if let Err(error) = fs::rename(&stage, &target) {
-            if had {
-                let _ = fs::rename(&replaced, &target);
-            }
-            return Err(error);
-        }
-        if had {
-            let _ = fs::remove_dir_all(&replaced);
-        }
-        Ok(())
-    })();
-    let _ = fs::remove_dir_all(&stage);
-    result.map(|()| kept)
 }
 
 pub fn active_save_path(project: &Path) -> io::Result<PathBuf> {
@@ -629,59 +326,11 @@ pub fn active_save_path(project: &Path) -> io::Result<PathBuf> {
 mod tests {
     use super::*;
 
-    #[test]
-    fn backup_and_restore_keep_every_save() -> io::Result<()> {
-        let root = std::env::temp_dir().join(format!(
-            "vilauncher-save-backups-{}-{}",
-            std::process::id(),
-            now_nanos()?
-        ));
-        fs::create_dir(&root)?;
-        let result = (|| {
-            let project = root.join("project");
-            let backups_root = root.join("save-backups");
-            assert_eq!(backup(&backups_root, &project, "import", None)?, None);
-            let save = project.join(SAVE_PATH);
-            fs::create_dir_all(save.join("slot"))?;
-            fs::write(save.join("slot/data"), b"first")?;
-
-            let at = backup_time(None)?;
-            let first = backup(&backups_root, &project, "import", Some(at))?.unwrap();
-            assert_eq!(first, format!("{at}-import"));
-            let second = backup(&backups_root, &project, "import", Some(at))?.unwrap();
-            assert_eq!(second, format!("{at}-import-2"));
-            assert_ne!(
-                backup(&backups_root, &project, "import", Some(5))?.unwrap(),
-                "5-import"
-            );
-
-            fs::write(save.join("slot/data"), b"second")?;
-            fs::write(save.join("new"), b"added")?;
-            let kept = restore(&backups_root, &project, &first, None)?.unwrap();
-            assert_eq!(fs::read(save.join("slot/data"))?, b"first");
-            assert!(!save.join("new").exists());
-            assert_eq!(
-                fs::read(backups_root.join(&kept).join("slot/data"))?,
-                b"second"
-            );
-            assert!(kept.contains("-restore"));
-            assert_eq!(
-                fs::read(backups_root.join(&first).join("slot/data"))?,
-                b"first"
-            );
-            assert_eq!(fs::read_dir(save.parent().unwrap())?.count(), 1);
-
-            let list = backups(&backups_root);
-            assert_eq!(list.len(), 4);
-            assert!(list.iter().all(|b| b.bytes > 0));
-            assert!(list.iter().any(|b| b.id == kept && b.reason == "restore"));
-
-            assert!(restore(&backups_root, &project, "../project", None).is_err());
-            assert!(restore(&backups_root, &project, "1-other", None).is_err());
-            Ok(())
-        })();
-        fs::remove_dir_all(root)?;
-        result
+    fn now_nanos() -> io::Result<u128> {
+        Ok(SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map_err(io::Error::other)?
+            .as_nanos())
     }
 
     #[test]
@@ -710,62 +359,6 @@ mod tests {
             fs::write(checkpoint.join("slot"), b"cp")?;
             let data = prepare(&project, &LaunchSave::Copy(checkpoint))?;
             assert!(!data.join(TITLE_DIR).join("storage").exists());
-            Ok(())
-        })();
-        fs::remove_dir_all(root)?;
-        result
-    }
-
-    #[test]
-    fn backup_ids_are_strict() {
-        assert_eq!(
-            parse_backup_id("1700000000-import"),
-            Some((1700000000, "import"))
-        );
-        assert_eq!(
-            parse_backup_id("1700000000-restore-3"),
-            Some((1700000000, "restore"))
-        );
-        assert_eq!(
-            parse_backup_id("1700000000-rename"),
-            Some((1700000000, "rename"))
-        );
-        assert_eq!(parse_backup_id("1700000000-storage"), None);
-        assert_eq!(parse_backup_id("1700000000-import-x"), None);
-        assert_eq!(parse_backup_id("x-import"), None);
-        assert_eq!(parse_backup_id(".pending-1-2"), None);
-    }
-
-    #[test]
-    fn backup_preserves_active_profile_and_uses_shared_source() -> io::Result<()> {
-        let root = std::env::temp_dir().join(format!(
-            "vilauncher-backup-{}-{}",
-            std::process::id(),
-            SystemTime::now()
-                .duration_since(UNIX_EPOCH)
-                .map_err(io::Error::other)?
-                .as_nanos()
-        ));
-        fs::create_dir(&root)?;
-        let result = (|| {
-            let workspace = root.join("workspace");
-            let shared = root.join("shared");
-            fs::create_dir_all(&workspace)?;
-            assert!(before_change(&workspace, &shared, "update")?.is_none());
-            let active = prepare(&shared, &LaunchSave::Fresh)?;
-            let source = active.join(SAVE_PATH);
-            fs::create_dir_all(source.join("slot"))?;
-            fs::write(source.join("slot/data"), b"original")?;
-            let first = before_change(&workspace, &shared, "update")?.unwrap();
-            let second = before_change(&workspace, &shared, "rollback")?.unwrap();
-            assert_ne!(first, second);
-            assert_eq!(fingerprint(&first)?, fingerprint(&source)?);
-            assert_eq!(active_data(&shared)?, active);
-            fs::write(source.join("slot/data"), b"changed")?;
-            assert_eq!(fs::read(first.join("slot/data"))?, b"original");
-            fs::write(shared.join("active-save"), b"invalid")?;
-            assert!(before_change(&workspace, &shared, "update").is_err());
-            assert_eq!(fs::read_dir(workspace.join("checkpoints"))?.count(), 2);
             Ok(())
         })();
         fs::remove_dir_all(root)?;
@@ -826,6 +419,10 @@ mod tests {
             fs::write(original.join("slot"), b"original")?;
             let checkpoints = root.join("checkpoints");
             checkpoint(&checkpoints, "Intro complete", &original)?;
+            assert!(checkpoint(&checkpoints, "Intro complete", &original).is_err());
+            assert!(fs::read_dir(&checkpoints)?
+                .flatten()
+                .all(|e| !e.file_name().to_string_lossy().starts_with(".pending-")));
 
             let fresh = prepare(&project, &LaunchSave::Fresh)?;
             assert_eq!(active_data(&project)?, fresh);
@@ -849,5 +446,98 @@ mod tests {
         })();
         fs::remove_dir_all(root)?;
         result
+    }
+
+    fn story(data: &Path, name: &str, display: &str, age_days: u64) {
+        let version = data
+            .join(SAVE_PATH)
+            .join("0009000000000001")
+            .join("config")
+            .join(crate::save_wgs::container_folder(name))
+            .join("v1");
+        fs::create_dir_all(&version).unwrap();
+        fs::write(version.join("0"), name.as_bytes()).unwrap();
+        fs::write(
+            version.join("manifest"),
+            crate::save_transfer::manifest([name, display, "data"]),
+        )
+        .unwrap();
+        let when = SystemTime::now() - std::time::Duration::from_secs(age_days * 86_400);
+        fs::File::options()
+            .write(true)
+            .open(version.join("manifest"))
+            .unwrap()
+            .set_modified(when)
+            .unwrap();
+    }
+
+    #[test]
+    fn a_damaged_pointer_heals_to_the_story_with_the_newest_save() {
+        let root = std::env::temp_dir().join(format!(
+            "dvr-pointer-heal-{}-{}",
+            std::process::id(),
+            save_fs::nanos()
+        ));
+        let damaged: [&[u8]; 4] = [b"", b"\0\0\0", b"abc", b"424242"];
+        for (n, bad) in damaged.iter().enumerate() {
+            let project = root.join(format!("port{n}"));
+            story(&project, "Root", "Chapter 1", 30);
+            let older = project.join("profiles").join("100");
+            story(&older, "Old", "Chapter 2", 20);
+            let newer = project.join("profiles").join("200");
+            story(&newer, "New", "Chapter 3", 1);
+            fs::create_dir_all(project.join("profiles").join("300")).unwrap();
+            let pointer = project.join(POINTER);
+            fs::write(&pointer, bad).unwrap();
+
+            assert_eq!(resolve_story(&project, false).data, newer);
+            assert_eq!(fs::read(&pointer).unwrap(), *bad);
+            let listed: Vec<PathBuf> = previous_saves(&project)
+                .into_iter()
+                .map(|(_, path)| path)
+                .collect();
+            assert_eq!(
+                listed,
+                vec![older.join(SAVE_PATH), project.join(SAVE_PATH)],
+                "{bad:?}"
+            );
+
+            let note = heal(&project).expect("the player is told once");
+            assert!(note.contains("Chapter 3"), "{note}");
+            assert_eq!(fs::read(&pointer).unwrap(), b"200");
+            assert_eq!(heal(&project), None);
+            assert_eq!(active_data(&project).unwrap(), newer);
+            assert_eq!(save_folder(&project), Some(newer.join(SAVE_PATH)));
+        }
+
+        let lost = root.join("lost");
+        let only = lost.join("profiles").join("500");
+        story(&only, "Only", "Chapter 9", 2);
+        assert_eq!(resolve_story(&lost, false).data, only);
+        assert!(heal(&lost).is_some_and(|note| note.contains("Chapter 9")));
+        assert_eq!(fs::read(lost.join(POINTER)).unwrap(), b"500");
+
+        let plain = root.join("plain");
+        story(&plain, "Root", "Chapter 1", 3);
+        story(&plain.join("profiles").join("600"), "Other", "Chapter 4", 1);
+        assert_eq!(resolve_story(&plain, false).data, plain);
+        assert_eq!(heal(&plain), None);
+        assert!(!plain.join(POINTER).exists());
+
+        let fresh = root.join("fresh");
+        story(&fresh, "Root", "Chapter 1", 3);
+        let empty = fresh.join("profiles").join("700");
+        fs::create_dir_all(&empty).unwrap();
+        fs::write(fresh.join(POINTER), b"700").unwrap();
+        assert_eq!(resolve_story(&fresh, false).data, empty);
+        assert_eq!(heal(&fresh), None);
+
+        let nothing = root.join("nothing");
+        fs::create_dir_all(&nothing).unwrap();
+        fs::write(nothing.join(POINTER), b"abc").unwrap();
+        assert_eq!(heal(&nothing), None);
+        assert!(!nothing.join(POINTER).exists());
+        assert_eq!(active_data(&nothing).unwrap(), nothing);
+        let _ = fs::remove_dir_all(&root);
     }
 }

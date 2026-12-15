@@ -1,6 +1,7 @@
-use super::{project_data, shared_saves, slug, workspace};
+use super::{project_data, save_guard, shared_saves, slug, workspace};
+use crate::save_store::Meta;
 use crate::save_transfer::{self, Source};
-use crate::{save_wgs, saves};
+use crate::{save_fs, save_ops, save_store, save_wgs, saves};
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
 
@@ -11,6 +12,20 @@ pub(super) fn backup_root(repo: &str) -> PathBuf {
         slug(repo)
     };
     workspace().join("save-backups").join(key)
+}
+
+fn story_of(repo: &str) -> PathBuf {
+    saves::resolve_story(&project_data(repo), false).data
+}
+
+fn pinned(repo: &str, reason: &'static str, at: Option<u64>) -> std::io::Result<Option<String>> {
+    let meta = Meta {
+        at,
+        repo: Some(repo.to_owned()),
+        ..Meta::pinned(reason)
+    };
+    let source = save_store::Source::of(&story_of(repo));
+    Ok(save_guard::store(repo).take(&source, &meta)?.id)
 }
 
 pub(super) fn scan(repo: &str, folder: &Path) -> Result<Value, String> {
@@ -59,7 +74,7 @@ pub(super) fn import(
         return Err(msg_str!("The chosen slots are no longer in that folder.").into());
     }
     let project = project_data(repo);
-    let backup = saves::backup(&backup_root(repo), &project, "import", at).map_err(fail)?;
+    let backup = pinned(repo, "import", at).map_err(fail)?;
     let save = saves::active_save_path(&project).map_err(fail)?;
     for slot in &chosen {
         save_wgs::write_slot(&save, slot).map_err(fail)?;
@@ -68,16 +83,52 @@ pub(super) fn import(
 }
 
 pub(super) fn backups(repo: &str) -> Value {
-    let list: Vec<Value> = saves::backups(&backup_root(repo))
+    let list: Vec<Value> = save_guard::store(repo)
+        .list()
         .into_iter()
-        .map(|b| json!({ "id": b.id, "at": b.at, "reason": b.reason, "bytes": b.bytes }))
+        .map(|copy| {
+            let snapshot = copy.snapshot.as_ref();
+            json!({
+                "id": copy.id,
+                "at": copy.at,
+                "reason": copy.reason,
+                "bytes": copy.bytes,
+                "pins": copy.pins,
+                "damaged": copy.damaged,
+                "healthy": copy.healthy(),
+                "legacy": copy.legacy,
+                "storage": copy.has_storage(),
+                "story": copy.story,
+                "clock": copy.clock,
+                "moment": snapshot.and_then(|s| s.moment.clone()),
+                "outcome": snapshot.and_then(|s| s.outcome.clone()),
+                "port": snapshot.and_then(|s| s.port.clone()),
+                "build": snapshot.and_then(|s| s.build.clone()),
+                "newest": snapshot.and_then(|s| s.newest),
+                "slots": snapshot.map(|s| s.slots.len()),
+            })
+        })
         .collect();
     json!(list)
 }
 
 pub(super) fn restore(repo: &str, id: &str, at: Option<u64>) -> Result<Value, String> {
-    let kept = saves::restore(&backup_root(repo), &project_data(repo), id, at)
-        .map_err(|error| msg!("Could not restore the save backup: {error}"))?;
+    let meta = Meta {
+        at,
+        repo: Some(repo.to_owned()),
+        ..Meta::default()
+    };
+    let kept = save_ops::restore(
+        &workspace(),
+        &save_guard::store(repo),
+        &story_of(repo),
+        id,
+        meta,
+    )
+    .map_err(|error| {
+        let error = save_fs::plain(&error);
+        msg!("Could not restore the save backup: {error}")
+    })?;
     Ok(json!({ "backup": kept }))
 }
 
@@ -127,16 +178,29 @@ pub(crate) fn keep_stories(places: Vec<(String, PathBuf)>) -> Vec<String> {
             continue;
         }
         let staged = dest.with_extension("new");
-        let _ = std::fs::remove_dir_all(&staged);
-        if save_transfer::copy_tree(&source.title.join("saves"), &staged.join("saves")).is_ok() {
-            let _ = std::fs::remove_dir_all(&saves);
-            let _ = std::fs::create_dir_all(&dest);
-            if std::fs::rename(staged.join("saves"), &saves).is_ok() {
-                let _ = std::fs::write(dest.join("from.txt"), source.title.display().to_string());
-                kept.push(label);
+        let _ = save_fs::remove_retry(&staged);
+        if save_transfer::copy_tree(&source.title.join("saves"), &staged.join("saves")).is_ok()
+            && std::fs::create_dir_all(&dest).is_ok()
+        {
+            let old = dest.join(".saves-old");
+            let _ = save_fs::remove_retry(&old);
+            let had = save_fs::exists(&saves);
+            if !had || save_fs::rename_durable(&saves, &old).is_ok() {
+                if save_fs::rename_durable(&staged.join("saves"), &saves).is_ok() {
+                    let _ = save_fs::write_small(
+                        &dest.join("from.txt"),
+                        source.title.display().to_string().as_bytes(),
+                    );
+                    if had {
+                        let _ = save_fs::remove_retry(&old);
+                    }
+                    kept.push(label);
+                } else if had {
+                    let _ = save_fs::rename_durable(&old, &saves);
+                }
             }
         }
-        let _ = std::fs::remove_dir_all(&staged);
+        let _ = save_fs::remove_retry(&staged);
     }
     kept
 }
@@ -207,12 +271,8 @@ pub(super) fn transfer_import(repo: &str, path: &Path, at: Option<u64>) -> Resul
     if is_own(repo, &source.title) {
         return Err(msg!("Those are this build's own saves."));
     }
-    let project = project_data(repo);
     let title = title_folder(repo)?;
-    let root = backup_root(repo);
-    let backup = saves::backup(&root, &project, "import", at).map_err(fail)?;
-    let at = saves::backup_time(at).map_err(fail)?;
-    save_transfer::keep_storage(&root, &title, at).map_err(fail)?;
+    let backup = pinned(repo, "import", at).map_err(fail)?;
     let done = save_transfer::import(&source, &title).map_err(fail)?;
     Ok(json!({ "backup": backup, "imported": done.slots }))
 }
@@ -240,8 +300,7 @@ pub(super) fn rename(repo: &str, id: &str, name: &str, at: Option<u64>) -> Resul
     if slot.display == name.trim() {
         return Ok(json!({ "backup": null }));
     }
-    let backup =
-        saves::backup(&backup_root(repo), &project_data(repo), "rename", at).map_err(fail)?;
+    let backup = pinned(repo, "rename", at).map_err(fail)?;
     save_transfer::rename(&saves, id, name).map_err(fail)?;
     Ok(json!({ "backup": backup }))
 }

@@ -19,9 +19,7 @@ fn invalid(message: &str) -> io::Error {
 }
 
 fn linked(path: &Path) -> bool {
-    fs::symlink_metadata(path).map_or(true, |m| {
-        m.file_type().is_symlink() || crate::platform::is_reparse_point(&m)
-    })
+    crate::save_fs::is_link(path)
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -130,8 +128,14 @@ fn looks_like_container(name: &str) -> bool {
         .is_some_and(|(_, hash)| hash.len() == 16 && hash.bytes().all(|b| b.is_ascii_hexdigit()))
 }
 
-pub fn slots(saves: &Path) -> Vec<Slot> {
-    fn walk(saves: &Path, dir: &Path, depth: usize, budget: &mut usize, out: &mut Vec<Slot>) {
+fn containers(saves: &Path) -> Vec<(PathBuf, PathBuf)> {
+    fn walk(
+        saves: &Path,
+        dir: &Path,
+        depth: usize,
+        budget: &mut usize,
+        out: &mut Vec<(PathBuf, PathBuf)>,
+    ) {
         let Ok(entries) = fs::read_dir(dir) else {
             return;
         };
@@ -149,9 +153,7 @@ pub fn slots(saves: &Path) -> Vec<Slot> {
             };
             if looks_like_container(&name) {
                 let relative = path.strip_prefix(saves).unwrap_or(&path).to_path_buf();
-                if let Some(slot) = read_slot(&path, relative) {
-                    out.push(slot);
-                }
+                out.push((path, relative));
             } else if depth < MAX_DEPTH {
                 walk(saves, &path, depth + 1, budget, out);
             }
@@ -162,11 +164,74 @@ pub fn slots(saves: &Path) -> Vec<Slot> {
         let mut budget = MAX_FOLDERS;
         walk(saves, saves, 1, &mut budget, &mut out);
     }
+    out
+}
+
+pub fn slots(saves: &Path) -> Vec<Slot> {
+    let mut out: Vec<Slot> = containers(saves)
+        .into_iter()
+        .filter_map(|(path, relative)| read_slot(&path, relative))
+        .collect();
     out.sort_by(|a, b| {
         b.modified
             .cmp(&a.modified)
             .then_with(|| a.name.cmp(&b.name))
     });
+    out
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Health {
+    pub relative: PathBuf,
+    pub name: String,
+    pub display: String,
+    pub modified: Option<u64>,
+    pub bytes: u64,
+    pub healthy: bool,
+}
+
+pub fn health(saves: &Path) -> Vec<Health> {
+    let mut out: Vec<Health> = containers(saves)
+        .into_iter()
+        .map(|(path, relative)| {
+            let newest = fs::read_dir(&path)
+                .into_iter()
+                .flatten()
+                .flatten()
+                .filter(|entry| !linked(&entry.path()) && entry.path().is_dir())
+                .filter_map(|entry| version_number(entry.file_name().to_str()?, false))
+                .max();
+            match read_slot(&path, relative.clone()) {
+                Some(slot) => Health {
+                    healthy: slot
+                        .version
+                        .file_name()
+                        .and_then(|name| version_number(name.to_str()?, false))
+                        == newest,
+                    relative,
+                    name: slot.name,
+                    display: slot.display,
+                    modified: slot.modified,
+                    bytes: slot.bytes,
+                },
+                None => {
+                    let name = path
+                        .file_name()
+                        .map(|name| name.to_string_lossy().into_owned())
+                        .unwrap_or_default();
+                    Health {
+                        relative,
+                        display: name.clone(),
+                        name,
+                        modified: None,
+                        bytes: 0,
+                        healthy: false,
+                    }
+                }
+            }
+        })
+        .collect();
+    out.sort_by(|a, b| a.relative.cmp(&b.relative));
     out
 }
 
@@ -343,20 +408,10 @@ pub fn find(places: &Places, own: &[PathBuf]) -> Vec<Source> {
 }
 
 pub fn copy_tree(from: &Path, to: &Path) -> io::Result<u64> {
-    let mut copied = 0;
-    fs::create_dir_all(to)?;
-    for entry in fs::read_dir(from)? {
-        let entry = entry?;
-        let kind = entry.file_type()?;
-        let target = to.join(entry.file_name());
-        if kind.is_dir() {
-            copied += copy_tree(&entry.path(), &target)?;
-        } else if kind.is_file() {
-            fs::copy(entry.path(), &target)?;
-            copied += 1;
-        }
+    if !from.is_dir() {
+        return Err(io::Error::from(ErrorKind::NotFound));
     }
-    Ok(copied)
+    Ok(crate::save_fs::copy_verified(from, to, &crate::save_fs::every)?.len() as u64)
 }
 
 pub fn newest(slots: &[Slot]) -> Option<u64> {
@@ -441,9 +496,9 @@ fn copy_slot(slot: &Slot, target: &Path) -> io::Result<()> {
         let version = staged.join("v1");
         fs::create_dir(&version)?;
         for i in 0..slot.blobs.len() {
-            fs::copy(
-                slot.version.join(i.to_string()),
-                version.join(i.to_string()),
+            crate::save_fs::copy_file(
+                &slot.version.join(i.to_string()),
+                &version.join(i.to_string()),
             )?;
         }
         let bytes = fs::read(slot.version.join("manifest"))?;
@@ -459,19 +514,19 @@ fn copy_slot(slot: &Slot, target: &Path) -> io::Result<()> {
             if linked(target) {
                 return Err(invalid(msg_str!("The save folder is redirected.")));
             }
-            fs::rename(target, &gone)?;
+            crate::save_fs::rename_durable(target, &gone)?;
         }
-        if let Err(error) = fs::rename(&staged, target) {
+        if let Err(error) = crate::save_fs::rename_durable(&staged, target) {
             if had {
-                let _ = fs::rename(&gone, target);
+                let _ = crate::save_fs::rename_durable(&gone, target);
             }
             return Err(error);
         }
-        let _ = fs::remove_dir_all(&gone);
+        let _ = crate::save_fs::remove_retry(&gone);
         Ok(())
     })();
     if result.is_err() {
-        let _ = fs::remove_dir_all(&staged);
+        let _ = crate::save_fs::remove_retry(&staged);
     }
     result
 }
@@ -503,31 +558,11 @@ fn merge_tree(from: &Path, to: &Path) -> io::Result<usize> {
             if linked(&destination) && fs::symlink_metadata(&destination).is_ok() {
                 return Err(invalid(msg_str!("The save folder is redirected.")));
             }
-            fs::copy(&path, &destination)?;
+            crate::save_fs::copy_over(&path, &destination)?;
             copied += 1;
         }
     }
     Ok(copied)
-}
-
-pub fn keep_storage(root: &Path, title: &Path, at: u64) -> io::Result<Option<PathBuf>> {
-    let storage = title.join("storage");
-    if linked(&storage) || !storage.is_dir() || fs::read_dir(&storage)?.next().is_none() {
-        return Ok(None);
-    }
-    fs::create_dir_all(root)?;
-    let mut id = format!("{at}-storage");
-    let mut n = 1;
-    while root.join(&id).try_exists()? {
-        n += 1;
-        id = format!("{at}-storage-{n}");
-    }
-    let destination = root.join(id);
-    if let Err(error) = merge_tree(&storage, &destination) {
-        let _ = fs::remove_dir_all(&destination);
-        return Err(error);
-    }
-    Ok(Some(destination))
 }
 
 #[derive(Debug, PartialEq)]
@@ -618,16 +653,19 @@ pub fn rename(saves: &Path, relative: &str, display: &str) -> io::Result<()> {
     fs::create_dir(&staged)?;
     let result = (|| {
         for i in 0..slot.blobs.len() {
-            fs::copy(slot.version.join(i.to_string()), staged.join(i.to_string()))?;
+            crate::save_fs::copy_file(
+                &slot.version.join(i.to_string()),
+                &staged.join(i.to_string()),
+            )?;
         }
         let parts = [slot.name.as_str(), display]
             .into_iter()
             .chain(slot.blobs.iter().map(String::as_str));
         write_new(&staged.join("manifest"), &manifest(parts))?;
-        fs::rename(&staged, &done)
+        crate::save_fs::rename_durable(&staged, &done)
     })();
     if result.is_err() {
-        let _ = fs::remove_dir_all(&staged);
+        let _ = crate::save_fs::remove_retry(&staged);
     }
     result
 }
@@ -1084,20 +1122,6 @@ mod tests {
             .join(container_folder("Slot01"))
             .join("v1/manifest")
             .is_file());
-    }
-
-    #[test]
-    fn storage_is_kept_before_an_import() {
-        let t = Temp::new("keep");
-        let title = t.0.join(TITLE);
-        assert_eq!(keep_storage(&t.0.join("b"), &title, 5).unwrap(), None);
-        fs::create_dir_all(title.join("storage")).unwrap();
-        fs::write(title.join("storage/x"), b"1").unwrap();
-        let first = keep_storage(&t.0.join("b"), &title, 5).unwrap().unwrap();
-        let second = keep_storage(&t.0.join("b"), &title, 5).unwrap().unwrap();
-        assert!(first.ends_with("5-storage") && second.ends_with("5-storage-2"));
-        assert_eq!(fs::read(first.join("x")).unwrap(), b"1");
-        assert!(crate::saves::backups(&t.0.join("b")).is_empty());
     }
 
     #[test]
