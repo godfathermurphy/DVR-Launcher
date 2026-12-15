@@ -575,7 +575,6 @@ export default {
     creditAmericas: "AmericasLauncher: أفكار المتطلبات والمودات",
     creditPortwatch: "PortWatch VI: قائمة المودات",
     creditIgnition: "Ignition: ستايلات ReShade",
-    creditConsoles: "صورة Xbox Series S من 茅野ふたば (CC BY-SA 4.0) وصورة Xbox Series X من Ian Hughes (CC BY 2.0)، من Wikimedia Commons بعد إزالة الخلفية",
     licence: "برنامج حر برخصة GPL-3.0.",
     source: "السورس كود",
     discordServer: "Drunk Vibes على ديسكورد",

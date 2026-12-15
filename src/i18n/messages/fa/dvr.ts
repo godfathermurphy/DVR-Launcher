@@ -763,7 +763,6 @@ export default {
     creditAmericas: "AmericasLauncher: ایده‌های پیش‌نیاز و ماد",
     creditPortwatch: "PortWatch VI: فهرست ماد",
     creditIgnition: "Ignition: پیش‌تنظیم‌های ReShade",
-    creditConsoles: "عکس Xbox Series S از 茅野ふたば (CC BY-SA 4.0) و عکس Xbox Series X از Ian Hughes (CC BY 2.0)، از Wikimedia Commons با پس‌زمینهٔ حذف‌شده",
     licence: "نرم‌افزار آزاد تحت GPL-3.0.",
     source: "کد منبع",
     discordServer: "Drunk Vibes در دیسکورد",

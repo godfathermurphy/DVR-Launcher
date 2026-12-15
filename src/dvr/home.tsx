@@ -160,6 +160,36 @@ function FamilyCard({ p }: { p: Project }) {
   )
 }
 
+function SeriesSGlyph({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 40 40" className={className} aria-hidden>
+      <path d="M9 11.2 22.6 7.4 27.4 8.6 13.8 12.4Z" fill="#ffffff" />
+      <path d="M9 11.2 13.8 12.4 13.8 34.2 9 33Z" fill="#c9c9c4" />
+      <path d="M13.8 12.4 27.4 8.6 27.4 30.4 13.8 34.2Z" fill="#ecece8" />
+      <ellipse cx="20.6" cy="18.4" rx="4.9" ry="5.4" transform="rotate(-15 20.6 18.4)" fill="#141416" />
+      <ellipse cx="20.6" cy="18.4" rx="3.3" ry="3.7" transform="rotate(-15 20.6 18.4)" fill="none" stroke="#2c2c31" strokeWidth="0.9" />
+      <path d="M10.2 30.3 12.6 30.9" stroke="#8d8d88" strokeWidth="0.9" strokeLinecap="round" />
+      <path d="M9 11.2 13.8 12.4 27.4 8.6" fill="none" stroke="#ffffff" strokeOpacity="0.9" strokeWidth="0.5" />
+    </svg>
+  )
+}
+
+function SeriesXGlyph({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 40 40" className={className} aria-hidden>
+      <path d="M10 9.6 20.8 6.6 30 8.4 19.2 11.4Z" fill="#2a2a2f" />
+      <ellipse cx="20" cy="9" rx="6.6" ry="1.9" transform="rotate(-6 20 9)" fill="#0b0b0d" />
+      <ellipse cx="20" cy="9" rx="5.2" ry="1.35" transform="rotate(-6 20 9)" fill="#2f8f43" opacity="0.85" />
+      <path d="M10 9.6 19.2 11.4 19.2 35.4 10 33.6Z" fill="#1b1b1f" />
+      <path d="M19.2 11.4 30 8.4 30 32.4 19.2 35.4Z" fill="#111114" />
+      <path d="M10 9.6 19.2 11.4 30 8.4" fill="none" stroke="#5a5a62" strokeWidth="0.6" />
+      <path d="M19.2 11.4 19.2 35.4" stroke="#3a3a41" strokeWidth="0.5" />
+      <circle cx="12.6" cy="14.4" r="0.95" fill="#e8e8ec" />
+      <path d="M11.4 31.4 13.6 31.8" stroke="#4a4a52" strokeWidth="0.8" strokeLinecap="round" />
+    </svg>
+  )
+}
+
 function ConsolePicker({ p }: { p: Project }) {
   const t = useT()
   const g = p.launch.graphics
@@ -169,9 +199,10 @@ function ConsolePicker({ p }: { p: Project }) {
     if (seriesS !== g.series_s) void run({ type: "set_project_graphics", repo: p.repo, graphics: { ...g, series_s: seriesS } })
   }
   return (
-    <div role="radiogroup" aria-label={t("dvr.console.title")} className="mt-3 grid w-[320px] grid-cols-2 gap-2">
+    <div role="radiogroup" aria-label={t("dvr.console.title")} className="mt-4 flex w-full max-w-[468px] gap-1 rounded-2xl border border-white/[0.09] bg-[rgb(10_8_14/0.62)] p-1.5 backdrop-blur-md">
       {([true, false] as const).map((seriesS) => {
         const on = g.series_s === seriesS
+        const Glyph = seriesS ? SeriesSGlyph : SeriesXGlyph
         return (
           <button
             key={seriesS ? "s" : "x"}
@@ -179,24 +210,17 @@ function ConsolePicker({ p }: { p: Project }) {
             role="radio"
             aria-checked={on}
             onClick={() => pick(seriesS)}
-            className={cn(
-              "relative flex flex-col overflow-hidden rounded-[14px] border px-3 pt-2.5 pb-3 text-start transition-colors",
-              on ? "border-[var(--dvr-accent)] bg-[linear-gradient(165deg,#1b1526_0%,#0f0b16_100%)]" : "border-white/10 bg-white/[0.04] hover:border-white/20 hover:bg-white/[0.07]",
-            )}
+            className="group relative flex min-w-0 flex-1 items-center gap-3 rounded-xl px-3 py-2.5 text-start outline-none focus-visible:shadow-[0_0_0_2px_var(--color-focus)]"
           >
-            <div className="flex items-end gap-2">
-              <span className="relative grid shrink-0 place-items-center px-1">
-                <span aria-hidden className="absolute inset-x-[-10px] inset-y-[-6px] bg-[radial-gradient(closest-side,rgb(255_255_255/0.13),transparent)]" />
-                <img src={seriesS ? "/consoles/series-s.png" : "/consoles/series-x.png"} alt="" draggable={false} className="relative h-[72px] w-auto object-contain drop-shadow-[0_8px_10px_rgb(0_0_0/0.55)]" />
-              </span>
-              <div className="min-w-0 pb-0.5">
-                <div className="text-[10px] font-semibold tracking-[0.22em] text-fg-3 uppercase" dir="ltr">Xbox</div>
-                <div className="font-display text-[17px] leading-tight font-extrabold whitespace-nowrap" dir="ltr">{seriesS ? "Series S" : "Series X"}</div>
-              </div>
-            </div>
-            {on && <Check className="absolute end-2.5 top-2.5 size-4 text-[var(--dvr-accent-text)]" />}
-            <p className="mt-2 text-[11.5px] leading-snug text-fg-3">{t(seriesS ? "dvr.console.sHint" : "dvr.console.xHint")}</p>
-            {suggestS === seriesS && <span className="mt-1.5 w-fit rounded-md bg-white/[0.08] px-1.5 py-0.5 text-[10.5px] font-semibold text-fg-2">{t("dvr.console.yours")}</span>}
+            {suggestS === seriesS && <span className="absolute -top-2.5 end-3 z-10 rounded-full bg-[var(--dvr-accent)] px-2 py-px text-[10px] leading-4 font-bold whitespace-nowrap text-white shadow-[0_2px_8px_rgb(0_0_0/0.45)]">{t("dvr.console.yours")}</span>}
+            {on && <motion.span layoutId={`console-${p.repo}`} transition={{ type: "spring", stiffness: 520, damping: 40 }} className="absolute inset-0 rounded-xl bg-white/[0.085] shadow-[inset_0_0_0_1px_rgb(var(--dvr-accent-rgb)/0.6)]" />}
+            <span className={cn("relative grid size-12 shrink-0 place-items-center rounded-[13px] bg-[linear-gradient(180deg,rgb(255_255_255/0.09),rgb(255_255_255/0.02))] ring-1 transition", on ? "ring-[rgb(var(--dvr-accent-rgb)/0.45)]" : "opacity-75 ring-white/[0.08] group-hover:opacity-100")}>
+              <Glyph className="size-11 drop-shadow-[0_3px_4px_rgb(0_0_0/0.5)]" />
+            </span>
+            <span className="relative min-w-0 flex-1">
+              <span className={cn("block font-display text-[16px] leading-5 font-extrabold whitespace-nowrap transition-colors", on ? "text-fg" : "text-fg-2")} dir="ltr">{seriesS ? "Series S" : "Series X"}</span>
+              <span className="mt-0.5 line-clamp-2 block text-[11.5px] leading-[15px] text-fg-3">{t(seriesS ? "dvr.console.sHint" : "dvr.console.xHint")}</span>
+            </span>
           </button>
         )
       })}

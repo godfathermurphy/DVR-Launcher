@@ -33,12 +33,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
-# Console photos
-
-`public/consoles/series-s.png` and `public/consoles/series-x.png` are cut-outs made from freely licensed photographs on Wikimedia Commons. The background was removed, the images were cropped, scaled and color corrected, and small marks were retouched.
-
-- **series-s.png (Xbox Series S):** "Xbox Series S (July 8, 2026).jpg" by 茅野ふたば, own work, licensed [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Source: https://commons.wikimedia.org/wiki/File:Xbox_Series_S_(July_8,_2026).jpg. The photo shows the console lying flat; it was rotated to stand upright. As the share-alike terms require, this cut-out is licensed CC BY-SA 4.0.
-- **series-x.png (Xbox Series X):** "Xbox series X (50648118708).jpg" by Ian Hughes, licensed [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/). Source: https://commons.wikimedia.org/wiki/File:Xbox_series_X_(50648118708).jpg, originally https://www.flickr.com/photos/epredator/50648118708/. This cut-out is licensed CC BY 2.0.
-
-Xbox, Xbox Series S and Xbox Series X are trademarks of Microsoft. The photos are not affiliated with or endorsed by Microsoft.
