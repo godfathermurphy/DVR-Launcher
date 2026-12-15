@@ -118,6 +118,20 @@ impl Own {
         }
     }
 
+    pub(crate) fn follows_own_table(&self) -> bool {
+        matches!(self.adapter, Adapter::Whiskey { .. })
+    }
+
+    pub(crate) fn recommended(
+        &self,
+        m: &crate::whiskey::Machine,
+    ) -> Vec<(&'static str, String, String)> {
+        match &self.adapter {
+            Adapter::Whiskey { .. } => crate::whiskey::recommended_changes(&self.path, m),
+            Adapter::Vodka { .. } => Vec::new(),
+        }
+    }
+
     pub(crate) fn tuning(
         &self,
         m: &crate::whiskey::Machine,

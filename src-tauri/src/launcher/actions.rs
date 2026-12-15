@@ -2809,11 +2809,18 @@ impl App {
             &slug(repo),
         ));
         let hdr = crate::platform::hdr_on();
-        let picks = if beauty {
+        let own_table = !beauty
+            && own
+                .as_ref()
+                .is_some_and(crate::port_settings::Own::follows_own_table);
+        let mut picks = if beauty {
             crate::auto_tune::beauty_tuned(&facts, &defs, hdr, measured.as_ref(), &now)
         } else {
             crate::auto_tune::tuned(&facts, &defs, measured.as_ref(), &now)
         };
+        if let Some(own) = own.as_ref().filter(|_| own_table) {
+            picks.retain(|pick| !own.owns(&pick.key));
+        }
         let look = if beauty {
             crate::auto_tune::look_hint(hdr, &picks, &now)
         } else {
@@ -2824,7 +2831,12 @@ impl App {
             .map(|(pick, from)| json!({ "key": pick.key, "from": from, "to": pick.value, "why": pick.why }))
             .collect();
         if let Some(own) = own.as_ref() {
-            changes.extend(own.tuning(&machine(&facts)).into_iter().map(
+            let port = if own_table {
+                own.recommended(&machine(&facts))
+            } else {
+                own.tuning(&machine(&facts))
+            };
+            changes.extend(port.into_iter().map(
                 |(key, from, to)| json!({ "key": key, "from": from, "to": to, "why": "portRule" }),
             ));
         }
@@ -2841,6 +2853,7 @@ impl App {
             .as_ref()
             .is_some_and(crate::port_settings::Own::has_backup);
         let series_s = match &own {
+            Some(_) if own_table => None,
             Some(own) => crate::auto_tune::series_s(&facts).filter(|s| own.series_s() != Some(*s)),
             None if console_auto => crate::auto_tune::series_s(&facts),
             None => None,
@@ -2937,24 +2950,34 @@ impl App {
             .map(|(pick, _)| pick)
             .collect();
         if let Some(own) = own.as_ref() {
+            let own_table = !beauty && own.follows_own_table();
             let mut changes: Vec<(&str, String)> = Vec::new();
-            picks.retain(|pick| match own.tuned_to(&pick.key, &pick.value) {
-                Some(change) => {
+            if own_table {
+                picks.retain(|pick| !own.owns(&pick.key));
+                changes.extend(
+                    own.recommended(&machine(&facts))
+                        .into_iter()
+                        .map(|(key, _, to)| (key, to)),
+                );
+            } else {
+                picks.retain(|pick| match own.tuned_to(&pick.key, &pick.value) {
+                    Some(change) => {
+                        changes.push(change);
+                        false
+                    }
+                    None => !own.owns(&pick.key),
+                });
+                if let Some(change) = crate::auto_tune::series_s(&facts)
+                    .and_then(|series_s| own.console_change(series_s))
+                {
                     changes.push(change);
-                    false
                 }
-                None => !own.owns(&pick.key),
-            });
-            if let Some(change) =
-                crate::auto_tune::series_s(&facts).and_then(|series_s| own.console_change(series_s))
-            {
-                changes.push(change);
+                changes.extend(
+                    own.tuning(&machine(&facts))
+                        .into_iter()
+                        .map(|(key, _, to)| (key, to)),
+                );
             }
-            changes.extend(
-                own.tuning(&machine(&facts))
-                    .into_iter()
-                    .map(|(key, _, to)| (key, to)),
-            );
             if !changes.is_empty() {
                 own.keep_backup().map_err(|e| e.to_string())?;
                 for (key, value) in changes {
@@ -3476,5 +3499,6 @@ fn machine(facts: &crate::auto_tune::Facts) -> crate::whiskey::Machine {
         vram_gb: facts.vram_gb,
         ram_gb: facts.ram_gb,
         amd: crate::release::amd_card(),
+        nvidia: facts.vendor == Some(crate::system::Vendor::Nvidia),
     }
 }

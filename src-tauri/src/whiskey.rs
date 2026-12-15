@@ -432,68 +432,96 @@ pub(crate) struct Machine {
     pub vram_gb: f64,
     pub ram_gb: f64,
     pub amd: bool,
+    pub nvidia: bool,
 }
 
-pub(crate) fn recommended_tuning(m: &Machine) -> Vec<(&'static str, &'static str)> {
+pub(crate) fn recommended(m: &Machine) -> Vec<(&'static str, &'static str)> {
     let low_ram = m.ram_gb <= 13.0;
+    let nvidia = m.nvidia && !m.amd;
     let yes = |flag: bool| if flag { "on" } else { "off" };
-    let workers = if low_ram { "4" } else { "Auto" };
+    let pick = |flag: bool, a: &'static str, b: &'static str| if flag { a } else { b };
+    let small = m.vram_gb <= 6.5;
+    let mid = !small && m.vram_gb <= 9.0;
+    let big = !small && !mid;
     let store = if low_ram { "4" } else { "6" };
     let inflate = if low_ram { "128" } else { "192" };
     let mut out = vec![
+        ("console", pick(big, "series-x", "series-s")),
+        (
+            "resolution",
+            pick(big && m.vram_gb >= 15.0, "2560x1440", "1920x1080"),
+        ),
+        ("fps_cap", pick(small, "30", pick(mid, "40", "60"))),
+        ("upscaler", pick(nvidia, "dlss", "fsr")),
+        ("upscaler_scale", pick(big, "0.667", "0.58")),
+        ("dlss_preset", "K"),
+        ("sharpening", pick(small, "0.5", "0.3")),
+        ("frame_gen", pick(nvidia, "2x", "off")),
+        ("frame_generator", pick(nvidia, "dlss", "fsr")),
+        ("fg_backend", pick(nvidia, "streamline", "ngx")),
+        ("reflex", pick(nvidia, "on", "off")),
+        ("frame_warp", "off"),
+        ("texture_detail", pick(small, "1 level down", "full")),
+        ("motion_blur", "off"),
+        ("optimize_6gb_vram", yes(small)),
+        ("ui_half_res", yes(small)),
         ("whiskey_low_ram_12gb", yes(low_ram)),
+        (
+            "shader_rt_profile",
+            if small {
+                pick(nvidia, "extreme", "balanced")
+            } else {
+                pick(mid, "balanced", "stock")
+            },
+        ),
+        ("vol_raymarch_low", yes(small)),
+        ("alpha_trans_low", yes(small)),
+        ("rt_fast_trace", yes(!big)),
         ("amd_rt_min_preset", yes(m.amd)),
+        ("keep_drawn_pipelines", yes(!small)),
         ("anti_freeze_wait", "on"),
         ("streamline_vram_guard", "off"),
         ("async_heap_reap", "on"),
         ("dstorage_burst", "on"),
-        ("pipeline_workers", workers),
+        ("inflate_cache_mb", pick(big, "192", inflate)),
+        ("kept_mips_mb", pick(small, "192", "256")),
+        ("stream_budget", pick(small && nvidia, "2150", "Auto")),
+        ("dstorage_cache_gb", pick(big, "6", store)),
+        ("pipeline_workers", pick(low_ram, "4", "Auto")),
+        ("controls_mode", "auto"),
+        ("prompts", "auto"),
     ];
-    if m.vram_gb <= 6.5 {
-        out.extend([
-            ("optimize_6gb_vram", "on"),
-            ("ui_half_res", "on"),
-            (
-                "shader_rt_profile",
-                if m.amd { "balanced" } else { "extreme" },
-            ),
-            ("vol_raymarch_low", "on"),
-            ("alpha_trans_low", "on"),
-            ("rt_fast_trace", "on"),
-            ("keep_drawn_pipelines", "off"),
-            ("inflate_cache_mb", inflate),
-            ("kept_mips_mb", "192"),
-            ("stream_budget", if m.amd { "Auto" } else { "2150" }),
-            ("dstorage_cache_gb", store),
-        ]);
-    } else {
-        let mid = m.vram_gb <= 9.0;
-        out.extend([
-            ("optimize_6gb_vram", "off"),
-            ("ui_half_res", "off"),
-            ("shader_rt_profile", if mid { "balanced" } else { "stock" }),
-            ("vol_raymarch_low", "off"),
-            ("alpha_trans_low", "off"),
-            ("rt_fast_trace", yes(mid)),
-            ("keep_drawn_pipelines", "on"),
-            ("inflate_cache_mb", if mid { inflate } else { "192" }),
-            ("kept_mips_mb", "256"),
-            ("stream_budget", "Auto"),
-            ("dstorage_cache_gb", if mid { store } else { "6" }),
-        ]);
-    }
+    out.retain(|(key, value)| !(*key == "frame_gen" && *value == "off"));
     out
 }
 
-pub(crate) fn tuning_changes(path: &Path, m: &Machine) -> Vec<(&'static str, String, String)> {
+pub(crate) fn recommended_tuning(m: &Machine) -> Vec<(&'static str, &'static str)> {
+    recommended(m)
+        .into_iter()
+        .filter(|(key, _)| FIELDS.iter().any(|f| f.key == *key && f.group == "tuning"))
+        .collect()
+}
+
+fn changes_toward(
+    path: &Path,
+    wanted: Vec<(&'static str, &'static str)>,
+) -> Vec<(&'static str, String, String)> {
     let now = view(path);
-    recommended_tuning(m)
+    wanted
         .into_iter()
         .filter_map(|(key, want)| {
             let from = now.iter().find(|f| f.key == key)?.value.clone();
             (from != want).then(|| (key, from, want.to_owned()))
         })
         .collect()
+}
+
+pub(crate) fn tuning_changes(path: &Path, m: &Machine) -> Vec<(&'static str, String, String)> {
+    changes_toward(path, recommended_tuning(m))
+}
+
+pub(crate) fn recommended_changes(path: &Path, m: &Machine) -> Vec<(&'static str, String, String)> {
+    changes_toward(path, recommended(m))
 }
 
 pub(crate) fn tune_field(key: &str) -> Option<&'static str> {
@@ -504,6 +532,7 @@ pub(crate) fn tune_field(key: &str) -> Option<&'static str> {
         "texture_detail" => "texture_detail",
         "resolution" => "resolution",
         "frame_generation" => "frame_gen",
+        "frame_generator" => "frame_generator",
         "hdr" => "hdr",
         _ => return None,
     })
@@ -1191,6 +1220,7 @@ mod tests {
             vram_gb: 8.0,
             ram_gb: 32.0,
             amd: false,
+            nvidia: true,
         };
         assert_eq!(get(&this_pc, "whiskey_low_ram_12gb"), Some("off"));
         assert_eq!(get(&this_pc, "pipeline_workers"), Some("Auto"));
@@ -1202,6 +1232,7 @@ mod tests {
             vram_gb: 6.0,
             ram_gb: 12.0,
             amd: false,
+            nvidia: true,
         };
         assert_eq!(get(&small, "whiskey_low_ram_12gb"), Some("on"));
         assert_eq!(get(&small, "pipeline_workers"), Some("4"));
@@ -1212,12 +1243,49 @@ mod tests {
             vram_gb: 16.0,
             ram_gb: 32.0,
             amd: true,
+            nvidia: false,
         };
         assert_eq!(get(&big, "shader_rt_profile"), Some("stock"));
         assert_eq!(get(&big, "amd_rt_min_preset"), Some("on"));
         assert_eq!(get(&big, "rt_fast_trace"), Some("off"));
+        let full = |m: &Machine, key: &str| {
+            recommended(m)
+                .into_iter()
+                .find(|(k, _)| *k == key)
+                .map(|(_, v)| v)
+        };
+        for (key, want) in [
+            ("console", "series-s"),
+            ("resolution", "1920x1080"),
+            ("fps_cap", "40"),
+            ("upscaler", "dlss"),
+            ("upscaler_scale", "0.58"),
+            ("dlss_preset", "K"),
+            ("sharpening", "0.3"),
+            ("frame_gen", "2x"),
+            ("frame_generator", "dlss"),
+            ("fg_backend", "streamline"),
+            ("reflex", "on"),
+            ("texture_detail", "full"),
+            ("motion_blur", "off"),
+        ] {
+            assert_eq!(full(&this_pc, key), Some(want), "{key}");
+        }
+        assert_eq!(full(&small, "texture_detail"), Some("1 level down"));
+        assert_eq!(full(&small, "fps_cap"), Some("30"));
+        assert_eq!(full(&big, "console"), Some("series-x"));
+        assert_eq!(full(&big, "resolution"), Some("2560x1440"));
+        assert_eq!(full(&big, "upscaler"), Some("fsr"));
+        assert_eq!(
+            full(&big, "frame_gen"),
+            None,
+            "frame generation is never turned off"
+        );
+        assert!(recommended_tuning(&this_pc)
+            .iter()
+            .all(|(k, _)| *k != "console"));
         for m in [&this_pc, &small, &big] {
-            for (key, value) in recommended_tuning(m) {
+            for (key, value) in recommended(m) {
                 let field = FIELDS.iter().find(|f| f.key == key).unwrap();
                 assert!(
                     field.choices.is_empty() || field.choices.contains(&value),
@@ -1235,6 +1303,10 @@ mod tests {
         .unwrap();
         let changes = tuning_changes(&path, &this_pc);
         assert!(changes.contains(&("whiskey_low_ram_12gb", "on".to_owned(), "off".to_owned())));
+        assert!(changes.iter().all(|(k, _, _)| *k != "fps_cap"));
+        let every = recommended_changes(&path, &this_pc);
+        assert!(every.contains(&("fps_cap", "Uncap".to_owned(), "40".to_owned())));
+        assert!(every.contains(&("fg_backend", "ngx".to_owned(), "streamline".to_owned())));
         assert!(changes.contains(&("pipeline_workers", "4".to_owned(), "Auto".to_owned())));
         let fixed = Config {
             pipeline_workers: "6".into(),

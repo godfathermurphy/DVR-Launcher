@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.17
+
+### Best settings on Whiskey
+- Best settings for my PC on Whiskey now applies Whiskey's own Recommended for My PC profile, worked out from your card, memory and processor the same way Whiskey's launcher does: console, resolution, frame rate cap, upscaler and its scale, DLSS preset, sharpening, frame generation and its generator and backend, Reflex, textures, motion blur and all of Whiskey's hardware tuning. Before, DVR applied the table it uses for other ports, which left Whiskey with lower textures, no frame rate cap and a frame generator Whiskey's own switches then replaced.
+- Two differences from Whiskey's profile: frame generation is never turned off, and shader preparation threads stay on Auto on PCs with more than 13 GB of memory, which prepares the first start's shaders about twice as fast as Whiskey's 6.
+- Most beautiful keeps its own picture choices on Whiskey, with Whiskey's hardware tuning.
+
 ## 0.1.16
 
 ### Faster shader building
