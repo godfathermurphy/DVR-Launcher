@@ -1,9 +1,9 @@
 # Antivirus flags and false positives
 
 DVR Launcher is a launcher: it downloads code, runs `git`, `cargo` and `winget`, starts
-game executables and replaces itself when updating. Its binaries are also unsigned and
-new on every release. That mix is what heuristic engines score as suspicious even when
-nothing is wrong.
+game executables and replaces itself when updating. Its binaries are also unsigned (no
+release is signed yet) and new on every release. That mix is what heuristic engines score
+as suspicious even when nothing is wrong.
 
 The usual result is a VirusTotal page like this:
 
@@ -21,50 +21,48 @@ The file is still worth checking once, but the flag can be removed.
 1. Compare the SHA-256 of your download with the digest on the GitHub release page,
    or with the one printed in the release's build log. The portable build and the
    installer both have their own digest.
-2. Check the Authenticode signature:
-   ```powershell
-   Get-AuthenticodeSignature .\DVR-Launcher.exe | Format-List Status, SignerCertificate
-   ```
-   `Status` should be `Valid` and the signer **DVR (Drunk Vibes)**. `NotSigned` only means
-   the release predates signing or the certificate setup; the SHA-256 check still applies.
+2. Know that releases are not signed yet. `Get-AuthenticodeSignature .\DVR-Launcher.exe`
+   shows `NotSigned` for the portable exe and the installer of every release so far, and
+   Windows names no publisher for them. The SHA-256 check in step 1 is what shows that your
+   file is the one the release published.
 3. Read the source. Every release is built by the public
    [Build workflow](https://github.com/godfathermurphy/DVR-Launcher/actions/workflows/build.yml)
    from the tagged commit; nothing is added by hand.
 
-A signed release that still gets an ML hit is a false positive. Signing does not make
-Trapmine's model re-learn, so report it (below) rather than assume the worst.
+An ML hit on an unsigned launcher like this one is common and proves nothing by itself.
+Signing would not make Trapmine's model re-learn either, so report it (below) rather than
+assume the worst.
 
 Every build links to a new hash, so an old VirusTotal page says nothing about the next
 release, in either direction. Report the release you actually published.
 
 ## If you maintain releases
-### 1. Sign every release
+### 1. Signing: not set up yet
 
-Signing is the only durable fix: the certificate is checked by the OS, and its
-reputation lowers the score over time. It also keeps SmartScreen quiet once the
-certificate has history.
+No release is signed yet: the portable `DVR-Launcher.exe`, the setup and its uninstaller all
+show `NotSigned`. Signing is the durable fix for reputation-based flags, because the OS
+checks the certificate and its reputation carries over from one release to the next. Whether
+and how to sign is the owner's decision; until then every release ships unsigned.
 
-The build already supports it. It is off until you provide a certificate:
+What to know before choosing a route:
 
-1. Get a code-signing certificate (not an SSL certificate). Free or cheap routes for a
-   GPL project:
-   - [SignPath Foundation](https://signpath.org/) signs open-source projects for free.
-   - [Certum's open-source code signing](https://certum.store/) is heavily discounted.
-   - [Azure Trusted Signing](https://learn.microsoft.com/azure/trusted-signing/) is a
-     monthly subscription; wire it up with Tauri's `signCommand` and
-     `artifact-signing-cli`.
-2. Export the certificate as a password-protected `.pfx`.
-3. Add two repository secrets:
-   - `WINDOWS_CERTIFICATE`: the `.pfx`, base64 (`certutil -encode certificate.pfx cert.txt`
-     and paste the body without the BEGIN/END lines).
-   - `WINDOWS_CERTIFICATE_PASSWORD`: its export password.
-4. The Build workflow imports the certificate, and `scripts/sign-windows.mjs` signs and
-   verifies `DVR-Launcher.exe` and the installer before upload. Locally, set
-   `VILAUNCHER_SIGN_THUMBPRINT` to the certificate thumbprint to sign too. Without it the
-   build is unsigned and still succeeds.
-
-Sign the portable `.exe` **and** the installer. An unsigned installer wrapping a signed
-exe still gets flagged.
+- Code-signing keys issued since June 2023 must stay on a hardware token or an HSM, so a new
+  certificate cannot be exported to a `.pfx` file. Signing goes through a signing service,
+  a cloud HSM or the token itself.
+- Routes:
+  - [SignPath Foundation](https://signpath.org/) signs open-source projects for free; the
+    certificate is in SignPath Foundation's name.
+  - [Azure Artifact Signing](https://learn.microsoft.com/en-us/azure/artifact-signing/faq)
+    (formerly Trusted Signing) is a monthly subscription, open to organizations and, in some
+    countries, to individuals; it shows the validated legal name.
+  - An OV certificate from a certificate authority (Certum has an open-source offer), kept on
+    its token or in a cloud HSM.
+- `tauri.conf.json` already names `scripts/sign-windows.mjs` as its `signCommand`. The script
+  signs only when a certificate thumbprint is set and otherwise leaves the build unsigned.
+  The Build workflow's certificate step imports a `.pfx` secret, so a certificate on a token
+  or HSM needs a different signing step there once signing is set up.
+- Sign the portable `.exe` **and** the installer. An unsigned installer wrapping a signed exe
+  still gets flagged.
 
 ### 2. Report the false positive
 
@@ -85,8 +83,7 @@ SHA-256: <digest>
 Version: <version>
 Download: <GitHub release asset URL>
 Source: https://github.com/godfathermurphy/DVR-Launcher (built by the public GitHub Actions workflow)
-Signature: signed by <certificate subject>, thumbprint <thumbprint>
-# ...or, on an unsigned release: "unsigned; certificate setup is in progress"
+Signature: unsigned (DVR Launcher releases are not signed yet)
 
 Trapmine reports Malicious.high.ml.score on VirusTotal; the other vendors are clean.
 It launches git, cargo and game executables and downloads project sources, which is
@@ -104,20 +101,21 @@ Then:
    that it is an unsigned/ML false positive. Players read those comments; a bare 1/70
    looks worse than it is.
 3. Cast a community vote once you have an account.
-4. Submit the same file to
-   [Microsoft's file submission](https://www.microsoft.com/en-us/wdsi/filesubmission)
-   for Defender and SmartScreen reputation, especially before a wide announcement.
+4. If Microsoft Defender flags a release, submit the file to
+   [Microsoft's file submission](https://www.microsoft.com/en-us/wdsi/filesubmission) as a
+   wrong detection. That form is for a wrong verdict; no submission builds SmartScreen
+   reputation for a new, unsigned file.
 
 Trapmine was acquired by SonicWall and its VirusTotal engine is legacy; replies can take
-days or never come. Do the signing anyway, and start with step 1 instead of waiting.
+days or never come. Report anyway, without waiting for a reply.
 
 ### 3. Keep the score down
 
 - Release the same product name and publisher every time, and keep the version
   resources in `tauri.conf.json` (`productName`, `publisher`) accurate.
 - Do not UPX-pack the exe; the installer's own compression is fine.
-- Prefer the signed portable exe and installer; a ZIP around the exe hides the signature
-  from some scanners.
+- Publish the portable exe and the installer as they are; a ZIP around the exe would hide a
+  signature from some scanners once releases are signed.
 - Re-check the previous release after publishing a new one. A new hash starts with no
   history, which is exactly why the report is per release.
 
@@ -127,5 +125,5 @@ DVR Launcher has been flagged by one machine-learning engine, Trapmine, and that
 **false positive**. We have no intention of distributing malware. The launcher is open
 source under GPL-3.0-or-later, every release is built from a public commit by a public
 workflow, and we are happy to show proof: the source, the build logs, the SHA-256 digests
-and the steps to reproduce the build. We are working on a signing certificate, which is the
-long-term fix for this kind of flag, and we will report the outcome of each submission here.
+and the steps to reproduce the build. Releases are not signed yet. Signing is the long-term
+fix for this kind of flag, and we will report the outcome of each submission here.

@@ -24,6 +24,7 @@ mod dvr_kits;
 mod dvr_mod_install;
 mod dvr_mods;
 mod dvr_runtimes;
+mod elevation;
 mod elsewhere;
 mod env_preset;
 mod find_builds;

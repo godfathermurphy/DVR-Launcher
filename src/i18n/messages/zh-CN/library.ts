@@ -356,7 +356,7 @@ export default {
     controlsXbox: "Xbox 手柄",
     controlsPlayStation: "PlayStation 手柄",
     shaderHeap: "NVIDIA 着色器堆",
-    shaderHeapHint: "为这个构建增大 NVIDIA 驱动的着色器堆，防止加载画面后立刻崩溃 (0x887A0005)。可以设定大小的构建会得到 {mb} MB；其他构建会开启它们自己的更大着色器堆。Windows 会要求管理员权限，一次就够。",
+    shaderHeapHint: "为这个构建增大 NVIDIA 驱动的着色器堆，防止加载画面后立刻崩溃 (0x887A0005)。可以设定大小的构建会得到至少 {mb} MB；其他构建会开启它们自己的更大着色器堆。只有驱动里还没有这项设置时，Windows 才会要求管理员权限，一次就够。",
     shaderHeapSet: "设置",
     memory: "内存节省",
     memoryHint: "更早把闲置内存还给系统，防止 16 GB 电脑因内存不足而崩溃；不会提高帧率。极轻还会限制纹理大小，适合 8 GB 显卡。不支持这些开关的版本会忽略它们。",

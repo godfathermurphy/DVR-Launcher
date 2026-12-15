@@ -30,6 +30,7 @@ pub(super) fn hide_window(c: &mut Command) {
 }
 
 pub(super) fn open_url(url: &str) -> Result<(), String> {
+    use windows_sys::Win32::Foundation::GetLastError;
     use windows_sys::Win32::System::Com::{
         CoInitializeEx, CoUninitialize, COINIT_APARTMENTTHREADED, COINIT_DISABLE_OLE1DDE,
     };
@@ -53,6 +54,7 @@ pub(super) fn open_url(url: &str) -> Result<(), String> {
         info.lpFile = file.as_ptr();
         info.nShow = SW_SHOWNORMAL;
         let opened = ShellExecuteExW(&mut info) != 0;
+        let error = GetLastError();
         let code = info.hInstApp as isize;
         if com >= 0 {
             CoUninitialize();
@@ -62,7 +64,7 @@ pub(super) fn open_url(url: &str) -> Result<(), String> {
         } else {
             Err(format!(
                 "ShellExecuteEx error {code} ({})",
-                std::io::Error::last_os_error()
+                std::io::Error::from_raw_os_error(error as i32)
             ))
         }
     })
@@ -252,41 +254,57 @@ pub(super) fn free_bytes(dir: &Path) -> Option<u64> {
     digits.parse().ok()
 }
 
-pub(super) fn run_setup(program: &Path, arguments: &str) -> Result<i32, String> {
+pub(super) fn run_setup(program: &Path, arguments: &str) -> Result<i32, crate::elevation::NotRun> {
     use std::os::windows::process::CommandExt;
     let mut direct = Command::new(program);
     direct.raw_arg(arguments);
     match direct.status() {
         Ok(status) => Ok(status.code().unwrap_or(-1)),
-        Err(error) if error.raw_os_error() == Some(740) => {
-            let mut shell = Command::new("powershell");
-            shell.args([
-                "-NoProfile",
-                "-NonInteractive",
-                "-Command",
-                "$p = Start-Process -FilePath $env:VILAUNCHER_SETUP -ArgumentList $env:VILAUNCHER_SETUP_ARGS -Verb RunAs -Wait -PassThru; exit $p.ExitCode",
-            ]);
-            shell
-                .env("VILAUNCHER_SETUP", program)
-                .env("VILAUNCHER_SETUP_ARGS", arguments);
-            hide_window(&mut shell);
-            shell
-                .status()
-                .map(|status| status.code().unwrap_or(-1))
-                .map_err(|error| error.to_string())
-        }
-        Err(error) => Err(error.to_string()),
+        Err(error) if error.raw_os_error() == Some(740) => run_as_administrator(program, arguments),
+        Err(error) => Err(crate::elevation::not_started(&error)),
     }
+}
+
+pub(super) fn run_as_administrator(
+    program: &Path,
+    arguments: &str,
+) -> Result<i32, crate::elevation::NotRun> {
+    shell_runas(
+        program.as_os_str(),
+        std::ffi::OsStr::new(arguments),
+        None,
+        |_| {},
+    )
+    .map(|status| status.code().unwrap_or(-1))
 }
 
 pub(super) fn run_elevated(
     c: &Command,
     started: impl FnOnce(u32),
-) -> Result<Option<std::process::ExitStatus>, String> {
+) -> Result<std::process::ExitStatus, crate::elevation::NotRun> {
+    let arguments: Vec<String> = c
+        .get_args()
+        .map(|arg| arg.to_string_lossy().into_owned())
+        .collect();
+    shell_runas(
+        c.get_program(),
+        std::ffi::OsStr::new(&command_line(&arguments)),
+        c.get_current_dir(),
+        started,
+    )
+}
+
+fn shell_runas(
+    program: &std::ffi::OsStr,
+    parameters: &std::ffi::OsStr,
+    directory: Option<&Path>,
+    started: impl FnOnce(u32),
+) -> Result<std::process::ExitStatus, crate::elevation::NotRun> {
+    use crate::elevation::NotRun;
     use std::ffi::OsStr;
     use std::os::windows::ffi::OsStrExt;
     use std::os::windows::process::ExitStatusExt;
-    use windows_sys::Win32::Foundation::{CloseHandle, GetLastError, ERROR_CANCELLED};
+    use windows_sys::Win32::Foundation::{CloseHandle, GetLastError};
     use windows_sys::Win32::System::Com::{
         CoInitializeEx, CoUninitialize, COINIT_APARTMENTTHREADED, COINIT_DISABLE_OLE1DDE,
     };
@@ -299,13 +317,9 @@ pub(super) fn run_elevated(
     use windows_sys::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
     let wide = |s: &OsStr| s.encode_wide().chain([0]).collect::<Vec<u16>>();
     let verb = wide(OsStr::new("runas"));
-    let file = wide(c.get_program());
-    let arguments: Vec<String> = c
-        .get_args()
-        .map(|arg| arg.to_string_lossy().into_owned())
-        .collect();
-    let parameters = wide(OsStr::new(&command_line(&arguments)));
-    let directory = c.get_current_dir().map(|dir| wide(dir.as_os_str()));
+    let file = wide(program);
+    let parameters = wide(parameters);
+    let directory = directory.map(|dir| wide(dir.as_os_str()));
     let mut info: SHELLEXECUTEINFOW = unsafe { std::mem::zeroed() };
     info.cbSize = std::mem::size_of::<SHELLEXECUTEINFOW>() as u32;
     info.fMask = SEE_MASK_NOCLOSEPROCESS | SEE_MASK_NOASYNC;
@@ -329,14 +343,16 @@ pub(super) fn run_elevated(
         (ok, error)
     };
     if !ok {
-        if error == ERROR_CANCELLED {
-            return Ok(None);
-        }
-        return Err(std::io::Error::from_raw_os_error(error as i32).to_string());
+        let code = error as i32;
+        return Err(crate::elevation::not_run(code, || {
+            std::io::Error::from_raw_os_error(code).to_string()
+        }));
     }
     let process = info.hProcess;
     if process.is_null() {
-        return Err("Windows started the program but gave no handle to wait on.".into());
+        return Err(NotRun::Failed(
+            "Windows started the program but gave no handle to wait on.".into(),
+        ));
     }
     let code = unsafe {
         started(GetProcessId(process));
@@ -346,8 +362,9 @@ pub(super) fn run_elevated(
         CloseHandle(process);
         read.then_some(code)
     };
-    let code = code.ok_or("Could not read the program's exit code.")?;
-    Ok(Some(std::process::ExitStatus::from_raw(code)))
+    let code =
+        code.ok_or_else(|| NotRun::Failed("Could not read the program's exit code.".into()))?;
+    Ok(std::process::ExitStatus::from_raw(code))
 }
 
 pub(super) fn command_line(arguments: &[String]) -> String {
@@ -1313,6 +1330,39 @@ pub(super) fn registry_string(machine: bool, key: &str, value: Option<&str>) -> 
     let units = &buffer[..(bytes as usize / 2).min(buffer.len())];
     let end = units.iter().position(|&u| u == 0).unwrap_or(units.len());
     Some(String::from_utf16_lossy(&units[..end]))
+}
+
+pub(super) fn registry_dword(machine: bool, key: &str, value: &str) -> Option<u32> {
+    use windows_sys::Win32::System::Registry::{
+        RegGetValueW, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, RRF_RT_REG_DWORD,
+    };
+    let wide = |s: &str| s.encode_utf16().chain([0]).collect::<Vec<u16>>();
+    let hive = if machine {
+        HKEY_LOCAL_MACHINE
+    } else {
+        HKEY_CURRENT_USER
+    };
+    let (subkey, name) = (wide(key), wide(value));
+    let mut data = 0u32;
+    let mut bytes = std::mem::size_of::<u32>() as u32;
+    let read = unsafe {
+        RegGetValueW(
+            hive,
+            subkey.as_ptr(),
+            name.as_ptr(),
+            RRF_RT_REG_DWORD,
+            std::ptr::null_mut(),
+            (&mut data as *mut u32).cast(),
+            &mut bytes,
+        )
+    };
+    (read == 0).then_some(data)
+}
+
+pub(super) fn zone_identifier(path: &Path) -> Option<Vec<u8>> {
+    let mut stream = path.as_os_str().to_os_string();
+    stream.push(":Zone.Identifier");
+    std::fs::read(stream).ok()
 }
 
 pub(super) struct DiscordPipe {

@@ -647,7 +647,10 @@ pub(crate) fn open_tool(id: &str, port: &Port) -> Result<(), String> {
     if let Some(dir) = tool.parent() {
         c.current_dir(dir);
     }
-    c.spawn().map(|_| ()).map_err(|e| e.to_string())
+    c.spawn().map(|_| ()).map_err(|e| {
+        let name = tool.file_name().unwrap_or_default().to_string_lossy();
+        crate::elevation::blocked_start(&e, &name).unwrap_or_else(|| e.to_string())
+    })
 }
 
 #[derive(Deserialize)]
