@@ -31,6 +31,7 @@ import { DvrRuntime, RuntimeGate } from "./runtimes"
 import { DvrSettings, openFoldersLater } from "./settings"
 import { UpdateBell, UpdateWatch, WhatsNewSheet } from "./updates"
 import { usePlayed } from "./parts"
+import { useGameOffer } from "./game-offer"
 import { StoryGuard } from "./story"
 import { Welcome } from "./welcome"
 import { ViceCityNeon } from "@/components/fx/dvr-neon"
@@ -198,6 +199,7 @@ export function DvrApp() {
   playedRef.current = played
   useSharePrompt()
   useAutoplay()
+  useGameOffer()
   const repos = useStore(useShallow((s) => (s.snap?.list.status === "ready" ? allProjects(s.snap).map(imageKey) : [])))
   useEffect(() => void loadPortImages(repos), [repos])
   const version = useStore((s) => s.snap?.version ?? null)

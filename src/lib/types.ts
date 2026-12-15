@@ -209,6 +209,25 @@ export interface FoundSpot {
   folder: string
   program: string
   version: string | null
+  data?: string | null
+  cache?: string | null
+  bindings?: string | null
+  controls?: string | null
+  mods?: string | null
+}
+
+export interface ImportedSettings {
+  repo: string
+  launcher: string
+  from?: string[]
+  switches?: string[]
+  args?: string | null
+  console?: "series-s" | "series-x" | null
+}
+
+export interface GameOffer {
+  dir: string
+  launcher: string
 }
 
 export interface SessionRecord {
@@ -376,6 +395,8 @@ export interface Snapshot {
   notice_accepted: boolean
   found_elsewhere?: FoundSpot[]
   kits_elsewhere?: { id: string; from: string }[]
+  imported_from?: ImportedSettings[]
+  game_offer?: GameOffer | null
   brand: { name: string; team: string; site: string; site_label: string;  support: string; support_label: string; source: string; platform: "windows" | "macos" | string;  discord: boolean }
   list: { status: "loading" | "error" | "ready"; error: string | null; items: Project[] }
   custom: Project[]
@@ -943,6 +964,7 @@ export type Action =
   | { type: "update_now" }
   | { type: "leave_update" }
   | { type: "dismiss_settings_notice" }
+  | { type: "decline_found_game"; path: string }
   | { type: "saves_list"; repo: string }
   | { type: "checkpoint"; name: string; source: string }
   | { type: "import_save_zip"; path: string }

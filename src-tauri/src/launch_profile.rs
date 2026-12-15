@@ -35,6 +35,9 @@ pub(crate) struct Profile {
     pub kits: &'static [(&'static str, &'static str, &'static str)],
     pub streamline_var: Option<&'static str>,
     pub mfg_var: Option<&'static str>,
+    pub bindings_var: Option<&'static str>,
+    pub controls_ini_var: Option<&'static str>,
+    pub mods_var: Option<&'static str>,
     pub replacements: Option<(&'static str, &'static str)>,
     pub stream_budget: &'static str,
     pub controls: &'static [(Controls, &'static [(&'static str, &'static str)])],
@@ -67,6 +70,9 @@ pub(crate) const PROFILES: &[Profile] = &[Profile {
     ],
     streamline_var: Some("LARP_STREAMLINE_DIR"),
     mfg_var: Some("LARP_MFG_UNLOCKER"),
+    bindings_var: Some("LARP_MNK_BINDINGS"),
+    controls_ini_var: Some("LARP_CONTROLS_INI"),
+    mods_var: Some("LARP_MODS_DIR"),
     replacements: Some(("LARP_SHADER_REPLACE", "shader-replace")),
     stream_budget: "--stream-budget",
     controls: &[
@@ -191,6 +197,84 @@ pub(crate) fn safe_switch(name: &str, value: &str) -> bool {
 
 fn bare_value(value: &str) -> &str {
     value.trim().trim_matches('"').trim()
+}
+
+const FOLDERS_SET_BY_DVR: &[&str] = &[
+    "_DATA_DIR",
+    "_CACHE_DIR",
+    "_GAME_DIR",
+    "_HOME",
+    "_DATA_ROOT",
+];
+
+pub(crate) fn importable_switch(name: &str, value: &str, profile: Option<&Profile>) -> bool {
+    let plain = !name.is_empty()
+        && name
+            .bytes()
+            .all(|b| b.is_ascii_uppercase() || b.is_ascii_digit() || b == b'_');
+    if !plain || bare_value(value).is_empty() || value.contains(['\n', '\r', '\0']) {
+        return false;
+    }
+    if FOLDERS_SET_BY_DVR.iter().any(|end| name.ends_with(end)) {
+        return false;
+    }
+    if let Some(profile) = profile {
+        if !name.starts_with(profile.prefix) || profile.sets_itself(name) {
+            return false;
+        }
+        if name == profile.frame_rate_var
+            && bare_value(value) == profile.default_frame_rate.to_string()
+        {
+            return false;
+        }
+    }
+    safe_switch(name, value)
+}
+
+#[cfg(test)]
+#[test]
+fn imported_switches_leave_dvrs_own_settings_and_folders_alone() {
+    let larp = &PROFILES[0];
+    assert!(importable_switch("LARP_TRAINER", "1", Some(larp)));
+    assert!(importable_switch("LARP_FRAME_RATE", "40", Some(larp)));
+    assert!(!importable_switch("LARP_FRAME_RATE", "60", Some(larp)));
+    for name in [
+        "LARP_CACHE_DIR",
+        "LARP_DATA_DIR",
+        "LARP_GAME_DIR",
+        "LARP_DLSS_PATH",
+        "LARP_PROMPTS",
+        "LARP_DS_TRIGGERS",
+        "LARP_CONTROLS_INI",
+        "LARP_MNK_BINDINGS",
+        "LARP_MODS_DIR",
+        "LARP_SHADER_REPLACE",
+        "LARP_DLSS_PRESET",
+    ] {
+        assert!(!importable_switch(name, "1", Some(larp)), "{name}");
+    }
+    assert!(!importable_switch("VICTORY_TRAINER", "1", Some(larp)));
+    assert!(importable_switch("VICTORY_TRAINER", "1", None));
+    assert!(!importable_switch("VICTORY_HOME", "C:\\v", None));
+    assert!(!importable_switch("VICTORY_DATA_DIR", "C:\\v", None));
+    assert!(!importable_switch("larp_trainer", "1", Some(larp)));
+    assert!(!importable_switch("LARP_TRAINER", " ", Some(larp)));
+    assert!(!importable_switch(
+        "LARP_TRAINER",
+        "1\nLARP_X=2",
+        Some(larp)
+    ));
+    assert!(importable_switch("LARP_DITTOSR_PATH", "D:\\sr", Some(larp)));
+    assert!(!importable_switch(
+        "LARP_DITTOSR_PATH",
+        "\\\\203.0.113.5\\s",
+        Some(larp)
+    ));
+    assert!(!importable_switch(
+        "LARP_MFG_UNLOCKER_DLL",
+        "C:\\nowhere\\MFGUnlocker.dll",
+        Some(larp)
+    ));
 }
 
 fn outside_this_pc(value: &str, points_at_files: bool) -> bool {
@@ -463,9 +547,35 @@ pub(crate) struct Folders<'a> {
     pub replacements: &'a [PathBuf],
     pub kits: Option<&'a Path>,
     pub streamline: Option<&'a Path>,
+    pub bindings: Option<&'a Path>,
+    pub controls: Option<&'a Path>,
+    pub mods: Option<&'a Path>,
 }
 
 impl Profile {
+    pub(crate) fn sets_itself(&self, name: &str) -> bool {
+        let own = [
+            Some(self.cache_var),
+            Some(self.data_var),
+            Some(self.dlss_model_var),
+            Some(self.fsr_exposure_off.0),
+            Some(self.shader_wait.0),
+            self.streamline_var,
+            self.mfg_var,
+            self.bindings_var,
+            self.controls_ini_var,
+            self.mods_var,
+            self.replacements.map(|(var, _)| var),
+        ];
+        own.contains(&Some(name))
+            || self.beside_program.iter().any(|(var, _)| *var == name)
+            || self.kits.iter().any(|(var, _, _)| *var == name)
+            || self
+                .controls
+                .iter()
+                .any(|(_, vars)| vars.iter().any(|(var, _)| *var == name))
+    }
+
     pub(crate) fn offered_prebuilt(&self) -> Option<&Prebuilt> {
         self.prebuilt.as_ref().filter(|_| OFFER_PREBUILT)
     }
@@ -582,6 +692,17 @@ impl Profile {
                 command.env(name, value);
             }
         }
+        for (var, path) in [
+            (self.bindings_var, folders.bindings),
+            (self.controls_ini_var, folders.controls),
+            (self.mods_var, folders.mods),
+        ] {
+            if let (Some(var), Some(path)) = (var, path) {
+                if safe_switch(var, &path.to_string_lossy()) && path.exists() {
+                    command.env(var, path);
+                }
+            }
+        }
         if vram_gb.is_some_and(|gb| gb > 0.0 && gb < SMALL_CARD_GB) && knows_collapse_fix(exe) {
             command.env(COLLAPSE_FIX, "1");
         }
@@ -604,20 +725,21 @@ impl Profile {
             .arg(game_exe)
             .arg("--execute")
             .args(["--console", if series_s { "series-s" } else { "series-x" }]);
-        if let Some(mb) = options
-            .stream_budget
-            .then(|| self.stream_budget_mb(vram_gb))
-            .flatten()
-        {
-            command.arg(self.stream_budget).arg(mb.to_string());
-        }
         let split = args.iter().position(|arg| arg == "--");
         let (run_args, title_args) = match split {
             Some(at) => (&args[..at], &args[at + 1..]),
             None => (args, &[][..]),
         };
+        let ours = options
+            .stream_budget
+            .then(|| self.stream_budget_mb(vram_gb))
+            .flatten();
+        let (run_args, budget) = self.budget_args(run_args, ours);
+        if let Some(mb) = budget {
+            command.arg(self.stream_budget).arg(mb.to_string());
+        }
         let (stray, run_args): (Vec<&String>, Vec<&String>) = run_args
-            .iter()
+            .into_iter()
             .partition(|arg| self.skip_intro.contains(&arg.as_str()));
         command.args(run_args);
         let skip = if options.skip_intro || !stray.is_empty() {
@@ -629,6 +751,43 @@ impl Profile {
             command.arg("--").args(skip).args(title_args);
         }
         command
+    }
+
+    fn budget_args<'a>(
+        &self,
+        run_args: &'a [String],
+        ours: Option<u32>,
+    ) -> (Vec<&'a String>, Option<u32>) {
+        let flag = self.stream_budget;
+        let at = run_args.iter().position(|arg| {
+            arg == flag
+                || arg
+                    .strip_prefix(flag)
+                    .is_some_and(|rest| rest.starts_with('='))
+        });
+        let Some(at) = at else {
+            return (run_args.iter().collect(), ours);
+        };
+        let joined = run_args[at] != flag;
+        let value = if joined {
+            run_args[at].split_once('=').map(|(_, value)| value)
+        } else {
+            run_args.get(at + 1).map(String::as_str)
+        };
+        let theirs = value.and_then(|value| value.trim().parse::<u32>().ok());
+        match (ours, theirs) {
+            (Some(mb), Some(given)) if mb < given => {
+                let taken = if joined { 1 } else { 2 };
+                let kept = run_args
+                    .iter()
+                    .enumerate()
+                    .filter(|(index, _)| *index < at || *index >= at + taken)
+                    .map(|(_, arg)| arg)
+                    .collect();
+                (kept, Some(mb))
+            }
+            _ => (run_args.iter().collect(), None),
+        }
     }
 
     pub(crate) fn clear_for_version(
@@ -701,6 +860,9 @@ mod tests {
             replacements: &[],
             kits: None,
             streamline: None,
+            bindings: None,
+            controls: None,
+            mods: None,
         };
         let game = Path::new("G:/game/title.exe");
         let knows = root.join("larp.exe");
@@ -767,6 +929,9 @@ mod tests {
             replacements: &[],
             kits: None,
             streamline: None,
+            bindings: None,
+            controls: None,
+            mods: None,
         };
         let game = Path::new("G:/game/title.exe");
         let command = larp().command(
@@ -893,6 +1058,9 @@ mod tests {
             replacements: &[],
             kits: None,
             streamline: None,
+            bindings: None,
+            controls: None,
+            mods: None,
         };
         let options = Options {
             stream_budget: true,
@@ -936,6 +1104,9 @@ mod tests {
             replacements: &[],
             kits: Some(&kits),
             streamline: Some(&streamline),
+            bindings: None,
+            controls: None,
+            mods: None,
         };
         let exe = bin.join("vodka.exe");
         let command = larp().command(
@@ -1001,6 +1172,9 @@ mod tests {
             replacements: &[],
             kits: None,
             streamline: None,
+            bindings: None,
+            controls: None,
+            mods: None,
         };
         let exe = root.join("larp.exe");
         let start = |controls, switches: &str| {
@@ -1036,6 +1210,141 @@ mod tests {
         assert_eq!(old.controls, Controls::Auto);
         let ps: Options = serde_json::from_str(r#"{"controls":"playstation"}"#).unwrap();
         assert_eq!(ps.controls, Controls::PlayStation);
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn a_found_programs_keys_and_mods_reach_it_under_the_players_switches() {
+        let root = temp("keys");
+        let bindings = root.join("bindings.ini");
+        let controls = root.join("controls.ini");
+        let mods = root.join("mods");
+        std::fs::write(&bindings, "[keys]\njump = SPACE\n").unwrap();
+        std::fs::write(&controls, "profile = classic\njump = B\n").unwrap();
+        std::fs::create_dir_all(&mods).unwrap();
+        let missing = root.join("gone.ini");
+        let folders = Folders {
+            cache: &root,
+            data: &root,
+            replacements: &[],
+            kits: None,
+            streamline: None,
+            bindings: Some(&bindings),
+            controls: Some(&controls),
+            mods: Some(&mods),
+        };
+        let exe = root.join("vodka.exe");
+        let start = |folders: &Folders, switches: &str| {
+            larp().command(
+                &exe,
+                Path::new("g.exe"),
+                false,
+                None,
+                Options::default(),
+                folders,
+                switches,
+                &[],
+            )
+        };
+        let command = start(&folders, "");
+        let path = |p: &Path| Some(Some(p.to_string_lossy().into_owned()));
+        assert_eq!(env(&command, "LARP_MNK_BINDINGS"), path(&bindings));
+        assert_eq!(env(&command, "LARP_CONTROLS_INI"), path(&controls));
+        assert_eq!(env(&command, "LARP_MODS_DIR"), path(&mods));
+        let command = start(&folders, "LARP_MODS_DIR=D:\\mine");
+        assert_eq!(
+            env(&command, "LARP_MODS_DIR"),
+            Some(Some("D:\\mine".into()))
+        );
+        let gone = Folders {
+            bindings: Some(&missing),
+            controls: None,
+            mods: None,
+            ..folders
+        };
+        let command = start(&gone, "");
+        assert!(env(&command, "LARP_MNK_BINDINGS").is_none());
+        assert!(env(&command, "LARP_CONTROLS_INI").is_none());
+        let far = Path::new("\\\\203.0.113.5\\s\\bindings.ini");
+        let network = Folders {
+            bindings: Some(far),
+            ..gone
+        };
+        assert!(env(&start(&network, ""), "LARP_MNK_BINDINGS").is_none());
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn the_players_own_stream_budget_is_kept_unless_the_launchers_is_lower() {
+        let root = temp("own-budget");
+        let folders = Folders {
+            cache: &root,
+            data: &root,
+            replacements: &[],
+            kits: None,
+            streamline: None,
+            bindings: None,
+            controls: None,
+            mods: None,
+        };
+        let options = Options {
+            stream_budget: true,
+            ..Options::default()
+        };
+        let exe = root.join("larp.exe");
+        let run = |given: &[&str]| {
+            let words: Vec<String> = given.iter().map(|a| (*a).to_owned()).collect();
+            let command = larp().command(
+                &exe,
+                Path::new("g.exe"),
+                true,
+                Some(8.0),
+                options,
+                &folders,
+                "",
+                &words,
+            );
+            args(&command)
+        };
+        let budgets = |all: &[String]| -> Vec<String> {
+            all.iter()
+                .take_while(|a| *a != "--")
+                .enumerate()
+                .filter(|(_, a)| a.starts_with("--stream-budget"))
+                .map(|(i, a)| match a.split_once('=') {
+                    Some((_, v)) => v.to_owned(),
+                    None => all[i + 1].clone(),
+                })
+                .collect()
+        };
+        assert_eq!(budgets(&run(&["--stream-budget", "1800"])), ["1800"]);
+        assert_eq!(
+            budgets(&run(&["--fast", "--stream-budget", "2600"])),
+            ["2200"],
+            "the launcher's lower budget wins on a small card"
+        );
+        assert!(run(&["--fast", "--stream-budget", "2600"]).contains(&"--fast".to_owned()));
+        assert_eq!(budgets(&run(&["--stream-budget=2600"])), ["2200"]);
+        assert_eq!(budgets(&run(&["--stream-budget=1500"])), ["1500"]);
+        assert_eq!(budgets(&run(&["--stream-budget", "default"])), ["default"]);
+        let title = run(&["--", "--stream-budget", "9000"]);
+        assert_eq!(budgets(&title), ["2200"]);
+        assert!(title.ends_with(&["--stream-budget".to_owned(), "9000".to_owned()]));
+        let off = Options {
+            stream_budget: false,
+            ..options
+        };
+        let command = larp().command(
+            &exe,
+            Path::new("g.exe"),
+            true,
+            Some(8.0),
+            off,
+            &folders,
+            "",
+            &["--stream-budget".to_owned(), "2600".to_owned()],
+        );
+        assert_eq!(budgets(&args(&command)), ["2600"]);
         let _ = std::fs::remove_dir_all(&root);
     }
 
@@ -1128,6 +1437,9 @@ mod tests {
             replacements: &[],
             kits: None,
             streamline: None,
+            bindings: None,
+            controls: None,
+            mods: None,
         };
         let exe = root.join("larp.exe");
         let start = |options: Options, switches: &str| {

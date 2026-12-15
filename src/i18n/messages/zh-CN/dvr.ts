@@ -153,6 +153,14 @@ export default {
     foundHint: "来自你的其他启动器。DVR 会在原位置使用它们，保留你的存档和设置。",
     foundKit: "{name} 取自 {from}",
     foundNone: "没有找到其他启动器。",
+    foundCarried: "已带过来的启动设置：{list}",
+    foundKeys: "按键绑定：{path}",
+    foundMods: "模组文件夹：{path}",
+  },
+  gameOffer: {
+    ask: "{launcher} 使用的游戏文件夹装有阿拉伯语翻译：{path}。DVR 启动的文件夹没有。改用那个文件夹吗？",
+    use: "改用它",
+    keep: "保留我的",
   },
   tray: {
     updated: "DVR Launcher 已更新到 {version}",

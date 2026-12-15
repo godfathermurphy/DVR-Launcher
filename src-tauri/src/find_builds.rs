@@ -32,13 +32,14 @@ pub(crate) struct Candidate<'a> {
     pub mirror: Option<&'a str>,
 }
 
-const RUNTIMES: [&str; 7] = [
+const RUNTIMES: [&str; 8] = [
     "victory",
     "larp",
     "darner",
     "revictory",
     "vesper",
     "vodka",
+    "tequila",
     "valhalla",
 ];
 
@@ -412,6 +413,28 @@ mod tests {
                 f.how, f.folder, f.name, f.repo, f.checkout, f.skip, f.program
             );
         }
+    }
+
+    #[test]
+    fn tequila_is_a_runtime_and_its_launcher_is_not() {
+        let root = std::env::temp_dir().join(format!("dvr-find-tequila-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(&root).unwrap();
+        let exe = crate::platform::exe_name;
+        for name in ["tequila-launcher", "tequila"] {
+            let path = root.join(exe(name));
+            std::fs::write(&path, "MZ").unwrap();
+            crate::platform::make_executable(&path);
+        }
+        assert_eq!(
+            find_program(&root, "Tequila"),
+            Some(root.join(exe("tequila")))
+        );
+        assert_eq!(
+            find_program(&root, "some-other-name"),
+            Some(root.join(exe("tequila")))
+        );
+        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]

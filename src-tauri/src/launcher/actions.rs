@@ -416,6 +416,9 @@ pub(crate) enum Action {
     DownloadUpdate,
     RestartToUpdate,
     DismissSettingsNotice,
+    DeclineFoundGame {
+        path: String,
+    },
     UpdateNow,
     LeaveUpdate,
     SavesList {
@@ -1503,8 +1506,13 @@ impl App {
                 Value::Null
             }
             Action::SetGameDir { path } => {
+                self.game_dir_chosen(&path);
                 self.saved.game_dir = path;
                 self.files.clear();
+                Value::Null
+            }
+            Action::DeclineFoundGame { path } => {
+                self.decline_found_game(&path);
                 Value::Null
             }
             Action::FindGameFiles => {

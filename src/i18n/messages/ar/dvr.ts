@@ -137,6 +137,14 @@ export default {
     foundHint: "من لانشراتك الثانية. DVR يستخدمها في مكانها مع حفظك وإعداداتك.",
     foundKit: "{name} مأخوذ من {from}",
     foundNone: "ما لقينا لانشرات ثانية.",
+    foundCarried: "إعدادات التشغيل اللي انتقلت: {list}",
+    foundKeys: "أزرار التحكم: {path}",
+    foundMods: "مجلد المودات: {path}",
+  },
+  gameOffer: {
+    ask: "مجلد اللعبة اللي يستخدمه {launcher} فيه التعريب: {path}. والمجلد اللي يشغّله DVR ما فيه تعريب. تبي تشغّل منه؟",
+    use: "شغّل منه",
+    keep: "خلّ مجلدي",
   },
   tray: {
     updated: "تحدّث DVR Launcher إلى {version}",
