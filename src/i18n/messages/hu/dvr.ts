@@ -653,6 +653,7 @@ export default {
   },
   set: {
     title: "Beállítások",
+    groups: { basics: "Alapok", storage: "Fájlok és hálózat", more: "Továbbiak" },
     tabs: {
       general: {
         name: "Általános",

@@ -653,6 +653,7 @@ export default {
   },
   set: {
     title: "设置",
+    groups: { basics: "基本", storage: "文件与网络", more: "更多" },
     tabs: {
       general: {
         name: "常规",

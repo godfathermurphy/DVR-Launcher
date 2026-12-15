@@ -489,6 +489,7 @@ export default {
   },
   set: {
     title: "Settings",
+    groups: { basics: "Essentials", storage: "Files and network", more: "More" },
     tabs: {
       general: { name: "General", hint: "Language, updates, privacy" },
       play: { name: "Playing", hint: "Start, in-game bar, exit keys" },

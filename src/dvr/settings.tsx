@@ -16,6 +16,7 @@ import type { DvrScreen } from "./shell"
 import { DvrReleases } from "./releases"
 import { openWelcome } from "./welcome"
 import { DvrNeon } from "@/components/fx/dvr-neon"
+import { BranchedMenu } from "@/components/ui/branched-menu"
 
 type Tab = "general" | "look" | "play" | "folders" | "network" | "releases" | "advanced" | "about"
 
@@ -25,15 +26,21 @@ export function openFoldersLater() {
   pendingTab = "folders"
 }
 
-const TABS: { id: Tab; icon: typeof Info }[] = [
-  { id: "general", icon: Settings2 },
-  { id: "look", icon: Palette },
-  { id: "play", icon: Play },
-  { id: "folders", icon: FolderOpen },
-  { id: "network", icon: Globe },
-  { id: "releases", icon: ScrollText },
-  { id: "advanced", icon: SlidersHorizontal },
-  { id: "about", icon: Info },
+const ICONS: Record<Tab, typeof Info> = {
+  general: Settings2,
+  look: Palette,
+  play: Play,
+  folders: FolderOpen,
+  network: Globe,
+  releases: ScrollText,
+  advanced: SlidersHorizontal,
+  about: Info,
+}
+
+const GROUPS: { id: "basics" | "storage" | "more"; tabs: Tab[] }[] = [
+  { id: "basics", tabs: ["general", "look", "play"] },
+  { id: "storage", tabs: ["folders", "network"] },
+  { id: "more", tabs: ["releases", "advanced", "about"] },
 ]
 
 export function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
@@ -309,15 +316,21 @@ export function DvrSettings({ onScreen }: { onScreen: (s: DvrScreen) => void }) 
   })
   return (
     <div className="grid grid-cols-[230px_1fr] gap-8 p-8 pt-4">
-      <aside className="space-y-1.5 self-start">
-        <h1 className="mb-5 px-1 font-display text-[34px] font-extrabold leading-none">{t("dvr.set.title")}</h1>
-        {TABS.map(({ id, icon: Icon }) => (
-          <button key={id} type="button" onClick={() => setTab(id)} aria-current={tab === id ? "page" : undefined} className={cn("relative flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-start text-[14px] transition-colors", tab === id ? "text-fg" : "text-fg-3 hover:text-fg")}>
-            {tab === id && <motion.span layoutId="dvr-set-tab" transition={{ type: "spring", stiffness: 420, damping: 34 }} className="absolute inset-0 rounded-lg bg-white/[0.08]" />}
-            <Icon className="relative size-4" />
-            <span className="relative font-medium">{t(`dvr.set.tabs.${id}.name`)}</span>
-          </button>
-        ))}
+      <aside className="self-start">
+        <h1 className="mb-6 px-1 font-display text-[34px] font-extrabold leading-none">{t("dvr.set.title")}</h1>
+        <BranchedMenu<Tab>
+          label={t("dvr.set.title")}
+          value={tab}
+          onSelect={setTab}
+          sections={GROUPS.map((group) => ({
+            id: group.id,
+            label: t(`dvr.set.groups.${group.id}`),
+            items: group.tabs.map((id) => {
+              const Icon = ICONS[id]
+              return { value: id, label: t(`dvr.set.tabs.${id}.name`), icon: <Icon className="size-4" /> }
+            }),
+          }))}
+        />
       </aside>
       <AnimatePresence mode="wait">
         <motion.div key={tab} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.15 }} className="min-w-0">

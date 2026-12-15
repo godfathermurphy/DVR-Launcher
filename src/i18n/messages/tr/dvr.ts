@@ -653,6 +653,7 @@ export default {
   },
   set: {
     title: "Ayarlar",
+    groups: { basics: "Temel", storage: "Dosyalar ve ağ", more: "Daha fazla" },
     tabs: {
       general: {
         name: "Genel",

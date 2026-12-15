@@ -653,6 +653,7 @@ export default {
   },
   set: {
     title: "Настройки",
+    groups: { basics: "Основное", storage: "Файлы и сеть", more: "Ещё" },
     tabs: {
       general: {
         name: "Общие",

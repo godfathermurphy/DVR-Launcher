@@ -489,6 +489,7 @@ export default {
   },
   set: {
     title: "الإعدادات",
+    groups: { basics: "الأساسيات", storage: "الملفات والشبكة", more: "المزيد" },
     tabs: {
       general: { name: "عام", hint: "اللغة، التحديثات، الخصوصية" },
       play: { name: "اللعب", hint: "التشغيل، شريط اللعبة، أزرار الخروج" },

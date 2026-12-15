@@ -653,6 +653,7 @@ export default {
   },
   set: {
     title: "تنظیمات",
+    groups: { basics: "اصلی", storage: "فایل‌ها و شبکه", more: "بیشتر" },
     tabs: {
       general: {
         name: "عمومی",

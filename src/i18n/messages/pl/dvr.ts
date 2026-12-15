@@ -653,6 +653,7 @@ export default {
   },
   set: {
     title: "Ustawienia",
+    groups: { basics: "Podstawy", storage: "Pliki i sieć", more: "Więcej" },
     tabs: {
       general: {
         name: "Ogólne",
