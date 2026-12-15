@@ -11,6 +11,7 @@ import type { DvrFamily, DvrModState, DvrModsView, ReshadeLook } from "@/lib/typ
 import { BrandMark, GitHubMark, isGitHub } from "./brands"
 import { cn } from "@/lib/utils"
 import { usePlayed } from "./parts"
+import { matchesTerms, modBlurb, modHaystack, type ModTexts, searchTerms, useModTexts } from "@/i18n/mod-texts"
 
 type Tab = "arabic" | "menus" | "graphics" | "story" | "tools" | "online" | "manager" | "library"
 type DescKey = "enmaArabic" | "tetn5" | "muarrab" | "kerosene" | "menyoo" | "worldsmith" | "achievements" | "larpTrainer" | "hdrLarp" | "controllerIcons" | "protagonistSwap" | "modmee" | "openInteriors" | "vise" | "mfgUnlocker" | "sixm" | "coop4" | "gotTwoApples"
@@ -60,7 +61,7 @@ const TABS: { id: Tab; icon: typeof Puzzle }[] = [
   { id: "library", icon: BookOpen },
 ]
 
-interface CatalogMod { id: string; name: string; summary: string; category: string; kind: string; version: string | null; license: string | null; repo: string; trust: string; checked: boolean; adult?: boolean; works?: string[]; updated?: string | null }
+interface CatalogMod { id: string; keys?: string[]; name: string; summary: string; category: string; kind: string; version: string | null; license: string | null; repo: string; trust: string; checked: boolean; adult?: boolean; works?: string[]; updated?: string | null; needs?: string | null }
 
 const CATS = ["all", "menus", "tools", "scripts", "fun", "graphics", "audio", "vehicles", "maps", "online"] as const
 type Cat = (typeof CATS)[number]
@@ -141,12 +142,19 @@ async function loadCatalog() {
   }
 }
 
+function Blurb({ mod, texts }: { mod: CatalogMod; texts: ModTexts | null }) {
+  const locale = useLocale()
+  const { text, dir } = modBlurb(mod, texts, locale)
+  return <p className="mt-2.5 line-clamp-3 flex-1 text-[12.5px] leading-relaxed text-fg-2" dir={dir}>{text}</p>
+}
+
 const TRUST_TONE: Record<string, string> = { A: "bg-[#35d49a]/15 text-[#8fe9c5]", B: "bg-[#5fb4ff]/15 text-[#a9d6ff]", C: "bg-[#f2b33d]/15 text-[#f6cf7f]", D: "bg-[#ff6b7a]/15 text-[#ffb3bb]" }
 
 function Library() {
   const t = useT()
   const locale = useLocale()
   const { list: all, failed } = useCatalog()
+  const texts = useModTexts()
   const ports = useStore(useShallow((s) => (s.snap ? allProjects(s.snap).map((p) => repoKey(p.repo)) : [])))
   const [cat, setCat] = useState<Cat>("all")
   const [query, setQuery] = useState("")
@@ -172,10 +180,11 @@ function Library() {
   useEffect(() => {
     if (list.length) void loadModImages(list.map((m) => imageRepo(m.repo)))
   }, [list])
+  const haystacks = useMemo(() => new Map(list.map((m) => [m.id, modHaystack(m, texts)])), [list, texts])
   const shown = useMemo(() => {
-    const q = query.trim().toLowerCase()
-    return list.filter((m) => (cat === "all" || m.category === cat) && (!q || `${m.name} ${m.summary} ${m.repo}`.toLowerCase().includes(q)))
-  }, [list, cat, query])
+    const terms = searchTerms(query)
+    return list.filter((m) => (cat === "all" || m.category === cat) && matchesTerms(haystacks.get(m.id) ?? "", terms))
+  }, [list, cat, query, haystacks])
   if (failed && !all) return <p className="py-10 text-center text-[13px] text-fg-3">{t("dvr.modsHub.library.failed")}</p>
   if (!all) return <p className="py-10 text-center text-[13px] text-fg-3">{t("dvr.modsHub.library.loading")}</p>
   return (
@@ -210,10 +219,11 @@ function Library() {
               </div>
               <span className={cn("shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-bold", TRUST_TONE[m.trust] ?? TRUST_TONE.D)} title={t("dvr.modsHub.library.trustHint")}>{t("dvr.modsHub.library.trust", { grade: m.trust })}</span>
             </div>
-            <p className="mt-2.5 line-clamp-3 flex-1 text-[12.5px] leading-relaxed text-fg-2" dir="auto">{m.summary}</p>
+            <Blurb mod={m} texts={texts} />
             <div className="mt-3 flex flex-wrap items-center gap-1.5 text-[11px] text-fg-3">
               {m.version && <span className="rounded bg-white/[0.06] px-1.5 py-0.5" dir="ltr">{m.version}</span>}
               {m.license && <span className="rounded bg-white/[0.06] px-1.5 py-0.5" dir="ltr">{m.license}</span>}
+              {m.needs && <span className="rounded bg-[#f2b33d]/15 px-1.5 py-0.5 text-[#f6cf7f]">{t("dvr.modsHub.library.needs", { name: m.needs })}</span>}
               {dayOf(m.updated, locale) && <span className="rounded bg-white/[0.06] px-1.5 py-0.5">{t("dvr.modsHub.library.updated", { date: dayOf(m.updated, locale) ?? "" })}</span>}
               {m.checked && <span className="inline-flex items-center gap-1 rounded bg-[#35d49a]/10 px-1.5 py-0.5 text-[#8fe9c5]"><ShieldCheck className="size-3" />{t("dvr.modsHub.library.checked")}</span>}
               {m.adult && <span className="rounded bg-[#ff5d8f]/15 px-1.5 py-0.5 font-semibold text-[#ffb3c9]">18+</span>}

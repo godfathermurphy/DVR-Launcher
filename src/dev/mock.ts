@@ -1517,7 +1517,8 @@ function mockSwitchGuide(): SwitchGuide {
 }
 
 export const mockCatalog = [
-  { id: "a", name: "save-garage", summary: "Free, open-source save editor for GTA VI story mode.", category: "tools", kind: "tool", version: "v1.4.0", license: "MIT", repo: "https://github.com/NotHGM/save-garage", trust: "A", checked: true },
-  { id: "b", name: "gta6-ps5-to-victory", summary: "Transfer your PS5 save to PC.", category: "scripts", kind: "utility", version: "v0.3.1", license: "MIT", repo: "https://github.com/Noamb15/gta6-ps5-to-victory", trust: "A", checked: false },
-  { id: "c", name: "vicehook", summary: "Script hook, .asi plugin loader and trainer.", category: "tools", kind: "framework", version: null, license: "GPL-3.0", repo: "https://github.com/0x000NULL/vicehook", trust: "B", checked: true },
+  { id: "mod-nothgm-save-garage", keys: ["mod-nothgm-save-garage", "github.com/nothgm/save-garage"], name: "save-garage", summary: "Free, open-source save editor for GTA VI story mode.", category: "tools", kind: "tool", version: "v1.4.0", license: "MIT", repo: "https://github.com/NotHGM/save-garage", trust: "A", checked: true, needs: null },
+  { id: "mod-noamb15-gta6-ps5-to-victory", keys: ["mod-noamb15-gta6-ps5-to-victory", "github.com/noamb15/gta6-ps5-to-victory"], name: "gta6-ps5-to-victory", summary: "Transfer your PS5 save to PC.", category: "scripts", kind: "utility", version: "v0.3.1", license: "MIT", repo: "https://github.com/Noamb15/gta6-ps5-to-victory", trust: "A", checked: false, needs: null },
+  { id: "mod-0x000null-vicehook", keys: ["mod-0x000null-vicehook", "github.com/0x000null/vicehook"], name: "vicehook", summary: "Script hook, .asi plugin loader and trainer.", category: "tools", kind: "framework", version: null, license: "GPL-3.0", repo: "https://github.com/0x000NULL/vicehook", trust: "B", checked: true, needs: null },
+  { id: "viper-weather-fix", keys: ["viper-weather-fix", "github.com/viper-mods/mod-weather-fix"], name: "Weather Fix (Story Seasons)", summary: "Lets GTA VI's own weather system run on 1.0.2.1.", category: "scripts", kind: "mod", version: "0.2.1", license: "GPL-3.0-or-later", repo: "https://github.com/viper-mods/mod-weather-fix", trust: "B", checked: true, needs: "VIper" },
 ]
