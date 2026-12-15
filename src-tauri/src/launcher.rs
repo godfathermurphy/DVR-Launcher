@@ -242,6 +242,8 @@ pub(crate) struct Saved {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     elsewhere_ignored: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    cache_offers_declined: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub(crate) kits_elsewhere: Vec<crate::elsewhere::KitFrom>,
     acknowledged: Vec<String>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -1266,6 +1268,11 @@ pub(crate) enum Kind {
     Harness(Box<crate::harness::Scenario>),
     OwnLauncher,
     ShaderHeap,
+    TakeCache {
+        from: PathBuf,
+        program: PathBuf,
+        how: start_fixes::How,
+    },
 }
 
 pub(crate) fn valid_branch(name: &str) -> bool {
@@ -2301,6 +2308,11 @@ pub(crate) fn found_data_dir(program_dir: &Path) -> PathBuf {
 pub(crate) fn found_cache_dir(program_dir: &Path) -> Option<PathBuf> {
     let dir = found_beside(program_dir, "cache");
     dir.is_dir().then_some(dir)
+}
+
+pub(crate) fn found_cache_dirs(program: &Path, game_dir: &Path) -> Vec<PathBuf> {
+    let beside = found_beside(program.parent().unwrap_or(Path::new("")), "cache");
+    start_fixes::family_caches(program, beside, game_dir, &start_fixes::CachePlaces::now())
 }
 
 type FpsCache = std::collections::BTreeMap<PathBuf, (std::time::SystemTime, Option<f64>)>;
@@ -3930,6 +3942,9 @@ impl App {
                 Kind::Harness(scenario) => harness_run(&job, &ctx, &p, &mut launch, scenario),
                 Kind::OwnLauncher => open_own_launcher(&job, &ctx, &p),
                 Kind::ShaderHeap => shader_heap_job(&job, &ctx, &p, &launch),
+                Kind::TakeCache { from, program, how } => {
+                    start_fixes::take_cache_job(&job, &ctx, &p, &launch, from, program, *how)
+                }
             }))
             .unwrap_or_else(|panic| {
                 job.clear_poison();
@@ -3983,6 +3998,13 @@ impl App {
                                 msg_str!("The project's own launcher is open").into()
                             }
                             Kind::ShaderHeap => msg_str!("NVIDIA shader heap set").into(),
+                            Kind::TakeCache {
+                                how: start_fixes::How::Move,
+                                ..
+                            } => msg_str!("Shader cache moved: ready to play").into(),
+                            Kind::TakeCache { .. } => {
+                                msg_str!("Shader cache copied: ready to play").into()
+                            }
                         }
                     }
                     Err(e) => {
@@ -4011,6 +4033,7 @@ impl App {
                                 msg_str!("Setting the NVIDIA shader heap failed (see the log)")
                                     .into()
                             }
+                            Kind::TakeCache { .. } => e.clone(),
                             _ => msg_str!("Failed").into(),
                         };
                         j.log.push(format!("ERROR: {e}"));

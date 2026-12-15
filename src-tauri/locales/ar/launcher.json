@@ -468,5 +468,18 @@
   "Windows could not check the digital signature of {program}, so the file may be damaged or changed. Get it again from its official page.": "الويندوز ما قدر يتحقق من التوقيع الرقمي حق {program}، فممكن الملف خربان أو متعدّل. نزّله من جديد من صفحته الرسمية.",
   "Windows asks for administrator rights once, to set the NVIDIA shader heap for {programs}": "الويندوز بيطلب صلاحيات المسؤول مرة وحدة، عشان تنضبط ذاكرة شيدرات إنفيديا لـ {programs}",
   "DVR was started from a downloaded file, so Windows may first show its blue SmartScreen box. Run it only if you trust this copy of DVR. Windows asks for administrator rights once, to set the NVIDIA shader heap for {programs}": "DVR اشتغل من ملف منزّل من الإنترنت، فممكن الويندوز يطلّع أول شي نافذة SmartScreen الزرقا. شغّله بس إذا تثق بهالنسخة من DVR. الويندوز بيطلب صلاحيات المسؤول مرة وحدة، عشان تنضبط ذاكرة شيدرات إنفيديا لـ {programs}",
-  "DVR could not prepare its own program for Windows' administrator prompt, so the NVIDIA shader heap was not set. The log has the reason.": "DVR ما قدر يجهّز برنامجه حق سؤال صلاحيات المسؤول في الويندوز، فما انضبطت ذاكرة شيدرات إنفيديا. السبب مكتوب بالسجل."
+  "DVR could not prepare its own program for Windows' administrator prompt, so the NVIDIA shader heap was not set. The log has the reason.": "DVR ما قدر يجهّز برنامجه حق سؤال صلاحيات المسؤول في الويندوز، فما انضبطت ذاكرة شيدرات إنفيديا. السبب مكتوب بالسجل.",
+  "That shader cache is not offered for this port any more.": "كاش الشيدرات هذا ما عاد متاح لهالبورت.",
+  "That shader cache is no longer there, so nothing was changed.": "كاش الشيدرات هذا ما عاد موجود، فما تغيّر شي.",
+  "This port's shader cache folder is not empty any more, so nothing was changed.": "مجلد كاش الشيدرات حق هالبورت ما عاد فاضي، فما تغيّر شي.",
+  "That shader cache is on another drive, so it can only be copied. Nothing was changed.": "كاش الشيدرات هذا على قرص ثاني، فما ينفع إلا ننسخه. ما تغيّر شي.",
+  "There is not enough free space on {drive}: the shader cache needs {need} GB and {free} GB is free. Nothing was copied. Free some space, then try again.": "ما فيه مساحة فاضية كافية في {drive}: كاش الشيدرات يحتاج {need} جيقا والفاضي {free} جيقا. ما انتسخ شي. فضّ شوية مساحة، وبعدين جرّب مرة ثانية.",
+  "The shader cache changed while it was being copied, so the copy was removed and nothing was changed. Close the other launcher and its game, then try again.": "كاش الشيدرات تغيّر وقت النسخ، فحذفنا النسخة وما تغيّر شي. سكّر اللانشر الثاني ولعبته، وبعدين جرّب مرة ثانية.",
+  "The drive filled up while the shader cache was being copied, so the copy was removed and nothing was changed. Free some space, then try again.": "القرص تعبّى وقت نسخ كاش الشيدرات، فحذفنا النسخة وما تغيّر شي. فضّ شوية مساحة، وبعدين جرّب مرة ثانية.",
+  "The shader cache could not be brought over ({error}), so nothing was changed.": "ما قدرنا نجيب كاش الشيدرات ({error})، فما تغيّر شي.",
+  "Moving the shader cache": "ينقل كاش الشيدرات",
+  "Copying the shader cache": "ينسخ كاش الشيدرات",
+  "{program} is still running, and it uses that shader cache. Close it, then try again: nothing was changed.": "{program} للحين شغّال ويستخدم كاش الشيدرات هذا. سكّره، وبعدين جرّب مرة ثانية: ما تغيّر شي.",
+  "Shader cache moved: ready to play": "انتقل كاش الشيدرات: جاهز للعب",
+  "Shader cache copied: ready to play": "انتسخ كاش الشيدرات: جاهز للعب"
 }

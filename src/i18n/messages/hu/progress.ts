@@ -10,6 +10,7 @@ export default {
     translating: "Árnyalók előkészítése",
     pipelines: "Pipeline-ok előkészítése",
     storing: "Pipeline-ok tárolása",
+    copying: "Árnyalók másolása",
   },
   count: "{phase} · {done} / {total}",
   counted: "{phase} · {done}",

@@ -468,5 +468,18 @@
   "Windows could not check the digital signature of {program}, so the file may be damaged or changed. Get it again from its official page.": "Windows, {program} dosyasının dijital imzasını doğrulayamadı; dosya bozulmuş ya da değiştirilmiş olabilir. Resmî sayfasından yeniden indir.",
   "Windows asks for administrator rights once, to set the NVIDIA shader heap for {programs}": "Windows, {programs} için NVIDIA gölgelendirici yığınını ayarlamak üzere bir kez yönetici izni ister",
   "DVR was started from a downloaded file, so Windows may first show its blue SmartScreen box. Run it only if you trust this copy of DVR. Windows asks for administrator rights once, to set the NVIDIA shader heap for {programs}": "DVR indirilmiş bir dosyadan başlatıldı, bu yüzden Windows önce mavi SmartScreen penceresini gösterebilir. Yalnızca bu DVR kopyasına güveniyorsanız çalıştırın. Windows, {programs} için NVIDIA gölgelendirici yığınını ayarlamak üzere bir kez yönetici izni ister",
-  "DVR could not prepare its own program for Windows' administrator prompt, so the NVIDIA shader heap was not set. The log has the reason.": "DVR, Windows'un yönetici sorusu için kendi programını hazırlayamadı, bu yüzden NVIDIA gölgelendirici yığını ayarlanmadı. Nedeni günlükte."
+  "DVR could not prepare its own program for Windows' administrator prompt, so the NVIDIA shader heap was not set. The log has the reason.": "DVR, Windows'un yönetici sorusu için kendi programını hazırlayamadı, bu yüzden NVIDIA gölgelendirici yığını ayarlanmadı. Nedeni günlükte.",
+  "That shader cache is not offered for this port any more.": "Bu shader önbelleği artık bu port için önerilmiyor.",
+  "That shader cache is no longer there, so nothing was changed.": "Bu shader önbelleği artık yok, bu yüzden hiçbir şey değişmedi.",
+  "This port's shader cache folder is not empty any more, so nothing was changed.": "Bu portun shader önbelleği klasörü artık boş değil, bu yüzden hiçbir şey değişmedi.",
+  "That shader cache is on another drive, so it can only be copied. Nothing was changed.": "Bu shader önbelleği başka bir sürücüde, bu yüzden yalnızca kopyalanabilir. Hiçbir şey değişmedi.",
+  "There is not enough free space on {drive}: the shader cache needs {need} GB and {free} GB is free. Nothing was copied. Free some space, then try again.": "{drive} üzerinde yeterli boş alan yok: shader önbelleği {need} GB istiyor, {free} GB boş. Hiçbir şey kopyalanmadı. Biraz yer aç, sonra tekrar dene.",
+  "The shader cache changed while it was being copied, so the copy was removed and nothing was changed. Close the other launcher and its game, then try again.": "Shader önbelleği kopyalanırken değişti, bu yüzden kopya silindi ve hiçbir şey değişmedi. Diğer başlatıcıyı ve oyununu kapat, sonra tekrar dene.",
+  "The drive filled up while the shader cache was being copied, so the copy was removed and nothing was changed. Free some space, then try again.": "Shader önbelleği kopyalanırken sürücü doldu, bu yüzden kopya silindi ve hiçbir şey değişmedi. Biraz yer aç, sonra tekrar dene.",
+  "The shader cache could not be brought over ({error}), so nothing was changed.": "Shader önbelleği getirilemedi ({error}), bu yüzden hiçbir şey değişmedi.",
+  "Moving the shader cache": "Shader önbelleği taşınıyor",
+  "Copying the shader cache": "Shader önbelleği kopyalanıyor",
+  "{program} is still running, and it uses that shader cache. Close it, then try again: nothing was changed.": "{program} hâlâ çalışıyor ve bu shader önbelleğini kullanıyor. Kapat, sonra tekrar dene: hiçbir şey değişmedi.",
+  "Shader cache moved: ready to play": "Shader önbelleği taşındı: oynamaya hazır",
+  "Shader cache copied: ready to play": "Shader önbelleği kopyalandı: oynamaya hazır"
 }

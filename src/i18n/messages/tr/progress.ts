@@ -10,6 +10,7 @@ export default {
     translating: "Gölgelendiriciler hazırlanıyor",
     pipelines: "Pipeline'lar hazırlanıyor",
     storing: "Pipeline'lar saklanıyor",
+    copying: "Gölgelendiriciler kopyalanıyor",
   },
   count: "{phase} · {done} / {total}",
   counted: "{phase} · {done}",

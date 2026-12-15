@@ -194,6 +194,18 @@ async fn act(action: Action, handle: tauri::AppHandle) -> Result<serde_json::Val
         })
         .await;
     }
+    if let Action::CacheOffer { repo } = &action {
+        let repo = repo.clone();
+        return off_window(handle, move |state, _| {
+            let plan = state
+                .app()
+                .cache_plan(&repo)
+                .map_err(|error| i18n::localize(&error))?;
+            let offer = plan.measure().map_err(|error| i18n::localize(&error))?;
+            serde_json::to_value(offer).map_err(|e| e.to_string())
+        })
+        .await;
+    }
     off_window(handle, move |state, handle| act_now(action, state, handle)).await
 }
 

@@ -468,5 +468,18 @@
   "Windows could not check the digital signature of {program}, so the file may be damaged or changed. Get it again from its official page.": "Windows no pudo comprobar la firma digital de {program}, así que el archivo puede estar dañado o modificado. Descárgalo de nuevo desde su página oficial.",
   "Windows asks for administrator rights once, to set the NVIDIA shader heap for {programs}": "Windows pide permisos de administrador una vez, para establecer el montón de sombreadores de NVIDIA de {programs}",
   "DVR was started from a downloaded file, so Windows may first show its blue SmartScreen box. Run it only if you trust this copy of DVR. Windows asks for administrator rights once, to set the NVIDIA shader heap for {programs}": "DVR se abrió desde un archivo descargado, así que Windows puede mostrar primero su ventana azul de SmartScreen. Ejecútalo solo si confías en esta copia de DVR. Windows pide permisos de administrador una vez, para establecer el montón de sombreadores de NVIDIA de {programs}",
-  "DVR could not prepare its own program for Windows' administrator prompt, so the NVIDIA shader heap was not set. The log has the reason.": "DVR no pudo preparar su propio programa para la pregunta de administrador de Windows, así que no se estableció el montón de sombreadores de NVIDIA. El motivo está en el registro."
+  "DVR could not prepare its own program for Windows' administrator prompt, so the NVIDIA shader heap was not set. The log has the reason.": "DVR no pudo preparar su propio programa para la pregunta de administrador de Windows, así que no se estableció el montón de sombreadores de NVIDIA. El motivo está en el registro.",
+  "That shader cache is not offered for this port any more.": "Esa caché de shaders ya no se ofrece para este port.",
+  "That shader cache is no longer there, so nothing was changed.": "Esa caché de shaders ya no está, así que no se cambió nada.",
+  "This port's shader cache folder is not empty any more, so nothing was changed.": "La carpeta de caché de shaders de este port ya no está vacía, así que no se cambió nada.",
+  "That shader cache is on another drive, so it can only be copied. Nothing was changed.": "Esa caché de shaders está en otra unidad, así que solo se puede copiar. No se cambió nada.",
+  "There is not enough free space on {drive}: the shader cache needs {need} GB and {free} GB is free. Nothing was copied. Free some space, then try again.": "No hay suficiente espacio libre en {drive}: la caché de shaders necesita {need} GB y hay {free} GB libres. No se copió nada. Libera algo de espacio y vuelve a intentarlo.",
+  "The shader cache changed while it was being copied, so the copy was removed and nothing was changed. Close the other launcher and its game, then try again.": "La caché de shaders cambió mientras se copiaba, así que se borró la copia y no se cambió nada. Cierra el otro launcher y su juego, y vuelve a intentarlo.",
+  "The drive filled up while the shader cache was being copied, so the copy was removed and nothing was changed. Free some space, then try again.": "La unidad se llenó mientras se copiaba la caché de shaders, así que se borró la copia y no se cambió nada. Libera algo de espacio y vuelve a intentarlo.",
+  "The shader cache could not be brought over ({error}), so nothing was changed.": "No se pudo traer la caché de shaders ({error}), así que no se cambió nada.",
+  "Moving the shader cache": "Moviendo la caché de shaders",
+  "Copying the shader cache": "Copiando la caché de shaders",
+  "{program} is still running, and it uses that shader cache. Close it, then try again: nothing was changed.": "{program} sigue abierto y usa esa caché de shaders. Ciérralo y vuelve a intentarlo: no se cambió nada.",
+  "Shader cache moved: ready to play": "Caché de shaders movida: listo para jugar",
+  "Shader cache copied: ready to play": "Caché de shaders copiada: listo para jugar"
 }

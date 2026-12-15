@@ -3,7 +3,7 @@ import { formatNumber, t } from "@/i18n"
 import type { JobProgress, ProgressPhase } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
-const AS_SHARE: readonly ProgressPhase[] = ["receiving", "resolving", "checking_out"]
+const AS_SHARE: readonly ProgressPhase[] = ["receiving", "resolving", "checking_out", "copying"]
 
 export function progressShare(p: JobProgress | null | undefined): number | null {
   if (!p?.total) return null

@@ -3,7 +3,7 @@ import { BUILD_NOW, mockCommunity, mockSessions, mockShare } from "./mock-bench"
 import { MOCK_NO_LOADER, mockChoosePreset, mockViceMods, mockViceModsBuild } from "./mock-vicemods"
 import { mockSaveBackups, mockSavePicture, mockSaveRename, mockSaveRestore, mockSaveSlots, mockTransferImport, mockTransferScan, mockWgsImport, mockWgsScan } from "./mock-saves"
 import type { FoundBuild, LarpSettingsView } from "@/lib/types"
-import type { Action, ActivityFeed, AutoTuneView, LarpOption, AddonView, ReshadeLook, ReshadePackage, ReshadeView, AgentEvent, AgentEventsView, DevToolView, DownloadFile, DvrFamily, DvrModState, DvrModsView, DvrRuntime, DvrRuntimes, Graphics, HarnessScenarios, HarnessSummary, JobProgress, LinkProbe, LogView, MacRunner, MacRunnerChoice, Project, ProjectVersions, ResponsibilityId, Snapshot, StageKind, StorageView, SwitchGuide, UpdateNotes } from "@/lib/types"
+import type { Action, ActivityFeed, AutoTuneView, CacheSource, CacheWay, LarpOption, AddonView, ReshadeLook, ReshadePackage, ReshadeView, AgentEvent, AgentEventsView, DevToolView, DownloadFile, DvrFamily, DvrModState, DvrModsView, DvrRuntime, DvrRuntimes, Graphics, HarnessScenarios, HarnessSummary, JobProgress, LinkProbe, LogView, MacRunner, MacRunnerChoice, Project, ProjectVersions, ResponsibilityId, Snapshot, StageKind, StorageView, SwitchGuide, UpdateNotes } from "@/lib/types"
 
 const CONTROLLER_CONTROLS: { id: string; label: string; default_key: number }[] = [
   { id: "menu", label: "Menu", default_key: 0x1b }, { id: "view", label: "View", default_key: 0x09 },
@@ -110,7 +110,7 @@ const state = {
   nvidiaReady: false,
   job: (mode === "job" || params.get("queue")
     ? { repo: params.get("jobrepo") ?? SAMPLE[0]?.repo ?? "", stage: params.get("stage") ?? "Building (the first time takes several minutes)", progress: mode === "job" ? { phase: (params.get("phase") ?? "compiling") as JobProgress["phase"], done: 812, total: 2410, failed: 0 } : null }
-    : null) as null | { repo: string; stage: string; failed?: boolean; progress?: JobProgress | null },
+    : null) as null | { repo: string; stage: string; failed?: boolean; done?: boolean; progress?: JobProgress | null },
   log: mode === "job" ? Array.from({ length: 40 }, (_, i) => `   Compiling crate-${i} v0.${i}.0`) : [] as string[],
   graphics,
   overrides: new Map<string, Graphics>(),
@@ -162,6 +162,54 @@ const state = {
   language: (isLocale(params.get("lang")) ? params.get("lang") : null) as string | null,
   systemLanguages: [] as string[],
   picked: new Map<string, { built: string; previous: string }>(),
+  generation: 0,
+  stopped: false,
+  cacheAnswered: new Set<string>(),
+}
+
+const MOCK_CACHE = {
+  path: "C:\\Users\\you\\AppData\\Local\\CNF-Larp-Community\\cache",
+  launcher: "Americas Launcher",
+  label: "LarpCity v1.3.0 - Windows NVIDIA (UPDATE)",
+  files: 41231,
+  bytes: 9_985_798_963,
+}
+
+let cacheTimer: ReturnType<typeof setInterval> | null = null
+
+function mockCacheFrom(repo: string, installed: boolean, index: number): CacheSource[] {
+  const mode = params.get("cache")
+  if (!mode || !installed || index !== 1 || state.cacheAnswered.has(repo)) return []
+  return [{ path: MOCK_CACHE.path, launcher: mode === "pc" ? "" : MOCK_CACHE.launcher, label: MOCK_CACHE.label, same_drive: mode !== "other" }]
+}
+
+function mockTakeCache(repo: string, how: CacheWay) {
+  state.generation++
+  state.stopped = false
+  if (cacheTimer) clearInterval(cacheTimer)
+  const finish = (stage: string, failed = false) => {
+    if (cacheTimer) clearInterval(cacheTimer)
+    cacheTimer = null
+    if (!failed) state.cacheAnswered.add(repo)
+    state.job = { repo, stage, failed, done: true }
+    changed()
+    setTimeout(() => {
+      state.job = null
+      changed()
+    }, 600)
+  }
+  if (how === "move") {
+    state.job = { repo, stage: "Moving the shader cache" }
+    setTimeout(() => finish("Shader cache moved: ready to play"), 400)
+    return
+  }
+  let done = 0
+  cacheTimer = setInterval(() => {
+    done = Math.min(MOCK_CACHE.bytes, done + MOCK_CACHE.bytes / 60)
+    state.job = { repo, stage: "Copying the shader cache", progress: { phase: "copying", done: Math.round(done), total: MOCK_CACHE.bytes, failed: 0 } }
+    changed()
+    if (done >= MOCK_CACHE.bytes) finish(params.get("cachefail") ? "The shader cache changed while it was being copied, so the copy was removed and nothing was changed. Close the other launcher and its game, then try again." : "Shader cache copied: ready to play", !!params.get("cachefail"))
+  }, 100)
 }
 
 if (params.get("playing")) state.job = { repo: params.get("playing")!, stage: "Playing" }
@@ -303,6 +351,7 @@ function project(s: (typeof SAMPLE)[number], index: number): Project {
       notes: state.notes.get(s.repo) ?? "",
     },
     sessions: installed ? mockSessions(index, platform) : [],
+    cache_from: mockCacheFrom(s.repo, installed, index),
   }
 }
 
@@ -429,13 +478,14 @@ function snapshot(): Snapshot {
     active_builds: 0,
     bulk: state.bulk,
     job: {
-      running: !!state.job,
-      generation: 0,
+      running: !!state.job && !state.job.done,
+      generation: state.generation,
       repo: state.job?.repo ?? null,
       stage: state.job?.stage ?? "",
       stage_kind: stageKind(state.job?.stage ?? "", state.job?.failed),
       failed: state.job?.failed ?? false,
-      stoppable: state.job?.stage === "Playing",
+      stopped: state.stopped,
+      stoppable: state.job?.stage === "Playing" || state.job?.progress?.phase === "copying",
       live: state.job?.stage === "Playing" ? { fps: 58.4, frame_ms: 17.1, low_fps: 41.2, vram_used_mb: 6420, vram_budget_mb: 7142, gpu_busy: 92, making: 1240, history: [52, 55, 57, 60, 58, 54, 59, 61, 58, 56, 60, 58], collapse: new URLSearchParams(location.search).get("collapse") === "1" ? { minute: 18, wait_ms: 96.4, best_wait_ms: 3.1, fps: 6.2, best_fps: 41.5, by_port: false, steps: new URLSearchParams(location.search).get("steps") !== "0" } : null } : null,
       progress: state.job?.progress ?? null,
       prep: !state.job ? null : stageKind(state.job.stage, state.job.failed) === "warming" ? "launcher" : params.get("prep") === "game" ? "game" : null,
@@ -802,6 +852,27 @@ async function act(a: Action): Promise<unknown> {
     case "set_watched":
       if (a.on) state.watched.add(a.repo)
       else state.watched.delete(a.repo)
+      break
+    case "cache_offer": {
+      const sources = mockCacheFrom(a.repo, state.installed.has(a.repo), SAMPLE.findIndex((x) => x.repo === a.repo))
+      if (sources.length === 0) throw "That shader cache is not offered for this port any more."
+      const free = params.get("cache") === "full" ? 6_000_000_000 : 412_000_000_000
+      return { target: "C:\\Users\\you\\AppData\\Local\\DVR Launcher\\cache\\larpcity_larp", drive: "C:", free, sources: sources.map((x) => ({ ...x, files: MOCK_CACHE.files, bytes: MOCK_CACHE.bytes, room: free >= MOCK_CACHE.bytes + (1 << 30) })) }
+    }
+    case "take_cache":
+      mockTakeCache(a.repo, a.how)
+      changed()
+      return { generation: state.generation }
+    case "skip_cache_offer":
+      state.cacheAnswered.add(a.repo)
+      break
+    case "stop":
+      if (cacheTimer) {
+        clearInterval(cacheTimer)
+        cacheTimer = null
+        state.stopped = true
+        state.job = null
+      }
       break
     case "play":
       if (params.get("vicemods") === "signedout" && mockViceModsBuild(a.repo, "", "signedout", platform)?.preset) return { next: "vicemods_signin" }

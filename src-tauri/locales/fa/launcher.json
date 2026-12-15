@@ -468,5 +468,18 @@
   "Windows could not check the digital signature of {program}, so the file may be damaged or changed. Get it again from its official page.": "ویندوز نتوانست امضای دیجیتال {program} را بررسی کند، پس ممکن است فایل خراب یا دست‌کاری شده باشد. آن را دوباره از صفحه‌ی رسمی‌اش بگیرید.",
   "Windows asks for administrator rights once, to set the NVIDIA shader heap for {programs}": "ویندوز یک بار اجازه‌ی مدیر می‌خواهد تا هیپ شیدر NVIDIA برای {programs} تنظیم شود",
   "DVR was started from a downloaded file, so Windows may first show its blue SmartScreen box. Run it only if you trust this copy of DVR. Windows asks for administrator rights once, to set the NVIDIA shader heap for {programs}": "DVR از یک فایل دانلودشده اجرا شده است، پس ممکن است ویندوز اول پنجره‌ی آبی SmartScreen را نشان دهد. فقط اگر به این نسخه از DVR اعتماد دارید اجرایش کنید. ویندوز یک بار اجازه‌ی مدیر می‌خواهد تا هیپ شیدر NVIDIA برای {programs} تنظیم شود",
-  "DVR could not prepare its own program for Windows' administrator prompt, so the NVIDIA shader heap was not set. The log has the reason.": "DVR نتوانست برنامه‌ی خودش را برای پرسش دسترسی مدیر ویندوز آماده کند، برای همین هیپ شیدر NVIDIA تنظیم نشد. دلیلش در گزارش آمده است."
+  "DVR could not prepare its own program for Windows' administrator prompt, so the NVIDIA shader heap was not set. The log has the reason.": "DVR نتوانست برنامه‌ی خودش را برای پرسش دسترسی مدیر ویندوز آماده کند، برای همین هیپ شیدر NVIDIA تنظیم نشد. دلیلش در گزارش آمده است.",
+  "That shader cache is not offered for this port any more.": "این کش شیدر دیگر برای این پورت پیشنهاد نمی‌شود.",
+  "That shader cache is no longer there, so nothing was changed.": "این کش شیدر دیگر وجود ندارد، برای همین چیزی تغییر نکرد.",
+  "This port's shader cache folder is not empty any more, so nothing was changed.": "پوشهٔ کش شیدر این پورت دیگر خالی نیست، برای همین چیزی تغییر نکرد.",
+  "That shader cache is on another drive, so it can only be copied. Nothing was changed.": "این کش شیدر روی درایو دیگری است و فقط می‌شود آن را کپی کرد. چیزی تغییر نکرد.",
+  "There is not enough free space on {drive}: the shader cache needs {need} GB and {free} GB is free. Nothing was copied. Free some space, then try again.": "فضای آزاد کافی روی {drive} نیست: کش شیدر {need} GB نیاز دارد و {free} GB آزاد است. چیزی کپی نشد. کمی فضا آزاد کنید و دوباره امتحان کنید.",
+  "The shader cache changed while it was being copied, so the copy was removed and nothing was changed. Close the other launcher and its game, then try again.": "کش شیدر هنگام کپی تغییر کرد، برای همین کپی پاک شد و چیزی تغییر نکرد. لانچر دیگر و بازی‌اش را ببندید و دوباره امتحان کنید.",
+  "The drive filled up while the shader cache was being copied, so the copy was removed and nothing was changed. Free some space, then try again.": "درایو هنگام کپی کش شیدر پر شد، برای همین کپی پاک شد و چیزی تغییر نکرد. کمی فضا آزاد کنید و دوباره امتحان کنید.",
+  "The shader cache could not be brought over ({error}), so nothing was changed.": "کش شیدر منتقل نشد ({error})، برای همین چیزی تغییر نکرد.",
+  "Moving the shader cache": "در حال جابه‌جایی کش شیدر",
+  "Copying the shader cache": "در حال کپی کش شیدر",
+  "{program} is still running, and it uses that shader cache. Close it, then try again: nothing was changed.": "{program} هنوز در حال اجراست و از این کش شیدر استفاده می‌کند. آن را ببندید و دوباره امتحان کنید: چیزی تغییر نکرد.",
+  "Shader cache moved: ready to play": "کش شیدر جابه‌جا شد: آمادهٔ بازی",
+  "Shader cache copied: ready to play": "کش شیدر کپی شد: آمادهٔ بازی"
 }

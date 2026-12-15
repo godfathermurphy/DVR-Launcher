@@ -18,6 +18,7 @@ export type Dialog =
   | { kind: "saves"; repo: string }
   | { kind: "presets"; repo: string; choice: PlayChoice }
   | { kind: "vicemods_signin"; repo: string }
+  | { kind: "cache"; repo: string }
   | { kind: "notice" }
   | null
 

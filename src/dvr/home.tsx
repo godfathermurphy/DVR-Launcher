@@ -17,6 +17,7 @@ import type { DvrScreen } from "./shell"
 import type { Project } from "@/lib/types"
 import { LivePanel, MainButton, usePlayed } from "./parts"
 import { ShaderPrep } from "./prep"
+import { CacheCard } from "./cache-offer"
 import { PortArt } from "./art"
 import { openWhatsNew } from "./updates"
 import { openPortLater } from "./ports"
@@ -116,7 +117,7 @@ export function Hero({ onScreen, port, top }: { onScreen: (s: DvrScreen) => void
         </div>
         {p.installed && p.launch_profile === "larp" && <ConsolePicker p={p} />}
         {p.installed && p.launch_profile === "larp" && <BestSettingsButton p={p} quiet className="mt-3 w-[320px]" />}
-        {p.installed && p.shaders_ready === false && <WarmButton p={p} />}
+        {p.installed && (p.cache_from?.length ? <CacheCard p={p} className="mt-3" /> : p.shaders_ready === false && <WarmButton p={p} />)}
         {p.installed && p.launch_profile === "larp" && <PortOptions p={p} />}
         <LivePanel p={p} />
         <FamilyCard p={p} />

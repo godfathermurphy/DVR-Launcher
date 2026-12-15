@@ -468,5 +468,18 @@
   "Windows could not check the digital signature of {program}, so the file may be damaged or changed. Get it again from its official page.": "Windows не смогла проверить цифровую подпись {program}, поэтому файл может быть повреждён или изменён. Скачайте его заново с официальной страницы.",
   "Windows asks for administrator rights once, to set the NVIDIA shader heap for {programs}": "Windows один раз запросит права администратора, чтобы задать кучу шейдеров NVIDIA для {programs}",
   "DVR was started from a downloaded file, so Windows may first show its blue SmartScreen box. Run it only if you trust this copy of DVR. Windows asks for administrator rights once, to set the NVIDIA shader heap for {programs}": "DVR запущен из скачанного файла, поэтому Windows может сначала показать синее окно SmartScreen. Запускайте, только если доверяете этой копии DVR. Windows один раз запросит права администратора, чтобы задать кучу шейдеров NVIDIA для {programs}",
-  "DVR could not prepare its own program for Windows' administrator prompt, so the NVIDIA shader heap was not set. The log has the reason.": "DVR не смог подготовить свою программу для запроса прав администратора Windows, поэтому куча шейдеров NVIDIA не задана. Причина записана в журнале."
+  "DVR could not prepare its own program for Windows' administrator prompt, so the NVIDIA shader heap was not set. The log has the reason.": "DVR не смог подготовить свою программу для запроса прав администратора Windows, поэтому куча шейдеров NVIDIA не задана. Причина записана в журнале.",
+  "That shader cache is not offered for this port any more.": "Этот кэш шейдеров больше не предлагается для этого порта.",
+  "That shader cache is no longer there, so nothing was changed.": "Этого кэша шейдеров больше нет, поэтому ничего не изменено.",
+  "This port's shader cache folder is not empty any more, so nothing was changed.": "Папка кэша шейдеров этого порта уже не пуста, поэтому ничего не изменено.",
+  "That shader cache is on another drive, so it can only be copied. Nothing was changed.": "Этот кэш шейдеров находится на другом диске, поэтому его можно только скопировать. Ничего не изменено.",
+  "There is not enough free space on {drive}: the shader cache needs {need} GB and {free} GB is free. Nothing was copied. Free some space, then try again.": "На {drive} недостаточно свободного места: кэшу шейдеров нужно {need} ГБ, свободно {free} ГБ. Ничего не скопировано. Освободите место и попробуйте снова.",
+  "The shader cache changed while it was being copied, so the copy was removed and nothing was changed. Close the other launcher and its game, then try again.": "Кэш шейдеров изменился во время копирования, поэтому копия удалена и ничего не изменено. Закройте другой лаунчер и его игру, затем попробуйте снова.",
+  "The drive filled up while the shader cache was being copied, so the copy was removed and nothing was changed. Free some space, then try again.": "Диск заполнился во время копирования кэша шейдеров, поэтому копия удалена и ничего не изменено. Освободите место и попробуйте снова.",
+  "The shader cache could not be brought over ({error}), so nothing was changed.": "Не удалось перенести кэш шейдеров ({error}), поэтому ничего не изменено.",
+  "Moving the shader cache": "Перемещение кэша шейдеров",
+  "Copying the shader cache": "Копирование кэша шейдеров",
+  "{program} is still running, and it uses that shader cache. Close it, then try again: nothing was changed.": "{program} всё ещё запущен и использует этот кэш шейдеров. Закройте его и попробуйте снова: ничего не изменено.",
+  "Shader cache moved: ready to play": "Кэш шейдеров перемещён: готово к игре",
+  "Shader cache copied: ready to play": "Кэш шейдеров скопирован: готово к игре"
 }

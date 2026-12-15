@@ -468,5 +468,18 @@
   "Windows could not check the digital signature of {program}, so the file may be damaged or changed. Get it again from its official page.": "Windows 無法驗證 {program} 的數位簽章，因此檔案可能已損毀或被修改。請從它的官方頁面重新下載。",
   "Windows asks for administrator rights once, to set the NVIDIA shader heap for {programs}": "Windows 會要求一次系統管理員權限，為 {programs} 設定 NVIDIA 著色器堆積",
   "DVR was started from a downloaded file, so Windows may first show its blue SmartScreen box. Run it only if you trust this copy of DVR. Windows asks for administrator rights once, to set the NVIDIA shader heap for {programs}": "DVR 是從下載的檔案啟動的，所以 Windows 可能會先顯示藍色的 SmartScreen 視窗。只有信任這份 DVR 時才執行它。Windows 會要求一次系統管理員權限，為 {programs} 設定 NVIDIA 著色器堆積",
-  "DVR could not prepare its own program for Windows' administrator prompt, so the NVIDIA shader heap was not set. The log has the reason.": "DVR 無法為 Windows 的系統管理員提示準備它自己的程式，因此沒有設定 NVIDIA 著色器堆積。原因寫在記錄裡。"
+  "DVR could not prepare its own program for Windows' administrator prompt, so the NVIDIA shader heap was not set. The log has the reason.": "DVR 無法為 Windows 的系統管理員提示準備它自己的程式，因此沒有設定 NVIDIA 著色器堆積。原因寫在記錄裡。",
+  "That shader cache is not offered for this port any more.": "這個著色器快取已不再提供給此移植版。",
+  "That shader cache is no longer there, so nothing was changed.": "這個著色器快取已經不在了，因此沒有做任何變更。",
+  "This port's shader cache folder is not empty any more, so nothing was changed.": "此移植版的著色器快取資料夾已不再是空的，因此沒有做任何變更。",
+  "That shader cache is on another drive, so it can only be copied. Nothing was changed.": "這個著色器快取在另一個磁碟上，因此只能複製。沒有做任何變更。",
+  "There is not enough free space on {drive}: the shader cache needs {need} GB and {free} GB is free. Nothing was copied. Free some space, then try again.": "{drive} 上的可用空間不足：著色器快取需要 {need} GB，可用 {free} GB。沒有複製任何內容。請先騰出一些空間，然後再試一次。",
+  "The shader cache changed while it was being copied, so the copy was removed and nothing was changed. Close the other launcher and its game, then try again.": "著色器快取在複製過程中發生了變化，因此已刪除副本，沒有做任何變更。請關閉另一個啟動器及其遊戲，然後再試一次。",
+  "The drive filled up while the shader cache was being copied, so the copy was removed and nothing was changed. Free some space, then try again.": "複製著色器快取時磁碟已滿，因此已刪除副本，沒有做任何變更。請先騰出一些空間，然後再試一次。",
+  "The shader cache could not be brought over ({error}), so nothing was changed.": "無法遷移著色器快取（{error}），因此沒有做任何變更。",
+  "Moving the shader cache": "正在搬移著色器快取",
+  "Copying the shader cache": "正在複製著色器快取",
+  "{program} is still running, and it uses that shader cache. Close it, then try again: nothing was changed.": "{program} 仍在執行，並且正在使用這個著色器快取。請關閉它，然後再試一次：沒有做任何變更。",
+  "Shader cache moved: ready to play": "著色器快取已搬移：可以開始遊戲",
+  "Shader cache copied: ready to play": "著色器快取已複製：可以開始遊戲"
 }

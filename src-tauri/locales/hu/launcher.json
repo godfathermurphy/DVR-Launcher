@@ -468,5 +468,18 @@
   "Windows could not check the digital signature of {program}, so the file may be damaged or changed. Get it again from its official page.": "A Windows nem tudta ellenőrizni ennek a digitális aláírását: {program}, így a fájl sérült vagy módosított lehet. Töltsd le újra a hivatalos oldaláról.",
   "Windows asks for administrator rights once, to set the NVIDIA shader heap for {programs}": "A Windows egyszer rendszergazdai jogot kér az NVIDIA shader-halom beállításához ehhez: {programs}",
   "DVR was started from a downloaded file, so Windows may first show its blue SmartScreen box. Run it only if you trust this copy of DVR. Windows asks for administrator rights once, to set the NVIDIA shader heap for {programs}": "A DVR egy letöltött fájlból indult, ezért a Windows először megjelenítheti a kék SmartScreen-ablakot. Csak akkor futtasd, ha megbízol a DVR ezen példányában. A Windows egyszer rendszergazdai jogot kér az NVIDIA shader-halom beállításához ehhez: {programs}",
-  "DVR could not prepare its own program for Windows' administrator prompt, so the NVIDIA shader heap was not set. The log has the reason.": "A DVR nem tudta előkészíteni a saját programját a Windows rendszergazdai kérdéséhez, ezért az NVIDIA shader-halom nincs beállítva. Az ok a naplóban van."
+  "DVR could not prepare its own program for Windows' administrator prompt, so the NVIDIA shader heap was not set. The log has the reason.": "A DVR nem tudta előkészíteni a saját programját a Windows rendszergazdai kérdéséhez, ezért az NVIDIA shader-halom nincs beállítva. Az ok a naplóban van.",
+  "That shader cache is not offered for this port any more.": "Ezt a shader-gyorsítótárat már nem ajánljuk fel ehhez a porthoz.",
+  "That shader cache is no longer there, so nothing was changed.": "Ez a shader-gyorsítótár már nincs meg, ezért semmi sem változott.",
+  "This port's shader cache folder is not empty any more, so nothing was changed.": "A port shader-gyorsítótár mappája már nem üres, ezért semmi sem változott.",
+  "That shader cache is on another drive, so it can only be copied. Nothing was changed.": "Ez a shader-gyorsítótár egy másik meghajtón van, ezért csak másolni lehet. Semmi sem változott.",
+  "There is not enough free space on {drive}: the shader cache needs {need} GB and {free} GB is free. Nothing was copied. Free some space, then try again.": "Nincs elég szabad hely ezen: {drive}. A shader-gyorsítótárnak {need} GB kell, és {free} GB szabad. Semmi sem lett átmásolva. Szabadíts fel helyet, majd próbáld újra.",
+  "The shader cache changed while it was being copied, so the copy was removed and nothing was changed. Close the other launcher and its game, then try again.": "A shader-gyorsítótár megváltozott másolás közben, ezért a másolatot töröltük, és semmi sem változott. Zárd be a másik indítót és a játékát, majd próbáld újra.",
+  "The drive filled up while the shader cache was being copied, so the copy was removed and nothing was changed. Free some space, then try again.": "A meghajtó megtelt a shader-gyorsítótár másolása közben, ezért a másolatot töröltük, és semmi sem változott. Szabadíts fel helyet, majd próbáld újra.",
+  "The shader cache could not be brought over ({error}), so nothing was changed.": "Nem sikerült áthozni a shader-gyorsítótárat ({error}), ezért semmi sem változott.",
+  "Moving the shader cache": "A shader-gyorsítótár áthelyezése",
+  "Copying the shader cache": "A shader-gyorsítótár másolása",
+  "{program} is still running, and it uses that shader cache. Close it, then try again: nothing was changed.": "A(z) {program} még fut, és ezt a shader-gyorsítótárat használja. Zárd be, majd próbáld újra: semmi sem változott.",
+  "Shader cache moved: ready to play": "Shader-gyorsítótár áthelyezve, a játék indítható",
+  "Shader cache copied: ready to play": "Shader-gyorsítótár átmásolva, a játék indítható"
 }

@@ -468,5 +468,18 @@
   "Windows could not check the digital signature of {program}, so the file may be damaged or changed. Get it again from its official page.": "Windows 无法验证 {program} 的数字签名，因此文件可能已损坏或被改动。请从它的官方页面重新下载。",
   "Windows asks for administrator rights once, to set the NVIDIA shader heap for {programs}": "Windows 会要求一次管理员权限，为 {programs} 设置 NVIDIA 着色器堆",
   "DVR was started from a downloaded file, so Windows may first show its blue SmartScreen box. Run it only if you trust this copy of DVR. Windows asks for administrator rights once, to set the NVIDIA shader heap for {programs}": "DVR 是从下载的文件启动的，所以 Windows 可能会先显示蓝色的 SmartScreen 窗口。只有信任这份 DVR 时才运行它。Windows 会要求一次管理员权限，为 {programs} 设置 NVIDIA 着色器堆",
-  "DVR could not prepare its own program for Windows' administrator prompt, so the NVIDIA shader heap was not set. The log has the reason.": "DVR 无法为 Windows 的管理员提示准备它自己的程序，因此没有设置 NVIDIA 着色器堆。原因写在日志里。"
+  "DVR could not prepare its own program for Windows' administrator prompt, so the NVIDIA shader heap was not set. The log has the reason.": "DVR 无法为 Windows 的管理员提示准备它自己的程序，因此没有设置 NVIDIA 着色器堆。原因写在日志里。",
+  "That shader cache is not offered for this port any more.": "这个着色器缓存已不再提供给此移植版。",
+  "That shader cache is no longer there, so nothing was changed.": "这个着色器缓存已经不在了，因此没有做任何更改。",
+  "This port's shader cache folder is not empty any more, so nothing was changed.": "此移植版的着色器缓存文件夹已不再是空的，因此没有做任何更改。",
+  "That shader cache is on another drive, so it can only be copied. Nothing was changed.": "这个着色器缓存在另一个磁盘上，因此只能复制。没有做任何更改。",
+  "There is not enough free space on {drive}: the shader cache needs {need} GB and {free} GB is free. Nothing was copied. Free some space, then try again.": "{drive} 上的可用空间不足：着色器缓存需要 {need} GB，可用 {free} GB。没有复制任何内容。请先腾出一些空间，然后再试一次。",
+  "The shader cache changed while it was being copied, so the copy was removed and nothing was changed. Close the other launcher and its game, then try again.": "着色器缓存在复制过程中发生了变化，因此已删除副本，没有做任何更改。请关闭另一个启动器及其游戏，然后再试一次。",
+  "The drive filled up while the shader cache was being copied, so the copy was removed and nothing was changed. Free some space, then try again.": "复制着色器缓存时磁盘已满，因此已删除副本，没有做任何更改。请先腾出一些空间，然后再试一次。",
+  "The shader cache could not be brought over ({error}), so nothing was changed.": "无法迁移着色器缓存（{error}），因此没有做任何更改。",
+  "Moving the shader cache": "正在移动着色器缓存",
+  "Copying the shader cache": "正在复制着色器缓存",
+  "{program} is still running, and it uses that shader cache. Close it, then try again: nothing was changed.": "{program} 仍在运行，并且正在使用这个着色器缓存。请关闭它，然后再试一次：没有做任何更改。",
+  "Shader cache moved: ready to play": "着色器缓存已移动：可以开始游戏",
+  "Shader cache copied: ready to play": "着色器缓存已复制：可以开始游戏"
 }

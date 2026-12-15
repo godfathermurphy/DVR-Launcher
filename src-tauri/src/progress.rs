@@ -16,6 +16,7 @@ pub enum Phase {
     Translating,
     Pipelines,
     Storing,
+    Copying,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -327,6 +328,28 @@ impl Tracker {
         due
     }
 
+    pub fn copied(&mut self, done: u64, total: u64) -> bool {
+        let total = total.max(1);
+        let done = done.min(total);
+        self.now = Some(Progress {
+            phase: Phase::Copying,
+            done,
+            total: Some(total),
+            failed: 0,
+        });
+        let at = self
+            .clock
+            .get_or_insert_with(Instant::now)
+            .elapsed()
+            .as_secs_f64();
+        self.eta.note(at, Phase::Copying, done, total);
+        let due = self.repainted.is_none_or(|at| at.elapsed() >= REPAINT_GAP);
+        if due {
+            self.repainted = Some(Instant::now());
+        }
+        due
+    }
+
     pub fn memory_low(&self) -> bool {
         self.memory_low
     }
@@ -546,6 +569,26 @@ mod tests {
             total,
             failed,
         })
+    }
+
+    #[test]
+    fn a_cache_copy_counts_its_bytes_and_says_how_long_is_left() {
+        let mut t = Tracker::default();
+        assert!(t.copied(1 << 30, 4 << 30));
+        assert_eq!(t.view(), at(Phase::Copying, 1 << 30, Some(4 << 30), 0));
+        t.copied(9 << 30, 4 << 30);
+        assert_eq!(t.view(), at(Phase::Copying, 4 << 30, Some(4 << 30), 0));
+        t.copied(0, 0);
+        assert_eq!(t.view(), at(Phase::Copying, 0, Some(1), 0));
+        let mut eta = Eta::default();
+        for (second, gb) in [(0.0, 0), (10.0, 1), (20.0, 2), (30.0, 3)] {
+            eta.note(second, Phase::Copying, gb << 30, 10 << 30);
+        }
+        assert_eq!(eta.left(30.0).map(|secs| secs.round()), Some(70.0));
+        assert_eq!(
+            serde_json::to_value(Phase::Copying).unwrap(),
+            serde_json::json!("copying")
+        );
     }
 
     #[test]

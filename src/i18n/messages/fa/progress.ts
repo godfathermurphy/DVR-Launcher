@@ -10,6 +10,7 @@ export default {
     translating: "آماده‌سازی شیدرها",
     pipelines: "آماده‌سازی پایپ‌لاین‌ها",
     storing: "ذخیرهٔ پایپ‌لاین‌ها",
+    copying: "در حال کپی شیدرها",
   },
   count: "{phase} · {done} از {total}",
   counted: "{phase} · {done}",
