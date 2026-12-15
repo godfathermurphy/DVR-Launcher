@@ -5142,6 +5142,7 @@ fn install_from_release(
     let root = target.join(release::FOLDER);
     let downloads = root.join("download");
     std::fs::create_dir_all(&downloads).map_err(|error| error.to_string())?;
+    crate::ready_update::clear_downloads(&downloads, None);
     let file = downloads.join(&asset.name);
     stage(job, ctx, msg_str!("Downloading the project's release"));
     release::download(&asset, &file, &|line| {
@@ -5159,6 +5160,9 @@ fn install_from_release(
         &found.tag,
         None,
     )?;
+    if kind != release::Kind::Msi {
+        let _ = std::fs::remove_file(&file);
+    }
     Ok(())
 }
 
@@ -5285,31 +5289,67 @@ fn install_file(
 ) -> Result<bool, String> {
     let target = target_dir(&p.repo);
     let app = target.join(release::FOLDER).join("app");
-    if app.exists() {
-        crate::platform::stop_programs_under(&app);
+    let say = |line: String| job.lock().unwrap().log.push(line);
+    if app.exists() && crate::platform::programs_running_under(&app) {
+        return Err(msg_str!("Close the game first: this port is running, and its files cannot be replaced while it runs.").into());
     }
+    let mods = crate::ready_update::mod_files(&workspace().join("dvr-mods"));
+    crate::ready_update::tidy(&app, &mods, &say);
     let program = match kind {
         release::Kind::Zip => {
-            if app.exists() {
-                remove_tree_forcibly(&app, &|line| job.lock().unwrap().log.push(line))?;
-            }
+            let fresh = crate::ready_update::fresh_dir(&app);
             let repo_name = repo_name(p);
             let names = [repo_name.as_str(), p.name.as_str(), asset_name];
-            match build_zip::extract(file, &app, &names)? {
+            let exe = match build_zip::extract(file, &fresh, &names)? {
                 build_zip::Extracted::Program(exe) => exe,
-                build_zip::Extracted::Source if source.is_some() => return Ok(false),
+                build_zip::Extracted::Source if source.is_some() => {
+                    let _ = std::fs::remove_dir_all(&fresh);
+                    return Ok(false);
+                }
                 build_zip::Extracted::Source => {
+                    let _ = std::fs::remove_dir_all(&fresh);
                     return Err(format!(
                         "{asset_name} holds source, not a program, so there is nothing ready to install."
-                    ))
+                    ));
                 }
+            };
+            if let Err(error) = crate::ready_update::swap(&app) {
+                let _ = std::fs::remove_dir_all(&fresh);
+                return Err(match error {
+                    crate::ready_update::SwapError::Busy(error) => {
+                        say(format!("Could not move the old build aside: {error}"));
+                        msg_str!("Close the game first: this port is running, and its files cannot be replaced while it runs.").into()
+                    }
+                    crate::ready_update::SwapError::Failed(text) => text,
+                });
             }
+            let old = crate::ready_update::old_dir(&app);
+            if crate::ready_update::carry(&old, &app, &mods, &say) == 0 {
+                if let Err(error) = std::fs::remove_dir_all(&old) {
+                    say(format!(
+                        "Could not remove the old build at {}: {error}",
+                        old.display()
+                    ));
+                }
+            } else {
+                say(format!(
+                    "Some of the player's files stayed in {}; the next update moves them.",
+                    old.display()
+                ));
+            }
+            exe
         }
         release::Kind::Program => {
             std::fs::create_dir_all(&app).map_err(|error| error.to_string())?;
             let program = app.join(asset_name);
-            std::fs::copy(file, &program).map_err(|error| error.to_string())?;
-            crate::platform::make_executable(&program);
+            let fresh = app.join(format!("{asset_name}.new"));
+            std::fs::copy(file, &fresh).map_err(|error| error.to_string())?;
+            crate::platform::make_executable(&fresh);
+            if let Err(error) = std::fs::rename(&fresh, &program) {
+                let _ = std::fs::remove_file(&fresh);
+                say(format!("Could not replace {}: {error}", program.display()));
+                return Err(msg_str!("Close the game first: this port is running, and its files cannot be replaced while it runs.").into());
+            }
             PathBuf::from(asset_name)
         }
         release::Kind::Repo | release::Kind::Source => {

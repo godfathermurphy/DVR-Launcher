@@ -59,6 +59,7 @@ mod progress;
 mod proton;
 mod proxy;
 mod quit_hotkey;
+mod ready_update;
 mod release;
 mod report;
 mod reshade;
