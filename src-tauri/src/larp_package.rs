@@ -97,9 +97,11 @@ fn joined(expression: &str, places: &[(&str, &Path)]) -> Option<String> {
         .iter()
         .find(|(name, _)| base.eq_ignore_ascii_case(name))?;
     let child = quoted(child)?;
-    let plain = Path::new(&child)
-        .components()
-        .all(|part| matches!(part, std::path::Component::Normal(_)));
+    let plain = !child.starts_with(['/', '\\'])
+        && child
+            .split(['/', '\\'])
+            .filter(|part| !part.is_empty())
+            .all(|part| part != "." && part != ".." && !part.contains(':'));
     (plain && !child.is_empty()).then(|| dir.join(child).display().to_string())
 }
 
