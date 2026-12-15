@@ -148,7 +148,7 @@ Supported mods are installed into the folder each port loads them from, and can 
 
 The mod library also lists mods from PortWatch, VIper and other catalogs; 383 entries have an Arabic description. Library entries open on their authors' pages and are never installed automatically.
 
-The Online tab lists the multiplayer projects with their current state: SixM (online servers on LarpCity and VODKA), Kerosene Multi (private lobbies, alpha), Vice Link (beta) and 4 Players Co-op (up to four players on one PC), with setup steps for each. DVR Launcher does not install online mods.
+The Online tab lists the multiplayer projects with their current state: SixM (online servers on LarpCity and VODKA), Kerosene Multi (private lobbies, alpha), Vice Link (beta) and 4 Players Co-op (up to four players on one PC), with setup steps for each. SixM and Kerosene Multi install from their cards, one online mod per port; Vice Link and 4 Players Co-op open their own pages.
 
 Mods are third-party software and run inside the game with your account's rights. DVR Launcher downloads them from their authors' releases and does not redistribute them. Mods made for cheating in online play are not listed.
 

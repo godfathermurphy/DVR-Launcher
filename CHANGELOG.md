@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.1.13
+
+### Online
+- SixM and Kerosene Multi install in one click from the Online tab: SixM goes into the mods folder of LarpCity and VODKA ports, and Kerosene Multi goes beside Kerosene on every port that runs it. Both come from their authors' releases and are checked against their SHA-256, and a port runs one online mod at a time.
+- The Play together steps point at the cards, and SixM's step names its F8 and F9 keys, which can be moved in its menu when they clash with the port's.
+
+### Ports
+- Ports are found by their Arabic names in search: ويسكي finds Whiskey, فودكا finds VODKA.
+- The family card on Home lists the rest of the family under its top five, so new ports such as Whiskey and Tequila show before they have leaderboard results.
+
+### Mods
+- Updating VISE no longer deletes its vise.ini, and Kerosene Multi's own settings are kept on update.
+
 ## 0.1.12
 
 ### Story saves
