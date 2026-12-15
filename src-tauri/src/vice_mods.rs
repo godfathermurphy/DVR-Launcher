@@ -408,16 +408,18 @@ fn download(offer: &Offer, dir: &Path, changed: &dyn Fn()) -> Result<PathBuf, St
 }
 
 fn start(program: &Path) -> Result<(), String> {
+    let name = program
+        .file_name()
+        .map(|name| name.to_string_lossy().into_owned())
+        .unwrap_or_default();
     match std::process::Command::new(program).spawn() {
         Ok(_) => Ok(()),
         Err(error) if crate::platform::needs_elevation(&error) => {
-            crate::platform::open_url(&program.display().to_string())
+            crate::elevation::start_detached(std::process::Command::new(program), move |not| {
+                not.say(&name)
+            })
         }
         Err(error) => {
-            let name = program
-                .file_name()
-                .map(|name| name.to_string_lossy().into_owned())
-                .unwrap_or_default();
             let program = program.display();
             Err(crate::elevation::blocked_start(&error, &name)
                 .unwrap_or_else(|| msg!("Could not start {program}: {error}")))

@@ -1567,7 +1567,7 @@ fn from_log_ids_in<S: AsRef<str>>(
     if device_removed && context.larp && context.nvidia {
         found.push((LOG_NVIDIA_SHADER_HEAP, Finding {
             title: msg_str!("NVIDIA's shader heap may be too small for this build.").to_string(),
-            detail: msg_str!("NVIDIA's driver gives a D3D12 program 512 MB for shaders, and builds made on larp fill it right after the loading screen, which ends in a lost graphics device (0x887A0005). Fix turns on the larger shader heap through this build's own command, after one administrator prompt from Windows. Then Play again.").to_string(),
+            detail: msg_str!("NVIDIA's driver gives a D3D12 program 512 MB for shaders, and builds made on larp fill it right after the loading screen, which ends in a lost graphics device (0x887A0005). Fix has DVR turn on the larger shader heap in NVIDIA's driver settings; Windows asks for administrator rights only if the driver does not have it yet, and the build never runs as administrator. Then Play again.").to_string(),
             fix: Some(FIX_SHADER_HEAP),
             heavy: true,
             data: None,

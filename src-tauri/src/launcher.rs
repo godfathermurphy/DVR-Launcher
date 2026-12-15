@@ -1835,23 +1835,17 @@ fn shown_name(program: &Path) -> String {
 }
 
 fn start_elevated_detached(command: Command, name: String) -> Result<(), String> {
-    let (sender, answer) = std::sync::mpsc::channel();
-    std::thread::spawn(move || {
-        let started = sender.clone();
-        let result = crate::platform::run_elevated(&command, move |_| {
-            let _ = started.send(Ok(()));
-        });
-        let failed = match result {
-            Ok(_) => return,
-            Err(crate::elevation::NotRun::Refused) => msg!("{name} needs administrator rights, and Windows' prompt was answered No, so it was not started. Open it again and choose Yes to start it."),
-            Err(crate::elevation::NotRun::Failed(error)) => {
-                format!("could not start {name} as administrator: {error}")
-            }
-            Err(blocked) => blocked.say(&name),
-        };
-        let _ = sender.send(Err(failed));
-    });
-    answer.recv().unwrap_or(Ok(()))
+    crate::elevation::start_detached(command, move |not| elevated_not_started(not, &name))
+}
+
+fn elevated_not_started(not: crate::elevation::NotRun, name: &str) -> String {
+    match not {
+        crate::elevation::NotRun::Refused => msg!("{name} needs administrator rights, and Windows' prompt was answered No, so it was not started. Open it again and choose Yes to start it."),
+        crate::elevation::NotRun::Failed(error) => {
+            format!("could not start {name} as administrator: {error}")
+        }
+        blocked => blocked.say(name),
+    }
 }
 
 fn repo_state_of_build(p: &Project) -> RepoState {
@@ -9277,29 +9271,35 @@ fn set_shader_heap(
             exe.display()
         ),
     });
-    heap_through_dvr(job, ctx, exe, want, ask)?;
+    heap_through_dvr(job, ctx, &heap_programs(exe, core, ask), want, ask)?;
     if help.is_some() {
         read_heap_back(job, core.unwrap_or(exe), subcommand);
     }
     Ok(())
 }
 
+fn heap_programs(exe: &Path, core: Option<&Path>, ask: HeapAsk) -> Vec<String> {
+    let programs: Vec<&Path> = match (ask, core) {
+        (HeapAsk::Play, Some(core)) => vec![core],
+        (_, core) => [Some(exe), core].into_iter().flatten().collect(),
+    };
+    programs
+        .into_iter()
+        .filter_map(|program| Some(program.file_name()?.to_str()?.to_owned()))
+        .collect()
+}
+
 fn heap_through_dvr(
     job: &Arc<Mutex<Job>>,
     ctx: &Ctx,
-    exe: &Path,
+    programs: &[String],
     want: crate::nv_heap::Want,
     ask: HeapAsk,
 ) -> Result<(), String> {
     if !crate::nv_heap::driver_present() {
         return Err(heap_failure(HeapFail::NotNvidia));
     }
-    let names: Vec<String> = [Some(exe.to_path_buf()), crate::arabic::core_name(exe)]
-        .into_iter()
-        .flatten()
-        .filter_map(|program| Some(program.file_name()?.to_str()?.to_owned()))
-        .collect();
-    let names = crate::nv_heap::checked_names(&names).map_err(|error| {
+    let names = crate::nv_heap::checked_names(programs).map_err(|error| {
         job.lock()
             .unwrap()
             .log
@@ -9600,6 +9600,80 @@ fn a_no_at_windows_prompt_is_remembered_until_the_heap_is_set() {
     );
     assert_eq!(declined_list(&more, &both, false), "larp.exe\n");
     assert_eq!(declined_list(" \n\n", &both, false), "");
+}
+
+#[cfg(test)]
+#[test]
+fn the_heap_is_checked_for_the_programs_that_run_so_a_set_program_is_not_asked_again() {
+    use crate::nv_heap::Outcome;
+    let names =
+        |list: &[&str]| -> Vec<String> { list.iter().map(|name| (*name).to_owned()).collect() };
+    let unelevated = |driver_has: &[&str], asked: &[String]| {
+        if asked
+            .iter()
+            .all(|name| driver_has.iter().any(|has| has.eq_ignore_ascii_case(name)))
+        {
+            Outcome::AlreadyOn
+        } else {
+            Outcome::Nvapi(crate::nv_heap::INVALID_USER_PRIVILEGE)
+        }
+    };
+    for (port, own, core_name) in [
+        ("vodka", "vodka.exe", "vodka-ar-core.exe"),
+        ("larp", "larp.exe", "larp-ar-core.exe"),
+    ] {
+        let exe = Path::new("ports").join(port).join(own);
+        let core = crate::arabic::core_name(&exe).unwrap();
+        assert_eq!(
+            heap_programs(&exe, Some(&core), HeapAsk::Play),
+            names(&[core_name])
+        );
+        assert_eq!(heap_programs(&exe, None, HeapAsk::Play), names(&[own]));
+        assert_eq!(heap_programs(&exe, None, HeapAsk::Player), names(&[own]));
+        assert_eq!(
+            heap_programs(&exe, Some(&core), HeapAsk::Player),
+            names(&[own, core_name])
+        );
+        for declined in [false, true] {
+            assert_eq!(
+                heap_next(
+                    &unelevated(
+                        &[core_name],
+                        &heap_programs(&exe, Some(&core), HeapAsk::Play)
+                    ),
+                    heap_retry(HeapAsk::Play, declined)
+                ),
+                HeapNext::Done { changed: false }
+            );
+        }
+        let upper = own.to_ascii_uppercase();
+        for driver_has in [&[own][..], &[upper.as_str(), "other.exe"]] {
+            assert_eq!(
+                heap_next(
+                    &unelevated(driver_has, &heap_programs(&exe, None, HeapAsk::Player)),
+                    heap_retry(HeapAsk::Player, false)
+                ),
+                HeapNext::Done { changed: false }
+            );
+        }
+        assert_eq!(
+            heap_next(
+                &unelevated(&[own], &heap_programs(&exe, Some(&core), HeapAsk::Play)),
+                heap_retry(HeapAsk::Play, false)
+            ),
+            HeapNext::Elevate
+        );
+        assert_eq!(
+            heap_next(
+                &unelevated(
+                    &[core_name],
+                    &heap_programs(&exe, Some(&core), HeapAsk::Player)
+                ),
+                heap_retry(HeapAsk::Player, false)
+            ),
+            HeapNext::Elevate
+        );
+    }
 }
 
 fn clear_shader_cache_job(

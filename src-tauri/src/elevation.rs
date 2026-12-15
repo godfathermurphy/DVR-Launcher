@@ -73,6 +73,23 @@ impl NotRun {
     }
 }
 
+pub(crate) fn start_detached(
+    command: std::process::Command,
+    say: impl FnOnce(NotRun) -> String + Send + 'static,
+) -> Result<(), String> {
+    let (sender, answer) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let started = sender.clone();
+        let result = crate::platform::run_elevated(&command, move |_| {
+            let _ = started.send(Ok(()));
+        });
+        if let Err(not) = result {
+            let _ = sender.send(Err(say(not)));
+        }
+    });
+    answer.recv().unwrap_or(Ok(()))
+}
+
 pub(crate) fn blocked(block: Block, sac: Option<SmartAppControl>, program: &str) -> String {
     match block {
         Block::AppControl if sac == Some(SmartAppControl::On) => msg!("Smart App Control stopped {program}. While it is On, Windows runs only programs that are signed or that Microsoft already knows, and this one is neither; that alone does not make it harmful. Your choices: keep Smart App Control On and use a signed version when there is one, or decide yourself in Windows Security, App & browser control, Smart App Control. DVR does not change this setting."),

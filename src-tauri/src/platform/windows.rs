@@ -30,6 +30,7 @@ pub(super) fn hide_window(c: &mut Command) {
 }
 
 pub(super) fn open_url(url: &str) -> Result<(), String> {
+    use windows_sys::Win32::Foundation::GetLastError;
     use windows_sys::Win32::System::Com::{
         CoInitializeEx, CoUninitialize, COINIT_APARTMENTTHREADED, COINIT_DISABLE_OLE1DDE,
     };
@@ -53,6 +54,7 @@ pub(super) fn open_url(url: &str) -> Result<(), String> {
         info.lpFile = file.as_ptr();
         info.nShow = SW_SHOWNORMAL;
         let opened = ShellExecuteExW(&mut info) != 0;
+        let error = GetLastError();
         let code = info.hInstApp as isize;
         if com >= 0 {
             CoUninitialize();
@@ -62,7 +64,7 @@ pub(super) fn open_url(url: &str) -> Result<(), String> {
         } else {
             Err(format!(
                 "ShellExecuteEx error {code} ({})",
-                std::io::Error::last_os_error()
+                std::io::Error::from_raw_os_error(error as i32)
             ))
         }
     })
