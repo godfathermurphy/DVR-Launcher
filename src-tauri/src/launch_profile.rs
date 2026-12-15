@@ -1366,13 +1366,13 @@ mod tests {
             ..Options::default()
         };
         let exe = root.join("larp.exe");
-        let run = |given: &[&str]| {
+        let run_on = |card: f64, given: &[&str]| {
             let words: Vec<String> = given.iter().map(|a| (*a).to_owned()).collect();
             let command = larp().command(
                 &exe,
                 Path::new("g.exe"),
                 true,
-                Some(8.0),
+                Some(card),
                 options,
                 &folders,
                 "",
@@ -1380,6 +1380,7 @@ mod tests {
             );
             args(&command)
         };
+        let run = |given: &[&str]| run_on(9.0, given);
         let budgets = |all: &[String]| -> Vec<String> {
             all.iter()
                 .take_while(|a| *a != "--")
@@ -1394,15 +1395,20 @@ mod tests {
         assert_eq!(budgets(&run(&["--stream-budget", "1800"])), ["1800"]);
         assert_eq!(
             budgets(&run(&["--fast", "--stream-budget", "2600"])),
-            ["2200"],
-            "the launcher's lower budget wins on a small card"
+            ["2400"],
+            "the launcher's lower budget wins"
         );
         assert!(run(&["--fast", "--stream-budget", "2600"]).contains(&"--fast".to_owned()));
-        assert_eq!(budgets(&run(&["--stream-budget=2600"])), ["2200"]);
+        assert_eq!(budgets(&run(&["--stream-budget=2600"])), ["2400"]);
         assert_eq!(budgets(&run(&["--stream-budget=1500"])), ["1500"]);
         assert_eq!(budgets(&run(&["--stream-budget", "default"])), ["default"]);
+        assert_eq!(
+            budgets(&run_on(8.0, &["--stream-budget", "2600"])),
+            ["2600"],
+            "under larp's floor DVR asks for nothing, so the player's own budget stays"
+        );
         let title = run(&["--", "--stream-budget", "9000"]);
-        assert_eq!(budgets(&title), ["2200"]);
+        assert_eq!(budgets(&title), ["2400"]);
         assert!(title.ends_with(&["--stream-budget".to_owned(), "9000".to_owned()]));
         let off = Options {
             stream_budget: false,
