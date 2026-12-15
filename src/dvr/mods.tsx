@@ -14,7 +14,7 @@ import { usePlayed } from "./parts"
 import { matchesTerms, modBlurb, modHaystack, type ModTexts, searchTerms, useModTexts } from "@/i18n/mod-texts"
 
 type Tab = "arabic" | "menus" | "graphics" | "story" | "tools" | "online" | "manager" | "library"
-type DescKey = "enmaArabic" | "tetn5" | "muarrab" | "kerosene" | "menyoo" | "worldsmith" | "achievements" | "larpTrainer" | "hdrLarp" | "controllerIcons" | "protagonistSwap" | "modmee" | "openInteriors" | "vise" | "mfgUnlocker" | "sixm" | "coop4" | "gotTwoApples"
+type DescKey = "enmaArabic" | "tetn5" | "muarrab" | "kerosene" | "menyoo" | "worldsmith" | "achievements" | "larpTrainer" | "hdrLarp" | "controllerIcons" | "protagonistSwap" | "modmee" | "openInteriors" | "vise" | "mfgUnlocker" | "sixm" | "coop4" | "viceLink" | "keroseneMulti"
 
 interface Mod {
   id: DescKey
@@ -25,6 +25,7 @@ interface Mod {
   licence: string | null
   stars: number | null
   features?: number
+  status?: "works" | "alpha" | "beta" | "onePc"
 }
 
 const gh = (repo: string) => `https://github.com/${repo}`
@@ -45,9 +46,10 @@ const MODS: Mod[] = [
   { id: "modmee", tab: "story", repo: "Modmee/modmee-character-editor", url: gh("Modmee/modmee-character-editor"), by: "Modmee", licence: "GPL-3.0", stars: 47, features: 3 },
   { id: "openInteriors", tab: "story", repo: "AvixWinner/open-all-interiors", url: gh("AvixWinner/open-all-interiors"), by: "AvixWinner", licence: "GPL-3.0", stars: 16, features: 2 },
   { id: "vise", tab: "tools", repo: "letilav0/VISE", url: gh("letilav0/VISE"), by: "letilav0", licence: "MIT", stars: 164, features: 3 },
-  { id: "coop4", tab: "online", repo: "vyksav/4PlayersCoop", url: gh("vyksav/4PlayersCoop"), by: "vyksav", licence: "GPL-3.0", stars: 69 },
-  { id: "sixm", tab: "online", repo: "DerpyLeader/SixM", url: gh("DerpyLeader/SixM"), by: "DerpyLeader", licence: "MIT", stars: 35 },
-  { id: "gotTwoApples", tab: "online", repo: "TideOPL/GotTwoApples", url: gh("TideOPL/GotTwoApples"), by: "TideOPL", licence: "GPL-3.0", stars: 18 },
+  { id: "sixm", tab: "online", repo: "traidy2222/sixm", url: gh("traidy2222/sixm"), by: "traidy2222", licence: "GPL-3.0", stars: 120, status: "works" },
+  { id: "keroseneMulti", tab: "online", repo: "Satanas1275/Kerosene-multiplayer", url: gh("Satanas1275/Kerosene-multiplayer"), by: "Satanas1275", licence: "CC BY-NC-SA 4.0", stars: null, status: "alpha" },
+  { id: "viceLink", tab: "online", repo: "git.gtahub.st/NextMP/ViceLink", url: "https://git.gtahub.st/NextMP/ViceLink", by: "NextMP", licence: "GPL-3.0", stars: null, status: "beta" },
+  { id: "coop4", tab: "online", repo: "vyksav/4PlayersCoop", url: gh("vyksav/4PlayersCoop"), by: "vyksav", licence: "GPL-3.0", stars: 129, status: "onePc" },
 ]
 
 const TABS: { id: Tab; icon: typeof Puzzle }[] = [
@@ -414,11 +416,34 @@ function InstallBar({ m, state, repo, latest, refresh }: { m: Mod; state: DvrMod
   )
 }
 
+const TOGETHER = ["sixm", "keroseneMulti", "coop4"] as const
+
+function PlayTogether() {
+  const t = useT()
+  return (
+    <section className="mb-4 rounded-2xl border border-white/[0.08] bg-white/[0.03] p-4">
+      <h3 className="font-display text-[16px] font-bold">{t("dvr.modsHub.together.title")}</h3>
+      <p className="mt-1 text-[12.5px] text-fg-3">{t("dvr.modsHub.together.lead")}</p>
+      <div className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-3">
+        {TOGETHER.map((id) => (
+          <div key={id} className="rounded-xl bg-white/[0.03] p-3">
+            <div className="text-[13.5px] font-semibold rtl:text-right" dir="ltr">{t(`dvr.modsHub.names.${id}`)}</div>
+            <p className="mt-0.5 text-[12px] text-fg-3">{t(`dvr.modsHub.together.${id}.for`)}</p>
+            <ol className="mt-2 list-decimal space-y-1 ps-4 text-[12.5px] text-fg-2">
+              {(["s1", "s2", "s3"] as const).map((step) => <li key={step}>{t(`dvr.modsHub.together.${id}.${step}`)}</li>)}
+            </ol>
+          </div>
+        ))}
+      </div>
+    </section>
+  )
+}
+
 function ModCard({ m, i, state, repo, refresh }: { m: Mod; i: number; state: DvrModState | undefined; repo: string | null; refresh: () => Promise<void> }) {
   const t = useT()
   const list = useReleases((s) => s.list)
   const release = m.repo ? list?.find((r) => r.repo.toLowerCase() === m.repo!.toLowerCase()) : undefined
-  const soon = m.tab === "online"
+  const linkOnly = m.tab === "online"
   const owner = m.repo ? (m.repo.split("/").at(-2) ?? m.by) : m.by
   return (
     <motion.article
@@ -432,7 +457,7 @@ function ModCard({ m, i, state, repo, refresh }: { m: Mod; i: number; state: Dvr
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
             <h3 className="truncate font-display text-[16px] font-bold rtl:text-right" dir="ltr">{t(`dvr.modsHub.names.${m.id}`)}</h3>
-            {soon && <span className="shrink-0 rounded-md bg-[#f2b33d]/15 px-1.5 py-0.5 text-[10.5px] text-[#f6cf7f]">{t("dvr.modsHub.soon")}</span>}
+            {m.status && <span className={cn("shrink-0 rounded-md px-1.5 py-0.5 text-[10.5px]", m.status === "works" ? "bg-[#35d49a]/15 text-[#7ee6bf]" : "bg-[#f2b33d]/15 text-[#f6cf7f]")}>{t(`dvr.modsHub.status.${m.status}`)}</span>}
           </div>
           <div className="truncate text-[12px] text-fg-3 rtl:text-right" dir="ltr">{m.by}</div>
         </div>
@@ -453,8 +478,8 @@ function ModCard({ m, i, state, repo, refresh }: { m: Mod; i: number; state: Dvr
             {m.id === "enmaArabic" && state.installed && <ArabicSteps repo={repo} refresh={refresh} />}
           </>
         ) : (
-          <button type="button" onClick={() => openLink(release?.url ?? m.url)} className={cn("flex h-10 w-full items-center justify-center gap-2 rounded-xl text-[13.5px] font-semibold transition", soon ? "border border-white/10 text-fg-2 hover:bg-white/[0.06]" : "dvr-primary")}>
-            <ExternalLink className="size-4" />{soon ? t("dvr.modsHub.open") : t("dvr.modsHub.external")}
+          <button type="button" onClick={() => openLink(release?.url ?? m.url)} className={cn("flex h-10 w-full items-center justify-center gap-2 rounded-xl text-[13.5px] font-semibold transition", linkOnly ? "border border-white/10 text-fg-2 hover:bg-white/[0.06]" : "dvr-primary")}>
+            <ExternalLink className="size-4" />{linkOnly ? t("dvr.modsHub.open") : t("dvr.modsHub.external")}
           </button>
         )}
       </div>
@@ -570,7 +595,7 @@ export function DvrMods() {
             <Library />
           ) : (
             <>
-              {tab === "online" && <p className="mb-4 text-[13px] text-fg-3">{t("dvr.modsHub.soonLead")}</p>}
+              {tab === "online" && <PlayTogether />}
               <ManagedElsewhere groups={view?.managed ?? []} />
               <div className="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-3">
                 {tab === "graphics" && <Reshade />}
