@@ -419,7 +419,6 @@ fn main() {
     proxy::apply(settings_store::load().proxy_url());
     cli::run_if_asked();
     wait_for_previous();
-    launcher::migrate_old_folders();
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _, _| {
             tray::show_main(app);
@@ -516,6 +515,12 @@ fn main() {
                     };
                     launcher::keep_stories(places);
                     break;
+                }
+                let state = handle.state::<Shared>();
+                let mut app = state.app();
+                if app.tell_brought_over() {
+                    state.persist(&app);
+                    app.ctx.request_repaint();
                 }
             });
             let handle = tauri_app.handle().clone();

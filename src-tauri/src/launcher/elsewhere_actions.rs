@@ -1,4 +1,3 @@
-use super::find_actions::Pick;
 use super::*;
 use crate::elsewhere::{self, Carry, GameOffer, Imported, KitFrom, Scan, Spot};
 
@@ -121,37 +120,7 @@ impl App {
         }
         changed |= self.adopt_loose(scan, &projects, &mut carries);
         for (name, workspace) in &scan.workspaces {
-            let repos = workspace.join("repos");
-            let Ok(found) = self.find_builds(&repos.display().to_string()) else {
-                continue;
-            };
-            let picks: Vec<Pick> = found
-                .iter()
-                .filter(|f| f.skip.is_none())
-                .filter(|f| !self.saved.elsewhere_ignored.contains(&project_key(&f.repo)))
-                .map(|f| Pick {
-                    folder: f.folder.clone(),
-                    repo: f.repo.clone(),
-                })
-                .collect();
-            let adopted = self.adopt_builds(picks);
-            for f in &found {
-                let ok = f.skip.is_some()
-                    || adopted
-                        .iter()
-                        .any(|a| a.repo == f.repo && a.error.is_none());
-                if !ok {
-                    continue;
-                }
-                changed |= self.remember_spot(Spot {
-                    launcher: name.clone(),
-                    repo: f.repo.clone(),
-                    label: f.name.clone(),
-                    folder: f.folder.clone(),
-                    program: f.program.clone().unwrap_or_default(),
-                    ..Spot::default()
-                });
-            }
+            changed |= self.adopt_workspace(name, workspace, &projects);
         }
         for (id, from) in kits {
             self.saved.kits_elsewhere.retain(|k| k.id != id);
@@ -354,12 +323,14 @@ impl App {
                 ))
             })
             .collect();
-        for p in self.all_projects() {
-            if project_key(&p.repo) == project_key(except) || !self.installed_on_disk(&p) {
+        let projects = self.all_projects();
+        for p in &projects {
+            if project_key(&p.repo) == project_key(except) || !self.installed_on_disk(p) {
                 continue;
             }
             out.push((p.name.clone(), project_data(&p.repo)));
         }
+        out.extend(super::predecessors::old_story_places(&projects));
         out
     }
 
@@ -427,7 +398,7 @@ impl App {
         changed
     }
 
-    fn remember_spot(&mut self, spot: Spot) -> bool {
+    pub(super) fn remember_spot(&mut self, spot: Spot) -> bool {
         match self
             .saved
             .found_elsewhere

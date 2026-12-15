@@ -41,7 +41,11 @@ pub const DISCORD_BADGE: &str =
     "https://raw.githubusercontent.com/godfathermurphy/DVR-Launcher/main/public/logo.png";
 
 pub const FOLDER: &str = "DVR Launcher";
-pub const LEGACY_FOLDERS: &[&str] = &[];
+pub const PREDECESSORS: &[(&str, &str)] = &[
+    ("VILauncher", "VILauncher"),
+    ("VILauncher", "VI Launcher"),
+    ("Mandyhub", "Mandyhub"),
+];
 
 pub fn local_base() -> std::path::PathBuf {
     #[cfg(windows)]

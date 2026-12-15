@@ -34,6 +34,7 @@ import { usePlayed } from "./parts"
 import { useGameOffer } from "./game-offer"
 import { StoryGuard } from "./story"
 import { CacheOfferDialog } from "./cache-offer"
+import { BroughtOverNotice } from "./brought-over"
 import { Welcome } from "./welcome"
 import { ViceCityNeon } from "@/components/fx/dvr-neon"
 
@@ -339,6 +340,7 @@ export function DvrApp() {
         <Welcome />
         <StoryGuard />
         <CacheOfferDialog />
+        <BroughtOverNotice />
         <Toaster position="bottom-right" theme="dark" containerAriaLabel={t("shell.notifications")} toastOptions={{ className: "!rounded-xl !border-white/10 !bg-[#1b1226] !text-fg !text-[13px]" }} />
       </TooltipProvider>
     </Direction.Provider>

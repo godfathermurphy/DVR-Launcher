@@ -430,6 +430,7 @@ pub(crate) enum Action {
     DeclineFoundGame {
         path: String,
     },
+    DismissBroughtOver,
     UpdateNow,
     LeaveUpdate,
     SavesList {
@@ -1415,6 +1416,7 @@ impl App {
                     return Ok(Outcome::Value(Value::Null));
                 }
                 let p = self.project(&repo)?;
+                self.keep_brought_build_out(&p.repo);
                 self.start(&ctx, p, Kind::Uninstall);
                 Value::Null
             }
@@ -1999,6 +2001,10 @@ impl App {
             Action::LeaveUpdate => return Ok(Outcome::CloseUpdateScreen),
             Action::DismissSettingsNotice => {
                 crate::settings_store::forget_set_aside();
+                Value::Null
+            }
+            Action::DismissBroughtOver => {
+                self.saved.brought_over = None;
                 Value::Null
             }
             Action::RestartToUpdate => {

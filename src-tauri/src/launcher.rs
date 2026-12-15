@@ -19,6 +19,10 @@ mod elsewhere_actions;
 mod find_actions;
 #[cfg(all(test, windows))]
 mod parallel_install_tests;
+mod predecessors;
+pub(crate) use predecessors::{
+    predecessor_game_dirs, predecessor_settings, predecessor_workspaces, BroughtOver,
+};
 mod presets;
 mod reported;
 mod reshade_actions;
@@ -253,6 +257,8 @@ pub(crate) struct Saved {
     #[serde(skip_serializing_if = "Vec::is_empty")]
     trusted: Vec<String>,
     pub(crate) language: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    brought_over: Option<BroughtOver>,
 }
 
 impl Saved {
@@ -2465,31 +2471,6 @@ fn moving_a_folder_keeps_its_folder_links_as_links() {
     let _ = std::fs::remove_dir_all(&root);
 }
 
-pub(crate) fn migrate_old_folders() {
-    let base = brand::roaming_base();
-    let new = base.join(brand::FOLDER);
-    if new.exists() {
-        return;
-    }
-    if let Some(old) = brand::LEGACY_FOLDERS
-        .iter()
-        .map(|name| base.join(name))
-        .find(|old| old.is_dir())
-    {
-        if copy_dir(&old, &new, &|_| {}).is_err() {
-            let _ = std::fs::remove_dir_all(&new);
-        }
-    }
-}
-
-fn legacy_workspace() -> Option<PathBuf> {
-    let base = brand::local_base();
-    brand::LEGACY_FOLDERS
-        .iter()
-        .map(|name| base.join(name))
-        .find(|dir| has_projects(dir))
-}
-
 const NAMES: &[&[u8]] = &[
     &[
         29, 40, 59, 52, 62, 122, 14, 50, 63, 60, 46, 122, 27, 47, 46, 53, 122, 12, 19,
@@ -3438,11 +3419,7 @@ impl App {
             app.saved.series_s = true;
             app.saved.render_scale = 0.5;
         }
-        if app.saved.install_dir.trim().is_empty() && !has_projects(&default_workspace()) {
-            if let Some(old) = legacy_workspace() {
-                app.saved.install_dir = old.display().to_string();
-            }
-        }
+        app.bring_over_pictures();
         set_install_dir(&app.saved.install_dir);
         set_cache_dir(&app.saved.cache_dir);
         crate::github::set_store(workspace().join("cache").join("github"));
@@ -3550,8 +3527,12 @@ impl App {
         v
     }
 
-    fn sync_kept(&mut self, list: &[Project]) {
+    fn sync_kept(&mut self, list: &[Project]) -> bool {
+        if self.bringing_over() {
+            return false;
+        }
         self.saved.kept = keep_installed(&self.saved.kept, list, project_installed);
+        true
     }
 
     fn use_found_programs(&self, projects: &mut [Project]) {
@@ -4319,7 +4300,10 @@ fn install(
             )),
         }
     }
-    let replaced = updating.then(|| installed_exe(&p.repo));
+    let adopted = kept_in_place(rust_install(&p.repo).and_then(|i| i.executable).as_deref());
+    let installed = updating.then(|| installed_exe(&p.repo));
+    let left_in_place = adopted && installed.as_deref().is_some_and(Path::is_file);
+    let replaced = installed.filter(|_| !adopted);
     let dir = repo_dir(&p.repo);
     let url = p.clone_url();
     if downloaded.is_some() {
@@ -4505,7 +4489,7 @@ fn install(
         built = build_project(job, ctx, p, &dir, &target, l.verbose, l.diagnostics);
     }
     if let Err(error) = built {
-        let mut old_back = false;
+        let mut old_back = left_in_place;
         if replaced.is_some() {
             match previous::restore_failed(&previous) {
                 Ok(()) => old_back = kept,
@@ -4617,6 +4601,34 @@ fn install(
         }
     }
     Ok(())
+}
+
+fn kept_in_place(recorded: Option<&Path>) -> bool {
+    recorded.is_some_and(Path::is_absolute)
+}
+
+#[cfg(test)]
+#[test]
+fn an_update_sets_aside_only_programs_dvr_put_in_its_own_folders() {
+    assert!(!kept_in_place(None));
+    for own in [
+        Path::new("release").join("victory.exe"),
+        Path::new("from-release").join("app").join("port.exe"),
+        Path::new("..")
+            .join("..")
+            .join("repos")
+            .join("owner_port")
+            .join("port.exe"),
+    ] {
+        assert!(!kept_in_place(Some(&own)), "{}", own.display());
+    }
+    let elsewhere = std::env::temp_dir()
+        .join("VILauncher")
+        .join("target")
+        .join("owner_port")
+        .join("release")
+        .join("victory.exe");
+    assert!(kept_in_place(Some(&elsewhere)));
 }
 
 fn release_rustflags(workspace: &Path) -> Option<String> {

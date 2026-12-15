@@ -1,5 +1,5 @@
 use crate::launcher::Saved;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 static SET_ASIDE: std::sync::Mutex<Option<PathBuf>> = std::sync::Mutex::new(None);
 
@@ -22,7 +22,59 @@ pub fn load() -> Saved {
                 .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(kept);
         }
     }
-    legacy().unwrap_or_default()
+    legacy(&folder())
+        .or_else(|| {
+            (!file().exists())
+                .then(crate::launcher::predecessor_settings)
+                .flatten()
+        })
+        .unwrap_or_default()
+}
+
+pub(crate) fn read_folder(dir: &Path) -> Option<Saved> {
+    std::fs::read_to_string(dir.join("settings.json"))
+        .ok()
+        .and_then(|text| salvage(&text))
+        .or_else(|| legacy(dir))
+}
+
+fn salvage(text: &str) -> Option<Saved> {
+    use serde_json::{json, Map, Value};
+    let value: Value = serde_json::from_str(text.trim_start_matches('\u{feff}')).ok()?;
+    if let Ok(saved) = serde_json::from_value(value.clone()) {
+        return Some(saved);
+    }
+    let Value::Object(map) = value else {
+        return None;
+    };
+    let fits =
+        |key: &str, value: &Value| serde_json::from_value::<Saved>(json!({ key: value })).is_ok();
+    let mut kept = Map::new();
+    for (key, value) in map {
+        if fits(&key, &value) {
+            kept.insert(key, value);
+            continue;
+        }
+        let part = match value {
+            Value::Object(entries) => Value::Object(
+                entries
+                    .into_iter()
+                    .filter(|(name, entry)| fits(&key, &json!({ name: entry })))
+                    .collect(),
+            ),
+            Value::Array(items) => Value::Array(
+                items
+                    .into_iter()
+                    .filter(|item| fits(&key, &json!([item])))
+                    .collect(),
+            ),
+            _ => continue,
+        };
+        if fits(&key, &part) {
+            kept.insert(key, part);
+        }
+    }
+    serde_json::from_value(Value::Object(kept)).ok()
 }
 
 pub(crate) fn set_aside() -> Option<PathBuf> {
@@ -67,18 +119,14 @@ fn an_unreadable_settings_file_is_kept_aside() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-fn legacy() -> Option<Saved> {
-    for path in [
-        folder().join("data").join("app.ron"),
-        folder().join("app.ron"),
-    ] {
-        let Ok(text) = std::fs::read_to_string(&path) else {
-            continue;
-        };
-        let map: std::collections::HashMap<String, String> = ron::from_str(&text).ok()?;
-        return ron::from_str(map.get("app")?).ok();
-    }
-    None
+fn legacy(dir: &Path) -> Option<Saved> {
+    [dir.join("data").join("app.ron"), dir.join("app.ron")]
+        .iter()
+        .find_map(|path| {
+            let text = std::fs::read_to_string(path).ok()?;
+            let map: std::collections::HashMap<String, String> = ron::from_str(&text).ok()?;
+            ron::from_str(map.get("app")?).ok()
+        })
 }
 
 pub fn save(saved: &Saved, last: &mut String) {

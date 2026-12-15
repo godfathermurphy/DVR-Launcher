@@ -526,6 +526,16 @@ export interface Snapshot {
   system: SystemInfo | null
   autoplay: string | null
   settings_set_aside: string | null
+  brought_over: BroughtOver | null
+}
+
+export interface BroughtOver {
+  from: string[]
+  settings: boolean
+  pictures: number
+  builds: string[]
+  saves: number
+  ready: boolean
 }
 
 export type BulkKind = "install" | "update" | "warm" | "uninstall"
@@ -999,6 +1009,7 @@ export type Action =
   | { type: "leave_update" }
   | { type: "dismiss_settings_notice" }
   | { type: "decline_found_game"; path: string }
+  | { type: "dismiss_brought_over" }
   | { type: "saves_list"; repo: string }
   | { type: "checkpoint"; name: string; source: string }
   | { type: "import_save_zip"; path: string }

@@ -102,7 +102,22 @@ fn candidates(projects: &[Project]) -> Vec<Candidate<'_>> {
         .collect()
 }
 
-fn adopt_checkout(p: &Project, folder: &Path, program: Option<&Path>) -> Result<(), String> {
+pub(super) fn head_commit(folder: &Path) -> Option<String> {
+    let mut c = tools::git();
+    c.args(["rev-parse", "HEAD"]).current_dir(folder);
+    hide_window(&mut c);
+    c.output()
+        .ok()
+        .filter(|out| out.status.success())
+        .map(|out| String::from_utf8_lossy(&out.stdout).trim().to_owned())
+        .filter(|commit| !commit.is_empty())
+}
+
+pub(super) fn adopt_checkout(
+    p: &Project,
+    folder: &Path,
+    program: Option<&Path>,
+) -> Result<(), String> {
     let link = repo_dir(&p.repo);
     let target = target_dir(&p.repo);
     if target.exists() && std::fs::read_dir(&target).is_ok_and(|mut d| d.next().is_some()) {
@@ -110,45 +125,49 @@ fn adopt_checkout(p: &Project, folder: &Path, program: Option<&Path>) -> Result<
     }
     crate::platform::create_dir_link(folder, &link)
         .map_err(|error| msg!("Could not link the folder: {error}", error = error))?;
-    let Some(program) = program.filter(|p| p.is_file()) else {
-        return Ok(());
-    };
-    let recorded = (|| -> Result<(), String> {
-        std::fs::create_dir_all(&target).map_err(|error| error.to_string())?;
-        let victory = cargo_workspace(&link)
-            .ok()
-            .and_then(|workspace| crate::rust_project::metadata(&workspace).ok())
-            .map(|metadata| crate::rust_project::victory_program(&metadata).is_some())
-            .unwrap_or_else(|| {
-                program
-                    .file_stem()
-                    .is_some_and(|stem| stem.eq_ignore_ascii_case("victory"))
-            });
-        record_rust_install(
-            &p.repo,
-            &RustInstall {
-                executable: Some(program.to_path_buf()),
-                victory,
-            },
-        )?;
-        let mut c = tools::git();
-        c.args(["rev-parse", "HEAD"]).current_dir(folder);
-        hide_window(&mut c);
-        if let Some(commit) = c
-            .output()
-            .ok()
-            .filter(|out| out.status.success())
-            .map(|out| String::from_utf8_lossy(&out.stdout).trim().to_owned())
-            .filter(|commit| !commit.is_empty())
-        {
-            std::fs::write(built_file(&p.repo), commit).map_err(|error| error.to_string())?;
+    let recorded = match (
+        super::predecessors::old_build_beside(folder),
+        program.filter(|p| p.is_file()),
+    ) {
+        (Some(old), _) => {
+            super::predecessors::record_old_build(&p.repo, &old, || head_commit(folder))
         }
-        Ok(())
-    })();
+        (None, Some(program)) => record_found_program(p, &link, folder, program),
+        (None, None) => return Ok(()),
+    };
     if let Err(error) = recorded {
         let _ = crate::platform::remove_dir_link(&link);
         let _ = std::fs::remove_dir_all(&target);
         return Err(error);
+    }
+    Ok(())
+}
+
+fn record_found_program(
+    p: &Project,
+    link: &Path,
+    folder: &Path,
+    program: &Path,
+) -> Result<(), String> {
+    std::fs::create_dir_all(target_dir(&p.repo)).map_err(|error| error.to_string())?;
+    let victory = cargo_workspace(link)
+        .ok()
+        .and_then(|workspace| crate::rust_project::metadata(&workspace).ok())
+        .map(|metadata| crate::rust_project::victory_program(&metadata).is_some())
+        .unwrap_or_else(|| {
+            program
+                .file_stem()
+                .is_some_and(|stem| stem.eq_ignore_ascii_case("victory"))
+        });
+    record_rust_install(
+        &p.repo,
+        &RustInstall {
+            executable: Some(program.to_path_buf()),
+            victory,
+        },
+    )?;
+    if let Some(commit) = head_commit(folder) {
+        std::fs::write(built_file(&p.repo), commit).map_err(|error| error.to_string())?;
     }
     Ok(())
 }

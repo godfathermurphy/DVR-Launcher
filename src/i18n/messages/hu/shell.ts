@@ -5,6 +5,19 @@ export default {
   unlocked: "Új téma érhető el. A Beállítások Megjelenés részében választhatod ki.",
   notifications: "Értesítések",
   settingsReset: "A beállításfájlodat nem sikerült beolvasni, ezért a DVR az alapbeállításokkal indult el. A régi fájl másolata itt van: {file}.",
+  broughtOver: {
+    title: "Áthozva innen: {from}",
+    settings: "A beállításaid, kedvenceid, indítási beállításaid és mappáid.",
+    pictures: { one: "{count} háttérkép.", other: "{count} háttérkép." },
+    builds: {
+      one: "{count} lefordított port, újrafordítás nélkül játszható: {names}.",
+      other: "{count} lefordított port, újrafordítás nélkül játszható: {names}.",
+    },
+    saves: {
+      one: "{count} port mentései. A DVR felajánlja őket, ha olyan portot nyitsz meg, amelynek nincs mentése.",
+      other: "{count} port mentései. A DVR felajánlja őket, ha olyan portot nyitsz meg, amelynek nincs mentése.",
+    },
+  },
   nav: {
     builds: "Verziók",
     mods: "Modok",

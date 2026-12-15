@@ -5,6 +5,19 @@ export default {
   unlocked: "Se desbloqueó un nuevo aspecto. Encuéntralo en Configuración, en Apariencia.",
   notifications: "Notificaciones",
   settingsReset: "No se pudo leer tu archivo de configuración, así que DVR se abrió con la configuración predeterminada. Se guardó una copia del archivo anterior en {file}.",
+  broughtOver: {
+    title: "Traído desde {from}",
+    settings: "Tu configuración, favoritos, opciones de inicio y carpetas.",
+    pictures: { one: "{count} imagen de fondo.", other: "{count} imágenes de fondo." },
+    builds: {
+      one: "{count} port ya compilado, listo para jugar sin compilarlo de nuevo: {names}.",
+      other: "{count} ports ya compilados, listos para jugar sin compilarlos de nuevo: {names}.",
+    },
+    saves: {
+      one: "Partidas de {count} port. DVR te las ofrece cuando abres un port que no tiene ninguna.",
+      other: "Partidas de {count} ports. DVR te las ofrece cuando abres un port que no tiene ninguna.",
+    },
+  },
   nav: {
     builds: "Compilaciones",
     mods: "Mods",

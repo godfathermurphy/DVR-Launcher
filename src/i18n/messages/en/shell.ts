@@ -2,6 +2,19 @@ export default {
   unlocked: "A new look is unlocked. Find it in Settings, under Appearance.",
   notifications: "Notifications",
   settingsReset: "Your settings file could not be read, so DVR started with default settings. A copy of the old file is kept at {file}.",
+  broughtOver: {
+    title: "Brought over from {from}",
+    settings: "Your settings, favourites, launch options and folders.",
+    pictures: { one: "{count} background picture.", other: "{count} background pictures." },
+    builds: {
+      one: "{count} built port, ready to play without building it again: {names}.",
+      other: "{count} built ports, ready to play without building them again: {names}.",
+    },
+    saves: {
+      one: "Saves from {count} port. DVR offers them when you open a port that has none.",
+      other: "Saves from {count} ports. DVR offers them when you open a port that has none.",
+    },
+  },
   nav: {
     builds: "Builds",
     mods: "Mods",

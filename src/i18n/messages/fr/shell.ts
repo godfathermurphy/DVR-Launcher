@@ -5,6 +5,19 @@ export default {
   unlocked: "Un nouveau thème est débloqué. Retrouvez-le dans Paramètres, sous Apparence.",
   notifications: "Notifications",
   settingsReset: "Votre fichier de paramètres n’a pas pu être lu, DVR a donc démarré avec les paramètres par défaut. Une copie de l’ancien fichier est conservée dans {file}.",
+  broughtOver: {
+    title: "Repris de {from}",
+    settings: "Vos paramètres, favoris, options de lancement et dossiers.",
+    pictures: { one: "{count} image d’arrière-plan.", other: "{count} images d’arrière-plan." },
+    builds: {
+      one: "{count} port déjà compilé, prêt à jouer sans nouvelle compilation : {names}.",
+      other: "{count} ports déjà compilés, prêts à jouer sans nouvelle compilation : {names}.",
+    },
+    saves: {
+      one: "Les sauvegardes de {count} port. DVR vous les propose quand vous ouvrez un port qui n’en a pas.",
+      other: "Les sauvegardes de {count} ports. DVR vous les propose quand vous ouvrez un port qui n’en a pas.",
+    },
+  },
   nav: {
     builds: "Builds",
     mods: "Mods",

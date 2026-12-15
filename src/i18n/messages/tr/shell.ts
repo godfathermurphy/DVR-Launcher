@@ -5,6 +5,22 @@ export default {
   "unlocked": "Yeni bir görünüm açıldı. Onu Ayarlar’da, Görünüm altında bulabilirsin.",
   "notifications": "Bildirimler",
   "settingsReset": "Ayar dosyan okunamadı, bu yüzden DVR varsayılan ayarlarla açıldı. Eski dosyanın bir kopyası şurada duruyor: {file}.",
+  "broughtOver": {
+    "title": "{from} başlatıcısından aktarıldı",
+    "settings": "Ayarların, favorilerin, başlatma seçeneklerin ve klasörlerin.",
+    "pictures": {
+      "one": "{count} arka plan resmi.",
+      "other": "{count} arka plan resmi."
+    },
+    "builds": {
+      "one": "Yeniden derlemeden oynamaya hazır {count} derlenmiş port: {names}.",
+      "other": "Yeniden derlemeden oynamaya hazır {count} derlenmiş port: {names}."
+    },
+    "saves": {
+      "one": "{count} portun kayıtları. Kaydı olmayan bir port açtığında DVR bunları önerir.",
+      "other": "{count} portun kayıtları. Kaydı olmayan bir port açtığında DVR bunları önerir."
+    }
+  },
   "nav": {
     "builds": "Derlemeler",
     "mods": "Modlar",

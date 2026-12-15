@@ -166,6 +166,9 @@ const state = {
   generation: 0,
   stopped: false,
   cacheAnswered: new Set<string>(),
+  broughtOver: (params.get("brought")
+    ? { from: ["VILauncher"], settings: true, pictures: 3, builds: ["ReVIctory", "Darner"], saves: 2, ready: true }
+    : null) as Snapshot["brought_over"],
 }
 
 const MOCK_CACHE = {
@@ -520,6 +523,7 @@ function snapshot(): Snapshot {
     system,
     autoplay: state.autoplay,
     settings_set_aside: null,
+    brought_over: state.broughtOver,
   }
 }
 
@@ -1326,6 +1330,9 @@ async function act(a: Action): Promise<unknown> {
       break
     case "decline_found_game":
       state.gameOffer = null
+      break
+    case "dismiss_brought_over":
+      state.broughtOver = null
       break
     case "clear_cache":
     case "clear_previous":

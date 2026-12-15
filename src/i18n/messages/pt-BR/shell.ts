@@ -5,6 +5,19 @@ export default {
   unlocked: "Um novo visual foi desbloqueado. Ele está em Configurações, na seção Aparência.",
   notifications: "Notificações",
   settingsReset: "Não foi possível ler seu arquivo de configurações, então o DVR abriu com as configurações padrão. Uma cópia do arquivo antigo foi guardada em {file}.",
+  broughtOver: {
+    title: "Trazido do {from}",
+    settings: "Suas configurações, favoritos, opções de inicialização e pastas.",
+    pictures: { one: "{count} imagem de fundo.", other: "{count} imagens de fundo." },
+    builds: {
+      one: "{count} port já compilado, pronto para jogar sem compilar de novo: {names}.",
+      other: "{count} ports já compilados, prontos para jogar sem compilar de novo: {names}.",
+    },
+    saves: {
+      one: "Saves de {count} port. O DVR oferece esses saves quando você abre um port sem saves.",
+      other: "Saves de {count} ports. O DVR oferece esses saves quando você abre um port sem saves.",
+    },
+  },
   nav: {
     builds: "Compilações",
     mods: "Mods",
