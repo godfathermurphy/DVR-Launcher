@@ -17,7 +17,7 @@
 - Each port shows its picture from GitHub beside its name where you press Play.
 - In Arabic and other right-to-left languages, the port's art no longer shows its blurred edge beside the text.
 - The ports in the family card open their own page, from Home and from another port's page.
-- A port DVR installed is no longer labelled as coming from Whiskey after Whiskey's own launcher once saw it.
+- A port DVR installed is no longer labelled as coming from another launcher (such as "from Whiskey") after that launcher once saw it, and labels saved that way earlier are cleared.
 
 ### Game settings
 - Vodka and Tequila only understand the older names of 21 draw distance and texture settings. DVR now reads which names each port's program knows and writes those, so a change in Graphics is no longer silently ignored there. A setting already in the file keeps the name the file uses.

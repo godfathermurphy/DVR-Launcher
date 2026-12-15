@@ -187,7 +187,7 @@ fn whiskey_switches(text: &str, carry: &mut Carry) {
     }
 }
 
-fn dvrs_own(dir: &Path) -> bool {
+pub(crate) fn dvrs_own(dir: &Path) -> bool {
     let lower = |p: &Path| p.to_string_lossy().replace('/', "\\").to_ascii_lowercase();
     let root = lower(&crate::launcher::workspace());
     !root.is_empty() && lower(dir).starts_with(&root)
@@ -432,6 +432,19 @@ pub(crate) fn xsemu(local: &Path, out: &mut Scan) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_port_dvr_installed_itself_is_never_found_as_another_launchers() {
+        let own = crate::launcher::workspace()
+            .join("target")
+            .join("thelucyyferr_whiskey")
+            .join("from-release")
+            .join("app");
+        assert!(dvrs_own(&own));
+        let upper = PathBuf::from(own.to_string_lossy().to_uppercase());
+        assert!(dvrs_own(&upper));
+        assert!(!dvrs_own(Path::new("D:/Games/Whiskey/runtime")));
+    }
 
     fn temp(name: &str) -> PathBuf {
         let dir = std::env::temp_dir().join(format!("dvr-profiles-{name}-{}", std::process::id()));

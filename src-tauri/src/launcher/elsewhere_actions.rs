@@ -344,8 +344,15 @@ impl App {
                 mirror: p.listing.mirror.as_deref(),
             })
             .collect();
-        let mut changed = false;
+        let before = self.saved.found_elsewhere.len();
+        self.saved
+            .found_elsewhere
+            .retain(|s| !crate::elsewhere_profiles::dvrs_own(Path::new(&s.folder)));
+        let mut changed = before != self.saved.found_elsewhere.len();
         for loose in &scan.loose {
+            if crate::elsewhere_profiles::dvrs_own(&loose.program) {
+                continue;
+            }
             let Some(c) = loose.identify(&list) else {
                 continue;
             };
