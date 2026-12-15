@@ -466,5 +466,6 @@
   "A policy set by this PC's administrator stops {program}. Ask the administrator; DVR does not change policies.": "这台电脑的管理员设置的策略阻止了 {program}。请咨询管理员；DVR 不会更改策略。",
   "Windows could not check the digital signature of {program}, so the file may be damaged or changed. Get it again from its official page.": "Windows 无法验证 {program} 的数字签名，因此文件可能已损坏或被改动。请从它的官方页面重新下载。",
   "Windows asks for administrator rights once, to set the NVIDIA shader heap for {programs}": "Windows 会要求一次管理员权限，为 {programs} 设置 NVIDIA 着色器堆",
+  "DVR was started from a downloaded file, so Windows may first show its blue SmartScreen box. Run it only if you trust this copy of DVR. Windows asks for administrator rights once, to set the NVIDIA shader heap for {programs}": "DVR 是从下载的文件启动的，所以 Windows 可能会先显示蓝色的 SmartScreen 窗口。只有信任这份 DVR 时才运行它。Windows 会要求一次管理员权限，为 {programs} 设置 NVIDIA 着色器堆",
   "DVR could not prepare its own program for Windows' administrator prompt, so the NVIDIA shader heap was not set. The log has the reason.": "DVR 无法为 Windows 的管理员提示准备它自己的程序，因此没有设置 NVIDIA 着色器堆。原因写在日志里。"
 }

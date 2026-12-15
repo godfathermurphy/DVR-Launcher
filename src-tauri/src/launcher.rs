@@ -9363,32 +9363,38 @@ fn heap_as_administrator(
         "NVIDIA's driver needs administrator rights to add the shader heap for {shown}, so DVR asks Windows once."
     ));
     let programs = names.join(", ");
-    stage(
-        job,
-        ctx,
-        &msg!("Windows asks for administrator rights once, to set the NVIDIA shader heap for {programs}"),
-    );
-    let own = crate::elevation::own_program().map_err(|error| {
+    let me = std::env::current_exe().map_err(|error| {
         say(format!(
-            "DVR could not prepare its own program for Windows' administrator prompt: {error}"
+            "DVR could not find its own program for Windows' administrator prompt: {error}"
         ));
         msg!("DVR could not prepare its own program for Windows' administrator prompt, so the NVIDIA shader heap was not set. The log has the reason.")
     })?;
-    if own.copied {
+    let marked = crate::elevation::has_mark_of_the_web(&me);
+    if marked {
         say(format!(
-            "DVR runs from a downloaded file that carries the Mark of the Web, so Windows' prompt starts {}, a copy DVR wrote itself and checked byte for byte against the running program.",
-            own.path.display()
+            "DVR runs from a downloaded file that carries the Mark of the Web, so Windows may check {} with SmartScreen before its administrator prompt.",
+            me.display()
         ));
+        stage(
+            job,
+            ctx,
+            &msg!("DVR was started from a downloaded file, so Windows may first show its blue SmartScreen box. Run it only if you trust this copy of DVR. Windows asks for administrator rights once, to set the NVIDIA shader heap for {programs}"),
+        );
+    } else {
+        stage(
+            job,
+            ctx,
+            &msg!("Windows asks for administrator rights once, to set the NVIDIA shader heap for {programs}"),
+        );
     }
     say(format!(
         "Starting {} as administrator, only for DVR's own driver settings step.",
-        own.path.display()
+        me.display()
     ));
-    let program = shown_name(&own.path);
-    let mut c = Command::new(&own.path);
+    let program = shown_name(&me);
+    let mut c = Command::new(&me);
     c.args(args);
     let ran = crate::platform::run_elevated(&c, |_| {});
-    drop(own);
     let status = match ran {
         Ok(status) => status,
         Err(crate::elevation::NotRun::Refused) => {

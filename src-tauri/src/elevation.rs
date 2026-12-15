@@ -1,8 +1,6 @@
-use std::io::Read;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 pub(crate) const CANCELLED: i32 = 1223;
-const COPY_FOLDER: &str = "elevate";
 const POLICY_KEY: &str = r"SYSTEM\CurrentControlSet\Control\CI\Policy";
 const POLICY_STATE: &str = "VerifiedAndReputablePolicyState";
 
@@ -156,117 +154,9 @@ pub(crate) fn has_mark_of_the_web(path: &Path) -> bool {
     )
 }
 
-pub(crate) struct Own {
-    pub(crate) path: PathBuf,
-    pub(crate) copied: bool,
-    _held: Option<std::fs::File>,
-}
-
-pub(crate) fn own_program() -> Result<Own, String> {
-    let me = std::env::current_exe().map_err(|error| error.to_string())?;
-    if !has_mark_of_the_web(&me) {
-        return Ok(Own {
-            path: me,
-            copied: false,
-            _held: None,
-        });
-    }
-    let dir = crate::brand::local_base()
-        .join(crate::brand::FOLDER)
-        .join(COPY_FOLDER);
-    let (path, held) = verified_copy(&me, &dir)?;
-    Ok(Own {
-        path,
-        copied: true,
-        _held: Some(held),
-    })
-}
-
-fn sha256(bytes: &[u8]) -> Vec<u8> {
-    ring::digest::digest(&ring::digest::SHA256, bytes)
-        .as_ref()
-        .to_vec()
-}
-
-pub(crate) fn verified_copy(me: &Path, dir: &Path) -> Result<(PathBuf, std::fs::File), String> {
-    let name = me
-        .file_name()
-        .ok_or("the running program has no file name")?;
-    let bytes =
-        std::fs::read(me).map_err(|error| format!("could not read {}: {error}", me.display()))?;
-    let want = sha256(&bytes);
-    let copy = dir.join(name);
-    if let Some(held) = held_if_same(&copy, &want) {
-        return checked(copy, held);
-    }
-    std::fs::create_dir_all(dir)
-        .map_err(|error| format!("could not make {}: {error}", dir.display()))?;
-    let part = dir.join(format!("{}.part", name.to_string_lossy()));
-    let written = write_synced(&part, &bytes).and_then(|()| std::fs::rename(&part, &copy));
-    if let Err(error) = written {
-        let _ = std::fs::remove_file(&part);
-        return Err(format!("could not write {}: {error}", copy.display()));
-    }
-    let held = held_if_same(&copy, &want).ok_or_else(|| {
-        format!(
-            "{} does not match the running program byte for byte",
-            copy.display()
-        )
-    })?;
-    checked(copy, held)
-}
-
-fn checked(copy: PathBuf, held: std::fs::File) -> Result<(PathBuf, std::fs::File), String> {
-    if has_mark_of_the_web(&copy) {
-        return Err(format!("{} carries the Mark of the Web", copy.display()));
-    }
-    Ok((copy, held))
-}
-
-fn write_synced(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
-    use std::io::Write;
-    let _ = std::fs::remove_file(path);
-    let mut file = std::fs::File::create_new(path)?;
-    file.write_all(bytes)?;
-    file.sync_all()
-}
-
-fn open_locked(path: &Path) -> std::io::Result<std::fs::File> {
-    let mut options = std::fs::OpenOptions::new();
-    options.read(true);
-    #[cfg(windows)]
-    {
-        use std::os::windows::fs::OpenOptionsExt;
-        const FILE_SHARE_READ: u32 = 1;
-        options.share_mode(FILE_SHARE_READ);
-    }
-    options.open(path)
-}
-
-fn held_if_same(path: &Path, want: &[u8]) -> Option<std::fs::File> {
-    let mut file = open_locked(path).ok()?;
-    let mut context = ring::digest::Context::new(&ring::digest::SHA256);
-    let mut buffer = vec![0u8; 1 << 20];
-    loop {
-        let read = file.read(&mut buffer).ok()?;
-        if read == 0 {
-            break;
-        }
-        context.update(&buffer[..read]);
-    }
-    (context.finish().as_ref() == want).then_some(file)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    fn temp(name: &str) -> PathBuf {
-        let dir = std::env::temp_dir().join(format!("dvr-elevation-{name}-{}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(&dir).unwrap();
-        dir
-    }
 
     #[test]
     fn windows_answers_become_a_refusal_a_block_or_a_plain_failure() {
@@ -392,58 +282,5 @@ mod tests {
             .chain(*b"[ZoneTransfer]\nZoneId=1\n")
             .collect();
         assert_eq!(zone_id(&zone_text(&bom)), Some(1));
-    }
-
-    #[test]
-    fn the_copy_for_the_prompt_matches_the_running_program_byte_for_byte() {
-        let root = temp("copy");
-        let me = root.join("DVR-Launcher.exe");
-        std::fs::write(&me, b"MZ the running program").unwrap();
-        let dir = root.join("elevate");
-        let (copy, held) = verified_copy(&me, &dir).unwrap();
-        assert_eq!(copy, dir.join("DVR-Launcher.exe"));
-        assert_eq!(std::fs::read(&copy).unwrap(), b"MZ the running program");
-        assert!(!dir.join("DVR-Launcher.exe.part").exists());
-        #[cfg(windows)]
-        {
-            assert!(std::fs::OpenOptions::new().write(true).open(&copy).is_err());
-            assert!(std::fs::remove_file(&copy).is_err());
-            assert!(std::fs::rename(&copy, dir.join("moved.exe")).is_err());
-        }
-        drop(held);
-        std::fs::write(&copy, b"MZ something else, same folder").unwrap();
-        assert!(held_if_same(&copy, &sha256(b"MZ the running program")).is_none());
-        let (again, held) = verified_copy(&me, &dir).unwrap();
-        assert_eq!(again, copy);
-        assert_eq!(std::fs::read(&again).unwrap(), b"MZ the running program");
-        drop(held);
-        std::fs::write(&me, b"MZ an update replaced the running program").unwrap();
-        let (newer, held) = verified_copy(&me, &dir).unwrap();
-        assert_eq!(
-            std::fs::read(&newer).unwrap(),
-            b"MZ an update replaced the running program"
-        );
-        drop(held);
-        assert!(verified_copy(&root.join("missing.exe"), &dir).is_err());
-        let _ = std::fs::remove_dir_all(&root);
-    }
-
-    #[cfg(windows)]
-    #[test]
-    fn a_marked_copy_is_never_used_for_the_prompt() {
-        let root = temp("marked");
-        let me = root.join("DVR-Launcher.exe");
-        std::fs::write(&me, b"MZ the running program").unwrap();
-        let dir = root.join("elevate");
-        let (copy, held) = verified_copy(&me, &dir).unwrap();
-        drop(held);
-        assert!(!has_mark_of_the_web(&copy));
-        let mut stream = copy.as_os_str().to_os_string();
-        stream.push(":Zone.Identifier");
-        std::fs::write(&stream, b"[ZoneTransfer]\r\nZoneId=3\r\n").unwrap();
-        assert!(has_mark_of_the_web(&copy));
-        let error = verified_copy(&me, &dir).unwrap_err();
-        assert!(error.contains("Mark of the Web"), "{error}");
-        let _ = std::fs::remove_dir_all(&root);
     }
 }
