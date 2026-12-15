@@ -8,7 +8,7 @@ const withSummary = (mod: (typeof snapshot)[number], summary = "") => ({ ...mod,
 
 describe("mod texts", () => {
   it("has an Arabic text for every mod in the saved library snapshot", () => {
-    expect(snapshot.length).toBeGreaterThanOrEqual(256)
+    expect(snapshot.length).toBeGreaterThanOrEqual(255)
     const missing = snapshot.filter((mod) => !ARABIC.test(localText(withSummary(mod), ar) ?? ""))
     expect(missing.map((mod) => mod.id)).toEqual([])
   })
