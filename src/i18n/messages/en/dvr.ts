@@ -575,6 +575,7 @@ export default {
     creditAmericas: "AmericasLauncher: runtime and mod ideas",
     creditPortwatch: "PortWatch VI: the mods list",
     creditIgnition: "Ignition: ReShade presets",
+    creditConsoles: "Xbox Series S photo by 茅野ふたば (CC BY-SA 4.0) and Xbox Series X photo by Ian Hughes (CC BY 2.0), from Wikimedia Commons, with the background removed",
     licence: "Free software under GPL-3.0.",
     source: "Source code",
     discordServer: "Drunk Vibes on Discord",

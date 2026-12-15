@@ -763,6 +763,7 @@ export default {
     creditAmericas: "AmericasLauncher: összetevő- és modötletek",
     creditPortwatch: "PortWatch VI: a modlista",
     creditIgnition: "Ignition: ReShade előbeállítások",
+    creditConsoles: "Xbox Series S fotó: 茅野ふたば (CC BY-SA 4.0), Xbox Series X fotó: Ian Hughes (CC BY 2.0), a Wikimedia Commonsról, háttér eltávolítva",
     licence: "Szabad szoftver GPL-3.0 alatt.",
     source: "Forráskód",
     discordServer: "Drunk Vibes a Discordon",

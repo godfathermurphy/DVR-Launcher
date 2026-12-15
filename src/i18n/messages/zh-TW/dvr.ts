@@ -763,6 +763,7 @@ export default {
     creditAmericas: "AmericasLauncher：執行元件與模組構想",
     creditPortwatch: "PortWatch VI：模組清單",
     creditIgnition: "Ignition：ReShade 預設集",
+    creditConsoles: "Xbox Series S 照片作者 茅野ふたば（CC BY-SA 4.0），Xbox Series X 照片作者 Ian Hughes（CC BY 2.0），來自 Wikimedia Commons，已去除背景",
     licence: "以 GPL-3.0 授權的自由軟體。",
     source: "原始碼",
     discordServer: "Discord 上的 Drunk Vibes",

@@ -283,7 +283,7 @@ function Advanced() {
 function About() {
   const t = useT()
   const snap = useStore((s) => s.snap)!
-  const credits = [t("dvr.set.creditVi"), t("dvr.set.creditAmericas"), t("dvr.set.creditPortwatch"), t("dvr.set.creditIgnition")]
+  const credits = [t("dvr.set.creditVi"), t("dvr.set.creditAmericas"), t("dvr.set.creditPortwatch"), t("dvr.set.creditIgnition"), t("dvr.set.creditConsoles")]
   return (
     <div className="space-y-3">
       <section className="relative overflow-hidden rounded-[20px] border border-white/[0.08] p-6">

@@ -763,6 +763,7 @@ export default {
     creditAmericas: "AmericasLauncher: bileşen ve mod fikirleri",
     creditPortwatch: "PortWatch VI: mod listesi",
     creditIgnition: "Ignition: ReShade hazır ayarları",
+    creditConsoles: "Xbox Series S fotoğrafı: 茅野ふたば (CC BY-SA 4.0), Xbox Series X fotoğrafı: Ian Hughes (CC BY 2.0), Wikimedia Commons'tan, arka plan kaldırıldı",
     licence: "GPL-3.0 altında özgür yazılım.",
     source: "Kaynak kodu",
     discordServer: "Discord'da Drunk Vibes",

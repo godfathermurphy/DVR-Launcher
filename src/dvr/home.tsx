@@ -25,7 +25,6 @@ import { ProjectTabs } from "@/features/library/project-tabs"
 import { BestSettingsButton } from "./best-settings"
 import { PORT_SWITCHES, offered, portSwitchesValue, switchOn as portSwitchOn } from "./port-options"
 import { Toggle } from "./settings"
-import { SeriesSArt, SeriesXArt } from "./console-art"
 
 function Stat({ value, label }: { value: string; label: string }) {
   return (
@@ -186,7 +185,10 @@ function ConsolePicker({ p }: { p: Project }) {
             )}
           >
             <div className="flex items-end gap-2">
-              {seriesS ? <SeriesSArt className="h-[58px] w-[32px] shrink-0" /> : <SeriesXArt className="h-[58px] w-[32px] shrink-0" />}
+              <span className="relative grid shrink-0 place-items-center px-1">
+                <span aria-hidden className="absolute inset-x-[-10px] inset-y-[-6px] bg-[radial-gradient(closest-side,rgb(255_255_255/0.13),transparent)]" />
+                <img src={seriesS ? "/consoles/series-s.png" : "/consoles/series-x.png"} alt="" draggable={false} className="relative h-[72px] w-auto object-contain drop-shadow-[0_8px_10px_rgb(0_0_0/0.55)]" />
+              </span>
               <div className="min-w-0 pb-0.5">
                 <div className="text-[10px] font-semibold tracking-[0.22em] text-fg-3 uppercase" dir="ltr">Xbox</div>
                 <div className="font-display text-[17px] leading-tight font-extrabold whitespace-nowrap" dir="ltr">{seriesS ? "Series S" : "Series X"}</div>

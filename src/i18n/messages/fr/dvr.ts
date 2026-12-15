@@ -763,6 +763,7 @@ export default {
     creditAmericas: "AmericasLauncher : idées de composants et de mods",
     creditPortwatch: "PortWatch VI : la liste des mods",
     creditIgnition: "Ignition : préréglages ReShade",
+    creditConsoles: "Photo de la Xbox Series S par 茅野ふたば (CC BY-SA 4.0) et de la Xbox Series X par Ian Hughes (CC BY 2.0), via Wikimedia Commons, fond retiré",
     licence: "Logiciel libre sous GPL-3.0.",
     source: "Code source",
     discordServer: "Drunk Vibes sur Discord",
