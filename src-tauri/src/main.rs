@@ -69,6 +69,9 @@ mod reshade;
 mod runner;
 mod runtime_deps;
 mod rust_project;
+mod save_fs;
+mod save_ops;
+mod save_store;
 mod save_transfer;
 mod save_wgs;
 mod save_zip;
@@ -454,6 +457,7 @@ fn main() {
                 let _ = handle.emit("launcher://changed", ());
             });
             let mut app = App::new(ctx, settings_store::load());
+            app.recover_saves();
             discord::configure(!app.saved.discord_presence_off, &app.saved.discord_show);
             app.arm_autoplay(launcher::plain_start(std::env::args()));
             tauri_app.manage(Shared {

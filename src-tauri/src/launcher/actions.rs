@@ -128,9 +128,6 @@ pub(crate) enum Action {
         control: String,
         key: Option<u16>,
     },
-    SetSaveProtection {
-        enabled: bool,
-    },
     SetAgentAccess {
         enabled: bool,
     },
@@ -497,6 +494,16 @@ pub(crate) enum Action {
     },
     SaveBackups {
         repo: String,
+    },
+    CopyStory {
+        repo: String,
+    },
+    ChangeWithoutCopy {
+        repo: String,
+        change: String,
+    },
+    DismissStoryNotice {
+        id: u64,
     },
     SwitchGuide {
         repo: String,
@@ -926,10 +933,6 @@ impl App {
                     self.saved.controller_keys_on,
                     &self.saved.controller_key_bindings,
                 );
-                Value::Null
-            }
-            Action::SetSaveProtection { enabled } => {
-                self.saved.save_protection = enabled;
                 Value::Null
             }
             Action::SetAgentAccess { enabled } => {
@@ -2133,6 +2136,29 @@ impl App {
             Action::SaveBackups { repo } => {
                 let p = self.project(&repo)?;
                 save_import::backups(&p.repo)
+            }
+            Action::CopyStory { repo } => {
+                let p = self.project(&repo)?;
+                save_guard::copy_now(&p)?
+            }
+            Action::ChangeWithoutCopy { repo, change } => {
+                let p = self.project(&repo)?;
+                let (next, change) = match change.as_str() {
+                    "update" => (Action::Install { repo }, "update"),
+                    "rollback" => (Action::Rollback { repo }, "rollback"),
+                    "uninstall" => (Action::Uninstall { repo }, "uninstall"),
+                    _ => return Err(format!("There is no build change called {change}.")),
+                };
+                save_guard::allow_once(&p.repo, change);
+                let started = self.act(next);
+                if started.is_err() {
+                    save_guard::take_once(&p.repo, change);
+                }
+                return started;
+            }
+            Action::DismissStoryNotice { id } => {
+                save_guard::dismiss(id);
+                Value::Null
             }
             Action::SwitchGuide { repo } => {
                 let p = self.project(&repo)?;

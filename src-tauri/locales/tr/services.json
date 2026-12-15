@@ -2,7 +2,6 @@
   "The save is outside DVR Launcher’s workspace.": "Kayıt, DVR Launcher çalışma alanının dışında.",
   "This is not a DVR Launcher save folder.": "Bu bir DVR Launcher kayıt klasörü değil.",
   "The deleted saves folder is redirected.": "Silinen kayıtlar klasörü başka bir yere yönlendirilmiş.",
-  "Unsupported entry in save folder": "Kayıt klasöründe desteklenmeyen öğe",
   "The selected save is empty or missing": "Seçilen kayıt boş ya da eksik",
   "Use 1–60 letters, numbers, spaces, hyphens or underscores.": "1–60 harf, rakam, boşluk, kısa çizgi veya alt çizgi kullan.",
   "Previous save {number}": "Önceki kayıt {number}",

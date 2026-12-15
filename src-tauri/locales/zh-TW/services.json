@@ -2,7 +2,6 @@
   "The save is outside DVR Launcher’s workspace.": "這個存檔不在 DVR Launcher 的安裝資料夾內。",
   "This is not a DVR Launcher save folder.": "這不是 DVR Launcher 的存檔資料夾。",
   "The deleted saves folder is redirected.": "已刪除存檔的資料夾被重新導向到其他位置。",
-  "Unsupported entry in save folder": "存檔資料夾中有不支援的項目",
   "The selected save is empty or missing": "選取的存檔是空的或已不存在",
   "Use 1–60 letters, numbers, spaces, hyphens or underscores.": "請使用 1–60 個英文字母、數字、空格、連字號或底線。",
   "Previous save {number}": "先前的存檔 {number}",

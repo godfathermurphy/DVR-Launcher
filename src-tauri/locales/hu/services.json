@@ -2,7 +2,6 @@
   "The save is outside DVR Launcher’s workspace.": "A mentés a DVR Launcher munkamappáján kívül található.",
   "This is not a DVR Launcher save folder.": "Ez nem DVR Launcher-mentésmappa.",
   "The deleted saves folder is redirected.": "A törölt mentések mappája másik helyre van átirányítva.",
-  "Unsupported entry in save folder": "Nem támogatott bejegyzés a mentésmappában",
   "The selected save is empty or missing": "A kiválasztott mentés üres vagy hiányzik",
   "Use 1–60 letters, numbers, spaces, hyphens or underscores.": "A név 1–60 karakterből állhat. Ékezet nélküli latin betűket, számokat, szóközt, kötőjelet és aláhúzásjelet használhatsz.",
   "Previous save {number}": "Korábbi mentés {number}",

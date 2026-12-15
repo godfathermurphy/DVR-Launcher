@@ -31,6 +31,13 @@ pub(crate) struct Snapshot {
     autoplay: Option<String>,
     settings_set_aside: Option<String>,
     brought_over: Option<BroughtOver>,
+    story_notices: Vec<StoryNotice>,
+}
+
+#[derive(Serialize)]
+struct StoryNotice {
+    id: u64,
+    text: String,
 }
 
 #[derive(Serialize)]
@@ -197,6 +204,7 @@ pub(crate) struct ProjectView {
     activity: Option<ActivityView>,
     launch: LaunchView,
     cache_from: Vec<super::start_fixes::CacheSource>,
+    story: Option<super::save_guard::StoryStatus>,
 }
 
 #[derive(Serialize)]
@@ -335,7 +343,6 @@ struct SettingsView {
     spec_vram_gb: Option<f64>,
     backgrounds_dir: String,
     skip_update_warning: bool,
-    save_protection: bool,
     agent_access: bool,
     developer: DeveloperView,
     never_ask_share: bool,
@@ -449,6 +456,13 @@ struct JobView {
     live: Option<crate::live_stats::Live>,
     log_lines: usize,
     import_error: Option<String>,
+    story_blocked: Option<StoryBlocked>,
+}
+
+#[derive(Serialize)]
+struct StoryBlocked {
+    change: String,
+    reason: String,
 }
 
 pub(crate) fn prep_of(job: &Job) -> Option<&'static str> {
@@ -500,6 +514,12 @@ impl From<&Job> for JobView {
                 .flatten(),
             log_lines: job.omitted_log_lines + job.log.len(),
             import_error: localize_opt(job.import_error.as_deref()),
+            story_blocked: job.story_blocked.as_ref().filter(|_| !job.running).map(
+                |(change, reason)| StoryBlocked {
+                    change: change.clone(),
+                    reason: localize(reason),
+                },
+            ),
         }
     }
 }
@@ -758,7 +778,6 @@ impl App {
                 spec_vram_gb: self.saved.spec_vram_gb,
                 backgrounds_dir: crate::backgrounds::folder().display().to_string(),
                 skip_update_warning: self.saved.skip_update_warning,
-                save_protection: self.saved.save_protection,
                 agent_access: self.saved.agent_access,
                 developer: self.developer_view(),
                 never_ask_share: self.saved.never_ask_share,
@@ -809,6 +828,13 @@ impl App {
             settings_set_aside: crate::settings_store::set_aside()
                 .map(|kept| kept.display().to_string()),
             brought_over: self.saved.brought_over.clone().filter(BroughtOver::ready),
+            story_notices: super::save_guard::notices()
+                .into_iter()
+                .map(|(id, text)| StoryNotice {
+                    id,
+                    text: localize(&text),
+                })
+                .collect(),
         }
     }
 
@@ -1101,6 +1127,7 @@ impl App {
             } else {
                 Vec::new()
             },
+            story: installed.then(|| super::save_guard::story_status(&p.repo)),
         }
     }
 

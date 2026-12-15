@@ -2,7 +2,6 @@
   "The save is outside DVR Launcher’s workspace.": "Der Spielstand liegt außerhalb des DVR Launcher-Workspaces.",
   "This is not a DVR Launcher save folder.": "Dies ist kein DVR Launcher-Spielstandordner.",
   "The deleted saves folder is redirected.": "Der Ordner für gelöschte Spielstände wird umgeleitet.",
-  "Unsupported entry in save folder": "Nicht unterstützter Eintrag im Spielstandordner",
   "The selected save is empty or missing": "Der ausgewählte Spielstand ist leer oder fehlt",
   "Use 1–60 letters, numbers, spaces, hyphens or underscores.": "Verwende 1–60 Zeichen: Buchstaben, Zahlen, Leerzeichen, Binde- oder Unterstriche.",
   "Previous save {number}": "Vorheriger Spielstand {number}",

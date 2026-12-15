@@ -1148,7 +1148,13 @@ mod tests {
 
         app.keep_brought_build_out(&port.repo);
         let job = Arc::new(Mutex::new(Job::default()));
-        uninstall(&job, &Ctx::new(|| {}), &port).unwrap();
+        uninstall(
+            &job,
+            &Ctx::new(|| {}),
+            &port,
+            &test_launch(std::env::temp_dir()),
+        )
+        .unwrap();
         assert!(!repo_dir(&port.repo).exists() && !project_installed(&port.repo));
         assert_eq!(
             fs::read(old.join("target/owner_port/release").join(&victory)).unwrap(),

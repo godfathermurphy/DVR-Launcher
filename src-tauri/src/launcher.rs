@@ -27,6 +27,7 @@ pub(crate) use predecessors::{
 mod presets;
 mod reported;
 mod reshade_actions;
+mod save_guard;
 mod save_import;
 pub(crate) use save_import::keep_stories;
 mod start_fixes;
@@ -211,7 +212,6 @@ pub(crate) struct Saved {
     include_exact_60_fps: bool,
     notice_accepted: u32,
     skip_update_warning: bool,
-    save_protection: bool,
     agent_access: bool,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     developer_mode: bool,
@@ -900,11 +900,11 @@ pub(crate) struct Job {
     fixed_game_dir: Option<String>,
     adjusted_graphics: Option<(String, GraphicsSettings)>,
     adjusted_switches: Option<(String, Vec<(String, String)>)>,
+    story_blocked: Option<(String, String)>,
 }
 
 #[derive(Clone)]
 struct Launch {
-    save_protection: bool,
     game_dir: PathBuf,
     fsr_dll: Option<PathBuf>,
     metalfx: Option<PathBuf>,
@@ -3844,18 +3844,13 @@ impl App {
         };
         let found_exe = self.found_program_of(&p).map(PathBuf::from);
         let updating = kind == Kind::Install && (project_installed(&p.repo) || found_exe.is_some());
-        let skip_save_io = (updating || kind == Kind::Rollback) && !self.saved.save_protection;
         {
             let mut j = job.lock().unwrap();
             let last: Vec<String> =
                 if j.log.is_empty() || j.repo.as_deref() != Some(p.repo.as_str()) {
-                    if skip_save_io {
-                        Vec::new()
-                    } else {
-                        std::fs::read_to_string(project_state(&p.repo).join("last-run.txt"))
-                            .map(|text| text.lines().map(str::to_owned).collect())
-                            .unwrap_or_default()
-                    }
+                    std::fs::read_to_string(project_state(&p.repo).join("last-run.txt"))
+                        .map(|text| text.lines().map(str::to_owned).collect())
+                        .unwrap_or_default()
                 } else {
                     j.log.iter().rev().take(800).rev().cloned().collect()
                 };
@@ -3878,7 +3873,6 @@ impl App {
         let graphics = self.saved.graphics_for(&p.repo);
         let gpu_vendor = self.gpu_vendor();
         let mut launch = Launch {
-            save_protection: self.saved.save_protection,
             game_dir: PathBuf::from(&self.saved.game_dir),
             series_s: graphics.series_s,
             scale: graphics.render_scale,
@@ -3976,11 +3970,11 @@ impl App {
                     finish_session(&job, &p, &launch, system.as_ref(), preset.as_deref());
                     r
                 }
-                Kind::Uninstall => uninstall(&job, &ctx, &p),
+                Kind::Uninstall => uninstall(&job, &ctx, &p, &launch),
                 Kind::Warm => warm(&job, &ctx, &p, &launch),
                 Kind::Fix => fix_known_problems(&job, &ctx, &p, &mut launch),
                 Kind::ClearCache => clear_shader_cache_job(&job, &ctx, &p, &mut launch),
-                Kind::Rollback => rollback(&job, &ctx, &p, launch.save_protection)
+                Kind::Rollback => rollback(&job, &ctx, &p, &launch)
                     .inspect(|()| follow_reshade(&job, &p))
                     .inspect(|()| restore_launcher_profile(&p)),
                 Kind::DevRun => play(&job, &ctx, &p, &mut launch, &saves::LaunchSave::Continue),
@@ -4192,44 +4186,6 @@ fn init_submodules(job: &Arc<Mutex<Job>>, ctx: &Ctx, dir: &std::path::Path) -> R
     )
 }
 
-fn backup_before_port_change(
-    job: &Arc<Mutex<Job>>,
-    ctx: &Ctx,
-    p: &Project,
-    operation: &str,
-) -> Result<(), String> {
-    if p.runs_standalone() {
-        job.lock()
-            .unwrap()
-            .log
-            .push("Standalone program: save location unknown; back up its saves manually.".into());
-        return Ok(());
-    }
-    let data = project_data(&p.repo);
-    if shared_saves().is_some() && !data.is_dir() {
-        return Err(msg!(
-            "Save backup failed: the shared saves folder is unavailable."
-        ));
-    }
-    job.lock()
-        .unwrap()
-        .log
-        .push("Checking active save before changing the build.".into());
-    ctx.request_repaint();
-    let line = match saves::before_change(&workspace(), &data, operation) {
-        Ok(Some(path)) => format!("Verified save checkpoint: {}", path.display()),
-        Ok(None) => "No active save files to back up.".into(),
-        Err(error) => {
-            return Err(msg!(
-                "Stopped before changing build: save backup failed: {error}"
-            ))
-        }
-    };
-    job.lock().unwrap().log.push(line);
-    ctx.request_repaint();
-    Ok(())
-}
-
 fn install(
     job: &Arc<Mutex<Job>>,
     ctx: &Ctx,
@@ -4239,10 +4195,11 @@ fn install(
 ) -> Result<(), String> {
     let _picked = crate::versions::hold(&p.repo);
     if let Some(exe) = l.found_exe.clone() {
+        save_guard::before_build_change(job, ctx, p, &l.program_args, "update")?;
         return update_found(job, ctx, p, &exe, l);
     }
-    if updating && l.save_protection {
-        backup_before_port_change(job, ctx, p, "update")?;
+    if updating {
+        save_guard::before_build_change(job, ctx, p, &l.program_args, "update")?;
     }
     let ws = workspace();
     std::fs::create_dir_all(ws.join("repos")).map_err(|e| {
@@ -4567,8 +4524,7 @@ fn install(
             hardware: Some(&l.hardware),
             commit_fix: diagnose::CommitFix::default(),
         };
-        for finding in diagnose::preflight_with_permissions(&check, !updating || l.save_protection)
-        {
+        for finding in diagnose::preflight_with_permissions(&check, !updating) {
             if finding.heavy {
                 continue;
             }
@@ -6302,15 +6258,8 @@ fn a_taken_down_download_marks_its_project_down() {
     assert!(projects[1].listing.nuked.is_none());
 }
 
-fn rollback(
-    job: &Arc<Mutex<Job>>,
-    ctx: &Ctx,
-    p: &Project,
-    save_protection: bool,
-) -> Result<(), String> {
-    if save_protection {
-        backup_before_port_change(job, ctx, p, "rollback")?;
-    }
+fn rollback(job: &Arc<Mutex<Job>>, ctx: &Ctx, p: &Project, l: &Launch) -> Result<(), String> {
+    save_guard::before_build_change(job, ctx, p, &l.program_args, "rollback")?;
     stage(job, ctx, msg_str!("Restoring the previous build"));
     previous::swap(&previous_dir(&p.repo), &built_file(&p.repo))
 }
@@ -6319,10 +6268,11 @@ pub(crate) fn pad_bridge_roots(repo: &str) -> Vec<PathBuf> {
     vec![repo_dir(repo), target_dir(repo)]
 }
 
-fn uninstall(job: &Arc<Mutex<Job>>, ctx: &Ctx, p: &Project) -> Result<(), String> {
+fn uninstall(job: &Arc<Mutex<Job>>, ctx: &Ctx, p: &Project, l: &Launch) -> Result<(), String> {
     if p.local_exe.is_some() {
         return Err("this build was not installed by DVR Launcher".into());
     }
+    save_guard::before_build_change(job, ctx, p, &l.program_args, "uninstall")?;
     stage(job, ctx, msg_str!("Uninstalling"));
     crate::pad_bridge::remove_placed(&workspace(), &pad_bridge_roots(&p.repo));
     uninstall_release(job, p);
@@ -6802,70 +6752,214 @@ fn auto_approve_goes_off_with_agent_access_or_developer_mode() {
 }
 
 #[test]
-fn existing_settings_default_to_unprotected_saves() {
-    let settings: Saved = serde_json::from_str(r#"{"agent_access":true}"#).unwrap();
-    assert!(!settings.save_protection);
-    assert!(!Saved::default().save_protection);
+fn protection_has_no_switch_and_old_settings_still_load() {
+    for old in [
+        r#"{"save_protection":true,"agent_access":true}"#,
+        r#"{"save_protection":false}"#,
+    ] {
+        let settings: Saved = serde_json::from_str(old).unwrap();
+        let json = serde_json::to_string(&settings).unwrap();
+        assert!(!json.contains("save_protection"), "{json}");
+    }
+    let fresh = serde_json::to_string(&Saved::default()).unwrap();
+    assert!(!fresh.contains("save_protection"), "{fresh}");
+    assert!(
+        serde_json::from_str::<Action>(r#"{"type":"set_save_protection","enabled":true}"#).is_err()
+    );
+}
+
+#[cfg(test)]
+fn in_child(test: &str, var: &str) -> Option<PathBuf> {
+    if let Some(root) = std::env::var_os(var) {
+        return Some(PathBuf::from(root));
+    }
+    let root = std::env::temp_dir().join(format!(
+        "dvr-{}-{}-{}",
+        var.to_ascii_lowercase(),
+        std::process::id(),
+        crate::save_fs::nanos()
+    ));
+    std::fs::create_dir_all(&root).unwrap();
+    let result = Command::new(std::env::current_exe().unwrap())
+        .env(var, &root)
+        .args(["--exact", test, "--nocapture", "--test-threads=1"])
+        .output()
+        .unwrap();
+    let _ = std::fs::remove_dir_all(&root);
+    assert!(
+        result.status.success() && String::from_utf8_lossy(&result.stdout).contains("1 passed"),
+        "{}\n{}",
+        String::from_utf8_lossy(&result.stdout),
+        String::from_utf8_lossy(&result.stderr)
+    );
+    None
+}
+
+#[cfg(test)]
+fn pinned_copies(repo: &str, reason: &str) -> Vec<PathBuf> {
+    let store = save_guard::store(repo);
+    store
+        .list()
+        .into_iter()
+        .filter(|copy| copy.reason == reason && copy.pins.iter().any(|pin| pin == reason))
+        .map(|copy| store.root.join(copy.id))
+        .collect()
+}
+
+#[cfg(test)]
+fn story_now(data: &Path) -> crate::save_fs::Fingerprint {
+    crate::save_store::story_fingerprint(&crate::save_store::Source::of(data)).unwrap()
+}
+
+#[cfg(test)]
+fn copy_content(dir: &Path) -> crate::save_fs::Fingerprint {
+    crate::save_store::story_fingerprint(&crate::save_store::Source {
+        data: dir.to_path_buf(),
+        saves: dir.join("saves"),
+        storage: dir.join("storage"),
+        story: String::new(),
+    })
+    .unwrap()
 }
 
 #[test]
-fn build_changes_only_read_the_active_save_when_enabled() {
-    const CHILD: &str = "VILAUNCHER_TEST_SAVE_PROTECTION";
-    if std::env::var_os(CHILD).is_none() {
-        let root =
-            std::env::temp_dir().join(format!("vilauncher-save-opt-in-{}", std::process::id()));
-        std::fs::create_dir(&root).unwrap();
-        let result = Command::new(std::env::current_exe().unwrap())
-            .env(CHILD, &root)
-            .args([
-                "--exact",
-                "launcher::build_changes_only_read_the_active_save_when_enabled",
-                "--nocapture",
-            ])
-            .output()
-            .unwrap();
-        std::fs::remove_dir_all(root).unwrap();
-        assert!(
-            result.status.success() && String::from_utf8_lossy(&result.stdout).contains("1 passed"),
-            "{}",
-            String::from_utf8_lossy(&result.stderr)
-        );
+fn every_build_change_takes_a_pinned_copy_first() {
+    let Some(root) = in_child(
+        "launcher::every_build_change_takes_a_pinned_copy_first",
+        "DVR_TEST_BUILD_CHANGE_COPIES",
+    ) else {
         return;
-    }
-    let root = PathBuf::from(std::env::var_os(CHILD).unwrap());
+    };
     set_install_dir(root.to_str().unwrap());
+    let ctx = Ctx::new(|| {});
+    let job = Arc::new(Mutex::new(Job::default()));
+    let mut launch = test_launch(root.join("no-game"));
     let project = Project {
         repo: "archive://fixture".into(),
         ..test_project()
     };
     let data = project_data(&project.repo);
-    std::fs::create_dir_all(&data).unwrap();
-    std::fs::write(data.join("active-save"), b"invalid").unwrap();
+    crate::save_store::tests::put_story(&data, "Slot01", "Chapter 4", b"boat mission");
+    let before = story_now(&data);
+    let update = install(&job, &ctx, &project, true, &mut launch).unwrap_err();
+    assert!(
+        update.contains("imported source folder is missing"),
+        "{update}"
+    );
+    let copies = pinned_copies(&project.repo, "update");
+    assert_eq!(copies.len(), 1);
+    assert_eq!(copy_content(&copies[0]), before);
+
+    crate::save_store::tests::put_story(&data, "Slot02", "Chapter 5", b"jason's house");
+    let before = story_now(&data);
+    let revert = rollback(&job, &ctx, &project, &launch).unwrap_err();
+    assert_eq!(revert, "No previous build is kept for this project.");
+    let copies = pinned_copies(&project.repo, "rollback");
+    assert_eq!(copies.len(), 1);
+    assert_eq!(copy_content(&copies[0]), before);
+
+    crate::save_store::tests::put_story(&data, "Slot03", "Chapter 6", b"keys");
+    let before = story_now(&data);
+    uninstall(&job, &ctx, &project, &launch).unwrap();
+    let copies = pinned_copies(&project.repo, "uninstall");
+    assert_eq!(copies.len(), 1);
+    assert_eq!(copy_content(&copies[0]), before);
+    assert_eq!(story_now(&data), before);
+
+    let found = root.join("Other Launcher").join("build");
+    std::fs::create_dir_all(&found).unwrap();
+    let exe = found.join("victory.exe");
+    std::fs::write(&exe, b"MZ").unwrap();
+    let theirs = Project {
+        repo: "archive://found".into(),
+        local_exe: Some(exe.display().to_string()),
+        ..test_project()
+    };
+    FOUND_DATA
+        .lock()
+        .unwrap()
+        .insert(project_key(&theirs.repo), found.join("data"));
+    crate::save_store::tests::put_story(&found.join("data"), "Slot09", "Chapter 9", b"theirs");
+    let before = story_now(&found.join("data"));
+    launch.found_exe = Some(exe);
+    let update = install(&job, &ctx, &theirs, true, &mut launch).unwrap_err();
+    assert!(update.contains("no download for this PC"), "{update}");
+    let copies = pinned_copies(&theirs.repo, "update");
+    assert_eq!(copies.len(), 1);
+    assert_eq!(copy_content(&copies[0]), before);
+    assert_eq!(story_now(&found.join("data")), before);
+    assert!(job.lock().unwrap().story_blocked.is_none());
+}
+
+#[test]
+fn a_failed_copy_stops_an_update_with_try_again_and_a_damaged_pointer_does_not() {
+    let Some(root) = in_child(
+        "launcher::a_failed_copy_stops_an_update_with_try_again_and_a_damaged_pointer_does_not",
+        "DVR_TEST_FAILED_COPY",
+    ) else {
+        return;
+    };
+    set_install_dir(root.to_str().unwrap());
     let ctx = Ctx::new(|| {});
     let job = Arc::new(Mutex::new(Job::default()));
     let mut launch = test_launch(root.join("no-game"));
-    for enabled in [false, true] {
-        launch.save_protection = enabled;
-        let update = install(&job, &ctx, &project, true, &mut launch).unwrap_err();
-        let revert = rollback(&job, &ctx, &project, enabled).unwrap_err();
-        if enabled {
-            assert!(update.contains("Invalid active save profile"), "{update}");
-            assert_eq!(update, revert);
-        } else {
-            assert!(
-                update.contains("imported source folder is missing"),
-                "{update}"
-            );
-            assert_eq!(revert, "No previous build is kept for this project.");
-        }
-    }
-    assert!(!root.join("checkpoints").exists());
+    let project = Project {
+        repo: "archive://fixture".into(),
+        ..test_project()
+    };
+    let data = project_data(&project.repo);
+    crate::save_store::tests::put_story(&data, "Slot01", "Chapter 4", b"boat mission");
+    let store = save_import::backup_root(&project.repo);
+    std::fs::create_dir_all(store.parent().unwrap()).unwrap();
+    std::fs::write(&store, b"not a folder").unwrap();
+
+    let stopped = install(&job, &ctx, &project, true, &mut launch).unwrap_err();
+    assert!(
+        stopped.starts_with("Your story could not be copied first: "),
+        "{stopped}"
+    );
+    assert_eq!(
+        job.lock()
+            .unwrap()
+            .story_blocked
+            .as_ref()
+            .map(|(change, _)| change.as_str()),
+        Some("update")
+    );
+    let revert = rollback(&job, &ctx, &project, &launch).unwrap_err();
+    assert!(
+        revert.starts_with("Your story could not be copied first: "),
+        "{revert}"
+    );
+
+    save_guard::allow_once(&project.repo, "update");
+    let update = install(&job, &ctx, &project, true, &mut launch).unwrap_err();
+    assert!(
+        update.contains("imported source folder is missing"),
+        "{update}"
+    );
+    let again = install(&job, &ctx, &project, true, &mut launch).unwrap_err();
+    assert!(
+        again.starts_with("Your story could not be copied first: "),
+        "{again}"
+    );
+
+    std::fs::remove_file(&store).unwrap();
+    std::fs::write(data.join("active-save"), b"invalid").unwrap();
+    let update = install(&job, &ctx, &project, true, &mut launch).unwrap_err();
+    assert!(
+        update.contains("imported source folder is missing"),
+        "{update}"
+    );
+    assert!(!data.join("active-save").exists());
+    let copies = pinned_copies(&project.repo, "update");
+    assert_eq!(copies.len(), 1);
+    assert_eq!(copy_content(&copies[0]), story_now(&data));
 }
 
 #[cfg(test)]
 fn test_launch(dir: PathBuf) -> Launch {
     Launch {
-        save_protection: false,
         game_dir: dir,
         keep_game_settings: false,
         series_s: true,
@@ -11594,6 +11688,17 @@ fn standalone_start(p: &Project, l: &Launch) -> (bool, Option<start_fixes::RunCl
     standalone_start_with(p, &l.program_args)
 }
 
+fn controls_saves(p: &Project, program_args: &[String]) -> bool {
+    if !p.runs_standalone() {
+        return true;
+    }
+    let (fork, cli) = standalone_start_with(p, program_args);
+    fork || matches!(
+        cli,
+        Some(start_fixes::RunCli::Victory | start_fixes::RunCli::GameDir { .. })
+    )
+}
+
 fn asks_for_save(p: &Project, program_args: &[String]) -> bool {
     if !p.runs_standalone() {
         return true;
@@ -11811,22 +11916,8 @@ fn play(
     };
     let native_start = native.is_some();
     let project_data = project_data(&p.repo);
-    let data = saves::prepare(&project_data, choice)
-        .map_err(|error| format!("Could not prepare saves: {error}"))?;
+    let data = save_guard::before_play(job, p, &project_data, choice)?;
     let crash_sizes = crate::harness::crash_sizes(&data);
-    let backup_root = save_import::backup_root(&p.repo);
-    match saves::play_backup(&backup_root, &data) {
-        Ok(Some(id)) => job.lock().unwrap().log.push(format!(
-            "Saves copied before playing: {}",
-            backup_root.join(id).display()
-        )),
-        Ok(None) => {}
-        Err(error) => job
-            .lock()
-            .unwrap()
-            .log
-            .push(format!("Could not copy the saves before playing: {error}")),
-    }
     if let (Some(profile), Some(facts)) = (profile, l.auto.clone()) {
         if profile.id == "larp" {
             auto_tune_larp(job, l, facts);
@@ -11984,18 +12075,14 @@ fn play(
     if profile.is_some_and(|profile| profile.id == "larp") && l.nvidia_files && !stopped {
         note_dlss_outcome(job, p, result.is_ok());
     }
-    match saves::play_backup(&backup_root, &data) {
-        Ok(Some(id)) => job.lock().unwrap().log.push(format!(
-            "Saves copied after playing: {}",
-            backup_root.join(id).display()
-        )),
-        Ok(None) => {}
-        Err(error) => job
-            .lock()
-            .unwrap()
-            .log
-            .push(format!("Could not copy the saves after playing: {error}")),
-    }
+    let outcome = if stopped {
+        "stopped"
+    } else if result.is_ok() {
+        "closed"
+    } else {
+        "crashed"
+    };
+    save_guard::after_play(job, p, &data, outcome);
     if preloading && result.is_ok() {
         if let Some(dir) = preload_mark.parent() {
             let _ = std::fs::create_dir_all(dir);
@@ -12093,8 +12180,7 @@ fn keep_modded_saves(job: &Arc<Mutex<Job>>, p: &Project) {
     let Some(data) = exe.parent().map(|dir| dir.join("data")) else {
         return;
     };
-    let root = save_import::backup_root(&p.repo);
-    let line = match saves::backup_from(&root, &data, "modded", None) {
+    let line = match save_guard::copy_modded(p, &data) {
         Ok(Some(id)) => format!(
             "Copied the modded saves in {} to the save backups ({id}).",
             data.display()
