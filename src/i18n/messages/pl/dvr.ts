@@ -952,7 +952,7 @@ export default {
       ram16: "16 GB pamięci lub mniej: zamknij przeglądarki i inne programy podczas gry.",
       cpu8: "8 wątków lub mniej: tu procesor wyznacza fps.",
       firstBuild: "Pierwsze uruchomienie długo buduje shadery: pozwól mu skończyć. Przerwanie spowalnia następne uruchomienie.",
-      driver: "Zaktualizuj sterownik NVIDIA do 621.47 lub nowszego: sterowniki 616–620 (twój to {value}) wyczerpują pamięć przy budowie shadera cieni słońca, więc warstwa używa wolniejszego.",
+      driver: "Twój sterownik NVIDIA {value} trafił w ostatniej sesji na znany błąd kompilatora shaderów na kartach RTX 50. Zaktualizuj do 621.47 lub nowszego; po aktualizacji wszystkie shadery zostaną raz przygotowane od nowa.",
       res8gb: "Na karcie 8 GB wyjście 1440p nie dodaje klatek (procesor jest ograniczeniem) i ma zgłoszenia awarii: 1920x1080 jest bezpieczniejsze.",
       mfgMeasure: "Twoja karta może generować 3x i 4x (generowanie wielu klatek). Zagraj co najmniej 2 minuty i sprawdź ponownie: DVR najpierw mierzy liczbę klatek i obciążenie karty, a 3x lub 4x proponuje tylko tam, gdzie pomagają.",
       unlockFg: "Zainstaluj MFG Unlocker ze strony Mody w DVR (karta Grafika): daje tej karcie generowanie klatek DLSS, którego brakuje kartom RTX 20 i 30. Potem DVR proponuje 2x, gdy karta ma zapas.",
@@ -1007,7 +1007,7 @@ export default {
     driver: {
       title: "Sterownik NVIDIA",
       ok: "Wersja {value}.",
-      warn: "Wersja {value}: starsza niż 572.16. Zaktualizuj dla DLSS 4, generowania klatek i mniejszej liczby awarii.",
+      warn: "Wersja {value}: starsza niż 572.16, której wymagają modele DLSS 4 i generowanie klatek.",
       info: "{value}",
     },
     hags: {

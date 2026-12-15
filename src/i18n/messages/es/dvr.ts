@@ -952,7 +952,7 @@ export default {
       ram16: "16 GB de memoria o menos: cierra navegadores y otros programas al jugar.",
       cpu8: "8 hilos o menos: aquí el procesador marca los fps.",
       firstBuild: "El primer inicio compila shaders mucho tiempo: déjalo terminar. Detenerlo hace más lento el siguiente inicio.",
-      driver: "Actualiza el controlador de NVIDIA a 621.47 o más reciente: los controladores 616 a 620 (el tuyo es {value}) se quedan sin memoria al compilar un shader de sombras del sol, así que la capa usa uno más lento.",
+      driver: "Tu controlador NVIDIA {value} sufrió en la última sesión un fallo conocido del compilador de sombreadores en las RTX 50. Actualiza a 621.47 o posterior; después se vuelven a preparar todos los sombreadores una vez.",
       res8gb: "En una tarjeta de 8 GB, una salida a 1440p no añade fps (el procesador es el límite) y tiene reportes de cierres: 1920x1080 es más seguro.",
       mfgMeasure: "Tu tarjeta puede generar 3x y 4x (generación de fotogramas múltiple). Juega al menos 2 minutos y vuelve a comprobar: DVR mide primero tus fotogramas y la carga de la tarjeta, y propone 3x o 4x solo donde ayudan.",
       unlockFg: "Instala MFG Unlocker desde la página Mods de DVR (pestaña Gráficos): da a esta tarjeta la generación de fotogramas DLSS que no tienen las RTX 20 y 30. Luego DVR propone 2x cuando tu tarjeta tiene margen.",
@@ -1007,7 +1007,7 @@ export default {
     driver: {
       title: "Controlador de NVIDIA",
       ok: "Versión {value}.",
-      warn: "Versión {value}: más antigua que 572.16. Actualízalo para DLSS 4, generación de fotogramas y menos cierres.",
+      warn: "Versión {value}: anterior a la 572.16, que necesitan los modelos de DLSS 4 y la generación de fotogramas.",
       info: "{value}",
     },
     hags: {

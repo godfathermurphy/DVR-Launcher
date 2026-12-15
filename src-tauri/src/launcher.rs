@@ -12481,6 +12481,7 @@ fn found_in_output_line(finding: &diagnose::Finding) -> String {
 fn only_a_quick_fix_is_repaired_before_the_next_play() {
     let lines = [
         r#"ERROR: "<private>\target\larpcity_larp\release\larp.exe" ended with exit code: 0x887a0005"#,
+        "failed to read the cache: the file is corrupt",
     ];
     let context = diagnose::LogContext {
         commit_fix: diagnose::CommitFix::SeriesS,
@@ -12491,12 +12492,12 @@ fn only_a_quick_fix_is_repaired_before_the_next_play() {
         .iter()
         .map(found_in_output_line)
         .collect();
-    let driver = said
+    let cache = said
         .iter()
-        .find(|line| line.contains("driver may be behind"))
-        .expect("the driver page");
-    assert!(!driver.contains("repaired automatically"), "{driver}");
-    assert!(driver.contains("Fix and verify"), "{driver}");
+        .find(|line| line.contains("cache could not be read"))
+        .expect("the cache finding");
+    assert!(!cache.contains("repaired automatically"), "{cache}");
+    assert!(cache.contains("Fix and verify"), "{cache}");
     let device = said
         .iter()
         .find(|line| line.contains("stopped responding"))

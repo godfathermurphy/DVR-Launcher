@@ -2638,6 +2638,7 @@ impl App {
                 .and_then(|g| system.driver_of(&g.name))
                 .and_then(|v| crate::pc_checks::nvidia_version(&v)),
             collapse_fix: None,
+            driver_bug_seen: false,
         }
     }
 
@@ -2654,6 +2655,9 @@ impl App {
             crate::dvr_kits::by_id("dlssInt8").is_some_and(crate::dvr_kits::found),
         );
         facts.hags_on = crate::dvr_runtimes::hags_on();
+        facts.driver_bug_seen =
+            std::fs::read_to_string(super::project_state(&p.repo).join("last-run.txt"))
+                .is_ok_and(|log| crate::auto_tune::shows_driver_bug(&log));
         let larp = exe
             .as_deref()
             .and_then(crate::launch_profile::for_program)

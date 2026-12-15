@@ -952,7 +952,7 @@ export default {
       ram16: "16 GB de memória ou menos: feche navegadores e outros programas ao jogar.",
       cpu8: "8 threads ou menos: aqui o processador define o fps.",
       firstBuild: "A primeira inicialização compila shaders por muito tempo: deixe terminar. Interromper deixa a próxima inicialização mais lenta.",
-      driver: "Atualize o driver da NVIDIA para 621.47 ou mais novo: os drivers 616 a 620 (o seu é {value}) ficam sem memória ao compilar um shader de sombra do sol, então a camada usa um mais lento.",
+      driver: "Seu driver NVIDIA {value} caiu na última sessão num bug conhecido do compilador de shaders nas RTX 50. Atualize para o 621.47 ou mais novo; depois da atualização todos os shaders são preparados mais uma vez.",
       res8gb: "Em uma placa de 8 GB, a saída em 1440p não adiciona quadros (o processador é o limite) e tem relatos de travamento: 1920x1080 é mais seguro.",
       mfgMeasure: "Sua placa consegue gerar 3x e 4x (geração de múltiplos quadros). Jogue pelo menos 2 minutos e verifique de novo: o DVR mede primeiro seus quadros e a carga da placa e só propõe 3x ou 4x onde ajudam.",
       unlockFg: "Instale o MFG Unlocker pela página Mods do DVR (aba Gráficos): ele dá a esta placa a geração de quadros DLSS que falta às RTX 20 e 30. Depois o DVR propõe 2x quando sua placa tem folga.",
@@ -1007,7 +1007,7 @@ export default {
     driver: {
       title: "Driver da NVIDIA",
       ok: "Versão {value}.",
-      warn: "Versão {value}: mais antiga que 572.16. Atualize para DLSS 4, geração de quadros e menos travamentos.",
+      warn: "Versão {value}: mais antiga que a 572.16, exigida pelos modelos do DLSS 4 e pela geração de quadros.",
       info: "{value}",
     },
     hags: {

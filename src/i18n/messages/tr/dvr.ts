@@ -952,7 +952,7 @@ export default {
       ram16: "16 GB bellek veya daha az: oynarken tarayıcıları ve diğer programları kapat.",
       cpu8: "8 iş parçacığı veya daha az: burada fps'i işlemci belirler.",
       firstBuild: "İlk başlatma gölgelendiricileri uzun süre derler: bitmesine izin ver. Durdurmak sonraki başlatmayı yavaşlatır.",
-      driver: "NVIDIA sürücüsünü 621.47 veya daha yenisine güncelle: 616-620 sürücüleri (seninki {value}) bir güneş gölgesi gölgelendiricisini derlerken belleği tüketiyor, bu yüzden katman daha yavaş birini kullanıyor.",
+      driver: "NVIDIA sürücünüz ({value}) son oturumda RTX 50 kartlarındaki bilinen bir gölgelendirici derleyici hatasına takıldı. 621.47 veya daha yenisine güncelleyin; güncellemeden sonra tüm gölgelendiriciler bir kez yeniden hazırlanır.",
       res8gb: "8 GB kartta 1440p çıktı kare eklemiyor (sınır işlemci) ve çökme raporları var: 1920x1080 daha güvenli.",
       mfgMeasure: "Kartın 3x ve 4x üretebilir (çoklu kare üretimi). En az 2 dakika oyna, sonra tekrar kontrol et: DVR önce kare hızını ve kart yükünü ölçer, 3x veya 4x'i yalnızca işe yarayacağı yerde önerir.",
       unlockFg: "MFG Unlocker'ı DVR'ın Modlar sayfasından (Grafik sekmesi) kur: RTX 20 ve 30 kartlarda olmayan DLSS kare üretimini bu karta verir. Sonra kartında boş pay olduğunda DVR 2x önerir.",
@@ -1007,7 +1007,7 @@ export default {
     driver: {
       title: "NVIDIA sürücüsü",
       ok: "Sürüm {value}.",
-      warn: "Sürüm {value}: 572.16'dan eski. DLSS 4, kare oluşturma ve daha az çökme için güncelle.",
+      warn: "Sürüm {value}: DLSS 4 modellerinin ve kare oluşturmanın gerektirdiği 572.16'dan eski.",
       info: "{value}",
     },
     hags: {

@@ -1541,8 +1541,8 @@ fn from_log_ids_in<S: AsRef<str>>(
     if lines.iter().any(|line| amd_compiler_frame(line.as_ref())) {
         found.push((LOG_AMD_COMPILER, Finding {
             title: msg_str!("The AMD graphics driver's shader compiler (amdxc64.dll) crashed.").to_string(),
-            detail: msg_str!("It crashed while compiling one of the game's shaders, which is known on Radeon RX 9060 XT and RX 9070 cards. Install the newest AMD driver, and play a build made for AMD cards (larp's AMD release, or larp-amd); then press Clear shader cache, so no shader compiled before is fed to the driver again. If one shader still crashes it, the build's LARP_LEAVE_OUT switch can skip it by its hash.").to_string(),
-            fix: Some(FIX_DRIVER_PAGE),
+            detail: msg_str!("It crashed while compiling one of the game's shaders, which is known on Radeon RX 9060 XT and RX 9070 cards. The fix is in the build, not the driver: play a build made for AMD cards (larp's AMD release v1.2.4-amd or newer, larp-amd 4.6 or newer, or VODKA 0.4.7 or newer), then press Clear shader cache, so no shader compiled before is fed to the driver again. If one shader still crashes it, the build's LARP_LEAVE_OUT switch can skip it by its hash.").to_string(),
+            fix: None,
             heavy: true,
             data: None,
             advice: None,
@@ -1597,7 +1597,7 @@ fn from_log_ids_in<S: AsRef<str>>(
                 Some(FIX_GRAPHICS_DEVICE),
             ),
             CommitFix::Nothing => (
-                msg_str!("No launcher setting reaches this program, so Fix and verify has nothing to change here. Install the newest video driver, then Play again."),
+                msg_str!("No launcher setting reaches this program, so Fix and verify has nothing to change here."),
                 None,
             ),
         };
@@ -1608,17 +1608,6 @@ fn from_log_ids_in<S: AsRef<str>>(
                 detail: detail.to_string(),
                 fix,
                 heavy: false,
-                data: None,
-                advice: None,
-            },
-        ));
-        found.push((
-            LOG_DEVICE_REMOVED,
-            Finding {
-                title: msg_str!("The video driver may be behind.").to_string(),
-                detail: msg_str!("Fix and verify opens the maker's driver page; install what it offers, then Play again.").to_string(),
-                fix: Some(FIX_DRIVER_PAGE),
-                heavy: true,
                 data: None,
                 advice: None,
             },
@@ -2041,7 +2030,6 @@ mod tests {
         let found = from_log(&log);
         for fix_id in [
             FIX_GRAPHICS_DEVICE,
-            FIX_DRIVER_PAGE,
             FIX_GRAPHICS_MEMORY,
             FIX_CACHE,
             FIX_PERMISSIONS,
@@ -2792,13 +2780,12 @@ mod tests {
         assert!(device(CommitFix::Darner, false)
             .detail
             .contains("F1 menu still wins"));
-        let driver = from_log_ids_in(&lines, LogContext::default())
-            .into_iter()
-            .find(|(_, f)| f.fix == Some(FIX_DRIVER_PAGE))
-            .unwrap()
-            .1;
-        assert!(driver.heavy);
-        assert!(driver.detail.starts_with("Fix and verify opens"));
+        assert!(
+            from_log_ids_in(&lines, LogContext::default())
+                .iter()
+                .all(|(_, f)| f.fix != Some(FIX_DRIVER_PAGE)),
+            "a lost device alone never blames the driver"
+        );
     }
 
     #[test]

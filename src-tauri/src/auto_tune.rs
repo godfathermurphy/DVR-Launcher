@@ -18,6 +18,7 @@ pub(crate) struct Facts {
     pub hz: Option<u32>,
     pub nvidia_driver: Option<(u32, u32)>,
     pub collapse_fix: Option<bool>,
+    pub driver_bug_seen: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -490,6 +491,27 @@ pub(crate) fn dlss_failed(log: &[String]) -> bool {
     })
 }
 
+pub(crate) fn blackwell(gpu: &str) -> bool {
+    let name = gpu.to_ascii_lowercase();
+    name.contains("blackwell")
+        || name.match_indices("rtx 50").any(|(at, found)| {
+            let rest = &name.as_bytes()[at + found.len()..];
+            rest.len() >= 2
+                && rest[0].is_ascii_digit()
+                && rest[1].is_ascii_digit()
+                && rest.get(2).is_none_or(|b| !b.is_ascii_digit())
+        })
+}
+
+pub(crate) fn shows_driver_bug(log: &str) -> bool {
+    let log = log.to_ascii_lowercase();
+    log.contains("ptxas fatal")
+        || log.contains("llvm error: out of memory")
+        || log
+            .lines()
+            .any(|line| line.contains("0x8007000e") && line.contains("pipeline"))
+}
+
 pub(crate) fn dlss_guard(f: &Facts, now: &dyn Fn(&str) -> String, failed: bool) -> Vec<Pick> {
     let is = |key: &str, value: &str| now(key).eq_ignore_ascii_case(value);
     let name = f.gpu.to_ascii_uppercase();
@@ -503,7 +525,7 @@ pub(crate) fn dlss_guard(f: &Facts, now: &dyn Fn(&str) -> String, failed: bool) 
         _ => false,
     };
     let mut out = Vec::new();
-    if (failed || cannot) && is("upscaler", "dlss") {
+    if cannot && is("upscaler", "dlss") {
         out.push(Pick {
             key: "upscaler".into(),
             value: "fsr".into(),
@@ -640,10 +662,7 @@ pub(crate) fn guard_dlss(guard: &Guard, failed: bool) -> std::io::Result<Option<
 fn guard_note(f: &Facts, done: &[Pick], failed: bool) -> String {
     let keys: Vec<&str> = done.iter().map(|p| p.key.as_str()).collect();
     if failed {
-        format!(
-            "DLSS failed on this PC in the last session while NVIDIA's files were in place (error 6, no supported card), so {} now use FSR. Update the NVIDIA driver to use DLSS again.",
-            keys.join(" and ")
-        )
+        "DLSS frame generation failed on this PC in the last session (error 6: no card it supports was found), so frame generation now uses FSR. DLSS upscaling stays on.".to_owned()
     } else if matches!(family(f), Family::Rtx(_)) {
         format!(
             "This graphics card ({}) runs DLSS upscaling but not DLSS frame generation, so frame generation now uses FSR.",
@@ -775,7 +794,11 @@ pub(crate) fn advice(
     } else if f.collapse_fix == Some(false) && small {
         say("updateFix", None);
     }
-    if let Some((major, minor)) = f.nvidia_driver.filter(|v| (616..621).contains(&v.0)) {
+    if let Some((major, minor)) = f
+        .nvidia_driver
+        .filter(|v| (616..621).contains(&v.0))
+        .filter(|_| blackwell(&f.gpu) && f.driver_bug_seen)
+    {
         say("driver", Some(format!("{major}.{minor:02}")));
     }
     let output = now("resolution");
@@ -964,7 +987,11 @@ mod tests {
         assert!(!int8_frame_generation("LARP_DLSS_INT8_FG=1", true));
         let rtx50 = card("NVIDIA GeForce RTX 5050", Vendor::Nvidia, 8.0);
         assert!(dlss_guard(&rtx50, &ini("dlss", "dlss"), false).is_empty());
-        assert_eq!(dlss_guard(&rtx50, &ini("dlss", "dlss"), true).len(), 2);
+        assert_eq!(
+            keys(dlss_guard(&rtx50, &ini("dlss", "dlss"), true)),
+            [("frame_generator".to_owned(), "fsr".to_owned())],
+            "a failed frame generation check leaves DLSS upscaling alone"
+        );
         let amd = card("AMD Radeon RX 7800 XT", Vendor::Amd, 16.0);
         assert_eq!(
             keys(dlss_guard(&amd, &ini("dlss", "fsr"), false)),
@@ -1752,6 +1779,8 @@ mod tests {
                 "default".to_owned()
             }
         };
+        assert!(!keys(&advice(&f, None, None, &at_1440)).contains(&"driver"));
+        f.driver_bug_seen = true;
         let a = advice(&f, None, None, &at_1440);
         assert!(keys(&a).contains(&"driver"));
         assert!(keys(&a).contains(&"res8gb"));
@@ -1763,6 +1792,21 @@ mod tests {
         );
         f.nvidia_driver = Some((621, 47));
         assert!(!keys(&advice(&f, None, None, &at_1440)).contains(&"driver"));
+        let mut ada = card("NVIDIA GeForce RTX 4060", Vendor::Nvidia, 7.7);
+        ada.nvidia_driver = Some((616, 56));
+        ada.driver_bug_seen = true;
+        assert!(!keys(&advice(&ada, None, None, &at_1440)).contains(&"driver"));
+        assert!(blackwell("NVIDIA GeForce RTX 5060 Laptop GPU"));
+        assert!(!blackwell("NVIDIA RTX 500 Ada Generation Laptop GPU"));
+        assert!(shows_driver_bug(
+            "ptxas fatal   : Memory allocation failure"
+        ));
+        assert!(shows_driver_bug(
+            "host pipeline: refused 191ecaed 0x8007000E"
+        ));
+        assert!(!shows_driver_bug(
+            "using -Od variant for one shader, driver=616.56"
+        ));
         assert!(!keys(&advice(&f, None, None, &fresh)).contains(&"res8gb"));
         let big = card("NVIDIA GeForce RTX 4080", Vendor::Nvidia, 16.0);
         assert!(!keys(&advice(&big, None, None, &at_1440)).contains(&"res8gb"));

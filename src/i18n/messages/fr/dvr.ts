@@ -952,7 +952,7 @@ export default {
       ram16: "16 Go de mémoire ou moins : ferme navigateurs et autres programmes en jouant.",
       cpu8: "8 threads ou moins : ici le processeur fixe les fps.",
       firstBuild: "Le premier lancement compile longtemps les shaders : laisse-le finir. L'arrêter rend le lancement suivant plus lent.",
-      driver: "Mets à jour le pilote NVIDIA vers 621.47 ou plus récent : les pilotes 616 à 620 (le tien est {value}) manquent de mémoire en compilant un shader d'ombres du soleil, la couche en utilise donc un plus lent.",
+      driver: "Votre pilote NVIDIA {value} a rencontré lors de la dernière session un bug connu du compilateur de shaders sur les RTX 50. Passez à 621.47 ou plus récent ; tous les shaders sont ensuite préparés une nouvelle fois.",
       res8gb: "Sur une carte 8 Go, une sortie en 1440p n'ajoute aucune image (le processeur est la limite) et a des rapports de plantage : 1920x1080 est plus sûr.",
       mfgMeasure: "Ta carte peut générer en 3x et 4x (génération multi-images). Joue au moins 2 minutes puis vérifie à nouveau : DVR mesure d'abord tes images par seconde et la charge de la carte, et ne propose 3x ou 4x que là où ils aident.",
       unlockFg: "Installe MFG Unlocker depuis la page Mods de DVR (onglet Graphismes) : il donne à cette carte la génération d'images DLSS qui manque aux RTX 20 et 30. DVR propose ensuite 2x quand ta carte a de la marge.",
@@ -1007,7 +1007,7 @@ export default {
     driver: {
       title: "Pilote NVIDIA",
       ok: "Version {value}.",
-      warn: "Version {value} : plus ancienne que 572.16. Mets-le à jour pour DLSS 4, la génération d'images et moins de plantages.",
+      warn: "Version {value} : antérieure à 572.16, nécessaire aux modèles DLSS 4 et à la génération d'images.",
       info: "{value}",
     },
     hags: {

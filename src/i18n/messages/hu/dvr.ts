@@ -952,7 +952,7 @@ export default {
       ram16: "16 GB memória vagy kevesebb: játék közben zárd be a böngészőt és más programokat.",
       cpu8: "8 szál vagy kevesebb: itt a processzor határozza meg az fps-t.",
       firstBuild: "Az első indítás sokáig fordítja a shadereket: hagyd befejezni. Ha leállítod, a következő indítás lassabb lesz.",
-      driver: "Frissítsd az NVIDIA illesztőprogramot 621.47 vagy újabb verzióra: a 616–620-as illesztők (a tiéd {value}) kifogynak a memóriából egy napárnyék-shader fordításakor, ezért a réteg egy lassabbat használ.",
+      driver: "Az NVIDIA-illesztőd ({value}) az utolsó játékmenetben belefutott egy ismert shaderfordító-hibába RTX 50 kártyákon. Frissíts 621.47-re vagy újabbra; utána minden shader még egyszer előkészül.",
       res8gb: "8 GB-os kártyán az 1440p kimenet nem ad több képkockát (a processzor a határ), és vannak összeomlás-jelentések: az 1920x1080 biztonságosabb.",
       mfgMeasure: "A kártyád képes 3x és 4x generálásra (többképkockás generálás). Játssz legalább 2 percet, majd ellenőrizd újra: a DVR előbb méri a képkockasebességet és a kártya terhelését, és csak ott javasol 3x-et vagy 4x-et, ahol segít.",
       unlockFg: "Telepítsd az MFG Unlockert a DVR Modok oldaláról (Grafika fül): olyan DLSS képkocka-generálást ad a kártyának, ami az RTX 20 és 30 kártyákból hiányzik. Utána a DVR 2x-et javasol, ha a kártyádnak van tartaléka.",
@@ -1007,7 +1007,7 @@ export default {
     driver: {
       title: "NVIDIA illesztőprogram",
       ok: "Verzió: {value}.",
-      warn: "Verzió: {value}, régebbi, mint 572.16. Frissítsd a DLSS 4, a képkocka-generálás és a kevesebb összeomlás érdekében.",
+      warn: "{value} verzió: régebbi a 572.16-nál, amely a DLSS 4 modellekhez és a képkocka-generáláshoz kell.",
       info: "{value}",
     },
     hags: {

@@ -693,7 +693,7 @@ export default {
       ram16: "16 GB of memory or less: close browsers and other programs while playing.",
       cpu8: "8 threads or fewer: the processor sets the frame rate here.",
       firstBuild: "The first start builds shaders for a long time: let it finish. Stopping it makes the next start slower.",
-      driver: "Update the NVIDIA driver to 621.47 or newer: drivers 616 to 620 (yours is {value}) run out of memory building one sun-shadow shader, so the layer uses a slower one.",
+      driver: "Your NVIDIA driver {value} hit a known shader compiler bug on RTX 50 cards in the last session. Update to 621.47 or newer; all shaders are prepared once more after the update.",
       res8gb: "On an 8 GB card a 1440p output adds no frames (the processor is the limit) and has crash reports: 1920x1080 is the safer choice.",
       mfgMeasure: "Your card can generate 3x and 4x (multi frame generation). Play at least 2 minutes, then check again: DVR measures your frame rate and card load first and proposes 3x or 4x only where they help.",
       unlockFg: "Install MFG Unlocker from DVR's Mods page (Graphics tab): it gives this card the DLSS frame generation RTX 20 and 30 cards lack. DVR then proposes 2x when your card has room.",
@@ -745,7 +745,7 @@ export default {
   },
   checks: {
     title: "Ready to play",
-    driver: { title: "NVIDIA driver", ok: "Version {value}.", warn: "Version {value}: older than 572.16. Update it for DLSS 4, frame generation and fewer crashes.", info: "{value}" },
+    driver: { title: "NVIDIA driver", ok: "Version {value}.", warn: "Version {value}: older than 572.16, which DLSS 4 models and frame generation need.", info: "{value}" },
     hags: { title: "Hardware-accelerated GPU scheduling", ok: "On: DLSS frame generation can run.", warn: "Off: DLSS frame generation cannot run. Turn it on in Windows graphics settings, then restart.", info: "Could not be read." },
     remappers: { title: "Controller remappers", ok: "None running.", warn: "{value} is running: it can swap or double buttons. Close it while playing.", info: "{value}" },
     overlays: { title: "Overlays", ok: "None running.", warn: "{value} is running: its overlay can crash frame generation or cost frames.", info: "{value}" },

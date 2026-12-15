@@ -952,7 +952,7 @@ export default {
       ram16: "16 GB Arbeitsspeicher oder weniger: schließe Browser und andere Programme beim Spielen.",
       cpu8: "8 Threads oder weniger: hier bestimmt der Prozessor die Bildrate.",
       firstBuild: "Der erste Start baut lange Shader: lass ihn fertig werden. Abbrechen macht den nächsten Start langsamer.",
-      driver: "Aktualisiere den NVIDIA-Treiber auf 621.47 oder neuer: Treiber 616 bis 620 (deiner ist {value}) laufen beim Bau eines Sonnenschatten-Shaders aus dem Speicher, daher nutzt die Schicht einen langsameren.",
+      driver: "Dein NVIDIA-Treiber {value} hatte in der letzten Sitzung einen bekannten Shader-Compiler-Fehler auf RTX-50-Karten. Aktualisiere auf 621.47 oder neuer; danach werden alle Shader einmal neu vorbereitet.",
       res8gb: "Auf einer 8-GB-Karte bringt eine 1440p-Ausgabe keine zusätzlichen Bilder (der Prozessor ist die Grenze) und hat Absturzberichte: 1920x1080 ist sicherer.",
       mfgMeasure: "Deine Karte kann 3x und 4x erzeugen (Multi-Frame-Generierung). Spiele mindestens 2 Minuten und prüfe dann erneut: DVR misst zuerst deine Bildrate und Kartenlast und schlägt 3x oder 4x nur vor, wo es hilft.",
       unlockFg: "Installiere MFG Unlocker über die Mods-Seite von DVR (Tab Grafik): Er gibt dieser Karte die DLSS-Bildgenerierung, die RTX-20- und -30-Karten fehlt. DVR schlägt dann 2x vor, wenn deine Karte Reserven hat.",
@@ -1007,7 +1007,7 @@ export default {
     driver: {
       title: "NVIDIA-Treiber",
       ok: "Version {value}.",
-      warn: "Version {value}: älter als 572.16. Aktualisiere ihn für DLSS 4, Frame Generation und weniger Abstürze.",
+      warn: "Version {value}: älter als 572.16, die DLSS-4-Modelle und Frame Generation brauchen.",
       info: "{value}",
     },
     hags: {
