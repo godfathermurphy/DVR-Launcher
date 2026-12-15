@@ -1139,6 +1139,7 @@ export default {
       modeUltraQuality: "16 GB vagy több: van hely élesebb képre, a képkockasebességet úgyis a processzor szabja meg",
       modeNative: "20 GB vagy több: teljes felbontás a felskálázó élsimításával, a legtisztább kép",
       mode4k: "4K kimenet 16 GB-tal: a minőségi mód a határán belül tartja a kártya memóriáját",
+      modeCap: "A játék belső képét legfeljebb 2560x1440-en tartja: e fölött egyes portok négyzeteket és felhőket rajzolnak",
       sharpen: "Egy kis élesítés visszahozza a részleteket, amiket a felskálázó elmos",
       texFull: "10 GB vagy több: a teljes textúrák elférnek a kártya memóriájában",
       res4k: "4K kijelző és 16 GB vagy több: a kép a kijelződ saját méretében",

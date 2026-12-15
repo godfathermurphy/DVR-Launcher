@@ -21,6 +21,7 @@
 
 ### Game settings
 - Vodka and Tequila only understand the older names of 21 draw distance and texture settings. DVR now reads which names each port's program knows and writes those, so a change in Graphics is no longer silently ignored there. A setting already in the file keeps the name the file uses.
+- Most beautiful keeps the game's internal picture at 2560x1440 or less. Above that some ports draw squares and clouds, so on 4K and ultrawide screens big cards get quality mode instead of native or ultra quality.
 
 ## 0.1.14
 

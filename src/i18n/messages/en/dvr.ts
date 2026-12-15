@@ -876,6 +876,7 @@ export default {
       modeUltraQuality: "16 GB and more: room for a sharper picture, and the processor sets the frame rate anyway",
       modeNative: "20 GB and more: full resolution with the upscaler's anti-aliasing, the cleanest picture",
       mode4k: "4K output on 16 GB: quality mode keeps the card's memory within its limit",
+      modeCap: "Keeps the game's own picture at 2560x1440 or less: above that some ports draw squares and clouds",
       sharpen: "A light sharpen brings back the detail the upscaler softens",
       texFull: "10 GB and more: full textures fit in the card's memory",
       res4k: "4K screen and 16 GB or more: the picture at your screen's own size",

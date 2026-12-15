@@ -1139,6 +1139,7 @@ export default {
       modeUltraQuality: "16 GB ve üstü: daha net görüntüye yer var, kare hızını zaten işlemci belirler",
       modeNative: "20 GB ve üstü: ölçekleyicinin kenar yumuşatmasıyla tam çözünürlük, en temiz görüntü",
       mode4k: "16 GB'ta 4K çıkış: kalite modu kartın belleğini sınırında tutar",
+      modeCap: "Oyunun iç görüntüsünü 2560x1440 veya altında tutar: bunun üstünde bazı portlar kareler ve bulutlar çizer",
       sharpen: "Hafif keskinleştirme, ölçekleyicinin yumuşattığı ayrıntıları geri getirir",
       texFull: "10 GB ve üstü: tam dokular kartın belleğine sığar",
       res4k: "4K ekran ve 16 GB ya da üstü: görüntü ekranınızın kendi boyutunda",

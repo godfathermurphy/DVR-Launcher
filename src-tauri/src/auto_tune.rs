@@ -541,6 +541,15 @@ pub(crate) fn beauty(
         _ if is("upscaler_mode", "ultra performance") => Some(("performance", "noUltraPerf")),
         _ => None,
     };
+    let picture = output_size(&output).or(f.display);
+    let mode = mode.map(|(value, why)| match picture {
+        Some(size) if !inside_safe_size(size, value) => MODES
+            .iter()
+            .skip_while(|m| **m != value)
+            .find(|m| inside_safe_size(size, m))
+            .map_or((value, why), |m| (*m, "modeCap")),
+        _ => (value, why),
+    });
     let mut native = is("upscaler_mode", "native");
     if let Some((value, why)) = mode {
         if want("upscaler_mode", value, why) || is("upscaler_mode", value) {
@@ -598,6 +607,44 @@ pub(crate) fn beauty(
         want("draw_scale", "80%", "cpuLight");
     }
     out
+}
+
+const MODES: &[&str] = &[
+    "native",
+    "ultra quality",
+    "quality",
+    "balanced",
+    "performance",
+];
+
+fn mode_scale(mode: &str) -> f64 {
+    match mode {
+        "native" => 1.0,
+        "ultra quality" => 1.0 / 1.3,
+        "quality" => 1.0 / 1.5,
+        "balanced" => 1.0 / 1.7,
+        "performance" => 0.5,
+        _ => 1.0 / 3.0,
+    }
+}
+
+fn inside_safe_size((w, h): (u32, u32), mode: &str) -> bool {
+    let scale = mode_scale(mode);
+    f64::from(w) * scale <= 2560.5 && f64::from(h) * scale <= 1440.5
+}
+
+fn output_size(value: &str) -> Option<(u32, u32)> {
+    let value = value.trim().to_ascii_lowercase();
+    if let Some((w, h)) = value.split_once('x') {
+        return Some((w.trim().parse().ok()?, h.trim().parse().ok()?));
+    }
+    match value.as_str() {
+        "720p" => Some((1280, 720)),
+        "1080p" => Some((1920, 1080)),
+        "1440p" => Some((2560, 1440)),
+        "2160p" | "4k" => Some((3840, 2160)),
+        _ => None,
+    }
 }
 
 pub(crate) fn beauty_tuned(
@@ -1200,10 +1247,27 @@ mod tests {
         assert_eq!(get(&p, "upscaler_sharpening"), Some("0.2"));
         let mut top_4k = top.clone();
         top_4k.display = Some((3840, 2160));
+        let p = beauty(&top_4k, &defs, None, &fresh);
+        assert_eq!(get(&p, "upscaler_mode"), Some("quality"));
         assert_eq!(
-            get(&beauty(&top_4k, &defs, None, &fresh), "upscaler_mode"),
-            Some("ultra quality")
+            p.iter().find(|x| x.key == "upscaler_mode").map(|x| x.why),
+            Some("modeCap")
         );
+        let mut top_wide = top.clone();
+        top_wide.display = Some((3440, 1440));
+        assert_eq!(
+            get(&beauty(&top_wide, &defs, None, &fresh), "upscaler_mode"),
+            Some("quality")
+        );
+        let mut wide = big.clone();
+        wide.display = Some((3440, 1440));
+        assert_eq!(
+            get(&beauty(&wide, &defs, None, &fresh), "upscaler_mode"),
+            Some("quality")
+        );
+        assert_eq!(output_size("1440p"), Some((2560, 1440)));
+        assert_eq!(output_size("3440x1440"), Some((3440, 1440)));
+        assert_eq!(output_size("default"), None);
         let mut twelve_4k = mid.clone();
         twelve_4k.display = Some((3840, 2160));
         assert_eq!(

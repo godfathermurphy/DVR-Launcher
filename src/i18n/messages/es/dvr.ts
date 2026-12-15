@@ -1139,6 +1139,7 @@ export default {
       modeUltraQuality: "16 GB o más: hay margen para una imagen más nítida y el procesador marca los fotogramas de todos modos",
       modeNative: "20 GB o más: resolución completa con el antialiasing del escalador, la imagen más limpia",
       mode4k: "Salida 4K con 16 GB: el modo calidad mantiene la memoria de la tarjeta en su límite",
+      modeCap: "Mantiene la imagen interna del juego en 2560x1440 o menos: por encima, algunos ports muestran cuadros y nubes",
       sharpen: "Un enfoque ligero recupera el detalle que el escalador suaviza",
       texFull: "10 GB o más: las texturas completas caben en la memoria de la tarjeta",
       res4k: "Pantalla 4K y 16 GB o más: la imagen al tamaño propio de tu pantalla",

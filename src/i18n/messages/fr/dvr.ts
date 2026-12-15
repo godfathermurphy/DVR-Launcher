@@ -1139,6 +1139,7 @@ export default {
       modeUltraQuality: "16 Go et plus : de la marge pour une image plus nette, et c’est le processeur qui fixe la fréquence de toute façon",
       modeNative: "20 Go et plus : pleine résolution avec l’anticrénelage de la mise à l’échelle, l’image la plus propre",
       mode4k: "Sortie 4K avec 16 Go : le mode qualité garde la mémoire de la carte dans sa limite",
+      modeCap: "Garde l’image interne du jeu à 2560x1440 au plus : au-delà, certains ports affichent des carrés et des nuages",
       sharpen: "Une légère netteté rend les détails que la mise à l’échelle adoucit",
       texFull: "10 Go et plus : les textures complètes tiennent dans la mémoire de la carte",
       res4k: "Écran 4K et 16 Go ou plus : l’image à la taille de votre écran",

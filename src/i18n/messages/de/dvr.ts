@@ -1139,6 +1139,7 @@ export default {
       modeUltraQuality: "16 GB und mehr: Platz für ein schärferes Bild, die Bildrate bestimmt ohnehin der Prozessor",
       modeNative: "20 GB und mehr: volle Auflösung mit der Kantenglättung des Upscalers, das sauberste Bild",
       mode4k: "4K-Ausgabe mit 16 GB: Der Qualitätsmodus hält den Grafikspeicher in seiner Grenze",
+      modeCap: "Hält das intern berechnete Bild bei höchstens 2560x1440: darüber zeigen manche Ports Quadrate und Wolken",
       sharpen: "Leichtes Nachschärfen holt die Details zurück, die der Upscaler weichzeichnet",
       texFull: "10 GB und mehr: Volle Texturen passen in den Grafikspeicher",
       res4k: "4K-Bildschirm und 16 GB oder mehr: das Bild in der eigenen Größe deines Bildschirms",
