@@ -5219,6 +5219,7 @@ fn install_from_release(
     if kind != release::Kind::Msi {
         let _ = std::fs::remove_file(&file);
     }
+    crate::housekeeping::drop_cargo_outputs(&target, &|line| job.lock().unwrap().log.push(line));
     Ok(())
 }
 
@@ -6281,6 +6282,7 @@ fn uninstall(job: &Arc<Mutex<Job>>, ctx: &Ctx, p: &Project, l: &Launch) -> Resul
         repo_dir(&p.repo),
         target_dir(&p.repo),
         project_cache(&p.repo),
+        previous_dir(&p.repo),
     ] {
         if dir.exists() {
             job.lock()

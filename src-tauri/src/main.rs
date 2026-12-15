@@ -36,6 +36,7 @@ mod git_locks;
 mod github;
 mod github_web;
 mod harness;
+mod housekeeping;
 mod ingame_bar;
 mod job_log;
 mod known_problems;
@@ -483,6 +484,7 @@ fn main() {
             if let Err(error) = tray::init(tauri_app.handle()) {
                 eprintln!("tray: {error}");
             }
+            std::thread::spawn(crate::housekeeping::on_start);
             let handle = tauri_app.handle().clone();
             std::thread::spawn(move || {
                 std::thread::sleep(std::time::Duration::from_secs(5));
