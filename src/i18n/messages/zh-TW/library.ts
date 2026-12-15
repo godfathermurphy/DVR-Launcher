@@ -356,7 +356,7 @@ export default {
     controlsXbox: "Xbox 控制器",
     controlsPlayStation: "PlayStation 控制器",
     shaderHeap: "NVIDIA 著色器堆積",
-    shaderHeapHint: "為這個組建增大 NVIDIA 驅動的著色器堆，防止載入畫面後立刻當機 (0x887A0005)。可以設定大小的組建會得到 {mb} MB；其他組建會開啟它們自己的更大著色器堆。Windows 會要求系統管理員權限，一次就夠。",
+    shaderHeapHint: "為這個組建增大 NVIDIA 驅動的著色器堆，防止載入畫面後立刻當機 (0x887A0005)。可以設定大小的組建會得到至少 {mb} MB；其他組建會開啟它們自己的更大著色器堆。只有驅動裡還沒有這項設定時，Windows 才會要求系統管理員權限，一次就夠。",
     shaderHeapSet: "設定",
     memory: "記憶體節省",
     memoryHint: "更早把閒置記憶體還給系統，避免 16 GB 電腦因記憶體不足而當機；不會提高影格率。極輕也會限制材質大小，適合 8 GB 顯示卡。不支援這些開關的版本會忽略它們。",

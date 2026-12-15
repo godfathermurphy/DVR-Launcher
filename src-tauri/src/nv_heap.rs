@@ -1,8 +1,12 @@
 pub(crate) const FLAG: &str = "--nv-shader-heap";
+pub(crate) const SIZE_FLAG: &str = "--mb";
+pub(crate) const SIZES_MB: [u32; 2] = [1024, 2048];
 pub(crate) const SETTING: u32 = 0x001A_BC0F;
 pub(crate) const HEAP_BIT: u32 = 0x4000_0000;
 pub(crate) const PROFILE: &str = "larp";
+pub(crate) const SIZED_PROFILE: &str = "Larp (shader heap)";
 pub(crate) const MOST_NAMES: usize = 8;
+pub(crate) const INVALID_USER_PRIVILEGE: i32 = -137;
 
 #[cfg(target_pointer_width = "64")]
 pub(crate) const DLL: &str = "nvapi64.dll";
@@ -28,14 +32,72 @@ pub(crate) enum Outcome {
     Failed,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Want {
+    Bit,
+    Size(u32),
+}
+
+impl Want {
+    #[cfg(any(windows, test))]
+    fn profile(self) -> &'static str {
+        match self {
+            Want::Bit => PROFILE,
+            Want::Size(_) => SIZED_PROFILE,
+        }
+    }
+
+    #[cfg(any(windows, test))]
+    fn value(self, current: Option<u32>) -> (u32, bool) {
+        match self {
+            Want::Bit => with_heap_bit(current),
+            Want::Size(mb) => {
+                let bytes = mb.saturating_mul(1 << 20);
+                match current {
+                    Some(now) if now >= bytes => (now, false),
+                    _ => (bytes, true),
+                }
+            }
+        }
+    }
+}
+
+pub(crate) fn command_args(want: Want, names: &[String]) -> Vec<String> {
+    let mut args = vec![FLAG.to_owned()];
+    if let Want::Size(mb) = want {
+        args.extend([SIZE_FLAG.to_owned(), mb.to_string()]);
+    }
+    args.extend(names.iter().cloned());
+    args
+}
+
 pub(crate) fn run_if_asked(args: &[String]) -> Option<i32> {
     if args.get(1).map(String::as_str) != Some(FLAG) {
         return None;
     }
-    Some(match checked_names(&args[2..]) {
-        Ok(names) => exit_code(turn_on(&names)),
+    Some(match asked(&args[2..]) {
+        Ok((want, names)) => exit_code(turn_on(&names, want)),
         Err(_) => REFUSED,
     })
+}
+
+pub(crate) fn asked(args: &[String]) -> Result<(Want, Vec<String>), String> {
+    let (want, names) = match args {
+        [flag, mb, names @ ..] if flag == SIZE_FLAG => (Want::Size(size(mb)?), names),
+        names => (Want::Bit, names),
+    };
+    Ok((want, checked_names(names)?))
+}
+
+fn size(mb: &str) -> Result<u32, String> {
+    mb.parse::<u32>()
+        .ok()
+        .filter(|mb| SIZES_MB.contains(mb))
+        .ok_or_else(|| format!("{mb:?} MB is not a shader heap size DVR sets"))
+}
+
+pub(crate) fn needs_administrator(outcome: &Outcome) -> bool {
+    *outcome == Outcome::Nvapi(INVALID_USER_PRIVILEGE)
 }
 
 pub(crate) fn checked_names(names: &[String]) -> Result<Vec<String>, String> {
@@ -102,20 +164,21 @@ pub(crate) fn driver_present() -> bool {
 }
 
 #[cfg(windows)]
-fn turn_on(names: &[String]) -> Result<bool, i32> {
+fn turn_on(names: &[String], want: Want) -> Result<bool, i32> {
     match drs::Api::load() {
-        Some(api) => unsafe { api.turn_on(names) },
+        Some(api) => unsafe { api.turn_on(names, want) },
         None => Err(NVAPI_LIBRARY_NOT_FOUND),
     }
 }
 
 #[cfg(not(windows))]
-fn turn_on(_names: &[String]) -> Result<bool, i32> {
+fn turn_on(_names: &[String], _want: Want) -> Result<bool, i32> {
     Err(NVAPI_LIBRARY_NOT_FOUND)
 }
 
 #[cfg(windows)]
 mod drs {
+    use super::Want;
     use std::ffi::c_void;
     use windows_sys::Win32::Foundation::{FreeLibrary, HMODULE};
     use windows_sys::Win32::System::LibraryLoader::{
@@ -274,35 +337,40 @@ mod drs {
             Ok(std::mem::transmute_copy::<*mut c_void, T>(&address))
         }
 
-        pub(super) unsafe fn turn_on(&self, names: &[String]) -> Result<bool, i32> {
+        pub(super) unsafe fn turn_on(&self, names: &[String], want: Want) -> Result<bool, i32> {
             let initialize: Plain = self.function(INITIALIZE)?;
             check(initialize())?;
-            let result = self.in_session(names);
+            let result = self.in_session(names, want);
             if let Ok(unload) = self.function::<Plain>(UNLOAD) {
                 unload();
             }
             result
         }
 
-        unsafe fn in_session(&self, names: &[String]) -> Result<bool, i32> {
+        unsafe fn in_session(&self, names: &[String], want: Want) -> Result<bool, i32> {
             let create: CreateSession = self.function(CREATE_SESSION)?;
             let destroy: OnSession = self.function(DESTROY_SESSION)?;
             let mut session: Handle = std::ptr::null_mut();
             check(create(&mut session))?;
-            let result = self.change(session, names);
+            let result = self.change(session, names, want);
             destroy(session);
             result
         }
 
-        unsafe fn change(&self, session: Handle, names: &[String]) -> Result<bool, i32> {
+        unsafe fn change(
+            &self,
+            session: Handle,
+            names: &[String],
+            want: Want,
+        ) -> Result<bool, i32> {
             let load: OnSession = self.function(LOAD_SETTINGS)?;
             let save: OnSession = self.function(SAVE_SETTINGS)?;
             check(load(session))?;
             let mut changed = false;
             for name in names {
-                let (profile, added) = self.profile_for(session, name)?;
+                let (profile, added) = self.profile_for(session, name, want.profile())?;
                 changed |= added;
-                changed |= self.heap_bit_on(session, profile)?;
+                changed |= self.heap_on(session, profile, want)?;
             }
             if changed {
                 check(save(session))?;
@@ -310,7 +378,12 @@ mod drs {
             Ok(changed)
         }
 
-        unsafe fn profile_for(&self, session: Handle, name: &str) -> Result<(Handle, bool), i32> {
+        unsafe fn profile_for(
+            &self,
+            session: Handle,
+            name: &str,
+            own: &str,
+        ) -> Result<(Handle, bool), i32> {
             let find: FindApplication = self.function(FIND_APPLICATION)?;
             let mut profile: Handle = std::ptr::null_mut();
             let mut application = zeroed::<Application>();
@@ -321,7 +394,7 @@ mod drs {
                 EXECUTABLE_NOT_FOUND => {}
                 status => return Err(status),
             }
-            let profile = self.own_profile(session)?;
+            let profile = self.own_profile(session, own)?;
             let create: CreateApplication = self.function(CREATE_APPLICATION)?;
             let mut application = zeroed::<Application>();
             application.version = APPLICATION_VERSION;
@@ -331,9 +404,9 @@ mod drs {
             Ok((profile, true))
         }
 
-        unsafe fn own_profile(&self, session: Handle) -> Result<Handle, i32> {
+        unsafe fn own_profile(&self, session: Handle, own: &str) -> Result<Handle, i32> {
             let find: FindProfile = self.function(FIND_PROFILE)?;
-            let name = wide(super::PROFILE);
+            let name = wide(own);
             let mut profile: Handle = std::ptr::null_mut();
             match find(session, name.as_ptr(), &mut profile) {
                 OK => return Ok(profile),
@@ -348,7 +421,12 @@ mod drs {
             Ok(profile)
         }
 
-        unsafe fn heap_bit_on(&self, session: Handle, profile: Handle) -> Result<bool, i32> {
+        unsafe fn heap_on(
+            &self,
+            session: Handle,
+            profile: Handle,
+            want: Want,
+        ) -> Result<bool, i32> {
             let get: GetSetting = self.function(GET_SETTING)?;
             let set: SetSetting = self.function(SET_SETTING)?;
             let mut now = zeroed::<Setting>();
@@ -359,7 +437,7 @@ mod drs {
                 SETTING_NOT_FOUND => None,
                 status => return Err(status),
             };
-            let (value, changes) = super::with_heap_bit(current);
+            let (value, changes) = want.value(current);
             if !changes {
                 return Ok(false);
             }
@@ -434,6 +512,68 @@ mod tests {
         assert_eq!(outcome(Some(101)), Outcome::Failed);
         assert_eq!(outcome(Some(1)), Outcome::Failed);
         assert_eq!(outcome(None), Outcome::Failed);
+        assert!(needs_administrator(&outcome(Some(exit_code(Err(-137))))));
+        assert!(!needs_administrator(&outcome(Some(exit_code(Err(-182))))));
+        assert!(!needs_administrator(&outcome(Some(exit_code(Ok(false))))));
+        assert!(!needs_administrator(&outcome(Some(exit_code(Err(-6))))));
+    }
+
+    #[test]
+    fn the_helper_takes_a_size_only_from_the_sizes_dvr_sets() {
+        let both = names(&["vodka.exe", "vodka-ar-core.exe"]);
+        assert_eq!(asked(&both), Ok((Want::Bit, both.clone())));
+        assert_eq!(
+            asked(&names(&["--mb", "2048", "larp.exe"])),
+            Ok((Want::Size(2048), names(&["larp.exe"])))
+        );
+        assert_eq!(
+            asked(&names(&["--mb", "1024", "larp.exe", "larp-ar-core.exe"])),
+            Ok((Want::Size(1024), names(&["larp.exe", "larp-ar-core.exe"])))
+        );
+        for bad in [
+            &["--mb", "4096", "larp.exe"][..],
+            &["--mb", "512", "larp.exe"],
+            &["--mb", "x", "larp.exe"],
+            &["--mb", "-1", "larp.exe"],
+            &["--mb", "2048"],
+            &["--mb"],
+            &["larp.exe", "--mb", "2048"],
+            &["--mb", "2048", "C:\\Games\\larp.exe"],
+        ] {
+            assert!(asked(&names(bad)).is_err(), "{bad:?}");
+        }
+        for want in [Want::Bit, Want::Size(1024), Want::Size(2048)] {
+            let line = command_args(want, &both);
+            assert_eq!(line[0], FLAG);
+            assert_eq!(asked(&line[1..]), Ok((want, both.clone())));
+        }
+        assert_eq!(command_args(Want::Bit, &both)[1..], both[..]);
+    }
+
+    #[test]
+    fn a_sized_heap_is_raised_to_its_size_and_never_lowered() {
+        assert_eq!(Want::Size(1024).value(None), (0x4000_0000, true));
+        assert_eq!(Want::Size(2048).value(None), (0x8000_0000, true));
+        assert_eq!(
+            Want::Size(2048).value(Some(0x2000_0000)),
+            (0x8000_0000, true)
+        );
+        assert_eq!(
+            Want::Size(1024).value(Some(0x4000_0000)),
+            (0x4000_0000, false)
+        );
+        assert_eq!(
+            Want::Size(1024).value(Some(0x8000_0000)),
+            (0x8000_0000, false)
+        );
+        assert_eq!(
+            Want::Size(2048).value(Some(0xFF00_0000)),
+            (0xFF00_0000, false)
+        );
+        assert_eq!(Want::Bit.value(Some(0x8000_0000)), (0xC000_0000, true));
+        assert_eq!(Want::Bit.value(Some(0x4000_0000)), (0x4000_0000, false));
+        assert_eq!(Want::Bit.profile(), PROFILE);
+        assert_eq!(Want::Size(2048).profile(), "Larp (shader heap)");
     }
 
     #[test]

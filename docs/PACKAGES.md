@@ -19,14 +19,14 @@ The **Update the package managers** job in `.github/workflows/build.yml` then ru
 | Scoop | `bucket/dvr-launcher.json` | `scoop bucket add dvr-launcher https://github.com/godfathermurphy/DVR-Launcher` then `scoop install dvr-launcher/dvr-launcher` | nothing: this repo is the bucket |
 | Homebrew | `Casks/dvr-launcher.rb` | `brew tap godfathermurphy/dvr-launcher https://github.com/godfathermurphy/DVR-Launcher` then `brew install --cask godfathermurphy/dvr-launcher/dvr-launcher` | nothing: this repo is the tap |
 | AUR | not here: [`vilauncher`](https://aur.archlinux.org/packages/vilauncher), kept by Felitendo, builds from the release's source and updates itself (github.com/Felitendo/PKGBUILDS) | `yay -S vilauncher` | nothing from us |
-| winget | in microsoft/winget-pkgs (`dazacode.DVR Launcher`) | `winget install dazacode.DVR Launcher` | the first version merged there, and the `WINGET_TOKEN` secret |
+| winget | in microsoft/winget-pkgs (`DrunkVibes.DVRLauncher`, the identifier the Build workflow submits) | `winget install DrunkVibes.DVRLauncher` | the first version merged there, and the `WINGET_TOKEN` secret |
 
 `vilauncher-bin` on the AUR is a different program (a Minecraft launcher); do not point players to it.
 
 ## Setting up winget
 
 1. Submit the first version once, e.g. with
-   `komac new dazacode.DVR Launcher --version <version> --urls <setup.exe URL> --submit`
+   `komac new DrunkVibes.DVRLauncher --version <version> --urls <setup.exe URL> --submit`
    or `wingetcreate new <setup.exe URL>`, and wait for Microsoft's review to merge it.
 2. Put a classic GitHub token with `public_repo` in the repository secret `WINGET_TOKEN`.
    Each release then opens the update PR in microsoft/winget-pkgs.

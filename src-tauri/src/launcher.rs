@@ -1821,8 +1821,17 @@ fn open_own_launcher(job: &Arc<Mutex<Job>>, ctx: &Ctx, p: &Project) -> Result<()
             ));
             start_elevated_detached(command, launcher_name(&program.to_string_lossy()))
         }
-        Err(error) => Err(format!("Could not open {}: {error}", program.display())),
+        Err(error) => Err(crate::elevation::blocked_start(&error, &shown_name(&exe))
+            .unwrap_or_else(|| format!("Could not open {}: {error}", program.display()))),
     }
+}
+
+fn shown_name(program: &Path) -> String {
+    program
+        .file_name()
+        .unwrap_or(program.as_os_str())
+        .to_string_lossy()
+        .into_owned()
 }
 
 fn start_elevated_detached(command: Command, name: String) -> Result<(), String> {
@@ -1833,9 +1842,12 @@ fn start_elevated_detached(command: Command, name: String) -> Result<(), String>
             let _ = started.send(Ok(()));
         });
         let failed = match result {
-            Ok(Some(_)) => return,
-            Ok(None) => msg!("{name} needs administrator rights, and Windows' prompt was answered No, so it was not started. Open it again and choose Yes to start it."),
-            Err(error) => format!("could not start {name} as administrator: {error}"),
+            Ok(_) => return,
+            Err(crate::elevation::NotRun::Refused) => msg!("{name} needs administrator rights, and Windows' prompt was answered No, so it was not started. Open it again and choose Yes to start it."),
+            Err(crate::elevation::NotRun::Failed(error)) => {
+                format!("could not start {name} as administrator: {error}")
+            }
+            Err(blocked) => blocked.say(&name),
         };
         let _ = sender.send(Err(failed));
     });
@@ -5339,7 +5351,8 @@ fn install_file(
                 app.display()
             ));
             ctx.request_repaint();
-            let code = crate::platform::run_setup(&program, &arguments)?;
+            let code = crate::platform::run_setup(&program, &arguments)
+                .map_err(|not| not.say(asset_name))?;
             if code != 0 {
                 return Err(format!(
                     "{asset_name} ended with exit code {code}: nothing was installed."
@@ -6316,7 +6329,11 @@ fn uninstall_release(job: &Arc<Mutex<Job>>, p: &Project) {
                 "The uninstaller of {} ended with exit code {code}",
                 record.asset
             ),
-            Err(error) => format!("Could not run the uninstaller of {}: {error}", record.asset),
+            Err(not) => format!(
+                "Could not run the uninstaller of {}: {}",
+                record.asset,
+                not.say(&shown_name(&program))
+            ),
         };
         job.lock().unwrap().log.push(line);
     }
@@ -8867,9 +8884,16 @@ fn add_build_tools_parts(
             ));
             Some(vs_installer_failure(code))
         }
-        Err(error) => {
+        Err(crate::elevation::NotRun::Refused) => {
+            job.lock().unwrap().log.push(
+                "Windows' prompt for the Visual Studio Installer was answered No or closed.".into(),
+            );
+            Some(vs_installer_failure(crate::elevation::CANCELLED))
+        }
+        Err(not) => {
             job.lock().unwrap().log.push(format!(
-                "Could not start the Visual Studio Installer: {error}"
+                "Could not start the Visual Studio Installer: {}",
+                not.say(&shown_name(installer))
             ));
             None
         }
@@ -8890,7 +8914,7 @@ fn vs_installer_failure(code: i32) -> String {
         1618 => msg_str!(
             "another installation is running. Let it finish (or restart Windows), then press Fix and verify again."
         ),
-        740 | 1602 | 5004 | -1073741510 => msg_str!(
+        740 | 1223 | 1602 | 5004 | -1073741510 => msg_str!(
             "the change was cancelled, or Windows' permission prompt was declined. Press Fix and verify again and choose Yes when Windows asks."
         ),
         8010 => msg_str!(
@@ -9087,7 +9111,7 @@ fn shader_heap_job(
         crate::arabic::Arabic::Plain => None,
         crate::arabic::Arabic::Core(core) | crate::arabic::Arabic::Made { core, .. } => Some(core),
     };
-    set_shader_heap(job, l, &exe, core.as_deref())
+    set_shader_heap(job, ctx, l, &exe, core.as_deref(), HeapAsk::Player)
 }
 
 fn heap_for_new_core(job: &Arc<Mutex<Job>>, ctx: &Ctx, l: &Launch, exe: &Path, core: &Path) {
@@ -9097,11 +9121,11 @@ fn heap_for_new_core(job: &Arc<Mutex<Job>>, ctx: &Ctx, l: &Launch, exe: &Path, c
         return;
     }
     job.lock().unwrap().log.push(format!(
-        "NVIDIA's driver has no shader heap entry for {} yet, because DVR just made it. Without it the game can lose the graphics device right after the loading screen (0x887A0005), so DVR sets the shader heap before the first start; Windows asks for administrator rights once.",
+        "DVR just made {}, and NVIDIA's driver may have no shader heap entry for it yet. Without it the game can lose the graphics device right after the loading screen (0x887A0005), so DVR checks the setting before the first start; Windows asks for administrator rights only if the driver does not have it yet.",
         core.display()
     ));
     stage(job, ctx, msg_str!("Setting the NVIDIA shader heap"));
-    if let Err(error) = set_shader_heap(job, l, exe, Some(core)) {
+    if let Err(error) = set_shader_heap(job, ctx, l, exe, Some(core), HeapAsk::Play) {
         job.lock().unwrap().log.push(format!(
             "The NVIDIA shader heap was not set for {} ({error}). The game starts anyway; if it closes right after the loading screen, press Set beside NVIDIA shader heap in the port's Graphics tab.",
             core.display()
@@ -9117,24 +9141,108 @@ fn has_nvidia(l: &Launch) -> bool {
         .any(|(vendor, _)| *vendor == Some("nvidia"))
 }
 
-#[derive(Debug, PartialEq)]
-enum HeapWay {
-    Build(String),
-    Dvr,
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum HeapAsk {
+    Player,
+    Play,
 }
 
-fn heap_way(answer: Result<Help, String>) -> Result<HeapWay, String> {
-    match answer? {
-        Help::Text(help) => Ok(HeapWay::Build(help)),
-        Help::NoCommand => Ok(HeapWay::Dvr),
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum HeapRetry {
+    AsAdministrator,
+    NotAtPlay,
+    No,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+enum HeapNext {
+    Done { changed: bool },
+    Elevate,
+    Skip,
+    Fail(HeapFail),
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum HeapFail {
+    NotNvidia,
+    Nvapi(i32),
+    Helper,
+}
+
+fn heap_retry(ask: HeapAsk, declined: bool) -> HeapRetry {
+    if ask == HeapAsk::Play && declined {
+        HeapRetry::NotAtPlay
+    } else {
+        HeapRetry::AsAdministrator
+    }
+}
+
+fn heap_next(outcome: &crate::nv_heap::Outcome, retry: HeapRetry) -> HeapNext {
+    use crate::nv_heap::Outcome;
+    match outcome {
+        Outcome::Set => HeapNext::Done { changed: true },
+        Outcome::AlreadyOn => HeapNext::Done { changed: false },
+        needs if crate::nv_heap::needs_administrator(needs) => match retry {
+            HeapRetry::AsAdministrator => HeapNext::Elevate,
+            HeapRetry::NotAtPlay => HeapNext::Skip,
+            HeapRetry::No => {
+                HeapNext::Fail(HeapFail::Nvapi(crate::nv_heap::INVALID_USER_PRIVILEGE))
+            }
+        },
+        Outcome::NotNvidia => HeapNext::Fail(HeapFail::NotNvidia),
+        Outcome::Nvapi(code) => HeapNext::Fail(HeapFail::Nvapi(*code)),
+        Outcome::Refused | Outcome::Failed => HeapNext::Fail(HeapFail::Helper),
+    }
+}
+
+fn heap_failure(fail: HeapFail) -> String {
+    match fail {
+        HeapFail::NotNvidia => msg!("NVIDIA's driver is not installed on this PC, so there is no NVIDIA shader heap to set. Install the NVIDIA driver, then try again."),
+        HeapFail::Nvapi(code) => msg!("NVIDIA's driver did not take the shader heap setting (NVAPI error {code}), so nothing was changed. Update the NVIDIA driver, then try again."),
+        HeapFail::Helper => msg!("DVR could not change NVIDIA's driver settings, so the NVIDIA shader heap was not set. The log has the reason."),
+    }
+}
+
+fn heap_want(help: Option<&str>, vram_gb: Option<f64>) -> crate::nv_heap::Want {
+    match help {
+        Some(help) if takes_heap_size(help) => {
+            crate::nv_heap::Want::Size(crate::launch_profile::Profile::shader_heap_mb(vram_gb))
+        }
+        _ => crate::nv_heap::Want::Bit,
+    }
+}
+
+fn heap_wanted(want: crate::nv_heap::Want) -> String {
+    match want {
+        crate::nv_heap::Want::Bit => format!(
+            "bit {:#010X}; a program without a profile goes into \"{}\"",
+            crate::nv_heap::HEAP_BIT,
+            crate::nv_heap::PROFILE
+        ),
+        crate::nv_heap::Want::Size(mb) => format!(
+            "at least {mb} MB; a program without a profile goes into \"{}\"",
+            crate::nv_heap::SIZED_PROFILE
+        ),
+    }
+}
+
+fn heap_done(changed: bool, asked: bool, shown: &str) -> String {
+    match (changed, asked) {
+        (true, _) => format!("The NVIDIA shader heap is on for {shown}."),
+        (false, true) => {
+            format!("The NVIDIA shader heap was already on for {shown}, so nothing was changed.")
+        }
+        (false, false) => format!("The NVIDIA shader heap was already on for {shown}, so nothing was changed and Windows was not asked for administrator rights."),
     }
 }
 
 fn set_shader_heap(
     job: &Arc<Mutex<Job>>,
+    ctx: &Ctx,
     l: &Launch,
     exe: &Path,
     core: Option<&Path>,
+    ask: HeapAsk,
 ) -> Result<(), String> {
     let Some(subcommand) =
         crate::launch_profile::for_program(exe).and_then(|profile| profile.shader_heap_command)
@@ -9143,28 +9251,48 @@ fn set_shader_heap(
             "This build has no command that sets the NVIDIA shader heap."
         ));
     };
-    match heap_way(victory_probe(exe, subcommand)) {
-        Ok(HeapWay::Build(help)) => heap_through_build(job, l, exe, core, subcommand, &help),
-        Ok(HeapWay::Dvr) => {
-            job.lock().unwrap().log.push(format!(
-                "{} has no {subcommand} command, so DVR sets the NVIDIA shader heap in the driver's settings itself.",
-                exe.display()
-            ));
-            heap_through_dvr(job, exe)
-        }
+    let help = match victory_probe(exe, subcommand) {
+        Ok(Help::Text(help)) => Some(help),
+        Ok(Help::NoCommand) => None,
         Err(error) => {
             job.lock().unwrap().log.push(format!(
                 "Could not ask {} whether it has the {subcommand} command: {error}",
                 exe.display()
             ));
-            Err(msg!("DVR could not ask this build whether it sets the NVIDIA shader heap, so nothing was changed. The log has the reason; try again, and update the build if it keeps happening."))
+            return Err(msg!("DVR could not ask this build whether it sets the NVIDIA shader heap, so nothing was changed. The log has the reason; try again, and update the build if it keeps happening."));
         }
+    };
+    let want = heap_want(help.as_deref(), l.vram_gb);
+    job.lock().unwrap().log.push(match (help.is_some(), want) {
+        (false, _) => format!(
+            "{} has no {subcommand} command, so DVR sets the NVIDIA shader heap in the driver's settings itself.",
+            exe.display()
+        ),
+        (true, crate::nv_heap::Want::Size(mb)) => format!(
+            "{} sets the NVIDIA shader heap with `{subcommand} --mb`. DVR writes the same driver setting, {mb} MB, with its own code, so the build never runs as administrator.",
+            exe.display()
+        ),
+        (true, crate::nv_heap::Want::Bit) => format!(
+            "{} turns on the NVIDIA driver's larger shader heap with `{subcommand}`. DVR writes the same driver setting with its own code, so the build never runs as administrator.",
+            exe.display()
+        ),
+    });
+    heap_through_dvr(job, ctx, exe, want, ask)?;
+    if help.is_some() {
+        read_heap_back(job, core.unwrap_or(exe), subcommand);
     }
+    Ok(())
 }
 
-fn heap_through_dvr(job: &Arc<Mutex<Job>>, exe: &Path) -> Result<(), String> {
+fn heap_through_dvr(
+    job: &Arc<Mutex<Job>>,
+    ctx: &Ctx,
+    exe: &Path,
+    want: crate::nv_heap::Want,
+    ask: HeapAsk,
+) -> Result<(), String> {
     if !crate::nv_heap::driver_present() {
-        return Err(msg!("NVIDIA's driver is not installed on this PC, so there is no NVIDIA shader heap to set. Install the NVIDIA driver, then try again."));
+        return Err(heap_failure(HeapFail::NotNvidia));
     }
     let names: Vec<String> = [Some(exe.to_path_buf()), crate::arabic::core_name(exe)]
         .into_iter()
@@ -9178,98 +9306,126 @@ fn heap_through_dvr(job: &Arc<Mutex<Job>>, exe: &Path) -> Result<(), String> {
             .push(format!("DVR does not pass this program name to NVIDIA's driver: {error}"));
         msg!("The port's program name has characters DVR does not pass to NVIDIA's driver, so the NVIDIA shader heap was not set. Use a program name made of letters, digits, spaces, dots, dashes, underscores and brackets.")
     })?;
-    let me = std::env::current_exe().map_err(|error| error.to_string())?;
-    let mut c = Command::new(&me);
-    c.arg(crate::nv_heap::FLAG).args(&names);
     let shown = names.join(" and ");
-    job.lock().unwrap().log.push(format!(
-        "Turning on the NVIDIA driver's larger shader heap (setting {:#010X}, bit {:#010X}) for {shown}, through Windows' administrator prompt. Programs the driver has no profile for go into its \"{}\" profile.",
-        crate::nv_heap::SETTING,
-        crate::nv_heap::HEAP_BIT,
-        crate::nv_heap::PROFILE
-    ));
-    let status = crate::platform::run_elevated(&c, |_| {})
-        .map_err(|error| format!("could not start DVR as administrator: {error}"))?
-        .ok_or_else(|| {
-            msg!("Setting the NVIDIA shader heap needs administrator rights, and Windows' prompt was answered No, so nothing was changed.")
-        })?;
+    let args = crate::nv_heap::command_args(want, &names);
     let say = |line: String| job.lock().unwrap().log.push(line);
-    match crate::nv_heap::outcome(status.code()) {
-        crate::nv_heap::Outcome::Set => {
-            say(format!("The NVIDIA shader heap is on for {shown}."));
+    say(format!(
+        "Reading NVIDIA's driver settings for {shown} first, without administrator rights (setting {:#010X}, {}).",
+        crate::nv_heap::SETTING,
+        heap_wanted(want)
+    ));
+    let (first, ended) = heap_helper(&args).map_err(|error| {
+        say(format!("DVR's driver settings helper did not run: {error}"));
+        heap_failure(HeapFail::Helper)
+    })?;
+    let declined = ask == HeapAsk::Play && heap_declined(&names);
+    match heap_next(&first, heap_retry(ask, declined)) {
+        HeapNext::Done { changed } => {
+            say(heap_done(changed, false, &shown));
             Ok(())
         }
-        crate::nv_heap::Outcome::AlreadyOn => {
+        HeapNext::Elevate => heap_as_administrator(job, ctx, &args, &names),
+        HeapNext::Skip => Err(format!(
+            "Windows' administrator prompt for {shown} was answered No before, so DVR does not ask again when you press Play"
+        )),
+        HeapNext::Fail(fail) => {
             say(format!(
-                "The NVIDIA shader heap was already on for {shown}, so nothing was changed."
+                "DVR's driver settings helper ended with {ended} ({first:?})."
             ));
-            Ok(())
-        }
-        crate::nv_heap::Outcome::NotNvidia => Err(msg!("NVIDIA's driver is not installed on this PC, so there is no NVIDIA shader heap to set. Install the NVIDIA driver, then try again.")),
-        crate::nv_heap::Outcome::Nvapi(code) => {
-            say(format!("NVIDIA's driver answered NVAPI status {code}."));
-            Err(msg!("NVIDIA's driver did not take the shader heap setting (NVAPI error {code}), so nothing was changed. Update the NVIDIA driver, then try again."))
-        }
-        crate::nv_heap::Outcome::Refused | crate::nv_heap::Outcome::Failed => {
-            say(format!("DVR's driver settings helper ended with {status}."));
-            Err(msg!("DVR could not change NVIDIA's driver settings, so the NVIDIA shader heap was not set. The log has the reason."))
+            Err(heap_failure(fail))
         }
     }
 }
 
-fn heap_through_build(
+fn heap_helper(
+    args: &[String],
+) -> Result<(crate::nv_heap::Outcome, std::process::ExitStatus), String> {
+    let me = std::env::current_exe().map_err(|error| error.to_string())?;
+    let mut c = Command::new(me);
+    c.args(args)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null());
+    hide_window(&mut c);
+    let status = c.status().map_err(|error| error.to_string())?;
+    Ok((crate::nv_heap::outcome(status.code()), status))
+}
+
+fn heap_as_administrator(
     job: &Arc<Mutex<Job>>,
-    l: &Launch,
-    exe: &Path,
-    core: Option<&Path>,
-    subcommand: &str,
-    help: &str,
+    ctx: &Ctx,
+    args: &[String],
+    names: &[String],
 ) -> Result<(), String> {
-    let mb = crate::launch_profile::Profile::shader_heap_mb(l.vram_gb);
-    let sized = takes_heap_size(help);
-    let dir = exe.parent().map(Path::to_path_buf).unwrap_or_default();
-    let exe = core.unwrap_or(exe);
-    let mut c = Command::new(exe);
-    c.arg(subcommand).current_dir(&dir);
-    if sized {
-        c.args(["--mb", &mb.to_string()]);
+    let say = |line: String| job.lock().unwrap().log.push(line);
+    let shown = names.join(" and ");
+    say(format!(
+        "NVIDIA's driver needs administrator rights to add the shader heap for {shown}, so DVR asks Windows once."
+    ));
+    let programs = names.join(", ");
+    stage(
+        job,
+        ctx,
+        &msg!("Windows asks for administrator rights once, to set the NVIDIA shader heap for {programs}"),
+    );
+    let own = crate::elevation::own_program().map_err(|error| {
+        say(format!(
+            "DVR could not prepare its own program for Windows' administrator prompt: {error}"
+        ));
+        msg!("DVR could not prepare its own program for Windows' administrator prompt, so the NVIDIA shader heap was not set. The log has the reason.")
+    })?;
+    if own.copied {
+        say(format!(
+            "DVR runs from a downloaded file that carries the Mark of the Web, so Windows' prompt starts {}, a copy DVR wrote itself and checked byte for byte against the running program.",
+            own.path.display()
+        ));
     }
-    let program = exe.file_name().unwrap_or_default().to_string_lossy();
-    job.lock().unwrap().log.push(if sized {
-        format!(
-            "Setting the NVIDIA driver's shader heap for {} to {mb} MB ({program} {subcommand} --mb {mb}), through Windows' administrator prompt.",
-            exe.display()
-        )
-    } else {
-        format!(
-            "Turning on the NVIDIA driver's larger shader heap for {} ({program} {subcommand}: this build sets it without a size), through Windows' administrator prompt.",
-            exe.display()
-        )
-    });
-    let status = crate::platform::run_elevated(&c, |_| {})
-        .map_err(|error| format!("could not start {} as administrator: {error}", exe.display()))?
-        .ok_or_else(|| {
-            msg!("Setting the NVIDIA shader heap needs administrator rights, and Windows' prompt was answered No, so nothing was changed.")
-        })?;
-    match heap_outcome(sized, status.code()) {
-        HeapOutcome::Set => {}
-        HeapOutcome::NothingToDo => {
-            job.lock().unwrap().log.push(format!(
-                "{program} says there is nothing to set on this PC: the driver is not NVIDIA's own, or the setting is already there."
+    say(format!(
+        "Starting {} as administrator, only for DVR's own driver settings step.",
+        own.path.display()
+    ));
+    let program = shown_name(&own.path);
+    let mut c = Command::new(&own.path);
+    c.args(args);
+    let ran = crate::platform::run_elevated(&c, |_| {});
+    drop(own);
+    let status = match ran {
+        Ok(status) => status,
+        Err(crate::elevation::NotRun::Refused) => {
+            remember_heap_declined(names, true);
+            return Err(msg!("Setting the NVIDIA shader heap needs administrator rights, and Windows' prompt was answered No, so nothing was changed."));
+        }
+        Err(not) => {
+            say(format!(
+                "Windows did not start {program} as administrator: {not:?}"
             ));
-            return Ok(());
+            return Err(not.say(&program));
         }
-        HeapOutcome::Failed(why) => {
-            let shown = if sized {
-                format!("{subcommand} --mb {mb}")
-            } else {
-                subcommand.to_owned()
-            };
-            return Err(format!("{shown} ended with {status}: {why}"));
+    };
+    remember_heap_declined(names, false);
+    match heap_next(&crate::nv_heap::outcome(status.code()), HeapRetry::No) {
+        HeapNext::Done { changed } => {
+            say(heap_done(changed, true, &shown));
+            Ok(())
+        }
+        next => {
+            say(format!(
+                "DVR's driver settings helper ended with {status} as administrator."
+            ));
+            Err(heap_failure(match next {
+                HeapNext::Fail(fail) => fail,
+                HeapNext::Done { .. } | HeapNext::Elevate | HeapNext::Skip => HeapFail::Helper,
+            }))
         }
     }
-    let mut check = Command::new(exe);
-    check.arg(subcommand).current_dir(&dir);
+}
+
+fn read_heap_back(job: &Arc<Mutex<Job>>, program: &Path, subcommand: &str) {
+    let mut check = Command::new(program);
+    check.arg(subcommand).stdin(Stdio::null());
+    if let Some(dir) = program.parent() {
+        check.current_dir(dir);
+    }
     hide_window(&mut check);
     match check.output() {
         Ok(out) => {
@@ -9283,17 +9439,57 @@ fn heap_through_build(
                     .map(str::to_owned),
             );
         }
-        Err(error) => job
-            .lock()
-            .unwrap()
-            .log
-            .push(format!("Could not read the setting back: {error}")),
+        Err(error) => job.lock().unwrap().log.push(format!(
+            "Could not read the setting back with {subcommand}: {error}"
+        )),
     }
-    job.lock().unwrap().log.push(format!(
-        "The NVIDIA shader heap for {} is set to {mb} MB.",
-        exe.display()
-    ));
-    Ok(())
+}
+
+fn heap_declined_file() -> PathBuf {
+    workspace().join("nv-heap-declined.txt")
+}
+
+fn heap_declined(names: &[String]) -> bool {
+    declined_among(
+        &std::fs::read_to_string(heap_declined_file()).unwrap_or_default(),
+        names,
+    )
+}
+
+fn remember_heap_declined(names: &[String], declined: bool) {
+    let file = heap_declined_file();
+    let before = std::fs::read_to_string(&file).unwrap_or_default();
+    let after = declined_list(&before, names, declined);
+    if after == before {
+        return;
+    }
+    let _ = if after.is_empty() {
+        std::fs::remove_file(&file)
+    } else {
+        std::fs::write(&file, after)
+    };
+}
+
+fn declined_among(list: &str, names: &[String]) -> bool {
+    list.lines().any(|line| {
+        names
+            .iter()
+            .any(|name| name.eq_ignore_ascii_case(line.trim()))
+    })
+}
+
+fn declined_list(list: &str, names: &[String], declined: bool) -> String {
+    let mut kept: Vec<&str> = list
+        .lines()
+        .map(str::trim)
+        .filter(|line| {
+            !line.is_empty() && !names.iter().any(|name| name.eq_ignore_ascii_case(line))
+        })
+        .collect();
+    if declined {
+        kept.extend(names.iter().map(String::as_str));
+    }
+    kept.iter().map(|line| format!("{line}\n")).collect()
 }
 
 fn takes_heap_size(help: &str) -> bool {
@@ -9301,52 +9497,109 @@ fn takes_heap_size(help: &str) -> bool {
         .any(|word| word == "--mb")
 }
 
-#[derive(Debug, PartialEq)]
-enum HeapOutcome {
-    Set,
-    NothingToDo,
-    Failed(&'static str),
-}
-
-fn heap_outcome(sized: bool, code: Option<i32>) -> HeapOutcome {
-    match (sized, code) {
-        (_, Some(0)) => HeapOutcome::Set,
-        (false, Some(3)) => HeapOutcome::NothingToDo,
-        (false, Some(2)) => HeapOutcome::Failed("the build still asks for administrator rights"),
-        (true, Some(2)) => HeapOutcome::Failed("the build did not take the command as written"),
-        _ => HeapOutcome::Failed("the build could not change the driver's setting"),
-    }
-}
-
 #[cfg(test)]
 #[test]
-fn the_shader_heap_command_follows_each_builds_help() {
+fn the_shader_heap_follows_each_builds_help_with_dvrs_own_command() {
+    use crate::nv_heap::Want;
     let larpcity = "Usage: larp.exe nv-profile [OPTIONS]\n\nOptions:\n      --mb <MB>  Shader heap size\n      --dxcache-mb <MB|unlimited>\n  -h, --help";
     let vodka = "Put NVIDIA's shader heap setting into this program's driver profile\n\nUsage: vodka.exe nvprofile\n\nOptions:\n  -h, --help  Print help";
     assert!(takes_heap_size(larpcity));
     assert!(!takes_heap_size(vodka));
     assert!(!takes_heap_size("--mbps is not it"));
-    assert_eq!(heap_outcome(true, Some(0)), HeapOutcome::Set);
-    assert_eq!(heap_outcome(false, Some(0)), HeapOutcome::Set);
-    assert_eq!(heap_outcome(false, Some(3)), HeapOutcome::NothingToDo);
-    assert!(matches!(
-        heap_outcome(false, Some(2)),
-        HeapOutcome::Failed(_)
-    ));
-    assert!(matches!(
-        heap_outcome(true, Some(3)),
-        HeapOutcome::Failed(_)
-    ));
-    assert!(matches!(heap_outcome(true, None), HeapOutcome::Failed(_)));
+    assert_eq!(heap_want(Some(larpcity), Some(8.0)), Want::Size(1024));
+    assert_eq!(heap_want(Some(larpcity), Some(12.0)), Want::Size(2048));
+    assert_eq!(heap_want(Some(larpcity), None), Want::Size(1024));
+    assert_eq!(heap_want(Some(vodka), Some(12.0)), Want::Bit);
+    assert_eq!(heap_want(None, Some(12.0)), Want::Bit);
+    let names = ["larp.exe".to_owned(), "larp-ar-core.exe".to_owned()];
+    for want in [
+        heap_want(Some(larpcity), Some(8.0)),
+        heap_want(Some(larpcity), Some(16.0)),
+        heap_want(Some(vodka), None),
+        heap_want(None, None),
+    ] {
+        let args = crate::nv_heap::command_args(want, &names);
+        assert_eq!(args[0], crate::nv_heap::FLAG);
+        assert_eq!(
+            crate::nv_heap::asked(&args[1..]),
+            Ok((want, names.to_vec()))
+        );
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn windows_is_asked_only_when_the_driver_needs_administrator_rights() {
+    use crate::nv_heap::Outcome;
+    let needs = Outcome::Nvapi(crate::nv_heap::INVALID_USER_PRIVILEGE);
+    for retry in [
+        HeapRetry::AsAdministrator,
+        HeapRetry::NotAtPlay,
+        HeapRetry::No,
+    ] {
+        assert_eq!(
+            heap_next(&Outcome::AlreadyOn, retry),
+            HeapNext::Done { changed: false }
+        );
+        assert_eq!(
+            heap_next(&Outcome::Set, retry),
+            HeapNext::Done { changed: true }
+        );
+        assert_eq!(
+            heap_next(&Outcome::NotNvidia, retry),
+            HeapNext::Fail(HeapFail::NotNvidia)
+        );
+        assert_eq!(
+            heap_next(&Outcome::Nvapi(-182), retry),
+            HeapNext::Fail(HeapFail::Nvapi(-182))
+        );
+        assert_eq!(
+            heap_next(&Outcome::Refused, retry),
+            HeapNext::Fail(HeapFail::Helper)
+        );
+        assert_eq!(
+            heap_next(&Outcome::Failed, retry),
+            HeapNext::Fail(HeapFail::Helper)
+        );
+    }
     assert_eq!(
-        heap_way(Ok(Help::Text(larpcity.into()))),
-        Ok(HeapWay::Build(larpcity.into()))
+        heap_next(&needs, HeapRetry::AsAdministrator),
+        HeapNext::Elevate
     );
-    assert_eq!(heap_way(Ok(Help::NoCommand)), Ok(HeapWay::Dvr));
+    assert_eq!(heap_next(&needs, HeapRetry::NotAtPlay), HeapNext::Skip);
     assert_eq!(
-        heap_way(Err("`nv-profile --help` ended with code -1073741819".into())),
-        Err("`nv-profile --help` ended with code -1073741819".into())
+        heap_next(&needs, HeapRetry::No),
+        HeapNext::Fail(HeapFail::Nvapi(-137))
     );
+    assert_eq!(
+        heap_retry(HeapAsk::Player, false),
+        HeapRetry::AsAdministrator
+    );
+    assert_eq!(
+        heap_retry(HeapAsk::Player, true),
+        HeapRetry::AsAdministrator
+    );
+    assert_eq!(heap_retry(HeapAsk::Play, false), HeapRetry::AsAdministrator);
+    assert_eq!(heap_retry(HeapAsk::Play, true), HeapRetry::NotAtPlay);
+}
+
+#[cfg(test)]
+#[test]
+fn a_no_at_windows_prompt_is_remembered_until_the_heap_is_set() {
+    let both = ["vodka.exe".to_owned(), "vodka-ar-core.exe".to_owned()];
+    let list = declined_list("", &both, true);
+    assert_eq!(list, "vodka.exe\nvodka-ar-core.exe\n");
+    assert!(declined_among(&list, &both));
+    assert!(declined_among(&list, &["VODKA-AR-CORE.EXE".to_owned()]));
+    assert!(!declined_among(&list, &["larp.exe".to_owned()]));
+    assert!(!declined_among("", &both));
+    let more = declined_list(&list, &["larp.exe".to_owned()], true);
+    assert_eq!(
+        declined_list(&more, &both, true),
+        "larp.exe\nvodka.exe\nvodka-ar-core.exe\n"
+    );
+    assert_eq!(declined_list(&more, &both, false), "larp.exe\n");
+    assert_eq!(declined_list(" \n\n", &both, false), "");
 }
 
 fn clear_shader_cache_job(
@@ -11983,7 +12236,13 @@ fn run_with_output(
         Err(error) if crate::platform::needs_elevation(&error) => {
             return run_elevated(job, c, spawned);
         }
-        Err(e) => return Err(format!("could not start {:?}: {e}", c.get_program())),
+        Err(e) => {
+            return Err(crate::elevation::blocked_start(
+                &e,
+                &shown_name(Path::new(c.get_program())),
+            )
+            .unwrap_or_else(|| format!("could not start {:?}: {e}", c.get_program())))
+        }
     };
     let _git_run = is_git.then(|| {
         let repo = job.lock().unwrap().repo.clone();
@@ -12206,11 +12465,14 @@ fn run_elevated(
     job.lock().unwrap().log.push(format!(
         "{name} asks for administrator rights: starting it through Windows' administrator prompt. Its output is not shown here."
     ));
-    let status = crate::platform::run_elevated(c, spawned)
-        .map_err(|error| format!("could not start {name} as administrator: {error}"))?
-        .ok_or_else(|| {
-            msg!("{name} needs administrator rights, and Windows' prompt was answered No, so it was not started. Press Play again and choose Yes to start it.")
-        })?;
+    let status = match crate::platform::run_elevated(c, spawned) {
+        Ok(status) => status,
+        Err(crate::elevation::NotRun::Refused) => return Err(msg!("{name} needs administrator rights, and Windows' prompt was answered No, so it was not started. Press Play again and choose Yes to start it.")),
+        Err(crate::elevation::NotRun::Failed(error)) => {
+            return Err(format!("could not start {name} as administrator: {error}"))
+        }
+        Err(blocked) => return Err(blocked.say(&name)),
+    };
     {
         let mut j = job.lock().unwrap();
         let by_launcher = std::mem::take(&mut j.ended_by_launcher);

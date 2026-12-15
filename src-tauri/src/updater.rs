@@ -584,6 +584,8 @@ fn swap_in(update: &DownloadedUpdate, start: Option<bool>) -> Result<(), String>
                 .args(quiet.then_some("--hidden"))
                 .spawn()
             {
+                let error = crate::elevation::blocked_start(&error, crate::brand::NAME)
+                    .unwrap_or_else(|| error.to_string());
                 return Err(restore(msg!("Could not start the new version: {error}")));
             }
         }

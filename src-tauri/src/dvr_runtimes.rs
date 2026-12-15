@@ -510,14 +510,24 @@ fn directx_in(work: &Path, log: &Log) -> Result<(), String> {
             "Microsoft's DirectX installer did not unpack as expected, so nothing was installed."
         ));
     }
-    let code = run_elevated(&setup, "/silent")?;
+    let code = crate::platform::run_as_administrator(&setup, "/silent")
+        .map_err(|not| not_installed(&not, "DXSETUP.exe", log))?;
     log(format!("DXSETUP.exe /silent ended with code {code}."));
     match code {
         0 => Ok(()),
-        1223 => Err(msg!(
-            "The install was cancelled, so nothing was changed. Press Install again and choose Yes on Windows' prompt."
+        _ => Err(msg!(
+            "Microsoft's DirectX installer could not finish. The launcher log has its exit code."
         )),
-        _ => Err(msg!("Microsoft's DirectX installer could not finish. The launcher log has its exit code.")),
+    }
+}
+
+fn not_installed(not: &crate::elevation::NotRun, program: &str, log: &Log) -> String {
+    log(format!("{program} did not run: {not:?}"));
+    match not {
+        crate::elevation::NotRun::Refused => msg!(
+            "The install was cancelled, so nothing was changed. Press Install again and choose Yes on Windows' prompt."
+        ),
+        other => other.say(program),
     }
 }
 
@@ -536,7 +546,8 @@ fn unpack_directx(package: &Path, files: &Path, log: &Log) -> Result<(), String>
     let code = match c.status() {
         Ok(status) => status.code().unwrap_or(-1),
         Err(error) if crate::platform::needs_elevation(&error) => {
-            run_elevated(package, &format!("/Q {target}"))?
+            crate::platform::run_as_administrator(package, &format!("/Q {target}"))
+                .map_err(|not| not_installed(&not, "directx_Jun2010_redist.exe", log))?
         }
         Err(error) => {
             log(format!(
@@ -571,8 +582,9 @@ fn install_vcredist(log: &Log) -> Result<(), String> {
         )
     })?;
     signed_by(&exe, "Microsoft Corporation")?;
-    let code = run_elevated(&exe, "/install /quiet /norestart")?;
+    let ran = crate::platform::run_as_administrator(&exe, "/install /quiet /norestart");
     let _ = fs::remove_file(&exe);
+    let code = ran.map_err(|not| not_installed(&not, "vc_redist.x64.exe", log))?;
     if !matches!(code, 0 | 1638 | 3010) {
         return Err(format!("the Visual C++ installer ended with code {code}"));
     }
@@ -702,36 +714,6 @@ fn signed_by(path: &Path, signer: &str) -> Result<(), String> {
 
 #[cfg(not(windows))]
 fn signed_by(_path: &Path, _signer: &str) -> Result<(), String> {
-    Err("Windows only".into())
-}
-
-#[cfg(windows)]
-fn run_elevated(exe: &Path, args: &str) -> Result<i32, String> {
-    const SCRIPT: &str = "try { $p = Start-Process -FilePath $env:DVR_RUN_FILE -ArgumentList $env:DVR_RUN_ARGS -Verb RunAs -Wait -PassThru -ErrorAction Stop } catch { exit 1223 }; exit $p.ExitCode";
-    let powershell = system32().join(r"WindowsPowerShell\v1.0\powershell.exe");
-    let mut c = Command::new(powershell);
-    c.args([
-        "-NoProfile",
-        "-NonInteractive",
-        "-ExecutionPolicy",
-        "Bypass",
-        "-Command",
-        SCRIPT,
-    ])
-    .env("DVR_RUN_FILE", exe)
-    .env("DVR_RUN_ARGS", args)
-    .stdin(Stdio::null());
-    crate::platform::configure_background_command(&mut c);
-    let status = c
-        .status()
-        .map_err(|e| format!("the installer did not start ({e})"))?;
-    status
-        .code()
-        .ok_or_else(|| "the installer was stopped".to_string())
-}
-
-#[cfg(not(windows))]
-fn run_elevated(_exe: &Path, _args: &str) -> Result<i32, String> {
     Err("Windows only".into())
 }
 

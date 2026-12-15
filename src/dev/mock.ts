@@ -843,9 +843,10 @@ async function act(a: Action): Promise<unknown> {
       state.job = { repo: a.repo, stage: "Setting the NVIDIA shader heap" }
       state.log = [
         "== Setting the NVIDIA shader heap",
-        "Setting the NVIDIA driver's shader heap for C:\\Users\\player\\AppData\\Local\\DVR Launcher\\target\\larp\\release\\larp.exe to 2048 MB (larp.exe nv-profile --mb 2048), through Windows' administrator prompt.",
-        "nv-profile: shader heap for larp.exe is 2048 MiB (profile \"Larp (shader heap)\")",
-        "The NVIDIA shader heap for C:\\Users\\player\\AppData\\Local\\DVR Launcher\\target\\larp\\release\\larp.exe is set to 2048 MB.",
+        "C:\\Users\\player\\AppData\\Local\\DVR Launcher\\target\\larp\\release\\larp.exe sets the NVIDIA shader heap with `nv-profile --mb`. DVR writes the same driver setting, 2048 MB, with its own code, so the build never runs as administrator.",
+        "Reading NVIDIA's driver settings for larp.exe and larp-ar-core.exe first, without administrator rights (setting 0x001ABC0F, at least 2048 MB; a program without a profile goes into \"Larp (shader heap)\").",
+        "The NVIDIA shader heap was already on for larp.exe and larp-ar-core.exe, so nothing was changed and Windows was not asked for administrator rights.",
+        "larp.exe: profile \"Larp (shader heap)\", shader heap 2048 MiB (0x80000000)",
       ]
       setTimeout(() => {
         state.job = { repo: a.repo, stage: "NVIDIA shader heap set" }

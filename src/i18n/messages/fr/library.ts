@@ -357,7 +357,7 @@ export default {
     controlsXbox: "Manette Xbox",
     controlsPlayStation: "Manette PlayStation",
     shaderHeap: "Tas de shaders NVIDIA",
-    shaderHeapHint: "Agrandit le tas de shaders du pilote NVIDIA pour ce build, contre le plantage juste après l'écran de chargement (0x887A0005). Les builds qui acceptent une taille reçoivent {mb} Mo ; les autres activent leur propre tas plus grand. Windows demande les droits d'administrateur ; une fois suffit.",
+    shaderHeapHint: "Agrandit le tas de shaders du pilote NVIDIA pour ce build, contre le plantage juste après l'écran de chargement (0x887A0005). Les builds qui acceptent une taille reçoivent au moins {mb} Mo ; les autres activent leur propre tas plus grand. Windows ne demande les droits d'administrateur que si le pilote ne l'a pas encore ; une fois suffit.",
     shaderHeapSet: "Régler",
     memory: "Économie de mémoire",
     memoryHint: "Rend plus tôt au système la mémoire inutilisée, contre les plantages par manque de mémoire sur les PC de 16 Go ; cela n’augmente pas les images par seconde. Très légère limite aussi les textures, pour les cartes de 8 Go. Les builds sans ces options les ignorent.",

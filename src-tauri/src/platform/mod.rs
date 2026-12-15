@@ -585,7 +585,7 @@ pub(crate) fn free_bytes(dir: &Path) -> Option<u64> {
     }
 }
 
-pub(crate) fn run_setup(program: &Path, arguments: &str) -> Result<i32, String> {
+pub(crate) fn run_setup(program: &Path, arguments: &str) -> Result<i32, crate::elevation::NotRun> {
     #[cfg(windows)]
     {
         windows::run_setup(program, arguments)
@@ -593,7 +593,26 @@ pub(crate) fn run_setup(program: &Path, arguments: &str) -> Result<i32, String> 
     #[cfg(not(windows))]
     {
         let _ = (program, arguments);
-        Err("A Windows setup runs on Windows only.".into())
+        Err(crate::elevation::NotRun::Failed(
+            "A Windows setup runs on Windows only.".into(),
+        ))
+    }
+}
+
+pub(crate) fn run_as_administrator(
+    program: &Path,
+    arguments: &str,
+) -> Result<i32, crate::elevation::NotRun> {
+    #[cfg(windows)]
+    {
+        windows::run_as_administrator(program, arguments)
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = (program, arguments);
+        Err(crate::elevation::NotRun::Failed(
+            "Starting a program as administrator is for Windows only.".into(),
+        ))
     }
 }
 
@@ -604,7 +623,7 @@ pub(crate) fn needs_elevation(error: &std::io::Error) -> bool {
 pub(crate) fn run_elevated(
     c: &Command,
     started: impl FnOnce(u32),
-) -> Result<Option<std::process::ExitStatus>, String> {
+) -> Result<std::process::ExitStatus, crate::elevation::NotRun> {
     #[cfg(windows)]
     {
         windows::run_elevated(c, started)
@@ -612,7 +631,33 @@ pub(crate) fn run_elevated(
     #[cfg(not(windows))]
     {
         let _ = (c, started);
-        Err("Starting a program as administrator is for Windows only.".into())
+        Err(crate::elevation::NotRun::Failed(
+            "Starting a program as administrator is for Windows only.".into(),
+        ))
+    }
+}
+
+pub(crate) fn registry_dword(machine: bool, key: &str, value: &str) -> Option<u32> {
+    #[cfg(windows)]
+    {
+        windows::registry_dword(machine, key, value)
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = (machine, key, value);
+        None
+    }
+}
+
+pub(crate) fn zone_identifier(path: &Path) -> Option<Vec<u8>> {
+    #[cfg(windows)]
+    {
+        windows::zone_identifier(path)
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = path;
+        None
     }
 }
 
@@ -1051,6 +1096,16 @@ mod tests {
         assert!(dirs.contains(&PathBuf::from("/run/user/1000/snap.discord")));
         assert!(dirs.contains(&PathBuf::from("/tmp")));
         assert!(!dirs.contains(&PathBuf::from("")));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn registry_numbers_are_read_only_from_dword_values() {
+        let version = r"SOFTWARE\Microsoft\Windows NT\CurrentVersion";
+        assert!(registry_dword(true, version, "CurrentMajorVersionNumber").is_some_and(|v| v >= 10));
+        assert_eq!(registry_dword(true, version, "ProductName"), None);
+        assert_eq!(registry_dword(true, version, "NoSuchValueForDvr"), None);
+        assert_eq!(registry_dword(true, r"SOFTWARE\NoSuchKeyForDvr", "x"), None);
     }
 
     #[test]

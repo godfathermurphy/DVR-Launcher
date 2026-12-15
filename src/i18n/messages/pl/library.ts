@@ -356,7 +356,7 @@ export default {
     controlsXbox: "Kontroler Xbox",
     controlsPlayStation: "Kontroler PlayStation",
     shaderHeap: "Sterta shaderów NVIDIA",
-    shaderHeapHint: "Powiększa stertę shaderów sterownika NVIDIA dla tego builda, przeciw awarii zaraz po ekranie ładowania (0x887A0005). Buildy przyjmujące rozmiar dostają {mb} MB; inne włączają własną większą stertę. Windows prosi o uprawnienia administratora; raz wystarczy.",
+    shaderHeapHint: "Powiększa stertę shaderów sterownika NVIDIA dla tego builda, przeciw awarii zaraz po ekranie ładowania (0x887A0005). Buildy przyjmujące rozmiar dostają co najmniej {mb} MB; inne włączają własną większą stertę. Windows prosi o uprawnienia administratora tylko wtedy, gdy sterownik jeszcze tego nie ma; raz wystarczy.",
     shaderHeapSet: "Ustaw",
     memory: "Oszczędzanie pamięci",
     memoryHint: "Szybciej oddaje nieużywaną pamięć systemowi, co zapobiega awariom z braku pamięci na PC z 16 GB; nie zwiększa liczby klatek. Bardzo lekkie ogranicza też tekstury, dla kart 8 GB. Kompilacje bez tych przełączników je ignorują.",

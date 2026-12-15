@@ -359,7 +359,7 @@ export default {
     "controlsXbox": "Xbox kumandası",
     "controlsPlayStation": "PlayStation kumandası",
     "shaderHeap": "NVIDIA gölgelendirici yığını",
-    "shaderHeapHint": "Bu yapı için NVIDIA sürücüsünün gölgelendirici yığınını büyütür; yükleme ekranından hemen sonraki çökmeye karşı (0x887A0005). Boyut alan yapılar {mb} MB alır; diğerleri kendi büyük yığınlarını açar. Windows yönetici izni ister; bir kez yeterli.",
+    "shaderHeapHint": "Bu yapı için NVIDIA sürücüsünün gölgelendirici yığınını büyütür; yükleme ekranından hemen sonraki çökmeye karşı (0x887A0005). Boyut alan yapılar en az {mb} MB alır; diğerleri kendi büyük yığınlarını açar. Windows yalnızca sürücüde bu ayar henüz yoksa yönetici izni ister; bir kez yeterli.",
     "shaderHeapSet": "Ayarla",
     "memory": "Bellek tasarrufu",
     "memoryHint": "Boştaki belleği sisteme daha erken geri verir; 16 GB bilgisayarlarda bellek yetersizliği çökmelerine karşı işe yarar, kare hızını artırmaz. Çok hafif ayrıca 8 GB kartlar için dokuları sınırlar. Bu anahtarları desteklemeyen derlemeler onları yok sayar.",

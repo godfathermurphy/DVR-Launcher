@@ -357,7 +357,7 @@ export default {
     controlsXbox: "Xbox-kontroller",
     controlsPlayStation: "PlayStation-kontroller",
     shaderHeap: "NVIDIA shader-halom",
-    shaderHeapHint: "Megnöveli az NVIDIA-illesztőprogram shader-heapjét ennél a buildnél, a betöltőképernyő utáni összeomlás ellen (0x887A0005). A méretet elfogadó buildek {mb} MB-ot kapnak, a többiek a saját nagyobb heapjüket kapcsolják be. A Windows rendszergazdai jogot kér; egyszer elég.",
+    shaderHeapHint: "Megnöveli az NVIDIA-illesztőprogram shader-heapjét ennél a buildnél, a betöltőképernyő utáni összeomlás ellen (0x887A0005). A méretet elfogadó buildek legalább {mb} MB-ot kapnak, a többiek a saját nagyobb heapjüket kapcsolják be. A Windows csak akkor kér rendszergazdai jogot, ha az illesztőprogramban még nincs meg; egyszer elég.",
     shaderHeapSet: "Beállítás",
     memory: "Memóriatakarékos mód",
     memoryHint: "Hamarabb visszaadja a használaton kívüli memóriát a rendszernek, így 16 GB-os gépen ritkább lehet a memóriahiány miatti összeomlás. A képkockasebességet nem növeli. A fokozottan takarékos mód a textúrák méretét is korlátozza a 8 GB-os kártyákhoz. A kapcsolók csak az azokat támogató verziókban hatnak.",

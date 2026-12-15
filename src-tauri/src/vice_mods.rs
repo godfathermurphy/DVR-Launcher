@@ -414,8 +414,13 @@ fn start(program: &Path) -> Result<(), String> {
             crate::platform::open_url(&program.display().to_string())
         }
         Err(error) => {
+            let name = program
+                .file_name()
+                .map(|name| name.to_string_lossy().into_owned())
+                .unwrap_or_default();
             let program = program.display();
-            Err(msg!("Could not start {program}: {error}"))
+            Err(crate::elevation::blocked_start(&error, &name)
+                .unwrap_or_else(|| msg!("Could not start {program}: {error}")))
         }
     }
 }
