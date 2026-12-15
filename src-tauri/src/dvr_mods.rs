@@ -39,8 +39,28 @@ struct ApiAsset {
     digest: Option<String>,
 }
 
+const MISS_KEEP: Duration = Duration::from_secs(10 * 60);
+
 type Cache = HashMap<String, (Instant, Option<Release>)>;
 static CACHE: Mutex<Option<Cache>> = Mutex::new(None);
+
+fn kept_release(key: &str) -> Option<Option<Release>> {
+    CACHE
+        .lock()
+        .unwrap()
+        .get_or_insert_with(HashMap::new)
+        .get(key)
+        .filter(|(until, _)| Instant::now() < *until)
+        .map(|(_, found)| found.clone())
+}
+
+fn keep_release(key: String, found: &Option<Release>, keep: Duration) {
+    CACHE
+        .lock()
+        .unwrap()
+        .get_or_insert_with(HashMap::new)
+        .insert(key, (Instant::now() + keep, found.clone()));
+}
 
 fn valid(repo: &str) -> bool {
     let mut parts = repo.split('/');
@@ -96,6 +116,14 @@ fn gitea(repo: &str) -> Option<Release> {
 }
 
 pub(crate) fn releases(repos: &[String]) -> Vec<Release> {
+    releases_with(repos, gitea, |url| crate::github::get(url, MAX_BODY))
+}
+
+fn releases_with(
+    repos: &[String],
+    gitea: impl Fn(&str) -> Option<Release>,
+    github: impl Fn(&str) -> Result<Vec<u8>, crate::github::Error>,
+) -> Vec<Release> {
     let mut out = Vec::new();
     for repo in repos
         .iter()
@@ -103,21 +131,12 @@ pub(crate) fn releases(repos: &[String]) -> Vec<Release> {
         .take(4)
     {
         let key = repo.to_ascii_lowercase();
-        let kept = CACHE
-            .lock()
-            .unwrap()
-            .get_or_insert_with(HashMap::new)
-            .get(&key)
-            .cloned();
-        let found = match kept {
-            Some((at, found)) if at.elapsed() < KEEP => found,
-            _ => {
+        let found = match kept_release(&key) {
+            Some(found) => found,
+            None => {
                 let found = gitea(repo);
-                CACHE
-                    .lock()
-                    .unwrap()
-                    .get_or_insert_with(HashMap::new)
-                    .insert(key, (Instant::now(), found.clone()));
+                let keep = if found.is_some() { KEEP } else { MISS_KEEP };
+                keep_release(key, &found, keep);
                 found
             }
         };
@@ -125,31 +144,71 @@ pub(crate) fn releases(repos: &[String]) -> Vec<Release> {
     }
     for repo in repos.iter().filter(|r| valid(r)).take(MAX_REPOS) {
         let key = repo.to_ascii_lowercase();
-        if let Some((at, kept)) = CACHE
-            .lock()
-            .unwrap()
-            .get_or_insert_with(HashMap::new)
-            .get(&key)
-        {
-            if at.elapsed() < KEEP {
-                out.extend(kept.clone());
-                continue;
-            }
+        if let Some(found) = kept_release(&key) {
+            out.extend(found);
+            continue;
         }
         let url = format!("https://api.github.com/repos/{repo}/releases/latest");
-        let found = match crate::github::get(&url, MAX_BODY) {
-            Ok(body) => parse(repo, &body),
-            Err(crate::github::Error::Status(404)) => None,
-            Err(_) => break,
+        let (found, keep) = match github(&url) {
+            Ok(body) => (parse(repo, &body), KEEP),
+            Err(crate::github::Error::Status(404)) => (None, KEEP),
+            Err(crate::github::Error::Limited(_)) => break,
+            Err(_) => (None, MISS_KEEP),
         };
-        CACHE
-            .lock()
-            .unwrap()
-            .get_or_insert_with(HashMap::new)
-            .insert(key, (Instant::now(), found.clone()));
+        keep_release(key, &found, keep);
         out.extend(found);
     }
     out
+}
+
+#[cfg(test)]
+#[test]
+fn one_failing_repo_does_not_stop_the_release_lookup() {
+    let body = br#"{"tag_name":"v1.1.0","name":"","published_at":"2026-12-10T00:00:00Z","html_url":"https://github.com/t-lookup/after/releases/tag/v1.1.0","assets":[]}"#;
+    let repos: Vec<String> = [
+        "t-lookup/moved",
+        "t-lookup/after",
+        "t-lookup/limited",
+        "t-lookup/never",
+    ]
+    .iter()
+    .map(|r| r.to_string())
+    .collect();
+    let asked = std::cell::RefCell::new(Vec::<String>::new());
+    let found = releases_with(
+        &repos,
+        |_| None,
+        |url| {
+            asked.borrow_mut().push(url.to_owned());
+            if url.contains("/moved/") {
+                Err(crate::github::Error::Status(301))
+            } else if url.contains("/limited/") {
+                Err(crate::github::Error::Limited(0))
+            } else {
+                Ok(body.to_vec())
+            }
+        },
+    );
+    let tags: Vec<&str> = found.iter().map(|r| r.tag.as_str()).collect();
+    assert_eq!(tags, ["v1.1.0"]);
+    assert_eq!(asked.borrow().len(), 3);
+    let again = releases_with(
+        &repos,
+        |_| None,
+        |url| {
+            asked.borrow_mut().push(url.to_owned());
+            Err(crate::github::Error::Status(500))
+        },
+    );
+    assert_eq!(again.len(), 1);
+    let later: Vec<String> = asked.borrow()[3..].to_vec();
+    assert_eq!(
+        later,
+        [
+            "https://api.github.com/repos/t-lookup/limited/releases/latest",
+            "https://api.github.com/repos/t-lookup/never/releases/latest"
+        ]
+    );
 }
 
 #[derive(Clone, Serialize, Debug)]
@@ -725,6 +784,34 @@ fn flagged(flag: &serde_json::Value) -> bool {
     }
 }
 
+fn players_vouch(vote: &serde_json::Value) -> bool {
+    let yes = vote["yes"].as_u64().unwrap_or(0);
+    let all = vote["n"].as_u64().unwrap_or(yes).max(yes);
+    let own = u64::from(vote["dev"].as_bool().unwrap_or(false));
+    yes.saturating_sub(own) > 0 && yes * 2 > all
+}
+
+#[cfg(test)]
+#[test]
+fn a_port_counts_as_working_only_when_players_besides_the_developer_say_so() {
+    let body = br#"{"mods":[
+        {"id":"coop","name":"Co-op","repo":"v/coop","category":"multiplayer","works":[{"build":"cnf","name":"LarpCity","yes":1,"n":4,"dev":true},{"build":"larp-amd","name":"larp-amd","yes":2,"n":2}],"gh":{"description":"Story co-op."}},
+        {"id":"own","name":"Own word","repo":"o/own","category":"fun","works":[{"build":"vodka","name":"vodka","yes":1,"n":1,"dev":true}],"gh":{"description":"Fun."}},
+        {"id":"split","name":"Split","repo":"s/split","category":"fun","works":[{"build":"cnf","name":"LarpCity","yes":2,"n":4,"dev":true},{"build":"vodka","name":"vodka","yes":3,"n":5,"dev":true}],"gh":{"description":"Fun."}}
+    ]}"#;
+    let mods = parse_portwatch(body);
+    let seen = |id: &str| {
+        let m = mods.iter().find(|m| m.id == id).unwrap();
+        (m.works.clone(), m.trust.clone())
+    };
+    assert_eq!(
+        seen("pw-coop"),
+        (vec!["larp-amd".to_owned()], "B".to_owned())
+    );
+    assert_eq!(seen("pw-own"), (Vec::<String>::new(), "C".to_owned()));
+    assert_eq!(seen("pw-split"), (vec!["vodka".to_owned()], "B".to_owned()));
+}
+
 pub(crate) fn parse_portwatch(body: &[u8]) -> Vec<CatalogMod> {
     let Ok(v) = serde_json::from_slice::<serde_json::Value>(body) else {
         return Vec::new();
@@ -761,7 +848,7 @@ pub(crate) fn parse_portwatch(body: &[u8]) -> Vec<CatalogMod> {
                 .as_array()
                 .into_iter()
                 .flatten()
-                .filter(|x| x["yes"].as_u64().unwrap_or(0) > 0)
+                .filter(|x| players_vouch(x))
                 .filter_map(|x| x["name"].as_str().map(str::trim))
                 .filter(|n| !n.is_empty() && n.len() <= 40)
                 .map(str::to_owned)
@@ -960,9 +1047,55 @@ fn repo_key(repo: &str) -> String {
         .to_ascii_lowercase()
 }
 
+const HIDDEN: &[&str] = &[
+    "geckomacabre/conch",
+    "ianjos1993/tekilalaunchergtavi",
+    "kxbqn03/sixm-pro",
+    "jalquezar/scarlettlauncher",
+    "poxaricky/vicemp-gtavi",
+    "peagag/gta6-coop-mod",
+    "altify-developing/altify-mp",
+    "wesmagador/gta6-mp",
+    "git.gtahub.st/saiukiawtff/sixonline",
+];
+
+fn hidden(repo: &str) -> bool {
+    HIDDEN.contains(&repo_key(repo).as_str())
+}
+
+#[cfg(test)]
+#[test]
+fn unsafe_online_projects_never_reach_the_library() {
+    let mod_at = |repo: &str| CatalogMod {
+        id: repo.to_owned(),
+        keys: Vec::new(),
+        name: repo.to_owned(),
+        summary: String::new(),
+        category: "online".into(),
+        kind: "mod".into(),
+        version: None,
+        license: None,
+        repo: repo.to_owned(),
+        trust: "C".into(),
+        checked: false,
+        updated: None,
+        adult: false,
+        works: Vec::new(),
+        needs: None,
+    };
+    let out = merge_catalogs(vec![vec![
+        mod_at("https://github.com/Geckomacabre/conch"),
+        mod_at("https://github.com/kxbqn03/sixm-pro/"),
+        mod_at("https://git.gtahub.st/saiukiawtff/SixOnline"),
+        mod_at("https://github.com/traidy2222/sixm"),
+    ]]);
+    let names: Vec<&str> = out.iter().map(|m| m.name.as_str()).collect();
+    assert_eq!(names, ["https://github.com/traidy2222/sixm"]);
+}
+
 pub(crate) fn merge_catalogs(lists: Vec<Vec<CatalogMod>>) -> Vec<CatalogMod> {
     let mut out: Vec<CatalogMod> = Vec::new();
-    for m in lists.into_iter().flatten() {
+    for m in lists.into_iter().flatten().filter(|m| !hidden(&m.repo)) {
         let key = repo_key(&m.repo);
         match out.iter_mut().find(|o| repo_key(&o.repo) == key) {
             Some(o) => {
