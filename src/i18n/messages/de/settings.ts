@@ -202,7 +202,8 @@ export default {
     "savesOwnHint": "Hier speichert jeder Build seine eigenen Spielstände. Wähle einen Ordner aus, um die Spielstände gemeinsam für alle Builds zu verwenden.",
     "savesOwn": "Eigener Ordner je Build",
     "saveProtection": "Spielstandschutz",
-    "saveProtectionHint": "Vor Updates oder dem Zurücksetzen eines verwalteten Builds wird eine überprüfte Sicherung des aktiven Spielstands erstellt.",
+    "saveProtectionHint": "DVR kopiert deine Geschichte selbst vor jedem Update, jeder Rückkehr und jeder Deinstallation sowie rund um jede Sitzung. Das lässt sich nicht ausschalten.",
+    "alwaysOn": "Immer an",
     "backgrounds": "Hintergrundbilder",
     "backgroundsHint": "Lege hier .jpg- oder .png-Bilder ab. Sie werden als Hintergrundbilder für alle Projekte angezeigt."
   },

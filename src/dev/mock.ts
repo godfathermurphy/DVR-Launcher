@@ -139,7 +139,6 @@ const state = {
   autoplay: (params.get("autoplay") ? SAMPLE[1]?.repo ?? null : null) as string | null,
   notice: params.get("notice") !== "0",
   skipUpdateWarning: false,
-  saveProtection: false,
   agentAccess: false,
   developer: { on: false, keep_log_history: false, verbose_builds: false, diagnostics_builds: false },
   agentRunner: { on: false, agent: "claude", auto: false, repo: "", running: false, events: [] as AgentEvent[], pending: [] as string[] },
@@ -422,7 +421,6 @@ function snapshot(): Snapshot {
           ? "/Users/you/Library/Application Support/DVR Launcher/backgrounds"
           : "C:\\Users\\you\\AppData\\Local\\DVR Launcher\\backgrounds",
       skip_update_warning: state.skipUpdateWarning,
-      save_protection: state.saveProtection,
       agent_access: state.agentAccess,
       developer: {
         ...state.developer,
@@ -1141,8 +1139,9 @@ async function act(a: Action): Promise<unknown> {
     case "set_update_warning":
       state.skipUpdateWarning = !a.show
       break
-    case "set_save_protection":
-      state.saveProtection = a.enabled
+    case "copy_story":
+    case "change_without_copy":
+    case "dismiss_story_notice":
       break
     case "set_agent_access":
       state.agentAccess = a.enabled

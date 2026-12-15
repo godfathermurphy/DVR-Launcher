@@ -263,7 +263,7 @@ export function SettingsView() {
             {s.saves_shared && <Button size="sm" variant="ghost" disabled={busy} onClick={() => void run({ type: "use_default_saves_dir" })}>{t("settings.storage.savesOwn")}</Button>}
           </Row>
           <Row label={t("settings.storage.saveProtection")} hint={t("settings.storage.saveProtectionHint")}>
-            <Switch checked={s.save_protection} onCheckedChange={(enabled) => void run({ type: "set_save_protection", enabled })} aria-label={t("settings.storage.saveProtection")} />
+            <span className="rounded-full bg-[#35d49a]/15 px-2.5 py-0.5 text-[11px] text-[#7ee6bf]">{t("settings.storage.alwaysOn")}</span>
           </Row>
           <Row label={t("settings.storage.backgrounds")} hint={t("settings.storage.backgroundsHint")}>
             <Button size="sm" onClick={() => void run({ type: "open", what: "backgrounds" })}><FolderOpen /> {t("common.openFolder")}</Button>

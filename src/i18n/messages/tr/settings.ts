@@ -202,7 +202,8 @@ export default {
     "savesOwnHint": "Her derleme kendi kayıtlarını burada tutar. Tüm derlemelerin aynı kayıtları paylaşması için bir klasör seç.",
     "savesOwn": "Her derlemeye bir tane",
     "saveProtection": "Kayıt koruması",
-    "saveProtectionHint": "Yönetilen bir derlemeyi güncellemeden ya da geri yüklemeden önce etkin kaydın yedeğini doğrula.",
+    "saveProtectionHint": "DVR her güncelleme, geri alma ve kaldırmadan önce ve her oturumun öncesinde ve sonrasında hikâyenizi kendisi kopyalar. Kapatılamaz.",
+    "alwaysOn": "Her zaman açık",
     "backgrounds": "Arka plan resimleri",
     "backgroundsHint": "Buraya .jpg ya da .png resimler koy; her projenin arkasında görünürler."
   },

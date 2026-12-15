@@ -389,6 +389,7 @@ export interface Project {
     notes: string
   }
   cache_from?: CacheSource[]
+  story?: StoryStatus | null
 }
 
 export type CacheWay = "move" | "copy"
@@ -477,7 +478,6 @@ export interface Snapshot {
     spec_vram_gb: number | null
     backgrounds_dir: string
     skip_update_warning: boolean
-    save_protection: boolean
     agent_access: boolean
     developer: DeveloperView
     acknowledged: ResponsibilityId[]
@@ -517,6 +517,7 @@ export interface Snapshot {
     live?: LiveStats | null
     log_lines: number
     import_error: string | null
+    story_blocked?: { change: string; reason: string } | null
   }
   active_builds: number
   bulk: {
@@ -546,6 +547,7 @@ export interface Snapshot {
   autoplay: string | null
   settings_set_aside: string | null
   brought_over: BroughtOver | null
+  story_notices?: { id: number; text: string }[]
 }
 
 export interface BroughtOver {
@@ -943,7 +945,9 @@ export type Action =
   | { type: "rollback"; repo: string }
   | { type: "install_version"; repo: string; version: string }
   | { type: "set_update_warning"; show: boolean }
-  | { type: "set_save_protection"; enabled: boolean }
+  | { type: "copy_story"; repo: string }
+  | { type: "change_without_copy"; repo: string; change: string }
+  | { type: "dismiss_story_notice"; id: number }
   | { type: "set_agent_access"; enabled: boolean }
   | { type: "set_developer"; developer_mode?: boolean; keep_log_history?: boolean; verbose_builds?: boolean; diagnostics_builds?: boolean }
   | { type: "install_dev_tool"; id: string }
@@ -1280,4 +1284,12 @@ export interface LiveStats {
   making: number | null
   history: number[]
   collapse: LiveCollapse | null
+}
+
+export type StoryStatus = {
+  copying: boolean
+  has_story: boolean
+  last_copy: number | null
+  failed: { at: number | null; reason: string | null; code: string; text: string } | null
+  over_budget: number | null
 }

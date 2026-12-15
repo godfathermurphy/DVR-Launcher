@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react"
 import { useShallow } from "zustand/react/shallow"
 import { motion } from "motion/react"
-import { ArchiveRestore, ArrowDownToLine, BookMarked, FolderOpen, Link2, Loader2, Save, ShieldCheck, Unlink } from "lucide-react"
+import { ArchiveRestore, ArrowDownToLine, BookMarked, FolderOpen, Link2, Loader2, Save, ShieldCheck, Unlink, X } from "lucide-react"
 import { toast } from "sonner"
 import { restoreBackup } from "@/features/dialogs/save-import"
 import { useT } from "@/i18n"
@@ -135,19 +135,28 @@ function Bring({ repo }: { repo: string }) {
 function Backups({ repo }: { repo: string }) {
   const t = useT()
   const [list, setList] = useState<SaveBackup[] | null>(null)
-  const protection = useStore((s) => s.snap?.settings.save_protection ?? false)
+  const story = useStore((s) => (s.snap ? allProjects(s.snap).find((p) => p.repo === repo)?.story ?? null : null))
+  const notices = useStore(useShallow((s) => s.snap?.story_notices ?? []))
   const load = () => void run<SaveBackup[]>({ type: "save_backups", repo }).then((l) => setList(l ?? []))
-  useEffect(load, [repo])
+  useEffect(load, [repo, story?.last_copy])
   return (
     <Card
       title={t("dvr.progress.backups")}
       icon={ShieldCheck}
-      aside={
-        <button type="button" onClick={() => void run({ type: "set_save_protection", enabled: !protection })} className={cn("rounded-full px-2.5 py-0.5 text-[11px]", protection ? "bg-[#35d49a]/15 text-[#7ee6bf]" : "bg-white/[0.07] text-fg-3")}>
-          {protection ? t("dvr.progress.protectionOn") : t("dvr.progress.protectionOff")}
-        </button>
-      }
+      aside={story?.failed ? (
+        <button type="button" onClick={() => void run({ type: "copy_story", repo })} className="rounded-full bg-[#f5b544]/15 px-2.5 py-0.5 text-[11px] text-[#f5c46b] hover:bg-[#f5b544]/25">{t("dvr.progress.copyNow")}</button>
+      ) : (
+        <span className="rounded-full bg-[#35d49a]/15 px-2.5 py-0.5 text-[11px] text-[#7ee6bf]">{story?.copying ? t("dvr.progress.copying") : t("dvr.progress.protectedAuto")}</span>
+      )}
     >
+      {story?.failed && <p className="mb-2 text-[12.5px] text-[#f5c46b]" dir="auto">{t("dvr.progress.copyFailed")}: {story.failed.text}</p>}
+      {notices.map((n) => (
+        <div key={n.id} className="mb-2 flex items-start gap-2 rounded-xl border border-[#f5b544]/25 bg-[#f5b544]/[0.06] px-3 py-2 text-[12.5px] text-[#f5c46b]">
+          <span className="min-w-0 flex-1" dir="auto">{n.text}</span>
+          <button type="button" onClick={() => void run({ type: "dismiss_story_notice", id: n.id })} aria-label={t("common.close")} className="text-fg-3 hover:text-fg"><X className="size-3.5" /></button>
+        </div>
+      ))}
+      {story?.last_copy ? <p className="mb-2 text-[12px] text-fg-3">{t("dvr.progress.lastCopy", { when: when(story.last_copy) })}</p> : null}
       {list === null ? <Loader2 className="size-4 animate-spin text-fg-3" /> : list.length === 0 ? <p className="text-[13px] text-fg-3">{t("dvr.progress.noBackups")}</p> : (
         <div className="space-y-1.5">
           {list.slice(0, 6).map((b) => (
