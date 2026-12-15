@@ -17,6 +17,7 @@ pub(crate) struct Facts {
     pub display: Option<(u32, u32)>,
     pub hz: Option<u32>,
     pub nvidia_driver: Option<(u32, u32)>,
+    pub collapse_fix: Option<bool>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -42,6 +43,8 @@ pub(crate) struct Measured {
     pub vram: Option<f64>,
     pub busy: Option<f64>,
     pub minutes: f64,
+    #[serde(default)]
+    pub collapsed: Option<f64>,
 }
 
 pub(crate) fn measured_path(workspace: &Path, slug: &str) -> PathBuf {
@@ -184,7 +187,10 @@ enum Room {
 
 fn room(f: &Facts, m: &Measured) -> Option<Room> {
     let tier = tier(f.vram_gb)?;
-    if m.busy.is_some_and(|b| b >= FG_FULL_BUSY) || m.vram.is_some_and(|v| v >= FG_FULL_VRAM) {
+    if m.collapsed.is_some()
+        || m.busy.is_some_and(|b| b >= FG_FULL_BUSY)
+        || m.vram.is_some_and(|v| v >= FG_FULL_VRAM)
+    {
         return Some(Room::Full);
     }
     let memory_limit = if tier <= Tier::Gb8 { 0.80 } else { 0.85 };
@@ -246,7 +252,14 @@ fn generation_by_measure(
         }
     };
     match (room, fitting(f, m)) {
-        (Room::Full, _) if on => set(out, "off", "fgFull"),
+        (Room::Full, _) if on => {
+            let why = if m.collapsed.is_some() {
+                "fgCollapse"
+            } else {
+                "fgFull"
+            };
+            set(out, "off", why);
+        }
         (Room::Free, Some(times)) => {
             let why = match times {
                 4 => "mfg4x",
@@ -273,7 +286,7 @@ fn generation_by_measure(
 }
 
 fn adjust(out: &mut Vec<Pick>, m: &Measured, defs: &[Def], now: &dyn Fn(&str) -> String) {
-    if !m.vram.is_some_and(|v| v >= 0.92) {
+    if !(m.collapsed.is_some() || m.vram.is_some_and(|v| v >= 0.92)) {
         return;
     }
     let texture = out
@@ -296,7 +309,11 @@ fn adjust(out: &mut Vec<Pick>, m: &Measured, defs: &[Def], now: &dyn Fn(&str) ->
         out.push(Pick {
             key: "texture_detail".to_owned(),
             value: next.to_owned(),
-            why: "measuredVram",
+            why: if m.collapsed.is_some() {
+                "texCollapse"
+            } else {
+                "measuredVram"
+            },
         });
     }
 }
@@ -653,8 +670,14 @@ pub(crate) fn advice(
     let mut out = Vec::new();
     let mut say = |key: &'static str, value: Option<String>| out.push(Advice { key, value });
     let tier = tier(f.vram_gb);
-    if larpcity.is_some_and(|v| v < (1, 3, 1)) && tier.is_some_and(|t| t <= Tier::Gb8) {
+    if let Some(minute) = measured.and_then(|m| m.collapsed) {
+        say("collapse", Some(format!("{minute:.0}")));
+    }
+    let small = tier.is_some_and(|t| t <= Tier::Gb8);
+    if larpcity.is_some_and(|v| v < (1, 3, 1)) && small {
         say("update", Some("v1.3.1".to_owned()));
+    } else if f.collapse_fix == Some(false) && small {
+        say("updateFix", None);
     }
     if let Some((major, minor)) = f.nvidia_driver.filter(|v| (616..621).contains(&v.0)) {
         say("driver", Some(format!("{major}.{minor:02}")));
@@ -1022,6 +1045,7 @@ mod tests {
                     vram: Some(0.99),
                     busy: Some(99.0),
                     minutes: 30.0,
+                    collapsed: None,
                 }),
                 &fresh,
             );
@@ -1041,6 +1065,7 @@ mod tests {
             vram: Some(0.97),
             busy: Some(90.0),
             minutes: 20.0,
+            collapsed: None,
         };
         let p = tuned(&f, &larp(), Some(&full), &fresh);
         assert_eq!(get(&p, "texture_detail"), Some("2 levels down"));
@@ -1056,6 +1081,72 @@ mod tests {
     }
 
     #[test]
+    fn a_session_whose_frame_rate_collapsed_steps_the_next_start_down() {
+        let rtx40 = card("NVIDIA GeForce RTX 4060", Vendor::Nvidia, 8.0);
+        let fell = Measured {
+            fps: 38.0,
+            low: Some(30.0),
+            vram: None,
+            busy: Some(70.0),
+            minutes: 40.0,
+            collapsed: Some(18.0),
+        };
+        let with = |key: &str| match key {
+            "frame_generation" => "2x".to_owned(),
+            "texture_detail" => "full".to_owned(),
+            _ => "default".to_owned(),
+        };
+        let p = tuned(&rtx40, &larp(), Some(&fell), &with);
+        assert_eq!(get(&p, "frame_generation"), Some("off"));
+        assert!(p
+            .iter()
+            .any(|x| x.key == "frame_generation" && x.why == "fgCollapse"));
+        assert!(p
+            .iter()
+            .any(|x| x.key == "texture_detail" && x.why == "texCollapse"));
+        let steady = Measured {
+            collapsed: None,
+            ..fell
+        };
+        let p = tuned(&rtx40, &larp(), Some(&steady), &with);
+        assert!(!p
+            .iter()
+            .any(|x| x.why == "fgCollapse" || x.why == "texCollapse"));
+        let said = advice(&rtx40, None, Some(&fell), &fresh);
+        assert_eq!(
+            said.first().map(|a| (a.key, a.value.as_deref())),
+            Some(("collapse", Some("18")))
+        );
+        assert!(!advice(&rtx40, None, Some(&steady), &fresh)
+            .iter()
+            .any(|a| a.key == "collapse"));
+    }
+
+    #[test]
+    fn builds_without_the_collapse_fix_are_told_to_update() {
+        let mut small = card("NVIDIA GeForce RTX 4060", Vendor::Nvidia, 8.0);
+        let keys = |f: &Facts, larpcity| -> Vec<&'static str> {
+            advice(f, larpcity, None, &fresh)
+                .iter()
+                .map(|a| a.key)
+                .collect()
+        };
+        assert!(
+            !keys(&small, None).contains(&"updateFix"),
+            "unknown build: no advice"
+        );
+        small.collapse_fix = Some(true);
+        assert!(!keys(&small, None).contains(&"updateFix"));
+        small.collapse_fix = Some(false);
+        assert!(keys(&small, None).contains(&"updateFix"));
+        let older = keys(&small, Some((1, 3, 0)));
+        assert!(older.contains(&"update") && !older.contains(&"updateFix"));
+        let mut big = card("NVIDIA GeForce RTX 4070", Vendor::Nvidia, 12.0);
+        big.collapse_fix = Some(false);
+        assert!(!keys(&big, None).contains(&"updateFix"));
+    }
+
+    #[test]
     fn frame_generation_follows_the_last_session_and_the_screen() {
         let mut rtx50 = card("NVIDIA GeForce RTX 5070", Vendor::Nvidia, 12.0);
         rtx50.hz = Some(144);
@@ -1065,6 +1156,7 @@ mod tests {
             vram: Some(0.7),
             busy: Some(60.0),
             minutes: 20.0,
+            collapsed: None,
         };
         let p = tuned(&rtx50, &larp(), Some(&room), &fresh);
         assert_eq!(get(&p, "frame_generation"), Some("3x"));
@@ -1229,6 +1321,7 @@ mod tests {
             vram: Some(0.7),
             busy: Some(88.0),
             minutes: 20.0,
+            collapsed: None,
         };
         assert!(!keys(advice(&rtx30, None, Some(&busy), &fresh)).contains(&"unlockFg"));
         let mut unlocked = rtx30.clone();
@@ -1276,6 +1369,7 @@ mod tests {
             vram: Some(0.6),
             busy: Some(55.0),
             minutes: 15.0,
+            collapsed: None,
         };
         assert!(!keys(advice(&rtx50, None, Some(&played), &fresh)).contains(&"mfgMeasure"));
         let rtx40 = card("NVIDIA GeForce RTX 4080", Vendor::Nvidia, 16.0);

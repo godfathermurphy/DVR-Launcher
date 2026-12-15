@@ -45,6 +45,7 @@ export default {
     vram: "顯示記憶體",
     busy: "顯示卡負載",
     making: { one: "正在背景產生 {count} 個管線", other: "正在背景產生 {count} 個管線" },
+    collapse: "幀率在第 {minute} 分鐘下降且沒有恢復：顯示卡每幀等待 {wait} ms，最佳時為 {best} ms。記憶體已滿。重新啟動遊戲即可恢復幀率；DVR 會為下次啟動降低設定。",
   },
   console: {
     title: "主機模式",
@@ -890,7 +891,9 @@ export default {
     hags: "Windows 中的硬體加速 GPU 排程已關閉，因此 DLSS 影格生成無法執行：改用 FSR。請在 Windows 圖形設定中開啟它並重新啟動。",
     alsoTitle: "也值得做",
     also: {
-      update: "將 LarpCity 更新到 {value} 或更新版本：修正了 10 GB 以下顯示卡的幀率驟降（從 7.7 幀提升到 18 至 20 幀）。",
+      update: "將 LarpCity 更新到 {value} 或更新版本：可減輕 10 GB 以下顯示卡的幀率驟降（從 7.7 幀提升到 18 至 20 幀）。",
+      collapse: "上次遊戲時幀率在第 {value} 分鐘下降且沒有恢復：顯示卡記憶體已滿。重新啟動遊戲即可恢復。DVR 已為下次啟動降低設定；如果再次發生，請關閉使用顯示卡的程式（瀏覽器、Discord、疊加層）並以 1080p 遊玩。",
+      updateFix: "此版本早於針對 10 GB 以下顯示卡幀率驟降的修正（遊戲把算繪目標保留在顯示卡上）。請把連接埠更新到較新的版本：據回報，下降後的幀率從 7.7 幀提高到 18 至 20 幀。",
       noFg: "RTX 20 和 30 系列沒有自己的 DLSS 畫格生成，因此不建議。",
       ram16: "記憶體 16 GB 或更少：遊戲時關閉瀏覽器和其他程式。",
       cpu8: "8 執行緒或更少：這裡由處理器決定幀率。",
@@ -923,6 +926,8 @@ export default {
       mfg3x: "上次遊戲時顯示卡還有餘裕，3x 正好配合你螢幕的更新率（RTX 50 或 MFG Unlocker）",
       fgMeasured: "上次遊戲時顯示卡還有餘裕，2x 正好配合你螢幕的更新率",
       fgFull: "上次遊戲時顯示卡已滿載：生成的幀會佔用真實幀的時間",
+      fgCollapse: "上次遊戲時顯示卡記憶體占滿導致幀率驟降：畫格生成會占用其中 230 到 440 MB",
+      texCollapse: "上次遊戲時顯示卡記憶體占滿導致幀率驟降：材質降低一級可釋放記憶體",
       fgOverHz: "遊戲幀率已接近你螢幕的更新率：生成的幀會被丟棄",
       mfgDlss: "只有 DLSS 能生成 3x 和 4x",
       fgUnlocker: "MFG Unlocker 讓這張顯示卡用上 DLSS 幀生成：Vodka 自己的 NVIDIA 預設用的是 2x",

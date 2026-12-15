@@ -346,7 +346,7 @@ export default {
     frameRateHint: "游戏力求达到的每秒帧数。优先于构建版本自带 F10 菜单里的帧率上限。",
     frameRateDefault: "默认（{fps}）",
     streamBudget: "降低流式加载预算",
-    streamBudgetHint: "关闭（推荐）：由端口自行选择预算，10 GB 以下为显卡空闲显存的三分之一。开启：DVR 设为显存的三分之一，不低于 2400 MB，10 GB 及以上的显卡不受影响。",
+    streamBudgetHint: "关闭（推荐）：由端口自行选择预算，10 GB 以下为显卡空闲显存的三分之一。开启：DVR 请求比这少约 10%，仅针对 10 GB 以下的显卡，10 GB 及以上的显卡不受影响。",
     skipIntro: "跳过开场视频",
     skipIntroHint: "直接从游戏第一个可操作的画面开始。",
     controls: "操作方式",

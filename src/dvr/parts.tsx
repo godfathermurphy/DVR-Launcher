@@ -221,6 +221,11 @@ export function LivePanel({ p }: { p: Project }) {
         {cell(t("dvr.live.busy"), live.gpu_busy != null ? `${live.gpu_busy}%` : "—")}
       </div>
       <div className="mt-3"><Spark values={live.history} /></div>
+      {live.collapse && (
+        <p className="mt-3 rounded-xl border border-[#f6cf7f]/25 bg-[#f6cf7f]/[0.07] px-3 py-2 text-[12px] leading-[17px] text-[#f6cf7f]" role="alert">
+          {t("dvr.live.collapse", { minute: live.collapse.minute, wait: Math.round(live.collapse.wait_ms), best: Math.round(live.collapse.best_wait_ms) })}
+        </p>
+      )}
     </div>
   )
 }

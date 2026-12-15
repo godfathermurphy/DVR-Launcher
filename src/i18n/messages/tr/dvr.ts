@@ -45,6 +45,7 @@ export default {
     vram: "Kart belleği",
     busy: "Kart yükü",
     making: { one: "Arka planda {count} pipeline hazırlanıyor", other: "Arka planda {count} pipeline hazırlanıyor" },
+    collapse: "Fps {minute}. dakikada düştü ve düşük kalıyor: kart kare başına {wait} ms bekliyor, en iyi anında {best} ms idi. Belleği dolu. Fps'i geri almak için oyunu yeniden başlat; DVR bir sonraki başlatma için ayarları düşürür.",
   },
   console: {
     title: "Konsol modu",
@@ -890,7 +891,9 @@ export default {
     hags: "Windows'ta donanım hızlandırmalı GPU zamanlaması kapalı, bu yüzden DLSS kare oluşturma çalışamaz: yerine FSR kullanılır. Windows grafik ayarlarından aç ve yeniden başlat.",
     alsoTitle: "Bunlar da işe yarar",
     also: {
-      update: "LarpCity'yi {value} veya daha yenisine güncelle: 10 GB altı kartlardaki fps çöküşünü düzeltir (7,7 fps'ten 18-20 fps'e).",
+      update: "LarpCity'yi {value} veya daha yenisine güncelle: 10 GB altı kartlardaki fps çöküşünü azaltır (7,7 fps'ten 18-20 fps'e).",
+      collapse: "Son oturumda fps {value}. dakikada düştü ve geri gelmedi: kart belleği doldu. Oyunu yeniden başlatmak geri getirir. DVR bir sonraki başlatma için ayarları düşürdü; tekrar olursa ekran kartını kullanan programları (tarayıcılar, Discord, katmanlar) kapat ve 1080p'de oyna.",
+      updateFix: "Bu sürüm, 10 GB altı kartlardaki fps çöküşü düzeltmesinden eski (oyun çizim hedeflerini kartta tutar). Portu daha yeni bir sürüme güncelle: raporlarda düşüş 7,7 yerine 18-20 fps'te kaldı.",
       noFg: "RTX 20 ve 30 kartların kendi DLSS kare üretimi yok, bu yüzden önerilmiyor.",
       ram16: "16 GB bellek veya daha az: oynarken tarayıcıları ve diğer programları kapat.",
       cpu8: "8 iş parçacığı veya daha az: burada fps'i işlemci belirler.",
@@ -923,6 +926,8 @@ export default {
       mfg3x: "Son oturumda kartın boş payı vardı ve 3x ekranının yenileme hızına uyuyor (RTX 50 veya MFG Unlocker)",
       fgMeasured: "Son oturumda kartın boş payı vardı ve 2x ekranının yenileme hızına uyuyor",
       fgFull: "Kart son oturumda doluydu: üretilen kareler gerçek karelerden zaman alır",
+      fgCollapse: "Son oturumda kart belleği dolunca fps çöktü: kare üretimi bundan 230-440 MB alır",
+      texCollapse: "Son oturumda kart belleği dolunca fps çöktü: bir seviye düşük doku bellek açar",
       fgOverHz: "Oyun zaten ekranının yenileme hızına yakın: üretilen kareler boşa gider",
       mfgDlss: "3x ve 4x'i yalnızca DLSS üretir",
       fgUnlocker: "MFG Unlocker bu karta DLSS kare üretimi verir: Vodka'nın kendi NVIDIA ön ayarı 2x kullanır",

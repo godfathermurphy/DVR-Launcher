@@ -344,7 +344,7 @@ export default {
     frameRateHint: "The frames a second the game aims for. It wins over the frame cap in the build's own F10 menu.",
     frameRateDefault: "Default ({fps})",
     streamBudget: "Lower stream budget",
-    streamBudgetHint: "Off (recommended): the port picks the budget itself, a third of your card's free memory under 10 GB. On: DVR sets a third of the card's memory, never under 2400 MB, and leaves cards with 10 GB or more alone.",
+    streamBudgetHint: "Off (recommended): the port picks the budget itself, a third of your card's free memory under 10 GB. On: DVR asks for about 10% less than that, for cards under 10 GB, and leaves cards with 10 GB or more alone.",
     skipIntro: "Skip intro videos",
     skipIntroHint: "Starts at the game's first screen you can use.",
     controls: "Controls",

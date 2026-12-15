@@ -9,6 +9,8 @@ export default {
     stopping: "Stopping…",
     hint: "Ctrl+Shift+H hides or shows this bar.",
     hintNoKey: "Another program is using Ctrl+Shift+H, so this bar can't be hidden with it now.",
+    collapse: "Card memory full: restart the game",
+    collapseHint: "The frame rate fell because the card's own memory filled up and Windows moved part of the game's memory to the PC's. Changing settings in the game does not bring it back; restarting the game does. DVR lowers the settings for the next start.",
   },
   settings: {
     label: "In-game bar",

@@ -12079,17 +12079,28 @@ fn run_with_output(
                         telemetry.observe(&line);
                     }
                 }
+                let mut collapse = None;
                 if !segment.again {
                     j.progress.observe(&line);
+                    let was = j.live.collapse.is_some();
                     j.live.observe(&line);
+                    if j.live.collapse.is_some() != was {
+                        collapse = Some(j.live.collapse);
+                    }
                     j.hold.observe(&line);
                 }
                 j.log.push(line);
+                if let Some(change) = collapse {
+                    j.log.push(crate::live_stats::note(change.as_ref()));
+                }
                 if j.log.len() > 4000 {
                     j.log.drain(..1000);
                     j.omitted_log_lines += 1000;
                 }
                 drop(guard);
+                if let Some(change) = collapse {
+                    crate::ingame_bar::set_collapse(change.is_some());
+                }
                 ctx.request_repaint();
             }
         })
@@ -12157,12 +12168,15 @@ fn run_with_output(
             &measured,
         );
         j.log.push(format!(
-            "Measured for the next start: {:.1} fps (1% low {}), card memory peak {}, card load {}, over {:.0} min.",
+            "Measured for the next start: {:.1} fps (1% low {}), card memory peak {}, card load {}, over {:.0} min{}.",
             measured.fps,
             measured.low.map_or("-".into(), |l| format!("{l:.1}")),
             measured.vram.map_or("-".into(), |v| format!("{:.0}%", v * 100.0)),
             measured.busy.map_or("-".into(), |b| format!("{b:.0}%")),
-            measured.minutes
+            measured.minutes,
+            measured.collapsed.map_or(String::new(), |minute| format!(
+                ", the frame rate collapsed at minute {minute:.0}"
+            ))
         ));
     }
     drop(j);

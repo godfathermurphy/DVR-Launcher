@@ -12,6 +12,8 @@ export default {
     stopping: "Parando…",
     hint: "Ctrl+Shift+H oculta ou mostra esta barra.",
     hintNoKey: "Outro programa está usando Ctrl+Shift+H, então não dá para ocultar a barra com esse atalho agora.",
+    collapse: "Memória da placa cheia: reinicie o jogo",
+    collapseHint: "O fps caiu porque a memória da própria placa encheu e o Windows moveu parte da memória do jogo para a do PC. Mudar as configurações no jogo não traz de volta; reiniciar o jogo traz. O DVR reduz as configurações para a próxima vez.",
   },
   settings: {
     label: "Barra no jogo",

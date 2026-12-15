@@ -45,6 +45,7 @@ export default {
     vram: "Pamięć karty",
     busy: "Obciążenie karty",
     making: { one: "Tworzy {count} potoków w tle", other: "Tworzy {count} potoków w tle" },
+    collapse: "Fps spadł w {minute}. minucie i nie wraca: karta czeka {wait} ms na klatkę, wobec {best} ms w najlepszym momencie. Jej pamięć jest pełna. Uruchom grę ponownie, aby odzyskać fps; DVR obniża ustawienia na następne uruchomienie.",
   },
   console: {
     title: "Tryb konsoli",
@@ -890,7 +891,9 @@ export default {
     hags: "Sprzętowo przyspieszone planowanie GPU jest wyłączone w Windows, więc generowanie klatek DLSS nie działa: zamiast niego używany jest FSR. Włącz je w ustawieniach grafiki Windows i uruchom ponownie.",
     alsoTitle: "Warto też",
     also: {
-      update: "Zaktualizuj LarpCity do {value} lub nowszej: naprawia załamanie fps na kartach poniżej 10 GB (z 7,7 do 18–20 fps).",
+      update: "Zaktualizuj LarpCity do {value} lub nowszej: zmniejsza załamanie fps na kartach poniżej 10 GB (z 7,7 do 18–20 fps).",
+      collapse: "W ostatniej sesji fps spadł w {value}. minucie i nie wrócił: zapełniła się pamięć karty. Ponowne uruchomienie gry go przywraca. DVR obniżył ustawienia na następne uruchomienie; jeśli to się powtórzy, zamknij programy używające karty graficznej (przeglądarki, Discord, nakładki) i graj w 1080p.",
+      updateFix: "Ta wersja jest starsza niż poprawka załamania fps na kartach poniżej 10 GB (gra trzyma swoje cele renderowania na karcie). Zaktualizuj port do nowszej wersji: w zgłoszeniach spadek zatrzymał się na 18–20 fps zamiast 7,7.",
       noFg: "Karty RTX 20 i 30 nie mają własnego generowania klatek DLSS, więc nie jest proponowane.",
       ram16: "16 GB pamięci lub mniej: zamknij przeglądarki i inne programy podczas gry.",
       cpu8: "8 wątków lub mniej: tu procesor wyznacza fps.",
@@ -923,6 +926,8 @@ export default {
       mfg3x: "W ostatniej sesji karta miała zapas, a 3x pasuje do odświeżania twojego ekranu (RTX 50 lub MFG Unlocker)",
       fgMeasured: "W ostatniej sesji karta miała zapas, a 2x pasuje do odświeżania twojego ekranu",
       fgFull: "W ostatniej sesji karta była pełna: generowane klatki zabierałyby czas prawdziwym",
+      fgCollapse: "W ostatniej sesji fps się załamał, gdy zapełniła się pamięć karty: generowanie klatek zajmuje z niej 230–440 MB",
+      texCollapse: "W ostatniej sesji fps się załamał, gdy zapełniła się pamięć karty: tekstury o poziom niżej zwalniają pamięć",
       fgOverHz: "Gra już zbliża się do odświeżania twojego ekranu: generowane klatki zostałyby odrzucone",
       mfgDlss: "Tylko DLSS generuje 3x i 4x",
       fgUnlocker: "MFG Unlocker daje tej karcie generowanie klatek DLSS: własne ustawienie Vodki dla NVIDII używa 2x",

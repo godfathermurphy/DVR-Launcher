@@ -45,6 +45,7 @@ export default {
     vram: "Memória da placa",
     busy: "Uso da placa",
     making: { one: "Criando {count} pipelines em segundo plano", other: "Criando {count} pipelines em segundo plano" },
+    collapse: "O fps caiu no minuto {minute} e continua baixo: a placa espera {wait} ms por quadro, contra {best} ms no melhor momento. A memória dela está cheia. Reinicie o jogo para recuperar o fps; o DVR reduz as configurações para a próxima vez.",
   },
   console: {
     title: "Modo de console",
@@ -890,7 +891,9 @@ export default {
     hags: "O agendamento de GPU acelerado por hardware está desligado no Windows, então a geração de quadros DLSS não roda: o FSR é usado no lugar. Ligue nas configurações de gráficos do Windows e reinicie.",
     alsoTitle: "Também vale a pena",
     also: {
-      update: "Atualize o LarpCity para {value} ou mais novo: corrige a queda de fps em placas com menos de 10 GB (de 7,7 para 18 a 20 fps).",
+      update: "Atualize o LarpCity para {value} ou mais novo: reduz a queda de fps em placas com menos de 10 GB (de 7,7 para 18 a 20 fps).",
+      collapse: "Na última sessão o fps caiu no minuto {value} e não voltou: a memória da placa encheu. Reiniciar o jogo traz de volta. O DVR reduziu as configurações para a próxima vez; se acontecer de novo, feche programas que usam a placa de vídeo (navegadores, Discord, sobreposições) e jogue em 1080p.",
+      updateFix: "Esta versão é anterior à correção da queda de fps em placas com menos de 10 GB (o jogo mantém seus alvos de renderização na placa). Atualize o port para uma versão mais nova: nos relatos a queda parou em 18 a 20 fps em vez de 7,7.",
       noFg: "Placas RTX 20 e 30 não têm geração de quadros DLSS própria, então nenhuma é proposta.",
       ram16: "16 GB de memória ou menos: feche navegadores e outros programas ao jogar.",
       cpu8: "8 threads ou menos: aqui o processador define o fps.",
@@ -923,6 +926,8 @@ export default {
       mfg3x: "Na última sessão a placa tinha folga e 3x combina com a taxa de atualização da sua tela (RTX 50 ou o MFG Unlocker)",
       fgMeasured: "Na última sessão a placa tinha folga e 2x combina com a taxa de atualização da sua tela",
       fgFull: "A placa estava cheia na última sessão: quadros gerados tirariam tempo dos reais",
+      fgCollapse: "O fps despencou na última sessão quando a memória da placa encheu: a geração de quadros usa de 230 a 440 MB dela",
+      texCollapse: "O fps despencou na última sessão quando a memória da placa encheu: um nível de textura a menos libera memória",
       fgOverHz: "O jogo já está perto da taxa de atualização da sua tela: quadros gerados seriam descartados",
       mfgDlss: "Só o DLSS gera 3x e 4x",
       fgUnlocker: "O MFG Unlocker dá a esta placa geração de quadros DLSS: a predefinição NVIDIA do próprio Vodka usa 2x",

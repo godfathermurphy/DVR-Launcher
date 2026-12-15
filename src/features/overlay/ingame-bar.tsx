@@ -61,16 +61,25 @@ function Strip({ info, now, stopping, onStop, t }: { info: BarInfo; now: number;
       title={info.hotkey ? t("overlay.bar.hint") : t("overlay.bar.hintNoKey")}
       className="flex h-10 w-full items-center gap-3 rounded-lg border border-white/[0.08] bg-[rgb(10_9_14/0.86)] pr-1.5 pl-3.5 text-white"
     >
-      <div className="flex min-w-0 items-baseline gap-2">
-        <span className="truncate font-display text-[13px] leading-[18px] font-semibold">{info.name}</span>
-        {info.build && (
-          <span dir="ltr" className="shrink-0 font-mono text-[11.5px] leading-[16px] text-white/45">
-            {info.build}
-          </span>
-        )}
-      </div>
-      <span aria-hidden className="h-4 w-px shrink-0 bg-white/15" />
-      <span className="shrink-0 text-[12px] leading-[16px] text-white/65 tabular-nums">{stopping ? t("overlay.bar.stopping") : time}</span>
+      {info.collapse && !stopping ? (
+        <div role="alert" title={t("overlay.bar.collapseHint")} className="flex min-w-0 items-center gap-2">
+          <span aria-hidden className="size-2 shrink-0 rounded-full bg-[#f6cf7f]" />
+          <span className="truncate text-[12.5px] leading-[18px] font-semibold text-[#f6cf7f]">{t("overlay.bar.collapse")}</span>
+        </div>
+      ) : (
+        <>
+          <div className="flex min-w-0 items-baseline gap-2">
+            <span className="truncate font-display text-[13px] leading-[18px] font-semibold">{info.name}</span>
+            {info.build && (
+              <span dir="ltr" className="shrink-0 font-mono text-[11.5px] leading-[16px] text-white/45">
+                {info.build}
+              </span>
+            )}
+          </div>
+          <span aria-hidden className="h-4 w-px shrink-0 bg-white/15" />
+          <span className="shrink-0 text-[12px] leading-[16px] text-white/65 tabular-nums">{stopping ? t("overlay.bar.stopping") : time}</span>
+        </>
+      )}
       <div className="ml-auto flex shrink-0 items-center">
         <BarButton onClick={() => void barDo("launcher").catch(() => undefined)}>{t("overlay.bar.showLauncher")}</BarButton>
         <BarButton disabled={stopping} onClick={onStop}>

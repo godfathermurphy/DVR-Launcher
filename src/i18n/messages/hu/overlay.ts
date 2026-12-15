@@ -12,6 +12,8 @@ export default {
     stopping: "Leállítás…",
     hint: "A Ctrl+Shift+H elrejti vagy megjeleníti ezt a sávot.",
     hintNoKey: "Egy másik program használja a Ctrl+Shift+H billentyűket, ezért most nem lehet vele elrejteni a sávot.",
+    collapse: "Megtelt a kártya memóriája: indítsd újra a játékot",
+    collapseHint: "Az fps azért esett le, mert megtelt a kártya saját memóriája, és a Windows a játék memóriájának egy részét a gép memóriájába tette. A játékbeli beállítások módosítása nem hozza vissza, a játék újraindítása igen. A DVR a következő indításra lejjebb veszi a beállításokat.",
   },
   settings: {
     label: "Játék közbeni sáv",

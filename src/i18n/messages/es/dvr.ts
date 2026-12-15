@@ -45,6 +45,7 @@ export default {
     vram: "Memoria de la tarjeta",
     busy: "Carga de la tarjeta",
     making: { one: "Creando {count} pipelines en segundo plano", other: "Creando {count} pipelines en segundo plano" },
+    collapse: "Los fps cayeron en el minuto {minute} y siguen bajos: la tarjeta espera {wait} ms por fotograma, frente a {best} ms en su mejor momento. Su memoria está llena. Reinicia el juego para recuperar los fps; DVR baja los ajustes para el próximo inicio.",
   },
   console: {
     title: "Modo de consola",
@@ -890,7 +891,9 @@ export default {
     hags: "La programación de GPU acelerada por hardware está desactivada en Windows, así que la generación de fotogramas DLSS no puede funcionar: se usa FSR en su lugar. Actívala en la configuración de gráficos de Windows y reinicia.",
     alsoTitle: "También conviene",
     also: {
-      update: "Actualiza LarpCity a {value} o más reciente: corrige la caída de fps en tarjetas de menos de 10 GB (de 7,7 a 18-20 fps).",
+      update: "Actualiza LarpCity a {value} o más reciente: reduce la caída de fps en tarjetas de menos de 10 GB (de 7,7 a 18-20 fps).",
+      collapse: "En la última sesión los fps cayeron en el minuto {value} y no volvieron: la memoria de la tarjeta se llenó. Reiniciar el juego los recupera. DVR bajó los ajustes para el próximo inicio; si se repite, cierra programas que usen la tarjeta gráfica (navegadores, Discord, superposiciones) y juega a 1080p.",
+      updateFix: "Esta versión es anterior a la corrección de la caída de fps en tarjetas de menos de 10 GB (el juego mantiene sus objetivos de renderizado en la tarjeta). Actualiza el port a una versión más nueva: en los informes la caída se quedó en 18-20 fps en lugar de 7,7.",
       noFg: "Las RTX 20 y 30 no tienen generación de fotogramas DLSS propia, así que no se propone.",
       ram16: "16 GB de memoria o menos: cierra navegadores y otros programas al jugar.",
       cpu8: "8 hilos o menos: aquí el procesador marca los fps.",
@@ -923,6 +926,8 @@ export default {
       mfg3x: "En la última sesión la tarjeta tenía margen y 3x encaja con la frecuencia de tu pantalla (RTX 50 o el MFG Unlocker)",
       fgMeasured: "En la última sesión la tarjeta tenía margen y 2x encaja con la frecuencia de tu pantalla",
       fgFull: "La tarjeta iba llena en la última sesión: los fotogramas generados le quitarían tiempo a los reales",
+      fgCollapse: "Los fps se desplomaron en la última sesión al llenarse la memoria de la tarjeta: la generación de fotogramas usa de 230 a 440 MB",
+      texCollapse: "Los fps se desplomaron en la última sesión al llenarse la memoria de la tarjeta: un nivel menos de texturas libera memoria",
       fgOverHz: "El juego ya roza la frecuencia de tu pantalla: los fotogramas generados se descartarían",
       mfgDlss: "Solo DLSS genera 3x y 4x",
       fgUnlocker: "El MFG Unlocker da a esta tarjeta generación de fotogramas DLSS: el ajuste de NVIDIA del propio Vodka usa 2x",

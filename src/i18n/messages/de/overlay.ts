@@ -12,6 +12,8 @@ export default {
     stopping: "Wird beendet …",
     hint: "Strg+Umschalt+H blendet diese Leiste aus oder ein.",
     hintNoKey: "Ein anderes Programm nutzt Strg+Umschalt+H, darum lässt sich die Leiste damit gerade nicht ausblenden.",
+    collapse: "Kartenspeicher voll: Spiel neu starten",
+    collapseHint: "Die Bildrate ist gefallen, weil der eigene Speicher der Karte voll war und Windows einen Teil des Spielspeichers in den Arbeitsspeicher verschoben hat. Einstellungen im Spiel holen sie nicht zurück, ein Neustart des Spiels schon. DVR senkt die Einstellungen für den nächsten Start.",
   },
   settings: {
     label: "Leiste im Spiel",

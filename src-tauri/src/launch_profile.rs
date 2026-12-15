@@ -261,7 +261,8 @@ fn switches_never_load_files_from_the_network() {
     let real = std::env::current_exe().unwrap();
     assert!(safe_switch("LARP_MFG_UNLOCKER", &real.to_string_lossy()));
 }
-const LOWEST_STREAM_BUDGET_MB: u32 = 2400;
+const STREAM_SHARE: f64 = 0.27;
+pub(crate) const COLLAPSE_FIX: &str = "LARP_RESIDENCY_ALIAS_POOL";
 
 pub(crate) fn title_arg(arg: &str) -> bool {
     PROFILES
@@ -278,6 +279,14 @@ pub(crate) fn for_program(exe: &Path) -> Option<&'static Profile> {
 }
 
 fn is_fork_of(exe: &Path, profile: &Profile) -> bool {
+    mentions(exe, profile.data_var)
+}
+
+pub(crate) fn knows_collapse_fix(exe: &Path) -> bool {
+    mentions(exe, COLLAPSE_FIX)
+}
+
+fn mentions(exe: &Path, needle: &'static str) -> bool {
     use std::collections::HashMap;
     use std::sync::Mutex;
     type Seen = HashMap<(PathBuf, u64, Option<std::time::SystemTime>, &'static str), bool>;
@@ -288,12 +297,7 @@ fn is_fork_of(exe: &Path, profile: &Profile) -> bool {
     if !meta.is_file() || meta.len() > 512 * 1024 * 1024 {
         return false;
     }
-    let key = (
-        exe.to_path_buf(),
-        meta.len(),
-        meta.modified().ok(),
-        profile.id,
-    );
+    let key = (exe.to_path_buf(), meta.len(), meta.modified().ok(), needle);
     if let Some(&known) = SEEN
         .lock()
         .unwrap()
@@ -303,7 +307,7 @@ fn is_fork_of(exe: &Path, profile: &Profile) -> bool {
         return known;
     }
     let found = std::fs::read(exe).is_ok_and(|bytes| {
-        let needle = profile.data_var.as_bytes();
+        let needle = needle.as_bytes();
         bytes.windows(needle.len()).any(|w| w == needle)
     });
     SEEN.lock()
@@ -468,8 +472,7 @@ impl Profile {
 
     pub(crate) fn stream_budget_mb(&self, vram_gb: Option<f64>) -> Option<u32> {
         let gb = vram_gb.filter(|gb| *gb > 0.0 && *gb < SMALL_CARD_GB)?;
-        let third = (gb * 1024.0 / 3.0 / 100.0).floor() as u32 * 100;
-        Some(third.max(LOWEST_STREAM_BUDGET_MB))
+        Some((gb * 1024.0 * STREAM_SHARE / 100.0).floor() as u32 * 100)
     }
 
     pub(crate) fn shader_heap_mb(vram_gb: Option<f64>) -> u32 {
@@ -579,6 +582,9 @@ impl Profile {
                 command.env(name, value);
             }
         }
+        if vram_gb.is_some_and(|gb| gb > 0.0 && gb < SMALL_CARD_GB) && knows_collapse_fix(exe) {
+            command.env(COLLAPSE_FIX, "1");
+        }
         for line in switches.lines() {
             if let Some((name, value)) = line.trim().split_once('=') {
                 let name = name.trim();
@@ -686,6 +692,57 @@ mod tests {
     }
 
     #[test]
+    fn the_collapse_fix_is_asked_for_on_small_cards_when_the_port_knows_it() {
+        let root = temp("collapse-fix");
+        let (cache, data) = (root.join("cache"), root.join("data"));
+        let folders = Folders {
+            cache: &cache,
+            data: &data,
+            replacements: &[],
+            kits: None,
+            streamline: None,
+        };
+        let game = Path::new("G:/game/title.exe");
+        let knows = root.join("larp.exe");
+        std::fs::write(&knows, b"MZ..LARP_DATA_DIR..LARP_RESIDENCY_ALIAS_POOL..").unwrap();
+        let older = root.join("old").join("larp.exe");
+        std::fs::create_dir_all(older.parent().unwrap()).unwrap();
+        std::fs::write(&older, b"MZ..LARP_DATA_DIR..").unwrap();
+        let run = |exe: &Path, vram: Option<f64>, switches: &str| {
+            larp().command(
+                exe,
+                game,
+                true,
+                vram,
+                Options::default(),
+                &folders,
+                switches,
+                &[],
+            )
+        };
+        let on = Some(Some("1".to_owned()));
+        assert_eq!(env(&run(&knows, Some(8.0), ""), COLLAPSE_FIX), on);
+        assert_eq!(
+            env(&run(&knows, Some(7910.0 / 1024.0), ""), COLLAPSE_FIX),
+            on
+        );
+        assert_eq!(env(&run(&knows, Some(12.0), ""), COLLAPSE_FIX), None);
+        assert_eq!(env(&run(&knows, None, ""), COLLAPSE_FIX), None);
+        assert_eq!(env(&run(&older, Some(8.0), ""), COLLAPSE_FIX), None);
+        assert_eq!(
+            env(
+                &run(&knows, Some(8.0), "LARP_RESIDENCY_ALIAS_POOL=0"),
+                COLLAPSE_FIX
+            ),
+            Some(Some("0".to_owned())),
+            "the player's own switch wins"
+        );
+        assert!(knows_collapse_fix(&knows) && !knows_collapse_fix(&older));
+        assert_eq!(for_program(&older).map(|p| p.id), Some("larp"));
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
     fn a_profile_is_chosen_by_its_programs_name() {
         assert_eq!(larp().id, "larp");
         assert!(for_program(Path::new("victory.exe")).is_none());
@@ -772,7 +829,7 @@ mod tests {
                 "--console",
                 "series-s",
                 "--stream-budget",
-                "2700",
+                "2200",
                 "--fast",
                 "--",
                 "-title"
@@ -809,9 +866,20 @@ mod tests {
         let p = larp();
         assert_eq!(p.stream_budget_mb(None), None);
         assert_eq!(p.stream_budget_mb(Some(0.0)), None);
-        assert_eq!(p.stream_budget_mb(Some(6.0)), Some(2400));
-        assert_eq!(p.stream_budget_mb(Some(7910.0 / 1024.0)), Some(2600));
-        assert_eq!(p.stream_budget_mb(Some(8.0)), Some(2700));
+        assert_eq!(p.stream_budget_mb(Some(6.0)), Some(1600));
+        assert_eq!(p.stream_budget_mb(Some(7910.0 / 1024.0)), Some(2100));
+        assert_eq!(p.stream_budget_mb(Some(8.0)), Some(2200));
+        assert!(
+            p.stream_budget_mb(Some(7910.0 / 1024.0)).unwrap() < 2380,
+            "the port picks 2380 MB by itself on this 7910 MiB card, so lower is under that"
+        );
+        for gb in [4.0, 6.0, 8.0, 9.9] {
+            let the_ports_own = gb * 1024.0 * 0.9 / 3.0;
+            assert!(
+                f64::from(p.stream_budget_mb(Some(gb)).unwrap()) < the_ports_own,
+                "{gb}"
+            );
+        }
         assert_eq!(p.stream_budget_mb(Some(10.0)), None);
         assert_eq!(p.stream_budget_mb(Some(12.0)), None);
         assert_eq!(p.stream_budget_mb(Some(24.0)), None);
@@ -841,7 +909,7 @@ mod tests {
             "",
             &[],
         );
-        assert_eq!(args(&command)[5..7], ["--stream-budget", "2700"]);
+        assert_eq!(args(&command)[5..7], ["--stream-budget", "2200"]);
         let _ = std::fs::remove_dir_all(&root);
     }
 

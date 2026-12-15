@@ -436,7 +436,7 @@ function snapshot(): Snapshot {
       stage_kind: stageKind(state.job?.stage ?? "", state.job?.failed),
       failed: state.job?.failed ?? false,
       stoppable: state.job?.stage === "Playing",
-      live: state.job?.stage === "Playing" ? { fps: 58.4, frame_ms: 17.1, low_fps: 41.2, vram_used_mb: 6420, vram_budget_mb: 7142, gpu_busy: 92, making: 1240, history: [52, 55, 57, 60, 58, 54, 59, 61, 58, 56, 60, 58] } : null,
+      live: state.job?.stage === "Playing" ? { fps: 58.4, frame_ms: 17.1, low_fps: 41.2, vram_used_mb: 6420, vram_budget_mb: 7142, gpu_busy: 92, making: 1240, history: [52, 55, 57, 60, 58, 54, 59, 61, 58, 56, 60, 58], collapse: new URLSearchParams(location.search).get("collapse") === "1" ? { minute: 18, wait_ms: 96.4, best_wait_ms: 3.1, fps: 6.2, best_fps: 41.5, by_port: false } : null } : null,
       progress: state.job?.progress ?? null,
       prep: !state.job ? null : stageKind(state.job.stage, state.job.failed) === "warming" ? "launcher" : params.get("prep") === "game" ? "game" : null,
       log_lines: state.log.length,

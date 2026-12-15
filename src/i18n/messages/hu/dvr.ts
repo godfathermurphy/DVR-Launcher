@@ -45,6 +45,7 @@ export default {
     vram: "Kártya memóriája",
     busy: "Kártya terhelése",
     making: { one: "{count} pipeline készül a háttérben", other: "{count} pipeline készül a háttérben" },
+    collapse: "Az fps a(z) {minute}. percben leesett és lent maradt: a kártya képkockánként {wait} ms-ot vár, a legjobb {best} ms helyett. A memóriája megtelt. Indítsd újra a játékot, hogy visszajöjjön az fps; a DVR a következő indításra lejjebb veszi a beállításokat.",
   },
   console: {
     title: "Konzolmód",
@@ -890,7 +891,9 @@ export default {
     hags: "A hardveresen gyorsított GPU-ütemezés ki van kapcsolva a Windowsban, így a DLSS képkocka-generálás nem futhat: helyette FSR-t használunk. Kapcsold be a Windows grafikus beállításaiban, és indítsd újra.",
     alsoTitle: "Ezek is megérik",
     also: {
-      update: "Frissítsd a LarpCity-t {value} vagy újabb verzióra: javítja az fps-összeomlást 10 GB alatti kártyákon (7,7 fps-ből 18–20 lett).",
+      update: "Frissítsd a LarpCity-t {value} vagy újabb verzióra: csökkenti az fps-összeomlást 10 GB alatti kártyákon (7,7 fps-ből 18–20 lett).",
+      collapse: "Az előző munkamenetben az fps a(z) {value}. percben leesett és nem jött vissza: megtelt a kártya memóriája. A játék újraindítása visszahozza. A DVR a következő indításra lejjebb vette a beállításokat; ha újra előfordul, zárd be a videokártyát használó programokat (böngésző, Discord, overlayek), és játssz 1080p-ben.",
+      updateFix: "Ez a build régebbi a 10 GB alatti kártyákon jelentkező fps-összeomlás javításánál (a játék a kártyán tartja a renderelési céljait). Frissítsd a portot egy újabb buildre: a jelentésekben az esés 7,7 helyett 18–20 fps-nél állt meg.",
       noFg: "Az RTX 20 és 30 kártyáknak nincs saját DLSS képkocka-generálása, ezért nincs javasolva.",
       ram16: "16 GB memória vagy kevesebb: játék közben zárd be a böngészőt és más programokat.",
       cpu8: "8 szál vagy kevesebb: itt a processzor határozza meg az fps-t.",
@@ -923,6 +926,8 @@ export default {
       mfg3x: "Az előző játékban a kártyának volt tartaléka, és a 3x illik a kijelződ frissítési gyakoriságához (RTX 50 vagy MFG Unlocker)",
       fgMeasured: "Az előző játékban a kártyának volt tartaléka, és a 2x illik a kijelződ frissítési gyakoriságához",
       fgFull: "A kártya az előző játékban tele volt: a generált képkockák a valódiaktól vennének el időt",
+      fgCollapse: "Az előző munkamenetben összeomlott az fps, amikor megtelt a kártya memóriája: a képkocka-generálás 230–440 MB-ot vesz el belőle",
+      texCollapse: "Az előző munkamenetben összeomlott az fps, amikor megtelt a kártya memóriája: eggyel alacsonyabb textúraszint memóriát szabadít fel",
       fgOverHz: "A játék már most közel jár a kijelződ frissítési gyakoriságához: a generált képkockák kárba mennének",
       mfgDlss: "Csak a DLSS generál 3x-et és 4x-et",
       fgUnlocker: "Az MFG Unlocker DLSS képkocka-generálást ad ennek a kártyának: a Vodka saját NVIDIA-beállítása 2x-et használ",

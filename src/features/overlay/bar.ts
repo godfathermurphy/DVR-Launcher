@@ -8,6 +8,7 @@ export interface BarInfo {
   stopping: boolean
 
   hotkey: boolean
+  collapse: boolean
 }
 
 export type Played = { kind: "justStarted" } | { kind: "minutes"; minutes: number } | { kind: "hours"; hours: number; minutes: number }

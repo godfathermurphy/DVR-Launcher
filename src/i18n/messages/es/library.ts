@@ -347,7 +347,7 @@ export default {
     frameRateHint: "Los fotogramas por segundo que busca el juego. Tiene prioridad sobre el límite del menú F10 de la compilación.",
     frameRateDefault: "Predeterminado ({fps})",
     streamBudget: "Menor presupuesto de streaming",
-    streamBudgetHint: "Apagado (recomendado): el port elige el presupuesto, un tercio de la memoria libre de la tarjeta por debajo de 10 GB. Encendido: DVR fija un tercio de la memoria de la tarjeta, nunca menos de 2400 MB, y no toca tarjetas de 10 GB o más.",
+    streamBudgetHint: "Apagado (recomendado): el port elige el presupuesto, un tercio de la memoria libre de la tarjeta por debajo de 10 GB. Encendido: DVR pide un 10 % menos que eso, en tarjetas de menos de 10 GB, y no toca tarjetas de 10 GB o más.",
     skipIntro: "Omitir vídeos de introducción",
     skipIntroHint: "Empieza en la primera pantalla del juego que puedes usar.",
     controls: "Controles",

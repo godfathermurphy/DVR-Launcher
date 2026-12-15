@@ -21,6 +21,7 @@ pub struct Info {
     started_at: u64,
     stopping: bool,
     hotkey: bool,
+    collapse: bool,
 }
 
 struct Showing {
@@ -88,6 +89,17 @@ pub fn info() -> Option<Info> {
     SHOWN.lock().unwrap().info.clone()
 }
 
+pub fn set_collapse(on: bool) {
+    let mut shown = SHOWN.lock().unwrap();
+    let was = shown.info.as_ref().is_some_and(|info| info.collapse);
+    if on && !was {
+        shown.hidden = false;
+    }
+    if let Some(info) = shown.info.as_mut() {
+        info.collapse = on;
+    }
+}
+
 pub fn mark_stopping() {
     if let Some(info) = SHOWN.lock().unwrap().info.as_mut() {
         info.stopping = true;
@@ -121,6 +133,7 @@ pub fn follow(
         started_at,
         stopping: false,
         hotkey: false,
+        collapse: false,
     });
     std::thread::spawn(move || watch(&app, pid, showing, &running));
 }
@@ -310,6 +323,7 @@ fn a_restart_keeps_the_bar_and_its_choice() {
         started_at: 1,
         stopping: false,
         hotkey: false,
+        collapse: false,
     };
     let mut shown = Showing::new();
     let first = shown.begin(info("a"));
@@ -327,4 +341,33 @@ fn a_restart_keeps_the_bar_and_its_choice() {
     shown.hidden = true;
     let third = shown.begin(info("b"));
     assert!(!shown.hidden && shown.current(third));
+}
+
+#[test]
+fn a_collapse_brings_a_hidden_bar_back_once() {
+    let mut info = Info {
+        name: "a".into(),
+        build: None,
+        started_at: 1,
+        stopping: false,
+        hotkey: true,
+        collapse: false,
+    };
+    let mut shown = Showing::new();
+    shown.begin(info.clone());
+    shown.hidden = true;
+    *SHOWN.lock().unwrap() = shown;
+    set_collapse(true);
+    assert!(!SHOWN.lock().unwrap().hidden);
+    assert!(SHOWN.lock().unwrap().info.as_ref().unwrap().collapse);
+    SHOWN.lock().unwrap().hidden = true;
+    set_collapse(true);
+    assert!(
+        SHOWN.lock().unwrap().hidden,
+        "hidden again by the player, it stays hidden"
+    );
+    set_collapse(false);
+    info.collapse = false;
+    assert_eq!(SHOWN.lock().unwrap().info.as_ref(), Some(&info));
+    *SHOWN.lock().unwrap() = Showing::new();
 }

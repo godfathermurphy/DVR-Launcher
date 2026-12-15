@@ -347,7 +347,7 @@ export default {
     frameRateHint: "A másodpercenkénti képkockák száma, amelyet a játék céloz. Elsőbbséget élvez a verzió F10 menüjében beállított korláttal szemben.",
     frameRateDefault: "Alapértelmezett ({fps})",
     streamBudget: "Kisebb streamelési keret",
-    streamBudgetHint: "Ki (ajánlott): a port maga választja a keretet, 10 GB alatt a kártya szabad memóriájának harmadát. Be: a DVR a kártyamemória harmadát állítja be, legalább 2400 MB-ot, a 10 GB-os és nagyobb kártyákat nem érinti.",
+    streamBudgetHint: "Ki (ajánlott): a port maga választja a keretet, 10 GB alatt a kártya szabad memóriájának harmadát. Be: a DVR ennél kb. 10%-kal kevesebbet kér 10 GB alatti kártyákon, a 10 GB-os és nagyobb kártyákat nem érinti.",
     skipIntro: "Bevezető videók kihagyása",
     skipIntroHint: "A játék első használható képernyőjén indul.",
     controls: "Irányítás",

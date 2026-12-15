@@ -2534,6 +2534,7 @@ impl App {
                 .filter(|g| g.vendor == crate::system::Vendor::Nvidia)
                 .and_then(|g| system.driver_of(&g.name))
                 .and_then(|v| crate::pc_checks::nvidia_version(&v)),
+            collapse_fix: None,
         }
     }
 
@@ -2554,6 +2555,10 @@ impl App {
             .as_deref()
             .and_then(crate::launch_profile::for_program)
             .is_some_and(|profile| profile.id == "larp");
+        facts.collapse_fix = exe
+            .as_deref()
+            .filter(|_| larp)
+            .map(crate::launch_profile::knows_collapse_fix);
         let version = exe
             .as_deref()
             .and_then(std::path::Path::parent)

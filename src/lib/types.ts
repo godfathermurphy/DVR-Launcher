@@ -1165,6 +1165,15 @@ export interface Leaderboard {
   fetching: boolean
 }
 
+export interface LiveCollapse {
+  minute: number
+  wait_ms: number
+  best_wait_ms: number
+  fps: number
+  best_fps: number
+  by_port: boolean
+}
+
 export interface LiveStats {
   fps: number | null
   frame_ms: number | null
@@ -1174,4 +1183,5 @@ export interface LiveStats {
   gpu_busy: number | null
   making: number | null
   history: number[]
+  collapse: LiveCollapse | null
 }
