@@ -2819,10 +2819,15 @@ impl App {
         } else {
             None
         };
-        let changes: Vec<Value> = crate::auto_tune::changes(&picks, &now)
+        let mut changes: Vec<Value> = crate::auto_tune::changes(&picks, &now)
             .into_iter()
             .map(|(pick, from)| json!({ "key": pick.key, "from": from, "to": pick.value, "why": pick.why }))
             .collect();
+        if let Some(own) = own.as_ref() {
+            changes.extend(own.tuning(&machine(&facts)).into_iter().map(
+                |(key, from, to)| json!({ "key": key, "from": from, "to": to, "why": "portRule" }),
+            ));
+        }
         let console_auto = !self.saved.console_chosen
             && self
                 .saved
@@ -2945,6 +2950,11 @@ impl App {
             {
                 changes.push(change);
             }
+            changes.extend(
+                own.tuning(&machine(&facts))
+                    .into_iter()
+                    .map(|(key, _, to)| (key, to)),
+            );
             if !changes.is_empty() {
                 own.keep_backup().map_err(|e| e.to_string())?;
                 for (key, value) in changes {
@@ -3459,4 +3469,13 @@ fn board_refreshed(dir: &std::path::Path) -> Option<u64> {
     .filter_map(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
     .map(|d| d.as_millis() as u64)
     .max()
+}
+
+fn machine(facts: &crate::auto_tune::Facts) -> crate::whiskey::Machine {
+    crate::whiskey::Machine {
+        vram_gb: facts.vram_gb,
+        ram_gb: facts.ram_gb,
+        threads: facts.threads,
+        amd: crate::release::amd_card(),
+    }
 }

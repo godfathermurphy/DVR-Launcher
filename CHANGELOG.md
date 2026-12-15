@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.16
+
+### Whiskey 0.6.3
+- Whiskey 0.6.3 keeps larp.exe beside Whiskey.exe instead of in a bin folder. DVR now finds it in both places, so Whiskey's own settings apply again: with 0.6.3 the game started without them, skip intro included.
+- The settings Whiskey 0.6.3 added are shown and used: Reflex 2 Frame Warp and its reach, and the AMD ray tracing safe preset. Frame generation above 2x falls back to 2x until MFG Unlocker is installed, as in Whiskey.
+- A setting missing from Whiskey's file takes Whiskey 0.6.3's default, where hardware tuning starts off.
+- Best settings for my PC on Whiskey also applies Whiskey's own recommendation for your card, memory and processor. For example the 12 GB RAM mode turns off on PCs with more memory, and shader preparation uses 6 threads on processors with 12 threads or more, so the first start prepares shaders faster.
+
 ## 0.1.15
 
 ### Ports run from DVR, never from their own launchers

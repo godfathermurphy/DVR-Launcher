@@ -39,6 +39,9 @@ pub(crate) struct Config {
     pub fg_backend: String,
     pub reflex: String,
     pub mfg_unlocker: bool,
+    pub frame_warp: bool,
+    pub frame_warp_reach: String,
+    pub amd_rt_min_preset: bool,
     pub controls_mode: String,
     pub prompts: String,
     pub mouse_sens: String,
@@ -94,19 +97,22 @@ impl Default for Config {
             panel_opacity: s("50"),
             panel_color: s("black"),
             advisor: true,
-            texture_detail: s("1 level down"),
+            texture_detail: s("full"),
             motion_blur: s("default"),
             exposure: s("default"),
             fps_cap: s("Uncap"),
             upscaler: s("dlss"),
-            upscaler_scale: s("0.5333"),
-            dlss_preset: s("M"),
-            sharpening: s("0.5"),
+            upscaler_scale: s("0.58"),
+            dlss_preset: s("K"),
+            sharpening: s("0.3"),
             frame_gen: s("2x"),
             frame_generator: s("dlss"),
             fg_backend: s("ngx"),
             reflex: s("on"),
             mfg_unlocker: false,
+            frame_warp: false,
+            frame_warp_reach: s("1.9"),
+            amd_rt_min_preset: false,
             controls_mode: s("auto"),
             prompts: s("auto"),
             mouse_sens: s("1"),
@@ -118,21 +124,21 @@ impl Default for Config {
             ds_trigger_strength: s("medium"),
             ds_lightbar: s("dynamic"),
             haptics_gain: s("8"),
-            optimize_6gb_vram: true,
-            ui_half_res: true,
-            whiskey_low_ram_12gb: true,
-            shader_rt_profile: s("balanced"),
-            vol_raymarch_low: true,
-            alpha_trans_low: true,
-            rt_fast_trace: true,
-            inflate_cache_mb: s("128"),
-            kept_mips_mb: s("128"),
+            optimize_6gb_vram: false,
+            ui_half_res: false,
+            whiskey_low_ram_12gb: false,
+            shader_rt_profile: s("stock"),
+            vol_raymarch_low: false,
+            alpha_trans_low: false,
+            rt_fast_trace: false,
+            inflate_cache_mb: s("0"),
+            kept_mips_mb: s("Auto"),
             stream_budget: s("Auto"),
-            dstorage_cache_gb: s("4"),
-            pipeline_workers: s("4"),
-            keep_drawn_pipelines: true,
-            anti_freeze_wait: true,
-            streamline_vram_guard: true,
+            dstorage_cache_gb: s("Auto"),
+            pipeline_workers: s("Auto"),
+            keep_drawn_pipelines: false,
+            anti_freeze_wait: false,
+            streamline_vram_guard: false,
             async_heap_reap: false,
             dstorage_burst: false,
             no_tearing: false,
@@ -231,11 +237,17 @@ pub(crate) const FIELDS: &[FieldDef] = &[
         "upscaling",
         &["off", "0.1", "0.3", "0.5", "0.7", "1.0"],
     ),
-    field("frame_gen", "upscaling", &["off", "2x", "3x", "4x"]),
+    field("frame_gen", "upscaling", &["off", "2x", "3x", "4x", "5x"]),
     field("frame_generator", "upscaling", &["dlss", "fsr", "mvfg"]),
     field("fg_backend", "upscaling", &["ngx", "streamline"]),
     field("reflex", "upscaling", &["off", "on", "boost"]),
     field("mfg_unlocker", "upscaling", SWITCH),
+    field("frame_warp", "upscaling", SWITCH),
+    field(
+        "frame_warp_reach",
+        "upscaling",
+        &["1.0", "1.5", "1.9", "2.5", "3.0", "4.0"],
+    ),
     field("perf_overlay", "overlay", &["0", "mini", "1"]),
     field(
         "panel_corner",
@@ -268,6 +280,7 @@ pub(crate) const FIELDS: &[FieldDef] = &[
     field("vol_raymarch_low", "tuning", SWITCH),
     field("alpha_trans_low", "tuning", SWITCH),
     field("rt_fast_trace", "tuning", SWITCH),
+    field("amd_rt_min_preset", "tuning", SWITCH),
     field("keep_drawn_pipelines", "tuning", SWITCH),
     field("anti_freeze_wait", "tuning", SWITCH),
     field("streamline_vram_guard", "tuning", SWITCH),
@@ -277,13 +290,13 @@ pub(crate) const FIELDS: &[FieldDef] = &[
     field(
         "kept_mips_mb",
         "tuning",
-        &["Auto", "96", "128", "256", "512"],
+        &["Auto", "96", "128", "192", "256", "512"],
     ),
     field(
         "stream_budget",
         "tuning",
         &[
-            "Auto", "2000", "2560", "2800", "3000", "3200", "3500", "4000",
+            "Auto", "2000", "2150", "2560", "2800", "3000", "3200", "3500", "4000",
         ],
     ),
     field("dstorage_cache_gb", "tuning", &["Auto", "2", "4", "6"]),
@@ -415,6 +428,79 @@ const SCALES: &[(&str, &str)] = &[
     ("ultra performance", "0.3333"),
 ];
 
+pub(crate) struct Machine {
+    pub vram_gb: f64,
+    pub ram_gb: f64,
+    pub threads: u32,
+    pub amd: bool,
+}
+
+pub(crate) fn recommended_tuning(m: &Machine) -> Vec<(&'static str, &'static str)> {
+    let low_ram = m.ram_gb <= 13.0;
+    let yes = |flag: bool| if flag { "on" } else { "off" };
+    let workers = if !low_ram && m.threads >= 12 {
+        "6"
+    } else {
+        "4"
+    };
+    let store = if low_ram { "4" } else { "6" };
+    let inflate = if low_ram { "128" } else { "192" };
+    let mut out = vec![
+        ("whiskey_low_ram_12gb", yes(low_ram)),
+        ("amd_rt_min_preset", yes(m.amd)),
+        ("anti_freeze_wait", "on"),
+        ("streamline_vram_guard", "off"),
+        ("async_heap_reap", "on"),
+        ("dstorage_burst", "on"),
+        ("pipeline_workers", workers),
+    ];
+    if m.vram_gb <= 6.5 {
+        out.extend([
+            ("optimize_6gb_vram", "on"),
+            ("ui_half_res", "on"),
+            (
+                "shader_rt_profile",
+                if m.amd { "balanced" } else { "extreme" },
+            ),
+            ("vol_raymarch_low", "on"),
+            ("alpha_trans_low", "on"),
+            ("rt_fast_trace", "on"),
+            ("keep_drawn_pipelines", "off"),
+            ("inflate_cache_mb", inflate),
+            ("kept_mips_mb", "192"),
+            ("stream_budget", if m.amd { "Auto" } else { "2150" }),
+            ("dstorage_cache_gb", store),
+        ]);
+    } else {
+        let mid = m.vram_gb <= 9.0;
+        out.extend([
+            ("optimize_6gb_vram", "off"),
+            ("ui_half_res", "off"),
+            ("shader_rt_profile", if mid { "balanced" } else { "stock" }),
+            ("vol_raymarch_low", "off"),
+            ("alpha_trans_low", "off"),
+            ("rt_fast_trace", yes(mid)),
+            ("keep_drawn_pipelines", "on"),
+            ("inflate_cache_mb", if mid { inflate } else { "192" }),
+            ("kept_mips_mb", "256"),
+            ("stream_budget", "Auto"),
+            ("dstorage_cache_gb", if mid { store } else { "6" }),
+        ]);
+    }
+    out
+}
+
+pub(crate) fn tuning_changes(path: &Path, m: &Machine) -> Vec<(&'static str, String, String)> {
+    let now = view(path);
+    recommended_tuning(m)
+        .into_iter()
+        .filter_map(|(key, want)| {
+            let from = now.iter().find(|f| f.key == key)?.value.clone();
+            (from != want).then(|| (key, from, want.to_owned()))
+        })
+        .collect()
+}
+
 pub(crate) fn tune_field(key: &str) -> Option<&'static str> {
     Some(match key {
         "upscaler" => "upscaler",
@@ -492,15 +578,18 @@ pub(crate) fn root_of(exe: &Path) -> Option<PathBuf> {
     if name != "larp.exe" {
         return None;
     }
-    let bin = exe.parent()?;
-    if !bin
+    let dir = exe.parent()?;
+    if dir.join(LAUNCHER).is_file() {
+        return Some(dir.to_path_buf());
+    }
+    if !dir
         .file_name()?
         .to_string_lossy()
         .eq_ignore_ascii_case("bin")
     {
         return None;
     }
-    let root = bin.parent()?;
+    let root = dir.parent()?;
     root.join(LAUNCHER).is_file().then(|| root.to_path_buf())
 }
 
@@ -556,6 +645,9 @@ pub(crate) const MANAGED: &[&str] = &[
     "LARP_FRAME_GENERATOR",
     "LARP_FG_BACKEND",
     "LARP_PRESENT_QUEUE",
+    "LARP_MFG_UNLOCKER",
+    "LARP_FRAME_WARP",
+    "LARP_FRAME_WARP_MAX_DEG",
     "LARP_KEEP_WORLD_LOAD",
     "LARP_KEEP_DRAWN_PIPELINES",
     "LARP_QUAD_PREWARM",
@@ -602,6 +694,37 @@ pub(crate) const MANAGED: &[&str] = &[
     "LARP_FORCE_AF",
 ];
 
+fn beside_or_in_bin(root: &Path, name: &str) -> PathBuf {
+    let direct = root.join(name);
+    if direct.is_dir() {
+        return direct;
+    }
+    root.join("bin").join(name)
+}
+
+fn mfg_installed(root: &Path) -> bool {
+    [root.join("mfg"), root.join("bin").join("mfg")]
+        .iter()
+        .any(|dir| dir.join("MFGUnlocker.dll").is_file() || dir.join("winmm.dll").is_file())
+}
+
+fn latewarp_installed(root: &Path) -> bool {
+    let local = ["dlss", "dlss-latewarp", "streamline"].iter().any(|name| {
+        root.join(name).join("nvngx_latewarp.dll").is_file()
+            || root
+                .join("bin")
+                .join(name)
+                .join("nvngx_latewarp.dll")
+                .is_file()
+    });
+    local
+        || std::fs::read_dir(r"C:\ProgramData\NVIDIA\NGX\models\latewarp").is_ok_and(|entries| {
+            entries
+                .flatten()
+                .any(|entry| entry.path().join("nvngx_latewarp.dll").is_file())
+        })
+}
+
 fn set(env: &mut Vec<(String, String)>, name: &str, value: &str) {
     env.push((name.to_owned(), value.to_owned()));
 }
@@ -619,10 +742,14 @@ fn number(text: &str) -> Option<u32> {
 }
 
 pub(crate) fn launch(cfg: &Config, root: &Path, game_dir: &Path) -> Launch {
+    launch_for(cfg, root, game_dir, crate::release::amd_card())
+}
+
+fn launch_for(cfg: &Config, root: &Path, game_dir: &Path, amd: bool) -> Launch {
     let mut env = Vec::new();
     let e = &mut env;
     set(e, "LARP_GAME_DIR", &game_dir.to_string_lossy());
-    let replace = root.join("bin").join("shader-replace");
+    let replace = beside_or_in_bin(root, "shader-replace");
     if replace.is_dir() {
         set(e, "LARP_SHADER_REPLACE", &replace.to_string_lossy());
     }
@@ -683,14 +810,36 @@ pub(crate) fn launch(cfg: &Config, root: &Path, game_dir: &Path) -> Launch {
     set(e, "LARP_SHARPENING", sharpening);
     set(e, "LARP_REFLEX", &cfg.reflex);
     set(e, "LARP_TEXTURE_DETAIL", &cfg.texture_detail);
-    set(e, "LARP_FRAME_GENERATION", &cfg.frame_gen);
-    if cfg.frame_gen != "off" {
-        set(e, "LARP_FRAME_GENERATOR", &cfg.frame_generator);
-        set(e, "LARP_FG_BACKEND", &cfg.fg_backend);
+    let mfg_ready = !amd && cfg.mfg_unlocker && mfg_installed(root);
+    let frame_gen = match cfg.frame_gen.as_str() {
+        "3x" | "4x" | "5x" if !mfg_ready => "2x",
+        other => other,
+    };
+    set(e, "LARP_FRAME_GENERATION", frame_gen);
+    if frame_gen != "off" {
+        let generator = if amd && cfg.frame_generator == "dlss" {
+            "fsr"
+        } else {
+            cfg.frame_generator.as_str()
+        };
+        set(e, "LARP_FRAME_GENERATOR", generator);
+        set(
+            e,
+            "LARP_FG_BACKEND",
+            if amd { "ngx" } else { cfg.fg_backend.as_str() },
+        );
         set(e, "LARP_PRESENT_QUEUE", "1");
     }
-    if cfg.mfg_unlocker {
-        set(e, "LARP_MFG_UNLOCKER", "1");
+    set(e, "LARP_MFG_UNLOCKER", on(mfg_ready));
+    if !amd && cfg.frame_warp && latewarp_installed(root) {
+        set(e, "LARP_FRAME_WARP", "1");
+        if !cfg.frame_warp_reach.trim().is_empty() {
+            set(e, "LARP_FRAME_WARP_MAX_DEG", cfg.frame_warp_reach.trim());
+        }
+    }
+    if amd && cfg.amd_rt_min_preset {
+        set(e, "LARP_TIER_A_TUNE", "1");
+        set(e, "LARP_RT_TLAS_FAST_TRACE", "1");
     }
     set(e, "LARP_KEEP_WORLD_LOAD", "1");
     if cfg.keep_drawn_pipelines {
@@ -852,7 +1001,8 @@ mod tests {
         assert_eq!(fresh.len(), FIELDS.len());
         let get =
             |v: &[FieldView], key: &str| v.iter().find(|f| f.key == key).unwrap().value.clone();
-        assert_eq!(get(&fresh, "optimize_6gb_vram"), "on");
+        assert_eq!(get(&fresh, "optimize_6gb_vram"), "off");
+        assert_eq!(get(&fresh, "pipeline_workers"), "Auto");
         assert_eq!(get(&fresh, "fps_cap"), "Uncap");
         assert_eq!(get(&fresh, "console"), "series-s");
         assert!(FIELDS.iter().all(|f| f.key != "unlock_dlc"));
@@ -890,7 +1040,7 @@ mod tests {
         let cfg = Config::default();
         assert_eq!(
             tune_value("upscaler_mode", &cfg).as_deref(),
-            Some("performance")
+            Some("balanced")
         );
         assert_eq!(tune_value("frame_generation", &cfg).as_deref(), Some("2x"));
         assert_eq!(tune_value("hdr", &cfg).as_deref(), Some("off"));
@@ -935,14 +1085,21 @@ mod tests {
         std::fs::write(root.join(LAUNCHER), b"MZ").unwrap();
         assert_eq!(root_of(&larp), Some(root.clone()));
         assert_eq!(root_of(&root.join(LAUNCHER)), None);
+        let beside = root.join("larp.exe");
+        std::fs::write(&beside, b"MZ").unwrap();
+        assert_eq!(root_of(&beside), Some(root.clone()));
+        let alone = scratch("alone");
+        std::fs::write(alone.join("larp.exe"), b"MZ").unwrap();
+        assert_eq!(root_of(&alone.join("larp.exe")), None);
+        let _ = std::fs::remove_dir_all(&alone);
         let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]
     fn dvr_starts_whiskey_the_way_its_launcher_does() {
         let root = scratch("launch");
-        std::fs::create_dir_all(root.join("bin").join("shader-replace")).unwrap();
-        let l = launch(&Config::default(), &root, Path::new("E:/Game"));
+        std::fs::create_dir_all(root.join("shader-replace")).unwrap();
+        let l = launch_for(&Config::default(), &root, Path::new("E:/Game"), false);
         assert!(l.series_s);
         assert!(l.skip_intro);
         assert_eq!(l.stream_budget, None);
@@ -953,32 +1110,21 @@ mod tests {
             ("LARP_BORDERLESS_EXACT", "1"),
             ("LARP_FRAME_RATE", "240"),
             ("LARP_UPSCALER", "dlss"),
-            ("LARP_UPSCALER_SCALE", "0.5333"),
-            ("LARP_DLSS_PRESET", "M"),
-            ("LARP_SHARPENING", "0.5"),
+            ("LARP_UPSCALER_SCALE", "0.58"),
+            ("LARP_DLSS_PRESET", "K"),
+            ("LARP_SHARPENING", "0.3"),
             ("LARP_REFLEX", "on"),
-            ("LARP_TEXTURE_DETAIL", "1 level down"),
+            ("LARP_TEXTURE_DETAIL", "full"),
             ("LARP_FRAME_GENERATION", "2x"),
             ("LARP_FRAME_GENERATOR", "dlss"),
             ("LARP_FG_BACKEND", "ngx"),
             ("LARP_PRESENT_QUEUE", "1"),
+            ("LARP_MFG_UNLOCKER", "0"),
             ("LARP_KEEP_WORLD_LOAD", "1"),
-            ("LARP_KEEP_DRAWN_PIPELINES", "1"),
-            ("LARP_QUAD_PREWARM", "1"),
-            ("LARP_PIPELINE_WAIT_MS", "16"),
-            ("LARP_STREAMLINE_VRAM_GUARD", "1"),
-            ("LARP_PIPELINE_WORKERS", "4"),
-            ("LARP_DSTORAGE_CACHE_GB", "4"),
+            ("LARP_KEEP_DRAWN_PIPELINES", "0"),
             ("LARP_SHED_DXIL", "1"),
-            ("LARP_UI_HALF", "1"),
-            ("LARP_TIER_A_TUNE", "1"),
-            ("LARP_VOL_RAYMARCH_LOW", "1"),
-            ("LARP_ALPHA_TRANS_LOW", "1"),
-            ("LARP_RT_TLAS_FAST_TRACE", "1"),
-            ("LARP_INFLATE_CACHE_MB", "128"),
-            ("LARP_KEPT_MIPS_MB", "128"),
-            ("LARP_WHISKEY_LOW_RAM", "1"),
-            ("LARP_DSTORAGE_WORKERS", "4"),
+            ("LARP_UI_HALF", "0"),
+            ("LARP_INFLATE_CACHE_MB", "0"),
             ("LARP_NO_ADVISOR", "0"),
             ("LARP_TRAINER", "1"),
             ("LARP_FORCE_AF", "16"),
@@ -989,21 +1135,113 @@ mod tests {
         }
         assert_eq!(
             value(&l, "LARP_SHADER_REPLACE"),
-            Some(
-                root.join("bin")
-                    .join("shader-replace")
-                    .to_string_lossy()
-                    .as_ref()
-            )
+            Some(root.join("shader-replace").to_string_lossy().as_ref())
         );
         for never in [
             "WHISKEY_UNLOCK_DLC",
-            "LARP_MFG_UNLOCKER",
             "LARP_HDR",
             "LARP_EXTREME_TUNE",
+            "LARP_TIER_A_TUNE",
+            "LARP_PIPELINE_WORKERS",
+            "LARP_PIPELINE_WAIT_MS",
+            "LARP_WHISKEY_LOW_RAM",
+            "LARP_DSTORAGE_CACHE_GB",
+            "LARP_KEPT_MIPS_MB",
+            "LARP_FRAME_WARP",
         ] {
             assert_eq!(value(&l, never), None, "{never}");
         }
+        let many = Config {
+            frame_gen: "4x".into(),
+            mfg_unlocker: true,
+            frame_warp: true,
+            amd_rt_min_preset: true,
+            ..Config::default()
+        };
+        let l = launch_for(&many, &root, Path::new("E:/Game"), false);
+        assert_eq!(value(&l, "LARP_FRAME_GENERATION"), Some("2x"));
+        assert_eq!(value(&l, "LARP_MFG_UNLOCKER"), Some("0"));
+        assert_eq!(value(&l, "LARP_FRAME_WARP"), None);
+        assert_eq!(value(&l, "LARP_TIER_A_TUNE"), None);
+        std::fs::create_dir_all(root.join("mfg")).unwrap();
+        std::fs::write(root.join("mfg").join("MFGUnlocker.dll"), b"MZ").unwrap();
+        std::fs::create_dir_all(root.join("dlss")).unwrap();
+        std::fs::write(root.join("dlss").join("nvngx_latewarp.dll"), b"MZ").unwrap();
+        let l = launch_for(&many, &root, Path::new("E:/Game"), false);
+        assert_eq!(value(&l, "LARP_FRAME_GENERATION"), Some("4x"));
+        assert_eq!(value(&l, "LARP_MFG_UNLOCKER"), Some("1"));
+        assert_eq!(value(&l, "LARP_FRAME_WARP"), Some("1"));
+        assert_eq!(value(&l, "LARP_FRAME_WARP_MAX_DEG"), Some("1.9"));
+        let amd = launch_for(&many, &root, Path::new("E:/Game"), true);
+        assert_eq!(value(&amd, "LARP_FRAME_GENERATION"), Some("2x"));
+        assert_eq!(value(&amd, "LARP_FRAME_GENERATOR"), Some("fsr"));
+        assert_eq!(value(&amd, "LARP_MFG_UNLOCKER"), Some("0"));
+        assert_eq!(value(&amd, "LARP_FRAME_WARP"), None);
+        assert_eq!(value(&amd, "LARP_TIER_A_TUNE"), Some("1"));
+        assert_eq!(value(&amd, "LARP_RT_TLAS_FAST_TRACE"), Some("1"));
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn whiskeys_own_rules_tune_it_for_this_pc() {
+        let get = |m: &Machine, key: &str| {
+            recommended_tuning(m)
+                .into_iter()
+                .find(|(k, _)| *k == key)
+                .map(|(_, v)| v)
+        };
+        let this_pc = Machine {
+            vram_gb: 8.0,
+            ram_gb: 32.0,
+            threads: 20,
+            amd: false,
+        };
+        assert_eq!(get(&this_pc, "whiskey_low_ram_12gb"), Some("off"));
+        assert_eq!(get(&this_pc, "pipeline_workers"), Some("6"));
+        assert_eq!(get(&this_pc, "dstorage_cache_gb"), Some("6"));
+        assert_eq!(get(&this_pc, "shader_rt_profile"), Some("balanced"));
+        assert_eq!(get(&this_pc, "keep_drawn_pipelines"), Some("on"));
+        assert_eq!(get(&this_pc, "amd_rt_min_preset"), Some("off"));
+        let small = Machine {
+            vram_gb: 6.0,
+            ram_gb: 12.0,
+            threads: 8,
+            amd: false,
+        };
+        assert_eq!(get(&small, "whiskey_low_ram_12gb"), Some("on"));
+        assert_eq!(get(&small, "pipeline_workers"), Some("4"));
+        assert_eq!(get(&small, "optimize_6gb_vram"), Some("on"));
+        assert_eq!(get(&small, "shader_rt_profile"), Some("extreme"));
+        assert_eq!(get(&small, "stream_budget"), Some("2150"));
+        let big = Machine {
+            vram_gb: 16.0,
+            ram_gb: 32.0,
+            threads: 24,
+            amd: true,
+        };
+        assert_eq!(get(&big, "shader_rt_profile"), Some("stock"));
+        assert_eq!(get(&big, "amd_rt_min_preset"), Some("on"));
+        assert_eq!(get(&big, "rt_fast_trace"), Some("off"));
+        for m in [&this_pc, &small, &big] {
+            for (key, value) in recommended_tuning(m) {
+                let field = FIELDS.iter().find(|f| f.key == key).unwrap();
+                assert!(
+                    field.choices.is_empty() || field.choices.contains(&value),
+                    "{key}={value}"
+                );
+                assert_ne!(key, "unlock_dlc");
+            }
+        }
+        let root = scratch("tuning");
+        let path = root.join(CONFIG);
+        std::fs::write(
+            &path,
+            "{\"whiskey_low_ram_12gb\":true,\"pipeline_workers\":\"4\"}",
+        )
+        .unwrap();
+        let changes = tuning_changes(&path, &this_pc);
+        assert!(changes.contains(&("whiskey_low_ram_12gb", "on".to_owned(), "off".to_owned())));
+        assert!(changes.contains(&("pipeline_workers", "4".to_owned(), "6".to_owned())));
         let _ = std::fs::remove_dir_all(&root);
     }
 

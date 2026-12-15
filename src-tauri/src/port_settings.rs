@@ -118,6 +118,16 @@ impl Own {
         }
     }
 
+    pub(crate) fn tuning(
+        &self,
+        m: &crate::whiskey::Machine,
+    ) -> Vec<(&'static str, String, String)> {
+        match &self.adapter {
+            Adapter::Whiskey { .. } => crate::whiskey::tuning_changes(&self.path, m),
+            Adapter::Vodka { .. } => Vec::new(),
+        }
+    }
+
     pub(crate) fn tune_value(&self, key: &str) -> Option<String> {
         match &self.adapter {
             Adapter::Whiskey { .. } => {

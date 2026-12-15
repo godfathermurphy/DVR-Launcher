@@ -8,11 +8,12 @@ import { run } from "@/lib/store"
 import type { AutoTuneView, Project } from "@/lib/types"
 import { cn } from "@/lib/utils"
 import { isExtra, isPicture, isUntested, PRODUCTS, WORDS } from "@/features/library/larp-game-settings"
-import { refreshPortSettings } from "@/features/library/port-settings"
+import { refreshPortSettings, useValueLabel } from "@/features/library/port-settings"
 
 type WhyKey = keyof typeof dvrMessages.tune.why
 type AlsoKey = keyof typeof dvrMessages.tune.also
 const isWhy = (key: string): key is WhyKey => key in dvrMessages.tune.why
+const isPortField = (key: string): key is keyof typeof dvrMessages.portSettings.fields => key in dvrMessages.portSettings.fields
 const isAlso = (key: string): key is AlsoKey => key in dvrMessages.tune.also
 
 const STEP_MS = 260
@@ -108,7 +109,8 @@ function BestSettingsDialog({ p, onClose, onChanged, beauty = false }: { p: Proj
     if (phase === "scan" && view && shown > scan.length) setPhase("review")
   }, [phase, view, shown, scan.length])
 
-  const name = (key: string) => (isPicture(key) ? t(`larp.picture.${key}.label`) : isExtra(key) ? t(`dvr.larpx.${key}.label`) : isUntested(key) ? t(`larp.untestedOptions.${key}`) : key === "hdr" ? "HDR" : key)
+  const portValue = useValueLabel()
+  const name = (key: string) => (isPicture(key) ? t(`larp.picture.${key}.label`) : isExtra(key) ? t(`dvr.larpx.${key}.label`) : isUntested(key) ? t(`larp.untestedOptions.${key}`) : key === "hdr" ? "HDR" : isPortField(key) ? t(`dvr.portSettings.fields.${key}`) : key)
   const value = (v: string) => {
     if (v.toLowerCase() === "default") return t("larp.default")
     const word = WORDS[v.toLowerCase()]
@@ -248,9 +250,9 @@ function BestSettingsDialog({ p, onClose, onChanged, beauty = false }: { p: Proj
                         <li key={c.key} className="px-3.5 py-2.5">
                           <div className="flex items-center gap-2 text-[13px]">
                             <span className="min-w-0 flex-1 truncate text-fg-2">{name(c.key)}</span>
-                            <span className="shrink-0 text-fg-4" dir="ltr">{value(c.from)}</span>
+                            <span className="shrink-0 text-fg-4" dir="ltr">{c.why === "portRule" ? portValue(c.key, c.from) : value(c.from)}</span>
                             <Arrow className="size-3.5 shrink-0 text-fg-4" />
-                            <span className="shrink-0 rounded-md bg-[var(--dvr-accent)]/20 px-2 py-0.5 font-semibold text-fg" dir="ltr">{value(c.to)}</span>
+                            <span className="shrink-0 rounded-md bg-[var(--dvr-accent)]/20 px-2 py-0.5 font-semibold text-fg" dir="ltr">{c.why === "portRule" ? portValue(c.key, c.to) : value(c.to)}</span>
                           </div>
                           {why(c.why) && <p className="mt-1 text-[11.5px] text-fg-3">{why(c.why)}</p>}
                         </li>

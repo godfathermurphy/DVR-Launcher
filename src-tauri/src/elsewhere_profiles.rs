@@ -207,7 +207,9 @@ pub(crate) fn whiskey(local: &Path, out: &mut Scan) {
     let Some(root) = path_of(&config, "runtime_root") else {
         return;
     };
-    let program = root.join("bin").join("larp.exe");
+    let program = Some(root.join("larp.exe"))
+        .filter(|beside| beside.is_file())
+        .unwrap_or_else(|| root.join("bin").join("larp.exe"));
     if !program.is_file() || dvrs_own(&root) {
         return;
     }

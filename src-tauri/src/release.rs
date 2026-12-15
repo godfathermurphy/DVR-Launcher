@@ -482,6 +482,10 @@ fn card() -> u8 {
     CARD.load(std::sync::atomic::Ordering::Relaxed)
 }
 
+pub(crate) fn amd_card() -> bool {
+    card() == 2
+}
+
 fn card_of(words: &[String]) -> u8 {
     let has = |list: &[&str]| words.iter().any(|w| list.contains(&w.as_str()));
     if has(&["amd", "radeon"]) {
