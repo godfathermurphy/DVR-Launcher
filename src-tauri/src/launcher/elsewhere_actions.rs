@@ -24,6 +24,9 @@ fn same_dir(a: &str, b: &str) -> bool {
 }
 
 fn merge(into: &mut Carry, more: &Carry) {
+    for name in &more.not_carried {
+        into.leave(name);
+    }
     for (name, value) in &more.switches {
         into.set(name, value);
     }
@@ -35,11 +38,44 @@ fn merge(into: &mut Carry, more: &Carry) {
     if into.series_s.is_none() {
         into.series_s = more.series_s;
     }
+    if into.frame_rate.is_none() {
+        into.frame_rate = more.frame_rate;
+    }
     for file in &more.from {
         if !into.from.contains(file) {
             into.from.push(file.clone());
         }
     }
+}
+
+fn run_and_title(args: &str) -> (Vec<String>, Vec<String>) {
+    let mut words = split_args(args);
+    match words.iter().position(|word| word == "--") {
+        Some(at) => {
+            let title = words.split_off(at + 1);
+            words.pop();
+            (words, title)
+        }
+        None => (words, Vec::new()),
+    }
+}
+
+fn with_run_args(global: &str, added: &str) -> String {
+    let (global_run, global_title) = run_and_title(global);
+    let (added_run, added_title) = run_and_title(added);
+    let shown = |word: &String| {
+        if word.is_empty() || word.contains(char::is_whitespace) {
+            format!("\"{word}\"")
+        } else {
+            word.clone()
+        }
+    };
+    let mut out: Vec<String> = added_run.iter().chain(&global_run).map(shown).collect();
+    if !global_title.is_empty() || !added_title.is_empty() {
+        out.push("--".to_owned());
+        out.extend(global_title.iter().chain(&added_title).map(shown));
+    }
+    out.join(" ")
 }
 
 const PACKAGE_FILES: &[&str] = &["options.ini", "user.env", "user.ps1", "bin/launch.ps1"];
@@ -259,36 +295,41 @@ impl App {
                     .collect(),
                 ..Imported::default()
             };
-            if launch.switches.is_none() && !carry.switches.is_empty() {
-                let lines: Vec<String> = carry
-                    .switches
-                    .iter()
-                    .map(|(name, value)| format!("{name}={value}"))
-                    .collect();
-                let text = std::iter::once(global_env)
-                    .filter(|global| !global.is_empty())
-                    .chain(lines.iter().cloned())
-                    .collect::<Vec<_>>()
-                    .join("\n");
-                launch.switches = Some(text);
-                record.switches = lines;
+            if launch.switches.is_none() {
+                if !carry.switches.is_empty() {
+                    let lines: Vec<String> = carry
+                        .switches
+                        .iter()
+                        .map(|(name, value)| format!("{name}={value}"))
+                        .collect();
+                    let text = std::iter::once(global_env)
+                        .filter(|global| !global.is_empty())
+                        .chain(lines.iter().cloned())
+                        .collect::<Vec<_>>()
+                        .join("\n");
+                    launch.switches = Some(text);
+                    record.switches = lines;
+                }
+                record.not_carried = carry.not_carried.clone();
             }
             if launch.args.is_none() && !carry.args.is_empty() {
                 let added = carry.args.join(" ");
-                launch.args = Some(if global_args.is_empty() {
-                    added.clone()
-                } else {
-                    format!("{global_args} {added}")
-                });
+                launch.args = Some(with_run_args(&global_args, &added));
                 record.args = Some(added);
             }
-            if let (None, Some(series_s), false) = (launch.graphics, carry.series_s, console_chosen)
-            {
-                launch.graphics = Some(GraphicsSettings {
-                    series_s,
-                    ..defaults
-                });
-                record.console = Some(if series_s { "series-s" } else { "series-x" }.to_owned());
+            let console = carry.series_s.filter(|_| !console_chosen);
+            if launch.graphics.is_none() && (console.is_some() || carry.frame_rate.is_some()) {
+                let mut graphics = defaults;
+                if let Some(series_s) = console {
+                    graphics.series_s = series_s;
+                    record.console =
+                        Some(if series_s { "series-s" } else { "series-x" }.to_owned());
+                }
+                if let Some(fps) = carry.frame_rate {
+                    graphics.runtime.frame_rate = Some(fps);
+                    record.frame_rate = Some(fps);
+                }
+                launch.graphics = Some(graphics);
             }
             self.saved.imported_from.push(record);
         }
@@ -334,12 +375,7 @@ impl App {
             .collect();
         let mut changed = false;
         for loose in &scan.loose {
-            let found = loose
-                .repo
-                .as_deref()
-                .and_then(|repo| crate::find_builds::match_remote(repo, &list))
-                .or_else(|| elsewhere::identify(&loose.program, &list));
-            let Some(c) = found else {
+            let Some(c) = loose.identify(&list) else {
                 continue;
             };
             let Some(p) = projects.iter().find(|p| p.repo == c.repo) else {
@@ -488,17 +524,18 @@ mod tests {
         let launch = &app.saved.project_launch[&key];
         assert_eq!(
             launch.switches.as_deref(),
-            Some("LARP_LOG=info\nLARP_TRAINER=1\nLARP_FRAME_RATE=40\nLARP_HDR=1")
+            Some("LARP_LOG=info\nLARP_TRAINER=1\nLARP_HDR=1")
         );
         assert_eq!(launch.args.as_deref(), Some("--stream-budget 2600"));
-        assert!(!launch.graphics.unwrap().series_s);
+        let graphics = launch.graphics.unwrap();
+        assert!(!graphics.series_s);
+        assert_eq!(graphics.runtime.frame_rate, Some(40));
+        assert_eq!(app.saved.graphics_for(repo).runtime.frame_rate, Some(40));
         let record = &app.saved.imported_from[0];
         assert_eq!(record.repo, repo);
         assert_eq!(record.console.as_deref(), Some("series-x"));
-        assert_eq!(
-            record.switches,
-            ["LARP_TRAINER=1", "LARP_FRAME_RATE=40", "LARP_HDR=1"]
-        );
+        assert_eq!(record.frame_rate, Some(40));
+        assert_eq!(record.switches, ["LARP_TRAINER=1", "LARP_HDR=1"]);
         let keys = app.found_keys_of(repo, Some(&exe));
         assert_eq!(keys.controls.as_deref(), Some(controls.as_path()));
         let (args, switches) = app.saved.launch_overrides(repo);
@@ -555,6 +592,89 @@ mod tests {
         assert!(launch.graphics.is_none());
         assert!(app.saved.imported_from[0].switches.is_empty());
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn imported_run_arguments_stay_before_the_title_arguments() {
+        assert_eq!(
+            with_run_args("", "--stream-budget 2600"),
+            "--stream-budget 2600"
+        );
+        assert_eq!(
+            with_run_args("-- -windowed", "--stream-budget 2600"),
+            "--stream-budget 2600 -- -windowed"
+        );
+        assert_eq!(
+            with_run_args(
+                "--fast \"-- \" -- -windowed",
+                "--stream-budget 2600 -- -skipToIIS"
+            ),
+            "--stream-budget 2600 --fast \"-- \" -- -windowed -skipToIIS"
+        );
+        assert_eq!(
+            with_run_args("--log \"C:\\My Logs\"", "-- -skipToIIS"),
+            "--log \"C:\\My Logs\" -- -skipToIIS"
+        );
+        let words = split_args(&with_run_args("-- -windowed", "--stream-budget 2600"));
+        let at = words.iter().position(|w| w == "--").unwrap();
+        assert_eq!(words[..at], ["--stream-budget", "2600"]);
+    }
+
+    #[test]
+    fn a_frame_rate_from_another_launcher_becomes_the_ports_own_setting() {
+        let repo = "dvr-test-adopt/larp-rate";
+        let carry = Carry {
+            launcher: elsewhere::AMERICAS.to_owned(),
+            repo: repo.to_owned(),
+            frame_rate: Some(30),
+            not_carried: vec!["LARP_MFG_UNLOCKER".to_owned()],
+            args: vec!["--stream-budget 2400".to_owned()],
+            ..Carry::default()
+        };
+        let scan = Scan {
+            carried: vec![carry],
+            ..Scan::default()
+        };
+        let mut app = app_with(
+            &[repo],
+            Saved {
+                console_chosen: true,
+                launch_args: "-- -windowed".into(),
+                ..Saved::default()
+            },
+        );
+        assert!(app.adopt_elsewhere(&scan, Vec::new()));
+        let key = project_key(repo);
+        let launch = &app.saved.project_launch[&key];
+        assert!(launch.switches.is_none());
+        let graphics = launch.graphics.unwrap();
+        assert_eq!(graphics.runtime.frame_rate, Some(30));
+        assert_eq!(graphics.series_s, app.saved.default_graphics().series_s);
+        assert_eq!(
+            launch.args.as_deref(),
+            Some("--stream-budget 2400 -- -windowed")
+        );
+        let record = &app.saved.imported_from[0];
+        assert_eq!(record.frame_rate, Some(30));
+        assert!(record.console.is_none());
+        assert_eq!(record.not_carried, ["LARP_MFG_UNLOCKER"]);
+        let (args, switches) = app.saved.launch_overrides(repo);
+        assert_eq!(args, ["--stream-budget", "2400", "--", "-windowed"]);
+        assert!(!switches.contains("LARP_FRAME_RATE"));
+        let mut own = app_with(&[repo], Saved::default());
+        own.saved.project_launch.insert(
+            key.clone(),
+            ProjectLaunch {
+                graphics: Some(own.saved.default_graphics()),
+                switches: Some("LARP_TRAINER=0".into()),
+                ..ProjectLaunch::default()
+            },
+        );
+        own.adopt_elsewhere(&scan, Vec::new());
+        let launch = &own.saved.project_launch[&key];
+        assert_eq!(launch.graphics.unwrap().runtime.frame_rate, None);
+        let record = &own.saved.imported_from[0];
+        assert!(record.frame_rate.is_none() && record.not_carried.is_empty());
     }
 
     #[test]

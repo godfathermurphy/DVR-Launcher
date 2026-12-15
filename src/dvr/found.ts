@@ -7,11 +7,20 @@ function inside(file: string, folder: string): boolean {
   return root !== "" && (path === root || path.startsWith(`${root}\\`) || path.startsWith(`${root}/`))
 }
 
-export function carriedSettings(imported: readonly ImportedSettings[], spot: Pick<FoundSpot, "repo" | "launcher" | "folder">): string {
-  return imported
-    .filter((i) => i.repo === spot.repo && ((i.launcher !== "" && i.launcher === spot.launcher) || (i.from ?? []).some((file) => inside(file, spot.folder))))
-    .flatMap((i) => [...(i.switches ?? []), ...(i.args ? [i.args] : []), ...(i.console ? [i.console === "series-s" ? "Series S" : "Series X"] : [])])
+type Spot = Pick<FoundSpot, "repo" | "launcher" | "folder">
+
+function forSpot(imported: readonly ImportedSettings[], spot: Spot): ImportedSettings[] {
+  return imported.filter((i) => i.repo === spot.repo && ((i.launcher !== "" && i.launcher === spot.launcher) || (i.from ?? []).some((file) => inside(file, spot.folder))))
+}
+
+export function carriedSettings(imported: readonly ImportedSettings[], spot: Spot, frameRate: (fps: number) => string): string {
+  return forSpot(imported, spot)
+    .flatMap((i) => [...(i.switches ?? []), ...(i.frame_rate ? [frameRate(i.frame_rate)] : []), ...(i.args ? [i.args] : []), ...(i.console ? [i.console === "series-s" ? "Series S" : "Series X"] : [])])
     .join(" · ")
+}
+
+export function notCarried(imported: readonly ImportedSettings[], spot: Spot): string {
+  return [...new Set(forSpot(imported, spot).flatMap((i) => i.not_carried ?? []))].join(" · ")
 }
 
 export function offerKey(offer: GameOffer | null | undefined, locale: string): string | null {

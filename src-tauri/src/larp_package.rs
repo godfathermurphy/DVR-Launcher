@@ -1,5 +1,5 @@
 use crate::elsewhere::Carry;
-use crate::launch_profile::{importable_switch, Profile};
+use crate::launch_profile::Profile;
 use std::path::{Path, PathBuf};
 
 const FRAME_RATES: &[&str] = &["30", "40", "60"];
@@ -163,14 +163,11 @@ pub(crate) fn read(root: &Path, profile: &Profile, launcher: &str, repo: &str) -
         std::fs::read_to_string(path).ok()
     };
     let take = |file: PathBuf, found: Vec<(String, String)>, carry: &mut Carry| {
-        let mut used = false;
+        let before = carry.clone();
         for (name, value) in found {
-            if importable_switch(&name, &value, Some(profile)) {
-                carry.set(&name, &value);
-                used = true;
-            }
+            carry.take(&name, &value, Some(profile));
         }
-        if used && !carry.from.contains(&file) {
+        if *carry != before && !carry.from.contains(&file) {
             carry.from.push(file);
         }
     };
@@ -347,7 +344,7 @@ $env:LARP_TRAINER = '1'
             carry.switches,
             vec![
                 ("LARP_D3D12_DRED".to_owned(), "1".to_owned()),
-                ("LARP_FRAME_RATE".to_owned(), "30".to_owned()),
+                ("LARP_MFG_UNLOCKER".to_owned(), "1".to_owned()),
                 (
                     "LARP_MFG_UNLOCKER_DLL".to_owned(),
                     dll.display().to_string()
@@ -355,6 +352,8 @@ $env:LARP_TRAINER = '1'
                 ("LARP_TRAINER".to_owned(), "0".to_owned()),
             ]
         );
+        assert_eq!(carry.frame_rate, Some(30));
+        assert!(carry.not_carried.is_empty());
         assert_eq!(carry.args, vec!["--stream-budget 2600".to_owned()]);
         assert_eq!(
             carry.from,
@@ -383,10 +382,50 @@ $env:LARP_TRAINER = '1'
             carry.switches,
             vec![("LARP_TRAINER".to_owned(), "1".to_owned())]
         );
+        assert_eq!(carry.frame_rate, None, "60 is DVR's own default");
         assert_eq!(carry.args, vec!["--stream-budget 2600".to_owned()]);
         let empty = temp("empty");
         assert!(read(&empty, larp(), "", "larpcity/larp").is_empty());
         let _ = std::fs::remove_dir_all(&root);
         let _ = std::fs::remove_dir_all(&empty);
+    }
+
+    #[test]
+    fn the_last_word_on_the_frame_rate_and_the_unlocker_wins_and_what_dvr_cannot_keep_is_named() {
+        let root = temp("last-word");
+        std::fs::write(root.join("options.ini"), "frame_rate = 40\n").unwrap();
+        std::fs::write(
+            root.join("user.env"),
+            "LARP_FRAME_RATE=60\nLARP_MFG_UNLOCKER=1\n",
+        )
+        .unwrap();
+        let carry = read(&root, larp(), "", "larpcity/larp");
+        assert_eq!(carry.frame_rate, None);
+        assert_eq!(
+            carry.switches,
+            vec![("LARP_MFG_UNLOCKER".to_owned(), "1".to_owned())]
+        );
+        assert_eq!(
+            carry.from,
+            vec![root.join("options.ini"), root.join("user.env")]
+        );
+        std::fs::write(
+            root.join("user.ps1"),
+            "$env:LARP_FRAME_RATE = '20'\n$env:LARP_MFG_UNLOCKER = 'C:\\Tools\\MFGUnlocker.dll'\n",
+        )
+        .unwrap();
+        let carry = read(&root, larp(), "", "larpcity/larp");
+        assert_eq!(carry.frame_rate, None);
+        assert!(carry.switches.is_empty());
+        assert_eq!(carry.not_carried, ["LARP_FRAME_RATE", "LARP_MFG_UNLOCKER"]);
+        assert!(!carry.is_empty());
+        std::fs::write(root.join("user.ps1"), "$env:LARP_MFG_UNLOCKER = 'off'\n").unwrap();
+        let carry = read(&root, larp(), "", "larpcity/larp");
+        assert_eq!(
+            carry.switches,
+            vec![("LARP_MFG_UNLOCKER".to_owned(), "off".to_owned())]
+        );
+        assert!(carry.not_carried.is_empty());
+        let _ = std::fs::remove_dir_all(&root);
     }
 }

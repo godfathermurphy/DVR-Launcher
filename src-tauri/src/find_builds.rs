@@ -32,7 +32,7 @@ pub(crate) struct Candidate<'a> {
     pub mirror: Option<&'a str>,
 }
 
-const RUNTIMES: [&str; 8] = [
+const RUNTIMES: [&str; 11] = [
     "victory",
     "larp",
     "darner",
@@ -41,6 +41,9 @@ const RUNTIMES: [&str; 8] = [
     "vodka",
     "tequila",
     "valhalla",
+    "jaxe",
+    "sixmoon",
+    "leonida",
 ];
 
 const SKIP_DIRS: [&str; 8] = [

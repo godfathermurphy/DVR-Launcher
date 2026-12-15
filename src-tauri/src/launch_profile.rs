@@ -173,10 +173,24 @@ pub(crate) const FRAME_RATES: &[u32] = &[30, 40, 60];
 
 pub(crate) const SMALL_CARD_GB: f64 = 10.0;
 
+pub(crate) fn switch_word(value: &str) -> bool {
+    matches!(
+        bare_value(value).to_ascii_lowercase().as_str(),
+        "0" | "1" | "true" | "false" | "on" | "off"
+    )
+}
+
+pub(crate) fn frame_rate_of(value: &str) -> Option<u32> {
+    bare_value(value)
+        .parse::<u32>()
+        .ok()
+        .filter(|fps| FRAME_RATES.contains(fps))
+}
+
 pub(crate) fn safe_switch(name: &str, value: &str) -> bool {
     let name = name.trim().to_ascii_uppercase();
     let value = bare_value(value);
-    if value.is_empty() {
+    if value.is_empty() || (name.ends_with("_UNLOCKER") && switch_word(value)) {
         return true;
     }
     let names_a_program = name.ends_with("_DLL")
@@ -219,12 +233,8 @@ pub(crate) fn importable_switch(name: &str, value: &str, profile: Option<&Profil
         return false;
     }
     if let Some(profile) = profile {
-        if !name.starts_with(profile.prefix) || profile.sets_itself(name) {
-            return false;
-        }
-        if name == profile.frame_rate_var
-            && bare_value(value) == profile.default_frame_rate.to_string()
-        {
+        let word = profile.mfg_var == Some(name) && switch_word(value);
+        if !name.starts_with(profile.prefix) || (profile.sets_itself(name) && !word) {
             return false;
         }
     }
@@ -236,8 +246,21 @@ pub(crate) fn importable_switch(name: &str, value: &str, profile: Option<&Profil
 fn imported_switches_leave_dvrs_own_settings_and_folders_alone() {
     let larp = &PROFILES[0];
     assert!(importable_switch("LARP_TRAINER", "1", Some(larp)));
-    assert!(importable_switch("LARP_FRAME_RATE", "40", Some(larp)));
+    assert!(!importable_switch("LARP_FRAME_RATE", "40", Some(larp)));
     assert!(!importable_switch("LARP_FRAME_RATE", "60", Some(larp)));
+    for word in ["1", "0", "On", "off", "TRUE", "\"false\""] {
+        assert!(
+            importable_switch("LARP_MFG_UNLOCKER", word, Some(larp)),
+            "{word}"
+        );
+    }
+    let real = std::env::current_exe().unwrap();
+    for value in [real.to_string_lossy().into_owned(), "yes".to_owned()] {
+        assert!(
+            !importable_switch("LARP_MFG_UNLOCKER", &value, Some(larp)),
+            "{value}"
+        );
+    }
     for name in [
         "LARP_CACHE_DIR",
         "LARP_DATA_DIR",
@@ -344,6 +367,21 @@ fn switches_never_load_files_from_the_network() {
     }
     let real = std::env::current_exe().unwrap();
     assert!(safe_switch("LARP_MFG_UNLOCKER", &real.to_string_lossy()));
+    for (name, value) in [
+        ("LARP_MFG_UNLOCKER", "1"),
+        ("LARP_MFG_UNLOCKER", " Off "),
+        ("LARP_MFG_UNLOCKER", "\"true\""),
+    ] {
+        assert!(safe_switch(name, value), "{name}={value}");
+    }
+    for (name, value) in [
+        ("LARP_MFG_UNLOCKER", "yes"),
+        ("LARP_MFG_UNLOCKER", "1.dll"),
+        ("LARP_MFG_UNLOCKER_DLL", "1"),
+        ("VICTORY_FSR_DLL", "on"),
+    ] {
+        assert!(!safe_switch(name, value), "{name}={value}");
+    }
 }
 const STREAM_SHARE: f64 = 0.27;
 pub(crate) const COLLAPSE_FIX: &str = "LARP_RESIDENCY_ALIAS_POOL";
@@ -557,6 +595,7 @@ impl Profile {
         let own = [
             Some(self.cache_var),
             Some(self.data_var),
+            Some(self.frame_rate_var),
             Some(self.dlss_model_var),
             Some(self.fsr_exposure_off.0),
             Some(self.shader_wait.0),
@@ -1271,6 +1310,24 @@ mod tests {
             ..gone
         };
         assert!(env(&start(&network, ""), "LARP_MNK_BINDINGS").is_none());
+        let unlocker = root.join("mfg").join("MFGUnlocker.dll");
+        std::fs::create_dir_all(unlocker.parent().unwrap()).unwrap();
+        std::fs::write(&unlocker, b"MZ").unwrap();
+        assert_eq!(env(&start(&gone, ""), "LARP_MFG_UNLOCKER"), path(&unlocker));
+        assert_eq!(
+            env(&start(&gone, "LARP_MFG_UNLOCKER=1"), "LARP_MFG_UNLOCKER"),
+            Some(Some("1".into()))
+        );
+        assert_eq!(
+            env(
+                &start(
+                    &gone,
+                    "LARP_MFG_UNLOCKER=\\\\203.0.113.5\\s\\MFGUnlocker.dll"
+                ),
+                "LARP_MFG_UNLOCKER"
+            ),
+            path(&unlocker)
+        );
         let _ = std::fs::remove_dir_all(&root);
     }
 

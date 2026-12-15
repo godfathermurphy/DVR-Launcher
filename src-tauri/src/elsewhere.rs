@@ -55,6 +55,8 @@ pub(crate) struct Loose {
     pub controls: Option<PathBuf>,
     pub mods: Option<PathBuf>,
     pub repo: Option<String>,
+    pub hint: Option<String>,
+    pub id: Option<String>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -65,17 +67,58 @@ pub(crate) struct Carry {
     pub switches: Vec<(String, String)>,
     pub args: Vec<String>,
     pub series_s: Option<bool>,
+    pub frame_rate: Option<u32>,
+    pub not_carried: Vec<String>,
 }
 
 impl Carry {
     pub(crate) fn is_empty(&self) -> bool {
-        self.switches.is_empty() && self.args.is_empty() && self.series_s.is_none()
+        self.switches.is_empty()
+            && self.args.is_empty()
+            && self.series_s.is_none()
+            && self.frame_rate.is_none()
+            && self.not_carried.is_empty()
     }
 
     pub(crate) fn set(&mut self, name: &str, value: &str) {
+        self.not_carried.retain(|known| known != name);
         self.switches.retain(|(known, _)| known != name);
         self.switches
             .push((name.to_owned(), value.trim().to_owned()));
+    }
+
+    pub(crate) fn leave(&mut self, name: &str) {
+        self.switches.retain(|(known, _)| known != name);
+        if !self.not_carried.iter().any(|known| known == name) {
+            self.not_carried.push(name.to_owned());
+        }
+    }
+
+    pub(crate) fn take(
+        &mut self,
+        name: &str,
+        value: &str,
+        profile: Option<&crate::launch_profile::Profile>,
+    ) {
+        if let Some(profile) = profile.filter(|p| p.frame_rate_var == name) {
+            match crate::launch_profile::frame_rate_of(value) {
+                Some(fps) => {
+                    self.not_carried.retain(|known| known != name);
+                    self.frame_rate = (fps != profile.default_frame_rate).then_some(fps);
+                }
+                None if value.trim().is_empty() => {}
+                None => {
+                    self.frame_rate = None;
+                    self.leave(name);
+                }
+            }
+            return;
+        }
+        if crate::launch_profile::importable_switch(name, value, profile) {
+            self.set(name, value);
+        } else if profile.is_some_and(|p| p.mfg_var == Some(name)) && !value.trim().is_empty() {
+            self.leave(name);
+        }
     }
 }
 
@@ -92,6 +135,10 @@ pub(crate) struct Imported {
     pub args: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub console: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub frame_rate: Option<u32>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub not_carried: Vec<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -666,10 +713,7 @@ fn runner_options(
                 continue;
             }
             let name = name.trim().to_ascii_uppercase();
-            let value = fill(&raw);
-            if crate::launch_profile::importable_switch(&name, &value, profile) {
-                carry.set(&name, &value);
-            }
+            carry.take(&name, &fill(&raw), profile);
         }
     }
     if let Some(extra) = value_text(&entry["extraArgs"]) {
@@ -811,6 +855,9 @@ const PROGRAMS: &[&str] = &[
     "vesper.exe",
     "valhalla.exe",
     "minixs.exe",
+    "jaxe.exe",
+    "sixmoon.exe",
+    "leonida.exe",
 ];
 
 const SKIP: &[&str] = &[
@@ -943,6 +990,7 @@ fn search_roots(local: &Path, roaming: Option<&Path>, games: &[PathBuf]) -> Vec<
         }
     }
     for game in games {
+        roots.push((game.clone(), 5));
         if let Some(parent) = game.parent() {
             roots.push((parent.to_path_buf(), 4));
         }
@@ -956,18 +1004,24 @@ fn search_roots(local: &Path, roaming: Option<&Path>, games: &[PathBuf]) -> Vec<
     roots
 }
 
+fn named(path: &Path, name: &str) -> bool {
+    path.file_name()
+        .is_some_and(|f| f.to_string_lossy().eq_ignore_ascii_case(name))
+}
+
+fn built_output(dir: &Path) -> bool {
+    (named(dir, "release") || named(dir, "debug"))
+        && dir.parent().is_some_and(|t| named(t, "target"))
+}
+
 pub(crate) fn port_root(program: &Path) -> PathBuf {
     let dir = program.parent().unwrap_or(program).to_path_buf();
-    let named = |p: &Path, n: &str| {
-        p.file_name()
-            .is_some_and(|f| f.to_string_lossy().eq_ignore_ascii_case(n))
-    };
     if named(&dir, "bin") {
         return dir.parent().map(Path::to_path_buf).unwrap_or(dir);
     }
-    if named(&dir, "release") || named(&dir, "debug") {
-        if let Some(target) = dir.parent().filter(|t| named(t, "target")) {
-            return target.parent().map(Path::to_path_buf).unwrap_or(dir);
+    if built_output(&dir) {
+        if let Some(checkout) = dir.parent().and_then(Path::parent) {
+            return checkout.to_path_buf();
         }
     }
     dir
@@ -1041,7 +1095,8 @@ pub(crate) fn scan() -> Scan {
         }
     }
     let games: Vec<PathBuf> = out.game_dirs.iter().map(|(_, d)| d.clone()).collect();
-    let searched = search_all(&search_roots(&local, roaming.as_deref(), &games));
+    let roots = search_roots(&local, roaming.as_deref(), &games);
+    let searched = search_all(&roots);
     take_found(
         &mut out,
         searched,
@@ -1049,8 +1104,15 @@ pub(crate) fn scan() -> Scan {
         roaming.as_deref(),
         &mut vodka_sources,
     );
+    let mut wide = big_folders();
+    wide.extend(
+        roots
+            .into_iter()
+            .map(|(dir, _)| dir)
+            .filter(|dir| !games.contains(dir)),
+    );
     out.kit_roots.extend(games);
-    tidy_kit_roots(&mut out.kit_roots, &big_folders());
+    tidy_kit_roots(&mut out.kit_roots, &wide);
     out
 }
 
@@ -1079,12 +1141,8 @@ pub(crate) fn take_found(
                 americas(&config, &home, out);
             }
         } else if crate::elsewhere_profiles::portable(dir) {
-            let launcher = if name.starts_with("tequila") {
-                crate::elsewhere_profiles::TEQUILA
-            } else {
-                crate::elsewhere_profiles::VODKA
-            };
-            crate::elsewhere_profiles::vodka_like(launcher, dir, out);
+            let home = crate::elsewhere_profiles::portable_home(&name);
+            crate::elsewhere_profiles::vodka_like(home, dir, out);
         }
     }
     let known: Vec<PathBuf> = out
@@ -1124,14 +1182,18 @@ pub(crate) fn take_found(
             ..Loose::default()
         });
     }
-    let roots: Vec<PathBuf> = out.loose.iter().map(|l| port_root(&l.program)).collect();
-    for root in roots {
-        let bin = root.join("bin");
-        out.kit_roots.push(root);
-        if bin.is_dir() {
-            out.kit_roots.push(bin);
+    let mut lent: Vec<PathBuf> = Vec::new();
+    for loose in &out.loose {
+        let Some(dir) = loose.program.parent() else {
+            continue;
+        };
+        lent.push(dir.to_path_buf());
+        let bin = port_root(&loose.program).join("bin");
+        if !built_output(dir) && bin.is_dir() {
+            lent.push(bin);
         }
     }
+    out.kit_roots.extend(lent);
 }
 
 fn big_folders() -> Vec<PathBuf> {
@@ -1207,7 +1269,7 @@ fn in_game_folder<'a>(
     program: &Path,
     list: &'a [crate::find_builds::Candidate<'a>],
 ) -> Option<&'a crate::find_builds::Candidate<'a>> {
-    for dir in program.ancestors().skip(1).take(4) {
+    for dir in program.ancestors().skip(1).take(5) {
         let Some(name) = dir.file_name().map(|n| n.to_string_lossy().to_lowercase()) else {
             continue;
         };
@@ -1221,10 +1283,7 @@ fn in_game_folder<'a>(
     None
 }
 
-fn by_text<'a>(
-    root: &Path,
-    list: &'a [crate::find_builds::Candidate<'a>],
-) -> Option<&'a crate::find_builds::Candidate<'a>> {
+fn notes(root: &Path) -> String {
     let mut text = String::new();
     for name in ["BUILD.txt", "README.txt", "README.md", "VERSION.txt"] {
         let path = root.join(name);
@@ -1237,6 +1296,14 @@ fn by_text<'a>(
             text.push('\n');
         }
     }
+    text
+}
+
+fn named_in<'a>(
+    notes: &str,
+    list: &'a [crate::find_builds::Candidate<'a>],
+    keep: impl Fn(&str) -> bool,
+) -> Option<&'a crate::find_builds::Candidate<'a>> {
     list.iter()
         .enumerate()
         .filter_map(|(index, c)| {
@@ -1245,45 +1312,79 @@ fn by_text<'a>(
                 .split_once('/')
                 .map_or(full.as_str(), |(_, p)| p)
                 .to_owned();
-            (path.contains('/') && path.len() > 5)
-                .then(|| text.find(&path).map(|at| (path.len(), at, index, c)))
+            (path.contains('/') && path.len() > 5 && keep(&path))
+                .then(|| notes.find(&path).map(|at| (path.len(), at, index, c)))
                 .flatten()
         })
         .max_by(|a, b| a.0.cmp(&b.0).then(b.1.cmp(&a.1)).then(b.2.cmp(&a.2)))
         .map(|(_, _, _, c)| c)
 }
 
-pub(crate) fn identify<'a>(
+fn by_shared_front_end<'a>(
     program: &Path,
+    notes: &str,
     list: &'a [crate::find_builds::Candidate<'a>],
 ) -> Option<&'a crate::find_builds::Candidate<'a>> {
-    use crate::find_builds::{match_name, match_remote, origin_remote};
-    for dir in program.ancestors().skip(1).take(6) {
-        if dir.join(".git").exists() {
-            if let Some(found) = origin_remote(dir).and_then(|r| match_remote(&r, list)) {
-                return Some(found);
+    let root = port_root(program);
+    let dir = program.parent()?;
+    SHARED_FRONT_ENDS
+        .iter()
+        .filter(|(name, _)| has_file(dir, name) || has_file(&root, name))
+        .find_map(|(_, repo)| {
+            let family = repo.rsplit('/').next().unwrap_or(repo).to_lowercase();
+            let fork = |path: &str| path.rsplit('/').next().is_some_and(|n| n.contains(&family));
+            named_in(notes, list, fork).or_else(|| crate::find_builds::match_remote(repo, list))
+        })
+}
+
+impl Loose {
+    pub(crate) fn identify<'a>(
+        &self,
+        list: &'a [crate::find_builds::Candidate<'a>],
+    ) -> Option<&'a crate::find_builds::Candidate<'a>> {
+        use crate::find_builds::{match_name, match_remote, origin_remote};
+        if let Some(found) = self
+            .repo
+            .as_deref()
+            .and_then(|repo| match_remote(repo, list))
+        {
+            return Some(found);
+        }
+        let program = self.program.as_path();
+        for dir in program.ancestors().skip(1).take(6) {
+            if dir.join(".git").exists() {
+                if let Some(found) = origin_remote(dir).and_then(|r| match_remote(&r, list)) {
+                    return Some(found);
+                }
             }
         }
+        let root = port_root(program);
+        let notes = notes(&root);
+        let found = by_front_end(program, OWN_FRONT_ENDS, list)
+            .or_else(|| in_game_folder(program, list))
+            .or_else(|| by_shared_front_end(program, &notes, list))
+            .or_else(|| {
+                self.hint
+                    .as_deref()
+                    .and_then(|repo| match_remote(repo, list))
+            })
+            .or_else(|| named_in(&notes, list, |_| true))
+            .or_else(|| {
+                root.file_name()
+                    .and_then(|n| match_name(&n.to_string_lossy(), list))
+            });
+        if found.is_some() {
+            return found;
+        }
+        let stem = program
+            .file_stem()
+            .map(|s| s.to_string_lossy().to_lowercase())
+            .unwrap_or_default();
+        (!matches!(stem.as_str(), "larp" | "victory"))
+            .then(|| match_name(&stem, list))
+            .flatten()
+            .or_else(|| self.id.as_deref().and_then(|id| match_name(id, list)))
     }
-    let root = port_root(program);
-    if let Some(found) = by_front_end(program, OWN_FRONT_ENDS, list)
-        .or_else(|| in_game_folder(program, list))
-        .or_else(|| by_text(&root, list))
-        .or_else(|| by_front_end(program, SHARED_FRONT_ENDS, list))
-    {
-        return Some(found);
-    }
-    if let Some(found) = root
-        .file_name()
-        .and_then(|n| match_name(&n.to_string_lossy(), list))
-    {
-        return Some(found);
-    }
-    let stem = program.file_stem()?.to_string_lossy().to_lowercase();
-    if matches!(stem.as_str(), "larp" | "victory") {
-        return None;
-    }
-    match_name(&stem, list)
 }
 
 #[cfg(test)]
@@ -1477,6 +1578,17 @@ mod tests {
         assert!(names.contains(&"larpcity/larp"));
         assert!(names.contains(&"skuza-oss/vodka"));
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    fn identify<'a>(
+        program: &Path,
+        list: &'a [crate::find_builds::Candidate<'a>],
+    ) -> Option<&'a crate::find_builds::Candidate<'a>> {
+        Loose {
+            program: program.to_path_buf(),
+            ..Loose::default()
+        }
+        .identify(list)
     }
 
     fn temp(name: &str) -> PathBuf {
@@ -1767,32 +1879,42 @@ mod tests {
         );
         assert!(get(&other).controls.is_none());
         for kit_root in [
-            sources.clone(),
+            americas_vodka.parent().unwrap().to_path_buf(),
             other.parent().unwrap().to_path_buf(),
-            city.clone(),
             city.join("bin"),
         ] {
             assert!(scan.kit_roots.contains(&kit_root), "{}", kit_root.display());
         }
+        assert!(
+            !scan.kit_roots.contains(&sources),
+            "a source checkout is not walked for kits"
+        );
+        assert!(!scan.kit_roots.contains(&city));
         let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]
     fn kit_roots_skip_whole_drives_big_folders_and_repeats() {
-        let big = vec![PathBuf::from("C:\\Users\\me")];
+        let big = vec![
+            PathBuf::from("C:\\Users\\me"),
+            PathBuf::from("C:\\Users\\me\\Downloads"),
+        ];
         let mut roots = vec![
             PathBuf::from("D:\\Games\\Larp"),
             PathBuf::from("C:\\Users\\me"),
             PathBuf::from("d:\\games\\larp"),
             PathBuf::from(if cfg!(windows) { "E:\\" } else { "/" }),
             PathBuf::from("D:\\Games\\Larp\\bin"),
+            PathBuf::from("c:\\users\\me\\downloads"),
+            PathBuf::from("C:\\Users\\me\\Downloads\\vodka-win64"),
         ];
         tidy_kit_roots(&mut roots, &big);
         assert_eq!(
             roots,
             vec![
                 PathBuf::from("D:\\Games\\Larp"),
-                PathBuf::from("D:\\Games\\Larp\\bin")
+                PathBuf::from("D:\\Games\\Larp\\bin"),
+                PathBuf::from("C:\\Users\\me\\Downloads\\vodka-win64"),
             ]
         );
     }
@@ -1808,14 +1930,120 @@ mod tests {
             ("lameloball2813-ui/cool-fox", "cool-fox"),
             ("DoubleGhosty/cool_fox", "cool_fox"),
             ("ReTerryDavis/ReVIctory", "ReVIctory"),
+            ("Marvisak/VIctory", "VIctory"),
+            (DARNER, "Darner"),
+            ("Androtim/MiniXS", "MiniXS"),
+            ("iceboerg00/larp-amd", "larp AMD"),
+            ("srmooon/sixmoon", "sixmoon"),
+            ("eikkapine/jaxe", "jaxe"),
+            ("ProjectLeonida/mandy", "Mandy"),
         ]
         .into_iter()
         .map(|(repo, name)| Candidate {
             repo,
             name,
-            mirror: None,
+            mirror: match repo {
+                "skuza-oss/vodka" => Some("https://git.gtahub.st/skuza/vodka"),
+                "ProjectLeonida/mandy" => Some("https://clearfieldswimming.com/leonida/mandy"),
+                _ => None,
+            },
         })
         .collect()
+    }
+
+    const VODKA_README: &str = include_str!("../fixtures/elsewhere/vodka-0.6.3-README.md");
+
+    #[test]
+    fn vodkas_own_readme_and_launcher_name_vodka_and_not_a_port_it_credits() {
+        let root = temp("vodka-readme");
+        let list = candidates();
+        let install = root.join("VODKA");
+        file(&install.join("vodka.exe"), "MZ");
+        file(&install.join("vodka-launcher.exe"), "MZ");
+        file(&install.join("README.md"), VODKA_README);
+        assert_eq!(
+            identify(&install.join("vodka.exe"), &list).map(|c| c.repo),
+            Some("skuza-oss/vodka")
+        );
+        let profile = |program: &Path, hint: &str| Loose {
+            program: program.to_path_buf(),
+            hint: Some(hint.to_owned()),
+            ..Loose::default()
+        };
+        let copied = root.join("Copied").join("vodka.exe");
+        file(&copied, "MZ");
+        file(&copied.with_file_name("README.md"), VODKA_README);
+        assert_eq!(
+            profile(&copied, "skuza-oss/vodka")
+                .identify(&list)
+                .map(|c| c.repo),
+            Some("skuza-oss/vodka")
+        );
+        let rdna = root.join("vodka-rdna-win64");
+        file(&rdna.join("vodka.exe"), "MZ");
+        file(&rdna.join("vodka-launcher.exe"), "MZ");
+        file(
+            &rdna.join("README.md"),
+            "[VODKA](https://github.com/skuza-oss/vodka) made to run on AMD Radeon cards.\n\nDownload vodka-rdna-win64.zip from the [newest release](https://github.com/VGLALALA/vodka-rdna/releases).\n\n- [recompdev/Tequila](https://github.com/recompdev/tequila/tree/b1bafc7)\n- `iceboerg00/larp-amd`\n- [VIctory](https://github.com/Marvisak/VIctory)\n",
+        );
+        assert_eq!(
+            profile(&rdna.join("vodka.exe"), "skuza-oss/vodka")
+                .identify(&list)
+                .map(|c| c.repo),
+            Some("VGLALALA/vodka-rdna"),
+            "the folder's own launcher and notes outrank the profile that points at it"
+        );
+        let tequila = root.join("Tequila").join("tequila.exe");
+        file(&tequila, "MZ");
+        file(
+            &tequila.with_file_name("README.md"),
+            "Tequila, a fork of [VODKA](https://github.com/skuza-oss/vodka).",
+        );
+        assert_eq!(
+            profile(&tequila, "recompdev/tequila")
+                .identify(&list)
+                .map(|c| c.repo),
+            Some("recompdev/tequila")
+        );
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn ports_installed_inside_the_game_folder_are_searched_and_named() {
+        let root = temp("rafa");
+        let list = candidates();
+        let game = root.join("GTA6");
+        file(&game.join(crate::launcher::EXE_NAME), "MZ");
+        let leonida = game
+            .join("mandy")
+            .join("d3d12")
+            .join("target")
+            .join("diag")
+            .join("leonida.exe");
+        let sixmoon = game.join("sixmoon").join("sixmoon.exe");
+        let jaxe = game.join("victory-amd").join("jaxe-amd").join("jaxe.exe");
+        for exe in [&leonida, &sixmoon, &jaxe] {
+            file(exe, "MZ");
+        }
+        let roots = search_roots(&root.join("Local"), None, std::slice::from_ref(&game));
+        assert!(roots.contains(&(game.clone(), 5)));
+        let found = search_all(&[(game.clone(), 5)]).programs;
+        for exe in [&leonida, &sixmoon, &jaxe] {
+            assert!(found.contains(exe), "{}", exe.display());
+        }
+        assert_eq!(
+            identify(&leonida, &list).map(|c| c.repo),
+            Some("ProjectLeonida/mandy")
+        );
+        assert_eq!(
+            identify(&sixmoon, &list).map(|c| c.repo),
+            Some("srmooon/sixmoon")
+        );
+        assert_eq!(
+            identify(&jaxe, &list).map(|c| c.repo),
+            Some("eikkapine/jaxe")
+        );
+        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]

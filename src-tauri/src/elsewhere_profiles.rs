@@ -11,27 +11,69 @@ pub(crate) const XSEMU: &str = "XSEmu";
 
 const WHISKEY_REPO: &str = "thelucyyferr/whiskey";
 
-const PROFILE_HOMES: &[(&str, &str)] = &[
-    (VODKA, "app.skuza.vodka"),
-    (TEQUILA, "app.tequila.launcher"),
-    (VODKA_RDNA, "app.vglalala.vodka-rdna"),
+pub(crate) struct Home {
+    pub launcher: &'static str,
+    pub repo: Option<&'static str>,
+    pub program: &'static str,
+}
+
+const VODKA_HOME: Home = Home {
+    launcher: VODKA,
+    repo: Some("skuza-oss/vodka"),
+    program: "vodka",
+};
+
+const TEQUILA_HOME: Home = Home {
+    launcher: TEQUILA,
+    repo: Some("recompdev/tequila"),
+    program: "tequila",
+};
+
+const RDNA_HOME: Home = Home {
+    launcher: VODKA_RDNA,
+    repo: Some("VGLALALA/vodka-rdna"),
+    program: "vodka",
+};
+
+const SHARED_HOME: Home = Home {
+    launcher: VODKA,
+    repo: None,
+    program: "vodka",
+};
+
+const PROFILE_HOMES: &[(&Home, &str)] = &[
+    (&VODKA_HOME, "app.skuza.vodka"),
+    (&TEQUILA_HOME, "app.tequila.launcher"),
+    (&RDNA_HOME, "app.vglalala.vodka-rdna"),
 ];
 
-const LEGACY_HOMES: &[(&str, &str)] = &[(VODKA, "larp-launcher"), (TEQUILA, "tequila-launcher")];
+const LEGACY_HOMES: &[(&Home, &str)] = &[
+    (&VODKA_HOME, "larp-launcher"),
+    (&TEQUILA_HOME, "tequila-launcher"),
+    (&RDNA_HOME, "vodka-rdna-launcher"),
+];
 
 pub(crate) fn profiles(roaming: &Path, out: &mut Scan) {
-    for (launcher, folder) in PROFILE_HOMES {
-        vodka_like(launcher, &roaming.join(folder), out);
+    for (home, folder) in PROFILE_HOMES {
+        vodka_like(home, &roaming.join(folder), out);
     }
 }
 
 pub(crate) fn legacy_profiles(out: &mut Scan) {
     let user_data = Path::new("F:\\UserData");
-    for (launcher, folder) in LEGACY_HOMES {
+    for (home, folder) in LEGACY_HOMES {
         let base = user_data.join(folder);
         if base.join("launcher-config.json").is_file() {
-            vodka_like(launcher, &base, out);
+            vodka_like(home, &base, out);
         }
+    }
+}
+
+pub(crate) fn portable_home(front_end: &str) -> &'static Home {
+    if front_end.eq_ignore_ascii_case("tequila-launcher.exe") {
+        &TEQUILA_HOME
+    } else {
+        &SHARED_HOME
     }
 }
 
@@ -50,24 +92,28 @@ fn is_front_end(exe: &Path) -> bool {
         .is_some_and(|stem| crate::own_launcher::is_launcher_name(&stem.to_string_lossy()))
 }
 
-fn runtime_of(chosen: Option<PathBuf>, base: &Path) -> Option<PathBuf> {
+fn runtime_of(chosen: Option<PathBuf>, base: &Path, own: &str) -> Option<PathBuf> {
+    let names = [own, "vodka", "tequila"].map(|stem| format!("{stem}.exe"));
     if let Some(exe) = chosen.filter(|exe| exe.is_file() && !is_front_end(exe)) {
         let legacy = exe
             .file_name()
             .is_some_and(|n| n.to_string_lossy().eq_ignore_ascii_case("larp.exe"));
-        let sibling = exe.parent().map(|dir| dir.join("vodka.exe"));
-        return Some(match sibling.filter(|s| legacy && s.is_file()) {
+        let sibling = exe
+            .parent()
+            .and_then(|dir| names[..2].iter().map(|n| dir.join(n)).find(|s| s.is_file()));
+        return Some(match sibling.filter(|_| legacy) {
             Some(sibling) => sibling,
             None => exe,
         });
     }
-    ["vodka.exe", "tequila.exe"]
+    names
         .iter()
         .map(|name| base.join(name))
         .find(|p| p.is_file())
 }
 
-pub(crate) fn vodka_like(launcher: &str, base: &Path, out: &mut Scan) {
+pub(crate) fn vodka_like(home: &Home, base: &Path, out: &mut Scan) {
+    let launcher = home.launcher;
     let config = read_json(&base.join("launcher-config.json"));
     if config.is_none() && !base.join("vodka-portable.txt").is_file() {
         return;
@@ -82,9 +128,12 @@ pub(crate) fn vodka_like(launcher: &str, base: &Path, out: &mut Scan) {
     {
         out.languages.push((launcher.to_owned(), language));
     }
-    let Some(program) = runtime_of(path_of(paths, "larpExe"), base) else {
+    let Some(program) = runtime_of(path_of(paths, "larpExe"), base, home.program) else {
         return;
     };
+    let own = program
+        .file_stem()
+        .is_some_and(|stem| stem.to_string_lossy().eq_ignore_ascii_case(home.program));
     let exe_dir = program.parent().map(Path::to_path_buf).unwrap_or_default();
     let data = path_of(paths, "dataDir")
         .or_else(|| {
@@ -113,6 +162,7 @@ pub(crate) fn vodka_like(launcher: &str, base: &Path, out: &mut Scan) {
         cache: Some(cache),
         bindings,
         mods,
+        hint: home.repo.filter(|_| own).map(str::to_owned),
         ..Loose::default()
     });
 }
@@ -133,9 +183,7 @@ fn whiskey_switches(text: &str, carry: &mut Carry) {
         } else {
             format!("LARP_{key}")
         };
-        if crate::launch_profile::importable_switch(&name, value.trim(), Some(larp)) {
-            carry.set(&name, value);
-        }
+        carry.take(&name, value.trim(), Some(larp));
     }
 }
 
@@ -235,7 +283,43 @@ pub(crate) fn ini_value(text: &str, section: &str, key: &str) -> Option<String> 
     None
 }
 
-fn xsemu_runner(dir: &Path, id: &str, out: &mut Scan) {
+fn plain_repo(repo: &str) -> bool {
+    let mut parts = repo.split('/');
+    let part = |p: Option<&str>| {
+        p.is_some_and(|p| {
+            !p.is_empty()
+                && p != "."
+                && p != ".."
+                && p.chars()
+                    .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-'))
+        })
+    };
+    part(parts.next()) && part(parts.next()) && parts.next().is_none()
+}
+
+fn xsemu_catalog(data: &Path) -> Vec<(String, String)> {
+    let Some(catalog) = read_json(&data.join("runner-catalog.json")) else {
+        return Vec::new();
+    };
+    catalog["runners"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|entry| {
+            let id = text_of(entry, "id")?.to_ascii_lowercase();
+            let repo = text_of(entry, "repo").filter(|r| plain_repo(r))?;
+            let forge = text_of(entry, "forge")
+                .filter(|f| f.starts_with("https://") && !f.contains(char::is_whitespace));
+            let url = match forge {
+                Some(forge) => format!("{}/{repo}", forge.trim_end_matches('/')),
+                None => repo,
+            };
+            Some((id, url))
+        })
+        .collect()
+}
+
+fn xsemu_runner(dir: &Path, id: &str, catalog: &[(String, String)], out: &mut Scan) {
     let record = read_json(&dir.join("runner.json"));
     let adopted = read_json(&dir.join("adopted.json"));
     if record.is_none() && adopted.is_none() {
@@ -267,11 +351,21 @@ fn xsemu_runner(dir: &Path, id: &str, out: &mut Scan) {
         program,
         data: Some(home.join("data")).filter(|d| d.is_dir()),
         cache: Some(cache).filter(|c| c.is_dir()),
+        repo: catalog
+            .iter()
+            .find(|(known, _)| known.eq_ignore_ascii_case(id))
+            .map(|(_, repo)| repo.clone()),
+        id: Some(id.to_owned()),
         ..Loose::default()
     });
 }
 
-pub(crate) fn xsemu_runners_in(roots: &[PathBuf], placed: &[(String, PathBuf)], out: &mut Scan) {
+pub(crate) fn xsemu_runners_in(
+    roots: &[PathBuf],
+    placed: &[(String, PathBuf)],
+    catalog: &[(String, String)],
+    out: &mut Scan,
+) {
     let mut done: Vec<PathBuf> = Vec::new();
     for root in roots {
         for entry in std::fs::read_dir(root).into_iter().flatten().flatten() {
@@ -281,7 +375,7 @@ pub(crate) fn xsemu_runners_in(roots: &[PathBuf], placed: &[(String, PathBuf)], 
             }
             let dir = entry.path();
             if !done.contains(&dir) {
-                xsemu_runner(&dir, &name, out);
+                xsemu_runner(&dir, &name, catalog, out);
                 done.push(dir);
             }
         }
@@ -289,7 +383,7 @@ pub(crate) fn xsemu_runners_in(roots: &[PathBuf], placed: &[(String, PathBuf)], 
     for (id, folder) in placed {
         let dir = folder.join(id);
         if !done.contains(&dir) && dir.is_dir() {
-            xsemu_runner(&dir, id, out);
+            xsemu_runner(&dir, id, catalog, out);
             done.push(dir);
         }
     }
@@ -326,7 +420,7 @@ pub(crate) fn xsemu(local: &Path, out: &mut Scan) {
                 .collect()
         })
         .unwrap_or_default();
-    xsemu_runners_in(&roots, &placed, out);
+    xsemu_runners_in(&roots, &placed, &xsemu_catalog(&data), out);
 }
 
 #[cfg(test)]
@@ -399,6 +493,8 @@ mod tests {
             Some(game.join("bindings.ini").as_path())
         );
         assert_eq!(found.mods.as_deref(), Some(mods.as_path()));
+        assert_eq!(found.hint.as_deref(), Some("skuza-oss/vodka"));
+        assert!(found.repo.is_none());
         assert_eq!(scan.game_dirs, vec![(VODKA.to_owned(), game.clone())]);
         assert_eq!(scan.languages, vec![(VODKA.to_owned(), "pt-BR".to_owned())]);
         let _ = std::fs::remove_dir_all(&root);
@@ -419,7 +515,7 @@ mod tests {
             ),
         );
         let mut scan = Scan::default();
-        vodka_like(TEQUILA, &base, &mut scan);
+        vodka_like(&TEQUILA_HOME, &base, &mut scan);
         assert!(scan.loose.is_empty(), "the launcher itself is not the game");
         file(
             &base.join("launcher-config.json"),
@@ -429,9 +525,10 @@ mod tests {
             ),
         );
         let mut scan = Scan::default();
-        vodka_like(TEQUILA, &base, &mut scan);
+        vodka_like(&TEQUILA_HOME, &base, &mut scan);
         let found = &scan.loose[0];
         assert_eq!(found.program, unpacked.join("tequila.exe"));
+        assert_eq!(found.hint.as_deref(), Some("recompdev/tequila"));
         assert_eq!(found.data.as_deref(), Some(base.join("data").as_path()));
         assert_eq!(found.cache.as_deref(), Some(base.join("cache").as_path()));
         assert!(found.bindings.is_none() && found.mods.is_none());
@@ -449,8 +546,13 @@ mod tests {
         file(&root.join("vodka-portable.txt"), "");
         assert!(portable(&root));
         let mut scan = Scan::default();
-        vodka_like(VODKA, &root, &mut scan);
+        vodka_like(portable_home("vodka-launcher.exe"), &root, &mut scan);
         assert_eq!(scan.loose[0].program, root.join("vodka.exe"));
+        assert_eq!(scan.loose[0].launcher, VODKA);
+        assert_eq!(
+            scan.loose[0].hint, None,
+            "VODKA and Vodka-RDNA both ship vodka-launcher.exe"
+        );
         assert_eq!(
             scan.loose[0].data.as_deref(),
             Some(root.join("data").as_path())
@@ -463,8 +565,12 @@ mod tests {
             ),
         );
         let mut scan = Scan::default();
-        vodka_like(VODKA, &root, &mut scan);
+        vodka_like(portable_home("VODKA-LAUNCHER.EXE"), &root, &mut scan);
         assert_eq!(scan.loose[0].program, root.join("vodka.exe"));
+        assert_eq!(
+            portable_home("Tequila-Launcher.exe").repo,
+            Some("recompdev/tequila")
+        );
         let _ = std::fs::remove_dir_all(&root);
     }
 
@@ -557,7 +663,7 @@ mod tests {
         std::fs::create_dir_all(runners.join("_toolchains").join("x")).unwrap();
         std::fs::create_dir_all(runners.join("empty")).unwrap();
         let mut scan = Scan::default();
-        xsemu_runners_in(std::slice::from_ref(&runners), &[], &mut scan);
+        xsemu_runners_in(std::slice::from_ref(&runners), &[], &[], &mut scan);
         assert_eq!(scan.loose.len(), 2);
         let amd = scan
             .loose

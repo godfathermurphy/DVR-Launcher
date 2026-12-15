@@ -223,6 +223,8 @@ export interface ImportedSettings {
   switches?: string[]
   args?: string | null
   console?: "series-s" | "series-x" | null
+  frame_rate?: number | null
+  not_carried?: string[]
 }
 
 export interface GameOffer {

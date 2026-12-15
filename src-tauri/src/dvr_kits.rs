@@ -415,7 +415,19 @@ fn walk(dir: &Path, depth: usize, on_file: &mut dyn FnMut(&Path) -> bool) -> boo
         let path = entry.path();
         if kind.is_dir() {
             let name = entry.file_name().to_string_lossy().to_ascii_lowercase();
-            if [".git", "target", "node_modules", "cache", "logs", "saves"].contains(&name.as_str())
+            if [
+                ".git",
+                "target",
+                "node_modules",
+                "cache",
+                "logs",
+                "saves",
+                "deps",
+                "build",
+                "incremental",
+                ".fingerprint",
+            ]
+            .contains(&name.as_str())
             {
                 continue;
             }
