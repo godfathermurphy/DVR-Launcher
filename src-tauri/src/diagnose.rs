@@ -1669,19 +1669,16 @@ fn from_log_ids_in<S: AsRef<str>>(
         }));
     }
     if has(&[
-        "pipelines.rejected",
-        "host-pipelines.rejected",
-        "pipeline library rejected",
-        "pipeline cache rejected",
-        "shader cache rejected",
-        "corrupt",
         "failed to read the cache",
+        "cache is corrupt",
+        "corrupt cache",
+        "cache file is corrupt",
     ]) {
         found.push((LOG_CACHE_REJECTED, Finding {
             title: "The shader or pipeline cache could not be read.".to_string(),
             detail: "Fix and verify deletes the project's cache folder and checks that it is gone; the next Play fills it again.".to_string(),
             fix: Some(FIX_CACHE),
-            heavy: false,
+            heavy: true,
             data: None,
             advice: None,
         }));
@@ -2038,7 +2035,7 @@ mod tests {
             "Agility SDK runtime missing".to_string(),
             "DXGI_ERROR_DEVICE_REMOVED 0x887A0005".to_string(),
             "out of memory 0x8007000E".to_string(),
-            "host-pipelines.rejected".to_string(),
+            "failed to read the cache".to_string(),
             "Access is denied (os error 5)".to_string(),
         ];
         let found = from_log(&log);
@@ -2062,13 +2059,26 @@ mod tests {
     }
 
     #[test]
-    fn a_benign_pipeline_library_save_does_not_wipe_the_cache() {
-        let good = vec![
-            "INFO victory_gpu::pipeline::library: host pipeline library saved bytes=8076908 made=413 loaded=407".to_string(),
+    fn a_pipeline_library_the_port_rebuilds_never_wipes_the_cache() {
+        let normal = [
+            "INFO victory_gpu::pipeline::library: host pipeline library saved bytes=8076908 made=413 loaded=407",
+            "victory_gpu::pipeline::library: host pipeline library rejected; starting an empty one",
+            "pipelines.rejected=3",
+            "host-pipelines.rejected",
+            "the driver changed, so the pipeline cache was rejected and is built again",
         ];
-        assert!(from_log(&good).iter().all(|f| f.fix != Some(FIX_CACHE)));
-        let bad = vec!["victory_gpu::pipeline::library: pipeline library rejected".to_string()];
-        assert!(from_log(&bad).iter().any(|f| f.fix == Some(FIX_CACHE)));
+        for line in normal {
+            assert!(
+                from_log(&[line.to_string()]).iter().all(|f| f.fix != Some(FIX_CACHE)),
+                "{line}"
+            );
+        }
+        let unreadable = from_log(&["failed to read the cache: The file is corrupt".to_string()]);
+        let fix = unreadable
+            .iter()
+            .find(|f| f.fix == Some(FIX_CACHE))
+            .expect("an unreadable cache is reported");
+        assert!(fix.heavy, "only Fix and verify may delete the cache");
     }
 
     #[test]
