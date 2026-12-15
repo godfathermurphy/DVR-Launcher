@@ -7,6 +7,7 @@
 - When the story cannot be copied before a build change, the change is not made and a dialog says why; the player can close what holds the save and try again, or go ahead without a copy.
 - Copies, swaps and restores are written durably, and a save action that was cut off (a crash, a power cut) is finished or undone at the next start.
 - Progress opens with a story card: the port, the last save, that the story is protected, the last copy and how many copies are kept.
+- A port whose story has no copy yet gets its first copy as soon as DVR sees it, instead of at the next session or update.
 
 ### Moving from other launchers
 - Settings, launch switches, key bindings, frame rate, console choice, kits and the translated game folder come over from LarpCity, VODKA-family launchers, Americas Launcher, Whiskey, Tequila and XSEmu. A frame rate from another launcher becomes the port's own setting, and what DVR cannot keep is named.

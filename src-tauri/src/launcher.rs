@@ -5218,6 +5218,7 @@ fn install_from_release(
     )?;
     if kind != release::Kind::Msi {
         let _ = std::fs::remove_file(&file);
+        let _ = std::fs::remove_dir(&downloads);
     }
     crate::housekeeping::drop_cargo_outputs(&target, &|line| job.lock().unwrap().log.push(line));
     Ok(())
@@ -5381,18 +5382,20 @@ fn install_file(
                 });
             }
             let old = crate::ready_update::old_dir(&app);
-            if crate::ready_update::carry(&old, &app, &mods, &say) == 0 {
-                if let Err(error) = std::fs::remove_dir_all(&old) {
+            if old.exists() {
+                if crate::ready_update::carry(&old, &app, &mods, &say) == 0 {
+                    if let Err(error) = std::fs::remove_dir_all(&old) {
+                        say(format!(
+                            "Could not remove the old build at {}: {error}",
+                            old.display()
+                        ));
+                    }
+                } else {
                     say(format!(
-                        "Could not remove the old build at {}: {error}",
+                        "Some of the player's files stayed in {}; the next update moves them.",
                         old.display()
                     ));
                 }
-            } else {
-                say(format!(
-                    "Some of the player's files stayed in {}; the next update moves them.",
-                    old.display()
-                ));
             }
             exe
         }

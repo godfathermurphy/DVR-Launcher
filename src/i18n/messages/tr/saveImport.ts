@@ -35,6 +35,10 @@ export default {
     rename: "Yeniden adlandırmadan önce, {time}",
     modded: "Modlu kayıtlar, {time}",
     play: "Oyun sırasında kopya, {time}",
+    first: "İlk kopya, {time}",
+    update: "Port güncellemesinden önce, {time}",
+    rollback: "Geri almadan önce, {time}",
+    uninstall: "Kaldırmadan önce, {time}",
   },
   transfer: {
     title: "Başka bir başlatıcıdan içe aktar",

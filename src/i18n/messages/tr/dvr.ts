@@ -308,6 +308,10 @@ export default {
       rename: "Yeniden adlandırmadan önce",
       modded: "Güncellemeden önce",
       play: "Oyun sırasında",
+      first: "İlk kopya",
+      update: "Port güncellemesinden önce",
+      rollback: "Geri almadan önce",
+      uninstall: "Kaldırmadan önce",
     },
   },
   story: {

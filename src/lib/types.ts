@@ -626,7 +626,7 @@ export interface WgsScan {
 export interface SaveBackup {
   id: string
   at: number
-  reason: "import" | "restore" | "rename" | "modded" | "play"
+  reason: "import" | "restore" | "rename" | "modded" | "play" | "first" | "update" | "rollback" | "uninstall"
   bytes: number
 }
 

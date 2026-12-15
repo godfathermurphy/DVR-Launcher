@@ -35,6 +35,10 @@ export default {
     rename: "پیش از تغییر نام، {time}",
     modded: "ذخیره‌های ماددار، {time}",
     play: "نسخهٔ خودکار هنگام بازی، {time}",
+    first: "نخستین نسخه، {time}",
+    update: "پیش از به‌روزرسانی پورت، {time}",
+    rollback: "پیش از بازگشت به نسخهٔ قبلی، {time}",
+    uninstall: "پیش از حذف پورت، {time}",
   },
   transfer: {
     title: "وارد کردن از لانچر دیگر",

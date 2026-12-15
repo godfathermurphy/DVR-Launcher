@@ -35,6 +35,10 @@ export default {
     rename: "Vor dem Umbenennen, {time}",
     modded: "Mod-Spielstände, {time}",
     play: "Automatisch beim Spielen, {time}",
+    first: "Erste Kopie, {time}",
+    update: "Vor einem Port-Update, {time}",
+    rollback: "Vor einem Zurücksetzen, {time}",
+    uninstall: "Vor einer Deinstallation, {time}",
   },
   transfer: {
     title: "Aus einem anderen Launcher importieren",

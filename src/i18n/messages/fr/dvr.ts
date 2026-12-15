@@ -308,6 +308,10 @@ export default {
       rename: "Avant un renommage",
       modded: "Avant une mise à jour",
       play: "Autour d'une partie",
+      first: "Première copie",
+      update: "Avant une mise à jour du port",
+      rollback: "Avant un retour en arrière",
+      uninstall: "Avant une désinstallation",
     },
   },
   story: {

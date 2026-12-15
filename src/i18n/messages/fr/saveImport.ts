@@ -35,6 +35,10 @@ export default {
     rename: "Avant le renommage, {time}",
     modded: "Sauvegardes moddées, {time}",
     play: "Copie autour d'une partie, {time}",
+    first: "Première copie, {time}",
+    update: "Avant une mise à jour du port, {time}",
+    rollback: "Avant un retour en arrière, {time}",
+    uninstall: "Avant une désinstallation, {time}",
   },
   transfer: {
     title: "Importer depuis un autre launcher",

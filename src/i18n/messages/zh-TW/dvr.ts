@@ -308,6 +308,10 @@ export default {
       rename: "重新命名前",
       modded: "更新前",
       play: "遊玩時",
+      first: "首次備份",
+      update: "移植版更新前",
+      rollback: "回復前",
+      uninstall: "解除安裝前",
     },
   },
   story: {

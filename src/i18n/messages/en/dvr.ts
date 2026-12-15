@@ -286,7 +286,7 @@ export default {
     blockedTitle: "Your story was not copied",
     blockedBody: "DVR did not change the build, so your story is as it was. Close anything that holds the save, then try again, or continue without a copy.",
     blockedGo: "Continue without a copy",
-    reason: { import: "Before an import", restore: "Before a restore", rename: "Before a rename", modded: "Before an update", play: "Around a play" },
+    reason: { import: "Before an import", restore: "Before a restore", rename: "Before a rename", modded: "Before an update", play: "Around a play", first: "First copy", update: "Before a port update", rollback: "Before a rollback", uninstall: "Before an uninstall" },
   },
   story: {
     title: "Your story progress",

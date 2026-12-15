@@ -1127,7 +1127,7 @@ impl App {
             } else {
                 Vec::new()
             },
-            story: installed.then(|| super::save_guard::story_status(&p.repo)),
+            story: installed.then(|| super::save_guard::story_status(p)),
         }
     }
 

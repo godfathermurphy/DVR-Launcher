@@ -32,6 +32,10 @@ export default {
     rename: "Before rename, {time}",
     modded: "Modded saves, {time}",
     play: "Saved around a play, {time}",
+    first: "First copy, {time}",
+    update: "Before a port update, {time}",
+    rollback: "Before a rollback, {time}",
+    uninstall: "Before an uninstall, {time}",
   },
   transfer: {
     title: "Import from another launcher",

@@ -35,6 +35,10 @@ export default {
     rename: "Przed zmianą nazwy, {time}",
     modded: "Zapisy z modami, {time}",
     play: "Kopia przy grze, {time}",
+    first: "Pierwsza kopia, {time}",
+    update: "Przed aktualizacją portu, {time}",
+    rollback: "Przed powrotem do starszej wersji, {time}",
+    uninstall: "Przed odinstalowaniem, {time}",
   },
   transfer: {
     title: "Importuj z innego launchera",

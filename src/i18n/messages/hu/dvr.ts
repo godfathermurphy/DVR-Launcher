@@ -308,6 +308,10 @@ export default {
       rename: "Átnevezés előtt",
       modded: "Frissítés előtt",
       play: "Játék körül",
+      first: "Első másolat",
+      update: "Port frissítése előtt",
+      rollback: "Visszaállítás előtt",
+      uninstall: "Eltávolítás előtt",
     },
   },
   story: {

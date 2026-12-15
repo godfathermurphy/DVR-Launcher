@@ -32,6 +32,10 @@ export default {
     rename: "قبل تغيير الاسم، {time}",
     modded: "حفظات المودات، {time}",
     play: "نسخة لعب تلقائية، {time}",
+    first: "أول نسخة، {time}",
+    update: "قبل تحديث البورت، {time}",
+    rollback: "قبل الرجوع لنسخة أقدم، {time}",
+    uninstall: "قبل إزالة البورت، {time}",
   },
   transfer: {
     title: "استيراد من لانشر ثاني",

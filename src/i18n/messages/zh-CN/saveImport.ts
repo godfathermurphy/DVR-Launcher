@@ -35,6 +35,10 @@ export default {
     rename: "重命名前，{time}",
     modded: "模组存档，{time}",
     play: "游玩时自动备份，{time}",
+    first: "首次备份，{time}",
+    update: "移植版更新前，{time}",
+    rollback: "回退前，{time}",
+    uninstall: "卸载前，{time}",
   },
   transfer: {
     title: "从其他启动器导入",

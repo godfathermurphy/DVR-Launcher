@@ -20,6 +20,8 @@ pub(super) fn store(repo: &str) -> Store {
 
 static WITHOUT_COPY: Mutex<BTreeSet<(String, String)>> = Mutex::new(BTreeSet::new());
 
+static FIRST_COPY: Mutex<BTreeSet<String>> = Mutex::new(BTreeSet::new());
+
 pub(super) fn allow_once(repo: &str, change: &str) {
     WITHOUT_COPY
         .lock()
@@ -248,12 +250,39 @@ pub(crate) struct StoryStatus {
     over_budget: Option<u64>,
 }
 
-pub(super) fn story_status(repo: &str) -> StoryStatus {
-    let keeper = store(repo);
+fn copy_first(p: &Project) {
+    let fresh = FIRST_COPY
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .insert(p.repo.clone());
+    if !fresh {
+        return;
+    }
+    let p = p.clone();
+    std::thread::spawn(move || {
+        let keeper = store(&p.repo);
+        if keeper.status().last_copy.is_some() {
+            return;
+        }
+        let data = saves::resolve_story(&project_data(&p.repo), false).data;
+        let meta = port_meta(&p, "first", false);
+        if let Err(error) = take_twice(&keeper, &Source::of(&data), &meta, CHANGE_RETRY) {
+            let reason = save_fs::plain(&error);
+            tell(msg!("Your story could not be copied: {reason}"));
+        }
+    });
+}
+
+pub(super) fn story_status(p: &Project) -> StoryStatus {
+    let keeper = store(&p.repo);
     let status = keeper.status();
+    let has_story = saves::save_folder(&project_data(&p.repo)).is_some();
+    if has_story && status.ok && status.last_copy.is_none() {
+        copy_first(p);
+    }
     StoryStatus {
         copying: save_store::copying(&keeper.root),
-        has_story: saves::save_folder(&project_data(repo)).is_some(),
+        has_story,
         last_copy: status.last_copy,
         failed: (!status.ok).then(|| StoryProblem {
             at: status.at,

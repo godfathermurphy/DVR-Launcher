@@ -35,6 +35,10 @@ export default {
     rename: "Перед переименованием, {time}",
     modded: "Сохранения с модами, {time}",
     play: "Копия при игре, {time}",
+    first: "Первая копия, {time}",
+    update: "Перед обновлением порта, {time}",
+    rollback: "Перед откатом, {time}",
+    uninstall: "Перед удалением, {time}",
   },
   transfer: {
     title: "Импорт из другого лаунчера",

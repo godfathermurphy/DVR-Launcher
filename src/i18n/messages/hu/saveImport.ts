@@ -35,6 +35,10 @@ export default {
     rename: "Átnevezés előtt, {time}",
     modded: "Modolt mentések, {time}",
     play: "Játék körüli mentés, {time}",
+    first: "Első másolat, {time}",
+    update: "Port frissítése előtt, {time}",
+    rollback: "Visszaállítás előtt, {time}",
+    uninstall: "Eltávolítás előtt, {time}",
   },
   transfer: {
     title: "Importálás másik launcherből",
