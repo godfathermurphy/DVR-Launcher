@@ -138,6 +138,12 @@ export default {
       copy: "从此存档的副本开始",
     },
     title: "选择存档",
+    continueTitle: "继续你的故事",
+    continueLine: "从这个端口的最后一次存档继续。",
+    freshTitle: "开始新的故事",
+    freshLine: "全新的存档配置。你的进度保持不变。",
+    noCurrent: "这个端口还没有存档。",
+    earlier: "从较早的存档开始",
     description: "开始新游戏或从副本开始，都不会影响你之前的进度。",
     tabs: {
       label: "存档",

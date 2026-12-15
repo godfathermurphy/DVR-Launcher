@@ -138,6 +138,12 @@ export default {
       "copy": "Şunun bir kopyasıyla başlar",
     },
     "title": "Bir kayıt seç",
+    "continueTitle": "Hikâyene devam et",
+    "continueLine": "Bu porttaki son kaydından devam et.",
+    "freshTitle": "Yeni bir hikâye başlat",
+    "freshLine": "Yeni bir kayıt profili. İlerlemen olduğu gibi kalır.",
+    "noCurrent": "Bu portta henüz kayıt yok.",
+    "earlier": "Daha önceki bir kayıttan başla",
     "description": "Yeni oyunlar ve kopyalar önceki ilerlemeni korur.",
     "tabs": {
       "label": "Kayıtlar",

@@ -135,6 +135,12 @@ export default {
       copy: "Starts from a copy of",
     },
     title: "Choose a save",
+    continueTitle: "Continue your story",
+    continueLine: "Carry on from your last save in this port.",
+    freshTitle: "Start a new story",
+    freshLine: "A fresh save profile. Your progress stays as it is.",
+    noCurrent: "No save in this port yet.",
+    earlier: "Start from an earlier save",
     description: "New games and copies keep your earlier progress.",
     tabs: {
       label: "Saves",

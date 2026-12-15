@@ -1,5 +1,5 @@
 import { AlertTriangle, Check, CheckCircle2, Download, FileArchive, FolderOpen, Link2, ListOrdered, MoreHorizontal, Plus, Search, Star, Trash2 } from "lucide-react"
-import { useEffect, useState } from "react"
+import { type ReactNode, useEffect, useState } from "react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Dialog } from "@/components/ui/dialog"
@@ -608,6 +608,62 @@ function SaveRowActions({ option, folder, slots, onFolder, onFavorite, onSlots, 
 
 type SaveTab = "this_build" | "other_builds" | "favorites"
 
+const SAVE_ART = ["/gta6/art/jason-lucia-02.webp", "/gta6/art/vice-city.webp"]
+const ROW_ART = ["rooftop", "leonida-keys", "motel", "beach", "port-gellhorn", "mount-kalaga", "grassrivers", "ambrosia", "lock-and-load", "robbery"]
+
+function SaveRows({ options, from, index, tab, screenshot, onPick, actions }: {
+  options: SaveOption[]
+  from: number
+  index: number
+  tab: SaveTab
+  screenshot: boolean
+  onPick(i: number): void
+  actions(o: SaveOption): ReactNode
+}) {
+  const t = useT()
+  return (
+    <div role="radiogroup" aria-label={t("dialogs.saves.title")} className="max-h-[248px] space-y-1.5 overflow-y-auto pe-0.5">
+      {options.slice(from).map((o, k) => {
+        const i = from + k
+        const selected = i === index
+        const title = screenshot ? t("dialogs.saves.example", { n: String(i + 1).padStart(2, "0") }) : o.title
+        const where = o.folder && !screenshot ? hideHome(o.folder) : o.detail
+        return (
+          <div
+            key={`${tab}-${i}`}
+            className={cn(
+              "group flex items-center gap-1 rounded-xl pe-2 transition-colors duration-150",
+              selected ? "bg-[rgb(var(--dvr-accent-rgb)/0.14)] ring-1 ring-[rgb(var(--dvr-accent-rgb)/0.45)]" : "hover:bg-white/[0.04]",
+            )}
+          >
+            <button
+              type="button"
+              role="radio"
+              aria-checked={selected}
+              onClick={() => onPick(i)}
+              className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-xl p-2 text-start outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--color-focus)]"
+            >
+              <span className="relative h-11 w-[72px] shrink-0 overflow-hidden rounded-lg">
+                <img src={`/gta6/art/thumbs/${ROW_ART[i % ROW_ART.length]}.webp`} alt="" draggable={false} className="size-full object-cover" />
+                {tab === "favorites" && (
+                  <span aria-hidden className="absolute end-1 top-1 grid size-4 place-items-center rounded-full bg-black/60">
+                    <Star className="size-2.5 fill-[#f6cf7f] text-[#f6cf7f]" />
+                  </span>
+                )}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[13.5px] font-semibold text-fg" dir="auto">{title}</span>
+                <span className="block truncate text-[12px] text-fg-3" title={o.folder ?? undefined} dir={o.folder ? "ltr" : "auto"}>{where}</span>
+              </span>
+            </button>
+            {selected && !screenshot && actions(o)}
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
 function SavesDialog({ repo, onClose }: { repo: string; onClose(): void }) {
   const t = useT()
   const snap = useStore((s) => s.snap)!
@@ -637,6 +693,11 @@ function SavesDialog({ repo, onClose }: { repo: string; onClose(): void }) {
   }, [repo])
   const options: SaveOption[] = list?.[tab] ?? []
   const option = options[index]
+  const pickOption = (i: number) => {
+    setIndex(i)
+    setNaming(null)
+    setDeleting(false)
+  }
   const exportable = option?.path ?? option?.source ?? null
   const label = option?.kind === "continue" ? t("common.continue") : option?.kind === "fresh" ? t("dialogs.saves.fresh") : t("dialogs.saves.copy")
   const empty = tab === "other_builds" ? t("dialogs.saves.emptyOther") : t("dialogs.saves.emptyFavorites")
@@ -654,7 +715,7 @@ function SavesDialog({ repo, onClose }: { repo: string; onClose(): void }) {
       onOpenChange={(o) => !o && onClose()}
       eyebrow={p ? alias(p).name : undefined}
       title={t("dialogs.saves.title")}
-      className="w-[min(560px,calc(100vw-48px))]"
+      className="w-[min(680px,calc(100vw-48px))]"
       footer={
         deleting ? (
           <>
@@ -757,52 +818,76 @@ function SavesDialog({ repo, onClose }: { repo: string; onClose(): void }) {
           setDeleting(false)
         }}
       />
-      <div role="radiogroup" className="mt-4 max-h-72 overflow-y-auto rounded-lg border border-line">
-        {!list && <p className="flex items-center gap-2 px-3.5 py-3 text-secondary text-fg-3"><Spinner /> {t("dialogs.saves.looking")}</p>}
-        {list && options.length === 0 && <p className="px-3.5 py-6 text-center text-secondary text-fg-3">{empty}</p>}
-        {options.map((o, i) => {
-          const selected = i === index
-          const title = screenshot && tab !== "this_build" ? t("dialogs.saves.example", { n: String(i + 1).padStart(2, "0") }) : o.title
-
-          const where = o.folder && !screenshot ? (o.kind === "fresh" ? `${t("dialogs.saves.where.fresh")} ${hideHome(o.folder)}` : hideHome(o.folder)) : o.detail
-          return (
-            <div
-              key={`${tab}-${i}`}
-              className={cn("group flex items-center gap-1 border-line pe-2 not-first:border-t", selected ? "bg-accent-soft" : "hover:bg-fill-1")}
-            >
-              <button
-                type="button"
-                role="radio"
-                aria-checked={selected}
-                onClick={() => {
-                  setIndex(i)
-                  setNaming(null)
-                  setDeleting(false)
-                }}
-                className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 py-2.5 ps-3.5 text-start outline-none focus-visible:shadow-[inset_0_0_0_2px_var(--color-focus)]"
-              >
-                <span className={cn("grid size-4 shrink-0 place-items-center rounded-full border", selected ? "border-accent bg-accent" : "border-fg-4")}>
-                  {selected && <span className="size-1.5 rounded-full bg-white" />}
-                </span>
-                {tab === "favorites" && <Star className="size-4 shrink-0 text-fg-3" />}
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-body font-medium text-fg">{title}</span>
-                  <span className="block truncate text-caption text-fg-3" title={o.folder ?? undefined} dir={o.folder ? "ltr" : "auto"}>{where}</span>
-                </span>
-              </button>
-              {selected && !screenshot && <SaveRowActions
-                option={o}
-                folder={o.kind === "continue" && tab === "this_build"}
-                slots={tab === "this_build" && o.kind === "continue" && !!o.source}
+      {!list && <p className="mt-4 flex items-center gap-2 px-1 py-3 text-secondary text-fg-3"><Spinner /> {t("dialogs.saves.looking")}</p>}
+      {list && tab === "this_build" && (
+        <>
+          <div role="radiogroup" aria-label={t("dialogs.saves.title")} className="mt-4 grid grid-cols-2 gap-3">
+            {options.slice(0, 2).map((o, i) => {
+              const selected = i === index
+              const missing = o.kind === "continue" && !list.has_current
+              return (
+                <button
+                  key={o.kind}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  disabled={missing}
+                  onClick={() => pickOption(i)}
+                  className={cn(
+                    "group relative h-[158px] overflow-hidden rounded-2xl text-start outline-none ring-2 transition-[box-shadow,opacity] duration-200 focus-visible:ring-[var(--color-focus)]",
+                    selected ? "ring-[var(--dvr-accent)]" : "ring-white/[0.07] hover:ring-white/25",
+                    missing && "cursor-not-allowed opacity-45",
+                  )}
+                >
+                  <img src={SAVE_ART[o.kind === "continue" ? 0 : 1]} alt="" draggable={false} className="absolute inset-0 size-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.035]" />
+                  <span aria-hidden className="absolute inset-0 bg-[linear-gradient(0deg,rgb(8_6_12/0.94)_0%,rgb(8_6_12/0.5)_52%,rgb(8_6_12/0.08)_100%)]" />
+                  <span className="absolute inset-x-0 bottom-0 p-4">
+                    <span className="block font-display text-[19px] leading-[24px] font-bold text-white">{o.kind === "continue" ? t("dialogs.saves.continueTitle") : t("dialogs.saves.freshTitle")}</span>
+                    <span className="mt-1 block text-[12.5px] leading-[17px] text-white/75">{missing ? t("dialogs.saves.noCurrent") : o.kind === "continue" ? t("dialogs.saves.continueLine") : t("dialogs.saves.freshLine")}</span>
+                  </span>
+                  {selected && (
+                    <span aria-hidden className="absolute end-3 top-3 grid size-6 place-items-center rounded-full bg-[var(--dvr-accent)] shadow-[0_2px_10px_rgb(0_0_0/0.45)]">
+                      <Check className="size-3.5 text-white" strokeWidth={3} />
+                    </span>
+                  )}
+                </button>
+              )
+            })}
+          </div>
+          {index < 2 && option && option.kind === "continue" && list.has_current && !screenshot && (
+            <div className="mt-2 flex items-center justify-start gap-1">
+              <SaveRowActions
+                option={option}
+                folder
+                slots={!!option.source}
                 onFolder={() => void run({ type: "open", what: "build_saves", repo })}
                 onFavorite={() => setNaming("")}
                 onSlots={() => setSub("slots")}
                 onDelete={() => setDeleting(true)}
-              />}
+              />
             </div>
-          )
-        })}
-      </div>
+          )}
+          {options.length > 2 && (
+            <>
+              <h3 className="mt-5 mb-2 px-1 text-[12px] font-semibold text-fg-3">{t("dialogs.saves.earlier")}</h3>
+              <SaveRows options={options} from={2} index={index} tab={tab} screenshot={screenshot} onPick={pickOption} actions={(o) => (
+                <SaveRowActions option={o} folder={false} slots={false} onFolder={() => undefined} onFavorite={() => setNaming("")} onSlots={() => undefined} onDelete={() => setDeleting(true)} />
+              )} />
+            </>
+          )}
+        </>
+      )}
+      {list && tab !== "this_build" && (
+        options.length === 0 ? (
+          <p className="mt-4 rounded-2xl bg-white/[0.03] px-4 py-8 text-center text-secondary text-fg-3">{empty}</p>
+        ) : (
+          <div className="mt-4">
+            <SaveRows options={options} from={0} index={index} tab={tab} screenshot={screenshot} onPick={pickOption} actions={(o) => (
+              <SaveRowActions option={o} folder={false} slots={false} onFolder={() => undefined} onFavorite={() => setNaming("")} onSlots={() => undefined} onDelete={() => setDeleting(true)} />
+            )} />
+          </div>
+        )
+      )}
       {naming != null && (
         <div className="mt-4 space-y-1.5">
           <Input autoFocus value={naming} onChange={(e) => setNaming(e.target.value)} placeholder={t("dialogs.saves.checkpointExample")} aria-label={t("dialogs.saves.checkpointName")} />

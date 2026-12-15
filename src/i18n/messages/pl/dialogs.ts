@@ -115,6 +115,12 @@ export default {
       copy: "Zaczyna od kopii z",
     },
     title: "Wybierz zapis gry",
+    continueTitle: "Kontynuuj historię",
+    continueLine: "Graj dalej od ostatniego zapisu w tym porcie.",
+    freshTitle: "Zacznij nową historię",
+    freshLine: "Nowy profil zapisu. Twój postęp zostaje bez zmian.",
+    noCurrent: "W tym porcie nie ma jeszcze zapisu.",
+    earlier: "Zacznij od wcześniejszego zapisu",
     description: "Nowe gry i kopie zachowują twoje wcześniejsze postępy.",
     tabs: {
       label: "Zapisy gry",

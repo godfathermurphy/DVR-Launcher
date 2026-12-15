@@ -138,6 +138,12 @@ export default {
       copy: "從此存檔的副本開始",
     },
     title: "選擇存檔",
+    continueTitle: "繼續你的故事",
+    continueLine: "從這個連接埠的最後一次存檔繼續。",
+    freshTitle: "開始新的故事",
+    freshLine: "全新的存檔設定檔。你的進度保持不變。",
+    noCurrent: "這個連接埠還沒有存檔。",
+    earlier: "從較早的存檔開始",
     description: "開新遊戲或從副本開始，都不會影響你先前的進度。",
     tabs: {
       label: "存檔",

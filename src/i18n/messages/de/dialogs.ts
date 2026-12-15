@@ -138,6 +138,12 @@ export default {
       "copy": "Startet mit einer Kopie von",
     },
     "title": "Spielstand auswählen",
+    "continueTitle": "Geschichte fortsetzen",
+    "continueLine": "Weiter ab deinem letzten Spielstand in diesem Port.",
+    "freshTitle": "Neue Geschichte beginnen",
+    "freshLine": "Ein neues Speicherprofil. Dein Fortschritt bleibt erhalten.",
+    "noCurrent": "In diesem Port gibt es noch keinen Spielstand.",
+    "earlier": "Ab einem früheren Spielstand starten",
     "description": "Neue Spiele und Spielstandkopien überschreiben deinen bisherigen Fortschritt nicht.",
     "tabs": {
       "label": "Spielstände",

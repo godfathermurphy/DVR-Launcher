@@ -138,6 +138,12 @@ export default {
       copy: "Ennek a másolatából indul",
     },
     title: "Mentés kiválasztása",
+    continueTitle: "Folytasd a történetet",
+    continueLine: "Folytasd az utolsó mentésedtől ebben a portban.",
+    freshTitle: "Kezdj új történetet",
+    freshLine: "Új mentési profil. Az előrehaladásod megmarad.",
+    noCurrent: "Ebben a portban még nincs mentés.",
+    earlier: "Indítás egy korábbi mentésből",
     description: "Új játék indításakor és másolat használatakor is megmarad a korábbi játékállásod.",
     tabs: {
       label: "Mentések",

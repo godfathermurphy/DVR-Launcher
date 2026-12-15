@@ -138,6 +138,12 @@ export default {
       copy: "Empieza con una copia de",
     },
     title: "Elegir una partida guardada",
+    continueTitle: "Continúa tu historia",
+    continueLine: "Sigue desde tu último guardado en este port.",
+    freshTitle: "Empieza una historia nueva",
+    freshLine: "Un perfil de guardado nuevo. Tu progreso se queda como está.",
+    noCurrent: "Todavía no hay guardado en este port.",
+    earlier: "Empezar desde un guardado anterior",
     description: "Las partidas nuevas y copias conservan tu progreso anterior.",
     tabs: {
       label: "Partidas guardadas",

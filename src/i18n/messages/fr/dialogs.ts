@@ -138,6 +138,12 @@ export default {
       copy: "Part d'une copie de",
     },
     title: "Choisir une sauvegarde",
+    continueTitle: "Continuer ton histoire",
+    continueLine: "Reprends depuis ta dernière sauvegarde dans ce port.",
+    freshTitle: "Commencer une nouvelle histoire",
+    freshLine: "Un nouveau profil de sauvegarde. Ta progression reste telle quelle.",
+    noCurrent: "Pas encore de sauvegarde dans ce port.",
+    earlier: "Partir d'une sauvegarde précédente",
     description: "Les nouvelles parties et les copies conservent votre progression précédente.",
     tabs: {
       label: "Sauvegardes",
