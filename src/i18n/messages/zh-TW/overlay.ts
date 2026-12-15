@@ -13,7 +13,8 @@ export default {
     hint: "按 Ctrl+Shift+H 隱藏或顯示這個工具列。",
     hintNoKey: "另一個程式正在使用 Ctrl+Shift+H，所以現在無法用它隱藏工具列。",
     collapse: "顯示卡記憶體已滿：請重新啟動遊戲",
-    collapseHint: "幀率下降是因為顯示卡自身的記憶體已滿，Windows 把遊戲的一部分記憶體移到了電腦記憶體。在遊戲裡改設定無法恢復，重新啟動遊戲可以。DVR 會為下次啟動降低設定。",
+    collapseHint: "幀率下降是因為顯示卡自身的記憶體已滿，Windows 把遊戲的一部分記憶體移到了電腦記憶體。在遊戲裡改設定無法恢復，重新啟動遊戲可以。",
+    collapseStep: "DVR 會為下次啟動降低設定。",
   },
   settings: {
     label: "遊戲內工具列",

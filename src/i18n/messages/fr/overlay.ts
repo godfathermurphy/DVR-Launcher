@@ -13,7 +13,8 @@ export default {
     hint: "Ctrl+Maj+H masque ou affiche cette barre.",
     hintNoKey: "Un autre programme utilise Ctrl+Maj+H : cette barre ne peut pas être masquée avec ce raccourci pour le moment.",
     collapse: "Mémoire de la carte pleine : relance le jeu",
-    collapseHint: "Les fps ont chuté parce que la mémoire propre de la carte s'est remplie et que Windows a déplacé une partie de la mémoire du jeu vers celle du PC. Changer les réglages dans le jeu ne les ramène pas ; relancer le jeu, si. DVR baisse les réglages pour le prochain lancement.",
+    collapseHint: "Les fps ont chuté parce que la mémoire propre de la carte s'est remplie et que Windows a déplacé une partie de la mémoire du jeu vers celle du PC. Changer les réglages dans le jeu ne les ramène pas ; relancer le jeu, si.",
+    collapseStep: "DVR baisse les réglages pour le prochain lancement.",
   },
   settings: {
     label: "Barre en jeu",

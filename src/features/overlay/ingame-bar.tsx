@@ -54,6 +54,7 @@ function Strip({ info, now, stopping, onStop, t }: { info: BarInfo; now: number;
       : played.kind === "minutes"
         ? t("overlay.bar.minutes", { minutes: played.minutes })
         : t("overlay.bar.hours", { hours: played.hours, minutes: played.minutes })
+  const collapseHint = info.steps ? `${t("overlay.bar.collapseHint")}\n${t("overlay.bar.collapseStep")}` : t("overlay.bar.collapseHint")
   return (
     <div
       role="toolbar"
@@ -62,7 +63,7 @@ function Strip({ info, now, stopping, onStop, t }: { info: BarInfo; now: number;
       className="flex h-10 w-full items-center gap-3 rounded-lg border border-white/[0.08] bg-[rgb(10_9_14/0.86)] pr-1.5 pl-3.5 text-white"
     >
       {info.collapse && !stopping ? (
-        <div role="alert" title={t("overlay.bar.collapseHint")} className="flex min-w-0 items-center gap-2">
+        <div role="alert" title={collapseHint} className="flex min-w-0 items-center gap-2">
           <span aria-hidden className="size-2 shrink-0 rounded-full bg-[#f6cf7f]" />
           <span className="truncate text-[12.5px] leading-[18px] font-semibold text-[#f6cf7f]">{t("overlay.bar.collapse")}</span>
         </div>

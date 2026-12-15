@@ -6,7 +6,8 @@ const startedAt = Date.now() - 47 * 60_000
 let stopping = false
 
 export function mockBarInfo(): BarInfo | null {
-  return { name: "AvatarManz", build: "4f9c2e1", started_at: startedAt, stopping, hotkey: params.get("hotkey") !== "0", collapse: params.get("collapse") === "1" }
+  const collapse = params.get("collapse") === "1"
+  return { name: "AvatarManz", build: "4f9c2e1", started_at: startedAt, stopping, hotkey: params.get("hotkey") !== "0", collapse, steps: collapse && params.get("steps") !== "0" }
 }
 
 export function mockBarDo(what: "launcher" | "stop"): void {

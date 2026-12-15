@@ -346,7 +346,7 @@ export default {
     frameRateHint: "Liczba klatek na sekundę, do której dąży gra. Ma pierwszeństwo przed limitem w menu F10 kompilacji.",
     frameRateDefault: "Domyślnie ({fps})",
     streamBudget: "Mniejszy budżet strumieniowania",
-    streamBudgetHint: "Wyłączone (zalecane): port sam wybiera budżet, jedną trzecią wolnej pamięci karty poniżej 10 GB. Włączone: DVR prosi o około 10% mniej, na kartach poniżej 10 GB, i nie rusza kart 10 GB i większych.",
+    streamBudgetHint: "Wyłączone (zalecane): port sam wybiera budżet, jedną trzecią wolnej pamięci karty poniżej 10 GB. Włączone: DVR prosi o 27% pamięci karty, nieco mniej niż wybór portu, ale tylko gdy daje to 2400 MB lub więcej: na kartach od około 8,7 GB do 10 GB. Na mniejszych i większych kartach DVR nic nie przekazuje, a port zostaje przy własnym budżecie.",
     skipIntro: "Pomiń filmy wprowadzające",
     skipIntroHint: "Zaczyna od pierwszego ekranu gry, którego można użyć.",
     controls: "Sterowanie",

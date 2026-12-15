@@ -346,7 +346,7 @@ export default {
     frameRateHint: "遊戲力求達到的每秒影格數。優先於版本自帶 F10 選單裡的影格率上限。",
     frameRateDefault: "預設（{fps}）",
     streamBudget: "降低串流預算",
-    streamBudgetHint: "關閉（建議）：由連接埠自行選擇預算，10 GB 以下為顯示卡空閒記憶體的三分之一。開啟：DVR 要求比這少約 10%，僅針對 10 GB 以下的顯示卡，10 GB 以上的顯示卡不受影響。",
+    streamBudgetHint: "關閉（建議）：由移植版自行選擇預算，10 GB 以下為顯示卡空閒記憶體的三分之一。開啟：DVR 要求記憶體的 27%，略低於移植版自己的選擇，但僅在此數值不低於 2400 MB 時才生效，即約 8.7 GB 到 10 GB 的顯示卡。更小和更大的顯示卡 DVR 不做設定，由移植版使用自己的預算。",
     skipIntro: "跳過開場影片",
     skipIntroHint: "直接從遊戲第一個可操作的畫面開始。",
     controls: "操作方式",

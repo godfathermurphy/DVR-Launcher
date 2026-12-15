@@ -1172,6 +1172,7 @@ export interface LiveCollapse {
   fps: number
   best_fps: number
   by_port: boolean
+  steps: boolean
 }
 
 export interface LiveStats {

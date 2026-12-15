@@ -349,7 +349,7 @@ export default {
     "frameRateHint": "Oyunun hedeflediği saniyedeki kare sayısı. Derlemenin kendi F10 menüsündeki sınırın önüne geçer.",
     "frameRateDefault": "Varsayılan ({fps})",
     "streamBudget": "Daha düşük akış bütçesi",
-    "streamBudgetHint": "Kapalı (önerilen): port bütçeyi kendisi seçer, 10 GB altında kartın boş belleğinin üçte biri. Açık: DVR bundan yaklaşık %10 daha azını ister, 10 GB altı kartlar için, ve 10 GB ve üzeri kartlara dokunmaz.",
+    "streamBudgetHint": "Kapalı (önerilen): port bütçeyi kendisi seçer, 10 GB altında kartın boş belleğinin üçte biri. Açık: DVR kart belleğinin %27'sini ister, portun kendi seçiminden biraz az, ama yalnızca bu 2400 MB veya üzerine denk geliyorsa: yaklaşık 8,7 GB ile 10 GB arası kartlarda. Daha küçük ve daha büyük kartlarda DVR bir şey göndermez ve port kendi bütçesini korur.",
     "skipIntro": "Giriş videolarını atla",
     "skipIntroHint": "Oyunun kullanılabilir ilk ekranında başlar.",
     "controls": "Kontroller",

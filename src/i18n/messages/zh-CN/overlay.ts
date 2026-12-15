@@ -13,7 +13,8 @@ export default {
     hint: "按 Ctrl+Shift+H 隐藏或显示这个工具栏。",
     hintNoKey: "另一个程序正在使用 Ctrl+Shift+H，所以现在无法用它隐藏工具栏。",
     collapse: "显存已满：请重启游戏",
-    collapseHint: "帧率下降是因为显卡自身的显存已满，Windows 把游戏的一部分显存移到了电脑内存。在游戏里改设置无法恢复，重启游戏可以。DVR 会为下次启动降低设置。",
+    collapseHint: "帧率下降是因为显卡自身的显存已满，Windows 把游戏的一部分显存移到了电脑内存。在游戏里改设置无法恢复，重启游戏可以。",
+    collapseStep: "DVR 会为下次启动降低设置。",
   },
   settings: {
     label: "游戏内工具栏",

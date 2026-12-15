@@ -13,7 +13,8 @@ export default {
     hint: "Ctrl+Shift+H ukrywa lub pokazuje ten pasek.",
     hintNoKey: "Inny program używa Ctrl+Shift+H, więc teraz nie można nim ukryć paska.",
     collapse: "Pamięć karty pełna: uruchom grę ponownie",
-    collapseHint: "Fps spadł, bo zapełniła się pamięć karty, a Windows przeniósł część pamięci gry do pamięci komputera. Zmiana ustawień w grze tego nie cofnie; ponowne uruchomienie gry tak. DVR obniża ustawienia na następne uruchomienie.",
+    collapseHint: "Fps spadł, bo zapełniła się pamięć karty, a Windows przeniósł część pamięci gry do pamięci komputera. Zmiana ustawień w grze tego nie cofnie; ponowne uruchomienie gry tak.",
+    collapseStep: "DVR obniża ustawienia na następne uruchomienie.",
   },
   settings: {
     label: "Pasek w grze",

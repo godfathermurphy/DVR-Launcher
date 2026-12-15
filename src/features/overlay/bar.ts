@@ -9,6 +9,7 @@ export interface BarInfo {
 
   hotkey: boolean
   collapse: boolean
+  steps: boolean
 }
 
 export type Played = { kind: "justStarted" } | { kind: "minutes"; minutes: number } | { kind: "hours"; hours: number; minutes: number }

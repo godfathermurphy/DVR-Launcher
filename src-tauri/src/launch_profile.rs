@@ -262,6 +262,7 @@ fn switches_never_load_files_from_the_network() {
     assert!(safe_switch("LARP_MFG_UNLOCKER", &real.to_string_lossy()));
 }
 const STREAM_SHARE: f64 = 0.27;
+const LARP_STREAM_FLOOR_MB: u32 = 2400;
 pub(crate) const COLLAPSE_FIX: &str = "LARP_RESIDENCY_ALIAS_POOL";
 
 pub(crate) fn title_arg(arg: &str) -> bool {
@@ -473,6 +474,7 @@ impl Profile {
     pub(crate) fn stream_budget_mb(&self, vram_gb: Option<f64>) -> Option<u32> {
         let gb = vram_gb.filter(|gb| *gb > 0.0 && *gb < SMALL_CARD_GB)?;
         Some((gb * 1024.0 * STREAM_SHARE / 100.0).floor() as u32 * 100)
+            .filter(|mb| *mb >= LARP_STREAM_FLOOR_MB)
     }
 
     pub(crate) fn shader_heap_mb(vram_gb: Option<f64>) -> u32 {
@@ -822,18 +824,24 @@ mod tests {
             args(&command)[3..],
             ["--console", "series-s", "--fast", "--", "-title"]
         );
-        let command = larp().command(&exe, game, true, Some(8.0), options, &folders, "", &own);
+        let command = larp().command(&exe, game, true, Some(9.5), options, &folders, "", &own);
         assert_eq!(
             args(&command)[3..],
             [
                 "--console",
                 "series-s",
                 "--stream-budget",
-                "2200",
+                "2600",
                 "--fast",
                 "--",
                 "-title"
             ]
+        );
+        let command = larp().command(&exe, game, true, Some(8.0), options, &folders, "", &own);
+        assert_eq!(
+            args(&command)[3..],
+            ["--console", "series-s", "--fast", "--", "-title"],
+            "under larp's own floor DVR leaves the budget to the port"
         );
         assert_eq!(env(&command, "LARP_FRAME_RATE"), Some(Some("30".into())));
         let odd = Options {
@@ -862,23 +870,30 @@ mod tests {
     }
 
     #[test]
-    fn the_stream_budget_follows_the_cards_video_memory() {
+    fn the_stream_budget_is_lowered_only_above_the_ports_own_floor() {
         let p = larp();
         assert_eq!(p.stream_budget_mb(None), None);
         assert_eq!(p.stream_budget_mb(Some(0.0)), None);
-        assert_eq!(p.stream_budget_mb(Some(6.0)), Some(1600));
-        assert_eq!(p.stream_budget_mb(Some(7910.0 / 1024.0)), Some(2100));
-        assert_eq!(p.stream_budget_mb(Some(8.0)), Some(2200));
-        assert!(
-            p.stream_budget_mb(Some(7910.0 / 1024.0)).unwrap() < 2380,
-            "the port picks 2380 MB by itself on this 7910 MiB card, so lower is under that"
+        assert_eq!(p.stream_budget_mb(Some(4.0)), None);
+        assert_eq!(p.stream_budget_mb(Some(6.0)), None);
+        assert_eq!(
+            p.stream_budget_mb(Some(7910.0 / 1024.0)),
+            None,
+            "the port picks 2380 MB by itself on this 7910 MiB card, and 2100 would starve it"
         );
-        for gb in [4.0, 6.0, 8.0, 9.9] {
-            let the_ports_own = gb * 1024.0 * 0.9 / 3.0;
-            assert!(
-                f64::from(p.stream_budget_mb(Some(gb)).unwrap()) < the_ports_own,
-                "{gb}"
-            );
+        assert_eq!(p.stream_budget_mb(Some(8.0)), None);
+        assert_eq!(p.stream_budget_mb(Some(9.0)), Some(2400));
+        assert_eq!(p.stream_budget_mb(Some(9.5)), Some(2600));
+        assert_eq!(p.stream_budget_mb(Some(9.9)), Some(2700));
+        for tenths in 1..100 {
+            let gb = f64::from(tenths) / 10.0;
+            if let Some(mb) = p.stream_budget_mb(Some(gb)) {
+                let the_ports_own = gb * 1024.0 * 0.83 / 3.0;
+                assert!(
+                    mb >= 2400 && f64::from(mb) < the_ports_own,
+                    "{gb} GB: {mb} MB"
+                );
+            }
         }
         assert_eq!(p.stream_budget_mb(Some(10.0)), None);
         assert_eq!(p.stream_budget_mb(Some(12.0)), None);
@@ -903,13 +918,13 @@ mod tests {
             &exe,
             Path::new("g.exe"),
             true,
-            Some(8.0),
+            Some(9.5),
             options,
             &folders,
             "",
             &[],
         );
-        assert_eq!(args(&command)[5..7], ["--stream-budget", "2200"]);
+        assert_eq!(args(&command)[5..7], ["--stream-budget", "2600"]);
         let _ = std::fs::remove_dir_all(&root);
     }
 

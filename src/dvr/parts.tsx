@@ -224,6 +224,7 @@ export function LivePanel({ p }: { p: Project }) {
       {live.collapse && (
         <p className="mt-3 rounded-xl border border-[#f6cf7f]/25 bg-[#f6cf7f]/[0.07] px-3 py-2 text-[12px] leading-[17px] text-[#f6cf7f]" role="alert">
           {t("dvr.live.collapse", { minute: live.collapse.minute, wait: Math.round(live.collapse.wait_ms), best: Math.round(live.collapse.best_wait_ms) })}
+          {live.collapse.steps && <span className="mt-1 block">{t("dvr.live.collapseStep")}</span>}
         </p>
       )}
     </div>

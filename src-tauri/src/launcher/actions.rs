@@ -2681,10 +2681,8 @@ impl App {
         };
         let text = existing.clone().unwrap_or_default();
         let now = |key: &str| crate::larp_settings::current(&text, key);
-        let measured = crate::auto_tune::read_measured(&crate::auto_tune::measured_path(
-            &workspace(),
-            &slug(repo),
-        ));
+        let measured_path = crate::auto_tune::measured_path(&workspace(), &slug(repo));
+        let measured = crate::auto_tune::read_measured(&measured_path);
         let picks: Vec<crate::auto_tune::Pick> = crate::auto_tune::changes(
             &crate::auto_tune::tuned(&facts, &defs, measured.as_ref(), &now),
             &now,
@@ -2712,6 +2710,10 @@ impl App {
             crate::auto_tune::keep_backup(&path, existing.as_deref()).map_err(|e| e.to_string())?;
             crate::larp_settings::write(&path, &changed).map_err(|e| e.to_string())?;
             crate::auto_tune::write_record(&path, &record).map_err(|e| e.to_string())?;
+        }
+        if let Some(mut measured) = measured.filter(|m| m.collapsed.is_some() && !m.stepped) {
+            measured.stepped = true;
+            crate::auto_tune::write_measured(&measured_path, &measured);
         }
         self.saved.auto_tune_off = false;
         self.auto_tune_view(repo)
