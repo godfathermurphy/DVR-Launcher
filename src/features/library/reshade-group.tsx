@@ -39,7 +39,22 @@ export function ReshadeGroup({ project: p, openPackages }: { project: Project; o
     <div className="space-y-2">
       <Group title={t("library.graphics.reshade.title")} description={t("library.graphics.reshade.description")}>
         {!r.installed && r.foreign && <Row label={t("library.graphics.reshade.foreign")} hint={t("library.graphics.reshade.foreignHint")} />}
-        {!r.installed && !r.foreign && (
+        {!r.installed && r.other && (
+          <Row
+            label={
+              <>
+                {t("library.graphics.reshade.byOther")}
+                {r.version && <bdi className="ms-2 text-fg-3">{r.version}</bdi>}
+              </>
+            }
+            hint={t("library.graphics.reshade.byOtherHint")}
+          >
+            <Button size="sm" disabled={working} onClick={() => void run({ type: "reshade_adopt", repo: p.repo })}>
+              {t("library.graphics.reshade.adopt")}
+            </Button>
+          </Row>
+        )}
+        {!r.installed && !r.foreign && !r.other && (
           <Row
             label={t("library.graphics.reshade.install")}
             hint={r.latest ? t("library.graphics.reshade.installHintVersion", { version: r.latest }) : t("library.graphics.reshade.installHint")}
@@ -103,7 +118,10 @@ export function ReshadeGroup({ project: p, openPackages }: { project: Project; o
                 <ChevronRight className="size-4 text-fg-4 group-hover:text-fg" aria-hidden />
               </Row>
             </button>
-            <Row label={t("library.graphics.reshade.remove")} hint={t("library.graphics.reshade.removeHint")}>
+            <Row
+              label={r.adopted ? t("library.graphics.reshade.release") : t("library.graphics.reshade.remove")}
+              hint={r.adopted ? t("library.graphics.reshade.releaseHint") : t("library.graphics.reshade.removeHint")}
+            >
               {confirming ? (
                 <>
                   <Button size="sm" variant="ghost" onClick={() => setConfirming(false)}>
@@ -118,12 +136,12 @@ export function ReshadeGroup({ project: p, openPackages }: { project: Project; o
                       void run({ type: "reshade_remove", repo: p.repo })
                     }}
                   >
-                    {t("library.graphics.reshade.removeButton")}
+                    {r.adopted ? t("library.graphics.reshade.release") : t("library.graphics.reshade.removeButton")}
                   </Button>
                 </>
               ) : (
                 <Button size="sm" variant="ghost" disabled={working} onClick={() => setConfirming(true)}>
-                  {t("library.graphics.reshade.removeButton")}
+                  {r.adopted ? t("library.graphics.reshade.release") : t("library.graphics.reshade.removeButton")}
                 </Button>
               )}
             </Row>

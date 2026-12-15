@@ -127,6 +127,55 @@ fn names_reshade(bytes: &[u8]) -> bool {
     bytes.windows(wide.len()).any(|window| window == wide)
 }
 
+pub(crate) fn file_version(bytes: &[u8]) -> Option<String> {
+    let key: Vec<u8> = "VS_VERSION_INFO"
+        .encode_utf16()
+        .flat_map(u16::to_le_bytes)
+        .collect();
+    let signature = 0xFEEF_04BDu32.to_le_bytes();
+    let mut from = 0;
+    while let Some(at) = bytes[from..].windows(key.len()).position(|w| w == key) {
+        let start = from + at + key.len();
+        let end = (start + 64).min(bytes.len());
+        if let Some(found) = bytes[start..end].windows(4).position(|w| w == signature) {
+            let base = start + found;
+            let word = |at: usize| {
+                bytes
+                    .get(base + at..base + at + 4)
+                    .map(|s| u32::from_le_bytes([s[0], s[1], s[2], s[3]]))
+            };
+            if let (Some(0x0001_0000), Some(high), Some(low)) = (word(4), word(8), word(12)) {
+                return Some(format!("{}.{}.{}", high >> 16, high & 0xFFFF, low >> 16));
+            }
+        }
+        from = start;
+    }
+    None
+}
+
+type Seen = BTreeMap<PathBuf, (Option<std::time::SystemTime>, u64, Option<String>)>;
+static SEEN: Mutex<Seen> = Mutex::new(BTreeMap::new());
+
+fn reshade_from_elsewhere(dll: &Path) -> Option<String> {
+    let meta = fs::metadata(dll).ok().filter(|m| m.is_file())?;
+    if meta.len() > MAX_DLL {
+        return None;
+    }
+    let key = (meta.modified().ok(), meta.len());
+    let mut seen = SEEN.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    if let Some((time, len, found)) = seen.get(dll) {
+        if (*time, *len) == key {
+            return found.clone();
+        }
+    }
+    let found = fs::read(dll)
+        .ok()
+        .filter(|bytes| is_pe64_dll(bytes) && names_reshade(bytes))
+        .map(|bytes| file_version(&bytes).unwrap_or_default());
+    seen.insert(dll.to_path_buf(), (key.0, key.1, found.clone()));
+    found
+}
+
 fn not_reshade() -> String {
     msg_str!("The download from reshade.me is not ReShade: nothing was kept.").to_owned()
 }
@@ -405,6 +454,8 @@ pub(crate) struct Record {
     pub ini: bool,
     pub packages: BTreeMap<String, Vec<String>>,
     pub looks: Vec<String>,
+    pub adopted: bool,
+    pub preset: Option<String>,
 }
 
 fn read_record(store: &Path) -> Option<Record> {
@@ -471,6 +522,8 @@ pub(crate) struct State {
     pub on: bool,
     pub version: Option<String>,
     pub foreign: bool,
+    pub other: bool,
+    pub adopted: bool,
     pub missing: bool,
     pub look: &'static str,
     pub packages: Vec<String>,
@@ -479,8 +532,11 @@ pub(crate) struct State {
 pub(crate) fn state(dir: &Path, store: &Path) -> State {
     let dll = dir.join(DLL);
     let Some(record) = read_record(store) else {
+        let other = reshade_from_elsewhere(&dll);
         return State {
-            foreign: dll.exists(),
+            foreign: dll.exists() && other.is_none(),
+            other: other.is_some(),
+            version: other.filter(|version| !version.is_empty()),
             look: "none",
             ..State::default()
         };
@@ -491,12 +547,57 @@ pub(crate) fn state(dir: &Path, store: &Path) -> State {
     State {
         installed: true,
         on,
-        version: Some(record.version.clone()),
+        version: Some(record.version.clone()).filter(|version| !version.is_empty()),
         foreign: dll.exists() && !on,
+        other: false,
+        adopted: record.adopted,
         missing: !on && !off,
         look: look_of(&ini),
         packages: record.packages.keys().cloned().collect(),
     }
+}
+
+pub(crate) fn adopt(dir: &Path, store: &Path) -> Result<(), String> {
+    if read_record(store).is_some() {
+        return Ok(());
+    }
+    let dll = fs::read(dir.join(DLL)).map_err(|_| {
+        msg_str!("ReShade is no longer beside the program: nothing was changed.").to_owned()
+    })?;
+    if dll.len() as u64 > MAX_DLL || !is_pe64_dll(&dll) || !names_reshade(&dll) {
+        return Err(foreign());
+    }
+    let kept = keep_copy(dir, store, &dll);
+    if kept.is_err() {
+        let _ = fs::remove_dir_all(store);
+    }
+    kept
+}
+
+fn keep_copy(dir: &Path, store: &Path, dll: &[u8]) -> Result<(), String> {
+    let sum = sha256(dll);
+    let copy = store.join(FILES).join(DLL);
+    write_atomic(&copy, dll)?;
+    if fs::read(&copy).map(|bytes| sha256(&bytes)).ok().as_deref() != Some(sum.as_str()) {
+        return Err(msg_str!(
+            "The launcher's copy of ReShade did not match the one beside the program: nothing was changed."
+        )
+        .to_owned());
+    }
+    if let Ok(ini) = fs::read(dir.join(INI)) {
+        write_atomic(&store.join(FILES).join(INI), &ini)?;
+    }
+    write_record(
+        store,
+        &Record {
+            version: file_version(dll).unwrap_or_default(),
+            dll_sha256: sum,
+            dll_bytes: dll.len() as u64,
+            on: true,
+            adopted: true,
+            ..Record::default()
+        },
+    )
 }
 
 pub(crate) fn install(dir: &Path, store: &Path, version: &str, dll: &[u8]) -> Result<(), String> {
@@ -561,10 +662,17 @@ pub(crate) fn remove(dir: &Path, store: &Path) -> Result<(), String> {
     let Some(record) = read_record(store) else {
         return Ok(());
     };
-    for name in [DLL, DLL_OFF] {
-        let path = dir.join(name);
-        if is_ours(&path, &record) {
-            fs::remove_file(&path).map_err(failed)?;
+    if record.adopted {
+        let off = dir.join(DLL_OFF);
+        if is_ours(&off, &record) && !dir.join(DLL).exists() {
+            fs::rename(&off, dir.join(DLL)).map_err(failed)?;
+        }
+    } else {
+        for name in [DLL, DLL_OFF] {
+            let path = dir.join(name);
+            if is_ours(&path, &record) {
+                fs::remove_file(&path).map_err(failed)?;
+            }
         }
     }
     let mut files: Vec<&String> = record.packages.values().flatten().collect();
@@ -577,11 +685,27 @@ pub(crate) fn remove(dir: &Path, store: &Path) -> Result<(), String> {
     }
     if record.ini {
         let _ = fs::remove_file(dir.join(INI));
+    } else if let Ok(ini) = fs::read_to_string(dir.join(INI)) {
+        if look_of(&ini) != "own" {
+            let back = own_preset(&record);
+            write_atomic(
+                &dir.join(INI),
+                ini_set(&ini, "GENERAL", "PresetPath", &back).as_bytes(),
+            )?;
+        }
     }
     for folder in [SHADERS, PRESETS] {
         remove_empty(&dir.join(folder));
     }
     fs::remove_dir_all(store).map_err(failed)
+}
+
+fn own_preset(record: &Record) -> String {
+    record
+        .preset
+        .clone()
+        .filter(|path| !path.trim().is_empty())
+        .unwrap_or_else(|| look_setting("own"))
 }
 
 fn remove_empty(dir: &Path) {
@@ -610,12 +734,16 @@ pub(crate) fn set_look(dir: &Path, store: &Path, id: &str) -> Result<(), String>
         }
     }
     let ini = fs::read_to_string(dir.join(INI)).unwrap_or_default();
-    let ini = ini_set(
-        &configured(&ini),
-        "GENERAL",
-        "PresetPath",
-        &look_setting(id),
-    );
+    if record.preset.is_none() {
+        let before = ini_get(&ini, "GENERAL", "PresetPath").filter(|_| look_of(&ini) == "own");
+        record.preset = Some(before.unwrap_or_default());
+    }
+    let setting = if id == "own" {
+        own_preset(&record)
+    } else {
+        look_setting(id)
+    };
+    let ini = ini_set(&configured(&ini), "GENERAL", "PresetPath", &setting);
     place(dir, store, INI, ini.as_bytes())?;
     write_record(store, &record)
 }
@@ -737,10 +865,21 @@ pub(crate) fn install_package(
         return Err(too_large());
     }
     let takes = plan(package, &files)?;
+    let known: std::collections::HashSet<String> = record
+        .packages
+        .values()
+        .flatten()
+        .chain(&record.looks)
+        .map(|file| file.to_ascii_lowercase())
+        .collect();
     let mut placed = Vec::new();
     let mut taken = 0u64;
     let mut outcome = Ok(());
     for take in takes {
+        let relative = take.to.join("/");
+        if under(dir, &relative).exists() && !known.contains(&relative.to_ascii_lowercase()) {
+            continue;
+        }
         let result = archive
             .by_index(take.index)
             .map_err(broken)
@@ -753,7 +892,6 @@ pub(crate) fn install_package(
                 if taken > MAX_PACKAGE_FILES {
                     return Err(too_large());
                 }
-                let relative = take.to.join("/");
                 place(dir, store, &relative, &bytes)?;
                 placed.push(relative);
                 Ok(())
@@ -843,7 +981,9 @@ pub(crate) fn follow(dir: &Path, store: &Path) -> Option<String> {
     let mut files: Vec<&String> = record.packages.values().flatten().collect();
     files.extend(&record.looks);
     let ini = INI.to_owned();
-    files.push(&ini);
+    if copy.join(INI).is_file() {
+        files.push(&ini);
+    }
     let mut missing = 0;
     for relative in files {
         let to = under(dir, relative);
@@ -1177,6 +1317,114 @@ mod tests {
         remove(&program, &store).unwrap();
         assert_eq!(fs::read(program.join(DLL)).unwrap(), b"someone else's");
         assert!(!store.exists() && !program.join(INI).exists());
+        let _ = fs::remove_dir_all(dir);
+    }
+
+    fn versioned_dll() -> Vec<u8> {
+        let mut dll = fake_dll();
+        dll.extend("VS_VERSION_INFO".encode_utf16().flat_map(u16::to_le_bytes));
+        dll.extend([0u8; 2]);
+        for word in [0xFEEF_04BDu32, 0x0001_0000, (6 << 16) | 3, 1823] {
+            dll.extend(word.to_le_bytes());
+        }
+        dll
+    }
+
+    #[test]
+    fn reads_the_version_from_the_pe_resource() {
+        assert_eq!(file_version(&versioned_dll()).as_deref(), Some("6.3.0"));
+        assert_eq!(file_version(&fake_dll()), None);
+        let mut odd = versioned_dll();
+        let at = odd.len() - 12;
+        odd[at..at + 4].copy_from_slice(&7u32.to_le_bytes());
+        assert_eq!(file_version(&odd), None, "not a VS_FIXEDFILEINFO");
+    }
+
+    #[test]
+    fn reshade_from_another_tool_is_adopted_and_handed_back() {
+        let dir = temp("adopt");
+        let (program, store) = (dir.join("bin"), dir.join("store"));
+        let shaders = program.join(SHADERS).join("Shaders");
+        fs::create_dir_all(&shaders).unwrap();
+        let dll = versioned_dll();
+        fs::write(program.join(DLL), &dll).unwrap();
+        fs::write(program.join(INI), "[GENERAL]\r\nPresetPath=.\\Mine.ini\r\n").unwrap();
+        fs::write(shaders.join("CAS.fx"), b"theirs").unwrap();
+
+        let s = state(&program, &store);
+        assert!(s.other && !s.installed && !s.foreign && !s.adopted);
+        assert_eq!(s.version.as_deref(), Some("6.3.0"));
+
+        adopt(&program, &store).unwrap();
+        let record = read_record(&store).unwrap();
+        assert!(record.adopted && record.on && !record.ini);
+        assert_eq!(record.version, "6.3.0");
+        assert_eq!(record.dll_sha256, sha256(&dll));
+        assert_eq!(record.dll_bytes, dll.len() as u64);
+        assert_eq!(fs::read(store.join(FILES).join(DLL)).unwrap(), dll);
+        let s = state(&program, &store);
+        assert!(s.installed && s.on && s.adopted && !s.other && !s.foreign);
+        assert_eq!(s.version.as_deref(), Some("6.3.0"));
+        adopt(&program, &store).unwrap();
+        assert_eq!(
+            read_record(&store).unwrap(),
+            record,
+            "adopting twice changes nothing"
+        );
+
+        let package = parse_packages(
+            "[01]\nPackageName=SweetFX by CeeJay.dk\nInstallPath=.\\reshade-shaders\\Shaders\nDownloadUrl=https://github.com/CeeJayDK/SweetFX/archive/master.zip\n",
+        )
+        .remove(0);
+        let zip = dir.join("sweetfx.zip");
+        fs::write(
+            &zip,
+            zip_of(&[
+                ("SweetFX-master/Shaders/CAS.fx", b"ours"),
+                ("SweetFX-master/Shaders/Vibrance.fx", b"vibrance"),
+            ]),
+        )
+        .unwrap();
+        install_package(&program, &store, &package, &zip).unwrap();
+        assert_eq!(fs::read(shaders.join("CAS.fx")).unwrap(), b"theirs");
+        assert!(shaders.join("Vibrance.fx").is_file());
+        set_look(&program, &store, "vivid").unwrap();
+        assert_eq!(state(&program, &store).look, "vivid");
+        set_on(&program, &store, false).unwrap();
+        assert!(!program.join(DLL).exists());
+
+        remove(&program, &store).unwrap();
+        assert_eq!(
+            fs::read(program.join(DLL)).unwrap(),
+            dll,
+            "their ReShade stays, on"
+        );
+        assert_eq!(fs::read(shaders.join("CAS.fx")).unwrap(), b"theirs");
+        assert!(!shaders.join("Vibrance.fx").exists());
+        let ini = fs::read_to_string(program.join(INI)).unwrap();
+        assert_eq!(
+            ini_get(&ini, "GENERAL", "PresetPath").as_deref(),
+            Some(".\\Mine.ini")
+        );
+        assert!(!store.exists());
+        assert!(state(&program, &store).other);
+        let _ = fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn a_dxgi_that_is_not_reshade_is_never_adopted() {
+        let dir = temp("not-reshade");
+        let (program, store) = (dir.join("bin"), dir.join("store"));
+        fs::create_dir_all(&program).unwrap();
+        fs::write(program.join(DLL), b"someone else's").unwrap();
+        let s = state(&program, &store);
+        assert!(s.foreign && !s.other && !s.installed);
+        assert!(adopt(&program, &store).is_err());
+        assert!(!store.exists());
+        fs::remove_file(program.join(DLL)).unwrap();
+        assert!(adopt(&program, &store).is_err());
+        let s = state(&program, &store);
+        assert!(!s.foreign && !s.other);
         let _ = fs::remove_dir_all(dir);
     }
 

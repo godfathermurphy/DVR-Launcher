@@ -418,6 +418,10 @@ export default {
     working: "Working",
     installedOn: "{tag} on {port}",
     foundOn: "Already installed on {port}",
+    foundOff: "Installed on {port}, turned off",
+    managedBy: "Managed by {tool}",
+    managedElsewhere: "Managed by another tool",
+    managedOff: "off",
     checked: "SHA-256 checked",
     newer: "{tag} is out",
     reason: {
@@ -430,6 +434,7 @@ export default {
       conflict: "{file} is used by another mod. Remove it first.",
       needs: "Install {name} first: this mod runs on it.",
       neededBy: "{name} needs this one: remove {name} first.",
+      found: "Another tool installed this mod. Change it with that tool.",
     },
     features: {
       enmaArabic: { a: "575,000 lines of Modern Standard Arabic: story, menus, phone and HUD", b: "Optional English menus with Arabic dialogue", c: "Its own installer, which keeps a backup of your files" },
@@ -485,6 +490,8 @@ export default {
       looks: { none: "Plain", sharp: "Sharp", vivid: "Vivid", cinematic: "Cinematic", own: "My own" },
       working: "Working",
       foreign: "Another dxgi.dll is in the way.",
+      byOther: "ReShade from another tool is already here.",
+      adopt: "Manage here",
     },
   },
   set: {

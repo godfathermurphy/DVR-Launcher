@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState } from "react"
 import { create } from "zustand"
 import { AnimatePresence, motion } from "motion/react"
-import { BookOpen, Check, CircleAlert, Download, ExternalLink, Gamepad2, Globe, Languages, LayoutGrid, Loader2, Palette, Play, Puzzle, RefreshCw, ShieldCheck, Sparkles, Star, Trash2, Wrench } from "lucide-react"
+import { BookOpen, Check, CircleAlert, CirclePause, Download, ExternalLink, Gamepad2, Globe, Languages, LayoutGrid, Loader2, Palette, Play, Puzzle, RefreshCw, ShieldCheck, Sparkles, Star, Trash2, Wrench } from "lucide-react"
 import { ModsView } from "@/features/library/mods-view"
 import { useShallow } from "zustand/react/shallow"
 import { useLocale, useT } from "@/i18n"
 import { act, inTauri, openLink } from "@/lib/api"
 import { allProjects, run, useStore } from "@/lib/store"
-import type { DvrFamily, DvrModState, DvrModsView, ReshadeLook } from "@/lib/types"
+import type { DvrFamily, DvrManaged, DvrModState, DvrModsView, ReshadeLook } from "@/lib/types"
 import { BrandMark, GitHubMark, isGitHub } from "./brands"
 import { cn } from "@/lib/utils"
 import { usePlayed } from "./parts"
@@ -311,6 +311,7 @@ function errorText(t: ReturnType<typeof useT>, error: string) {
   if (error.startsWith("conflict:")) return t("dvr.modsHub.err.conflict", { file: error.split(":")[1] ?? "" })
   if (error.startsWith("needs:")) return t("dvr.modsHub.err.needs", { name: MODS.some((m) => m.id === error.slice(6)) ? t(`dvr.modsHub.names.${error.slice(6) as DescKey}`) : error.slice(6) })
   if (error.startsWith("needed-by:")) return t("dvr.modsHub.err.neededBy", { name: MODS.some((m) => m.id === error.slice(10)) ? t(`dvr.modsHub.names.${error.slice(10) as DescKey}`) : error.slice(10) })
+  if (error.startsWith("found:")) return t("dvr.modsHub.err.found")
   return error
 }
 
@@ -349,7 +350,7 @@ function InstallBar({ m, state, repo, latest, refresh }: { m: Mod; state: DvrMod
   const failed = state.job?.state === "failed" ? state.job.error : null
   const installed = state.installed
   const found = installed?.tag === "found"
-  const outdated = !!installed && !!latest && installed.tag !== latest
+  const outdated = !!installed && !found && !!latest && installed.tag !== latest
   const go = (remove = false) => {
     if (!repo) return
     if (!remove && state.tool) openWhenReady.add(m.id)
@@ -372,9 +373,14 @@ function InstallBar({ m, state, repo, latest, refresh }: { m: Mod; state: DvrMod
       </div>
       {installed && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px]">
-          <span className="inline-flex items-center gap-1 text-[#7ee6bf]"><Check className="size-3.5" />{found ? t("dvr.modsHub.foundOn", { port: portName }) : t("dvr.modsHub.installedOn", { tag: installed.tag, port: portName })}</span>
+          {found && installed.off ? (
+            <span className="inline-flex items-center gap-1 text-[#f6cf7f]"><CirclePause className="size-3.5" />{t("dvr.modsHub.foundOff", { port: portName })}</span>
+          ) : (
+            <span className="inline-flex items-center gap-1 text-[#7ee6bf]"><Check className="size-3.5" />{found ? t("dvr.modsHub.foundOn", { port: portName }) : t("dvr.modsHub.installedOn", { tag: installed.tag, port: portName })}</span>
+          )}
+          {found && installed.version && <bdi className="text-fg-3">{installed.version}</bdi>}
           {installed.verified && <span className="inline-flex items-center gap-1 text-[#7ee6bf]"><ShieldCheck className="size-3.5" />{t("dvr.modsHub.checked")}</span>}
-          {outdated && !found && <span className="text-[var(--dvr-accent-text)]">{t("dvr.modsHub.newer", { tag: latest! })}</span>}
+          {outdated && <span className="text-[var(--dvr-accent-text)]">{t("dvr.modsHub.newer", { tag: latest! })}</span>}
         </div>
       )}
       {failed && <p className="text-[12px] text-[#ff9aa4]" dir="auto">{errorText(t, failed)}</p>}
@@ -382,6 +388,10 @@ function InstallBar({ m, state, repo, latest, refresh }: { m: Mod; state: DvrMod
       <div className="flex gap-2">
         {busy ? (
           <span className="flex h-10 flex-1 items-center justify-center gap-2 rounded-xl bg-white/[0.06] text-[13px] text-fg-2"><Loader2 className="size-4 animate-spin" />{t("dvr.modsHub.working")}</span>
+        ) : found ? (
+          <span className="flex h-10 min-w-0 flex-1 items-center justify-center rounded-xl bg-white/[0.04] px-3 text-[13px] text-fg-3">
+            <span className="truncate">{installed?.by ? t("dvr.modsHub.managedBy", { tool: installed.by }) : t("dvr.modsHub.managedElsewhere")}</span>
+          </span>
         ) : installed ? (
           <>
             {state.tool ? (
@@ -452,6 +462,32 @@ function ModCard({ m, i, state, repo, refresh }: { m: Mod; i: number; state: Dvr
   )
 }
 
+function ManagedElsewhere({ groups }: { groups: DvrManaged[] }) {
+  const t = useT()
+  if (groups.length === 0) return null
+  return (
+    <div className="mb-4 flex flex-wrap gap-2">
+      {groups.map((g) => (
+        <section key={`${g.tool}:${g.folder}`} className="flex max-w-full flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl bg-white/[0.035] px-3.5 py-2.5">
+          <h3 className="text-[13.5px] font-semibold" title={g.folder}>{t("dvr.modsHub.managedBy", { tool: g.tool })}</h3>
+          <span className="text-[12px] text-fg-3">{t("library.mods.count", { count: g.mods.length })}</span>
+          {g.mods.length > 0 && (
+            <ul className="flex flex-wrap gap-1.5">
+              {g.mods.map((mod, i) => (
+                <li key={`${i}:${mod.name}`} className={cn("inline-flex items-center gap-1 rounded-md bg-white/[0.06] px-1.5 py-0.5 text-[11.5px]", mod.on ? "text-fg-2" : "text-fg-4")}>
+                  <bdi>{mod.name}</bdi>
+                  {mod.version && <bdi className="text-fg-4">{mod.version}</bdi>}
+                  {!mod.on && <span>· {t("dvr.modsHub.managedOff")}</span>}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      ))}
+    </div>
+  )
+}
+
 const LOOKS: ReshadeLook[] = ["none", "sharp", "vivid", "cinematic", "own"]
 
 function Reshade() {
@@ -469,10 +505,13 @@ function Reshade() {
           <h3 className="font-display text-[19px] font-extrabold">{t("dvr.modsHub.reshade.title")}{r?.version && <span className="ms-2 text-[12px] font-normal text-fg-3" dir="ltr">{r.version}</span>}</h3>
           <p className="mt-1 text-[13px] text-fg-2">{p && r ? t("dvr.modsHub.reshade.lead") : t("dvr.modsHub.reshade.none")}</p>
           {r?.foreign && <p className="mt-1 text-[12px] text-[#f6cf7f]">{t("dvr.modsHub.reshade.foreign")}</p>}
+          {r?.other && !r.installed && <p className="mt-1 text-[12px] text-fg-3">{t("dvr.modsHub.reshade.byOther")}</p>}
           {r?.error && <p className="mt-1 text-[12px] text-[#ff9aa4]" dir="auto">{r.error}</p>}
         </div>
         {p && r && (r.busy || r.waiting ? (
           <span className="inline-flex items-center gap-2 text-[13px] text-[var(--dvr-accent-text)]"><Loader2 className="size-4 animate-spin" />{r.busy ?? t("dvr.modsHub.reshade.working")}</span>
+        ) : !r.installed && r.other ? (
+          <button type="button" onClick={() => void run({ type: "reshade_adopt", repo: p.repo })} className="dvr-primary h-10 rounded-xl px-4 text-[13.5px] font-semibold">{t("dvr.modsHub.reshade.adopt")}</button>
         ) : !r.installed ? (
           <button type="button" disabled={r.foreign} onClick={() => void run({ type: "reshade_install", repo: p.repo })} className="dvr-primary h-10 rounded-xl px-4 text-[13.5px] font-semibold disabled:opacity-50">{t("dvr.modsHub.reshade.install")}</button>
         ) : (
@@ -532,6 +571,7 @@ export function DvrMods() {
           ) : (
             <>
               {tab === "online" && <p className="mb-4 text-[13px] text-fg-3">{t("dvr.modsHub.soonLead")}</p>}
+              <ManagedElsewhere groups={view?.managed ?? []} />
               <div className="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-3">
                 {tab === "graphics" && <Reshade />}
                 {shown.map((m, i) => <ModCard key={m.id} m={m} i={i} state={view?.mods.find((s) => s.id === m.id)} repo={repo} refresh={refresh} />)}

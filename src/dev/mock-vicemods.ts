@@ -7,6 +7,7 @@ function mockStep(param: string | null): ViceModsStep {
     case "signedout":
       return "signed_out"
     case "notlinked":
+    case "found":
       return "not_linked"
     case "ready":
     case "problems":
@@ -87,6 +88,7 @@ export function mockViceModsBuild(repo: string, name: string, param: string | nu
     mods: found ? PRESET_MODS[found.id] : [],
     problem,
     folder: linked && step === "ready" ? { path: "D:\\Games\\larp\\plugins", kind: "loader" } : null,
+    unlinked_install: param === "found" && loader && app === "not_linked" ? "01MOCKFOUND" : null,
   }
 }
 

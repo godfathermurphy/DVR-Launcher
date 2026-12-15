@@ -456,5 +456,8 @@
   "This update was taken off the releases page, so it was not installed. DVR is checking which release is current now.": "這個更新已從發行頁面撤下，因此沒有安裝。DVR 正在確認目前是哪個版本。",
   "Windows needs a restart to finish this install. Restart the PC, then check again.": "Windows 需要重新啟動才能完成這次安裝。請重新啟動電腦，然後按「重新檢查」。",
   "winget could not install this runtime (exit code {code}); the log has winget's own message.": "winget 無法安裝這個執行元件（結束代碼 {code}）；winget 自己的訊息寫在記錄裡。",
-  "winget, Windows' package installer, could not start. Update App Installer from the Microsoft Store, then try again.": "Windows 的套件安裝程式 winget 無法啟動。請從 Microsoft Store 更新「應用程式安裝程式」，然後再試。"
+  "winget, Windows' package installer, could not start. Update App Installer from the Microsoft Store, then try again.": "Windows 的套件安裝程式 winget 無法啟動。請從 Microsoft Store 更新「應用程式安裝程式」，然後再試。",
+  "Another tool installed this mod on this port, so DVR leaves it as it is. Change or remove it with that tool.": "此模組是由其他工具安裝到此移植版上的，因此 DVR 不會更動它。請用那個工具來變更或移除它。",
+  "ReShade is no longer beside the program: nothing was changed.": "ReShade 已不在程式旁邊：沒有做任何變更。",
+  "The launcher's copy of ReShade did not match the one beside the program: nothing was changed.": "啟動器保存的 ReShade 副本與程式旁邊的不一致：沒有做任何變更。"
 }

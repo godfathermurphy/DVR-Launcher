@@ -1676,7 +1676,13 @@ impl App {
         repo: &str,
     ) -> Result<Option<crate::dvr_mod_install::Port>, String> {
         let p = self.project(repo)?;
-        Ok(dev_program(&p).and_then(crate::dvr_mod_install::Port::from_program))
+        Ok(dev_program(&p)
+            .and_then(crate::dvr_mod_install::Port::from_program)
+            .map(|port| {
+                let mods =
+                    crate::dvr_mod_install::spot_mods(&self.saved.found_elsewhere, &port.exe);
+                port.with_found_mods(mods)
+            }))
     }
 }
 

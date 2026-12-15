@@ -456,5 +456,8 @@
   "This update was taken off the releases page, so it was not installed. DVR is checking which release is current now.": "Bu güncelleme sürümler sayfasından kaldırıldı, bu yüzden kurulmadı. DVR şu anda hangi sürümün güncel olduğunu denetliyor.",
   "Windows needs a restart to finish this install. Restart the PC, then check again.": "Windows’un bu kurulumu bitirmek için yeniden başlaması gerekiyor. Bilgisayarı yeniden başlat, sonra Yeniden denetle’ye bas.",
   "winget could not install this runtime (exit code {code}); the log has winget's own message.": "winget bu bileşeni kuramadı (çıkış kodu {code}); winget’in kendi mesajı günlükte.",
-  "winget, Windows' package installer, could not start. Update App Installer from the Microsoft Store, then try again.": "Windows’un paket yükleyicisi winget başlatılamadı. Uygulama Yükleyicisi’ni Microsoft Store’dan güncelle, sonra yeniden dene."
+  "winget, Windows' package installer, could not start. Update App Installer from the Microsoft Store, then try again.": "Windows’un paket yükleyicisi winget başlatılamadı. Uygulama Yükleyicisi’ni Microsoft Store’dan güncelle, sonra yeniden dene.",
+  "Another tool installed this mod on this port, so DVR leaves it as it is. Change or remove it with that tool.": "Bu modu bu porta başka bir araç kurdu, bu yüzden DVR ona dokunmuyor. Onu o araçla değiştirin ya da kaldırın.",
+  "ReShade is no longer beside the program: nothing was changed.": "ReShade artık programın yanında değil: hiçbir şey değiştirilmedi.",
+  "The launcher's copy of ReShade did not match the one beside the program: nothing was changed.": "Başlatıcıdaki ReShade kopyası programın yanındakiyle eşleşmedi: hiçbir şey değiştirilmedi."
 }

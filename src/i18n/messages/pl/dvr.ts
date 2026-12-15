@@ -521,6 +521,10 @@ export default {
     working: "Trwa praca",
     installedOn: "{tag} w {port}",
     foundOn: "Już zainstalowany w {port}",
+    foundOff: "Zainstalowany w {port}, wyłączony",
+    managedBy: "Zarządza: {tool}",
+    managedElsewhere: "Zarządza inne narzędzie",
+    managedOff: "wył.",
     checked: "SHA-256 sprawdzony",
     newer: "Wyszła {tag}",
     reason: {
@@ -533,6 +537,7 @@ export default {
       conflict: "{file} jest używany przez inny mod. Najpierw go usuń.",
       needs: "Najpierw zainstaluj {name}: ten mod na nim działa.",
       neededBy: "{name} potrzebuje tego moda: najpierw usuń {name}.",
+      found: "Ten mod zainstalowało inne narzędzie. Zmieniaj go tamtym narzędziem.",
     },
     features: {
       enmaArabic: { a: "575 000 linii we współczesnym arabskim: fabuła, menu, telefon i HUD", b: "Opcjonalne angielskie menu z arabskimi dialogami", c: "Własny instalator, który robi kopię twoich plików" },
@@ -649,6 +654,8 @@ export default {
       },
       working: "Trwa praca",
       foreign: "Przeszkadza inny dxgi.dll.",
+      byOther: "ReShade z innego narzędzia już tu jest.",
+      adopt: "Zarządzaj tutaj",
     },
   },
   set: {

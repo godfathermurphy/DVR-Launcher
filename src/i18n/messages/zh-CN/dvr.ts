@@ -521,6 +521,10 @@ export default {
     working: "处理中",
     installedOn: "{port} 上的 {tag}",
     foundOn: "{port} 上已安装",
+    foundOff: "{port} 上已安装，已关闭",
+    managedBy: "由 {tool} 管理",
+    managedElsewhere: "由其他工具管理",
+    managedOff: "已关闭",
     checked: "已校验 SHA-256",
     newer: "{tag} 已发布",
     reason: {
@@ -533,6 +537,7 @@ export default {
       conflict: "{file} 正被另一个模组使用。请先移除它。",
       needs: "请先安装 {name}：此模组运行在它之上。",
       neededBy: "{name} 需要这个模组：请先移除 {name}。",
+      found: "此模组是由其他工具安装的。请用那个工具来更改它。",
     },
     features: {
       enmaArabic: { a: "57.5 万行现代标准阿拉伯语：剧情、菜单、手机和 HUD", b: "可选英文菜单配阿拉伯语对白", c: "自带安装程序，会备份你的文件" },
@@ -649,6 +654,8 @@ export default {
       },
       working: "处理中",
       foreign: "另一个 dxgi.dll 挡住了。",
+      byOther: "这里已有其他工具安装的 ReShade。",
+      adopt: "在此管理",
     },
   },
   set: {

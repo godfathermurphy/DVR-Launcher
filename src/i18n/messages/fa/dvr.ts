@@ -521,6 +521,10 @@ export default {
     working: "در حال کار",
     installedOn: "{tag} روی {port}",
     foundOn: "از قبل روی {port} نصب است",
+    foundOff: "روی {port} نصب است، خاموش",
+    managedBy: "مدیریت با {tool}",
+    managedElsewhere: "مدیریت با ابزاری دیگر",
+    managedOff: "خاموش",
     checked: "SHA-256 بررسی شد",
     newer: "{tag} منتشر شد",
     reason: {
@@ -533,6 +537,7 @@ export default {
       conflict: "{file} را ماد دیگری استفاده می‌کند. اول آن را حذف کنید.",
       needs: "اول {name} را نصب کنید: این ماد روی آن اجرا می‌شود.",
       neededBy: "{name} به این ماد نیاز دارد: اول {name} را حذف کنید.",
+      found: "ابزار دیگری این ماد را نصب کرده است. با همان ابزار تغییرش دهید.",
     },
     features: {
       enmaArabic: { a: "۵۷۵ هزار خط عربی فصیح: داستان، منوها، تلفن و HUD", b: "منوهای انگلیسی اختیاری با گفتگوی عربی", c: "نصب‌کننده خودش که از فایل‌هایت پشتیبان می‌گیرد" },
@@ -649,6 +654,8 @@ export default {
       },
       working: "در حال کار",
       foreign: "یک dxgi.dll دیگر مزاحم است.",
+      byOther: "یک ReShade از ابزار دیگری از قبل اینجاست.",
+      adopt: "مدیریت از اینجا",
     },
   },
   set: {

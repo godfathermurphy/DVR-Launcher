@@ -521,6 +521,10 @@ export default {
     working: "Çalışıyor",
     installedOn: "{port} üzerinde {tag}",
     foundOn: "{port} üzerinde zaten kurulu",
+    foundOff: "{port} üzerinde kurulu, kapalı",
+    managedBy: "{tool} yönetiyor",
+    managedElsewhere: "Başka bir araç yönetiyor",
+    managedOff: "kapalı",
     checked: "SHA-256 doğrulandı",
     newer: "{tag} çıktı",
     reason: {
@@ -533,6 +537,7 @@ export default {
       conflict: "{file} başka bir mod tarafından kullanılıyor. Önce onu kaldır.",
       needs: "Önce {name} kur: bu mod onun üzerinde çalışır.",
       neededBy: "{name} bu moda ihtiyaç duyuyor: önce {name} kaldır.",
+      found: "Bu modu başka bir araç kurdu. Onu o araçla değiştir.",
     },
     features: {
       enmaArabic: { a: "575.000 satır Modern Standart Arapça: hikâye, menüler, telefon ve HUD", b: "İsteğe bağlı İngilizce menüler ve Arapça diyaloglar", c: "Dosyalarını yedekleyen kendi yükleyicisi" },
@@ -649,6 +654,8 @@ export default {
       },
       working: "Çalışıyor",
       foreign: "Başka bir dxgi.dll engel oluyor.",
+      byOther: "Başka bir aracın ReShade'i zaten burada.",
+      adopt: "Buradan yönet",
     },
   },
   set: {

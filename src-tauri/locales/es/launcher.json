@@ -456,5 +456,8 @@
   "This update was taken off the releases page, so it was not installed. DVR is checking which release is current now.": "Esta actualización se retiró de la página de versiones, así que no se instaló. DVR está comprobando cuál es la versión actual.",
   "Windows needs a restart to finish this install. Restart the PC, then check again.": "Windows necesita reiniciarse para terminar esta instalación. Reinicia el PC y luego pulsa Comprobar de nuevo.",
   "winget could not install this runtime (exit code {code}); the log has winget's own message.": "winget no pudo instalar este componente (código de salida {code}); el mensaje del propio winget está en el registro.",
-  "winget, Windows' package installer, could not start. Update App Installer from the Microsoft Store, then try again.": "winget, el instalador de paquetes de Windows, no pudo iniciarse. Actualiza el Instalador de aplicación desde Microsoft Store y vuelve a intentarlo."
+  "winget, Windows' package installer, could not start. Update App Installer from the Microsoft Store, then try again.": "winget, el instalador de paquetes de Windows, no pudo iniciarse. Actualiza el Instalador de aplicación desde Microsoft Store y vuelve a intentarlo.",
+  "Another tool installed this mod on this port, so DVR leaves it as it is. Change or remove it with that tool.": "Otra herramienta instaló este mod en este port, así que DVR lo deja como está. Cámbialo o quítalo con esa herramienta.",
+  "ReShade is no longer beside the program: nothing was changed.": "ReShade ya no está junto al programa: no se cambió nada.",
+  "The launcher's copy of ReShade did not match the one beside the program: nothing was changed.": "La copia de ReShade del launcher no coincidía con la que está junto al programa: no se cambió nada."
 }

@@ -456,5 +456,8 @@
   "This update was taken off the releases page, so it was not installed. DVR is checking which release is current now.": "هالتحديث انشال من صفحة الإصدارات، فما تركّب. DVR يشيك الحين أي إصدار هو الحالي.",
   "Windows needs a restart to finish this install. Restart the PC, then check again.": "الويندوز يحتاج إعادة تشغيل عشان يكمّل هالتثبيت. أعد تشغيل الجهاز، وبعدين اضغط افحص مرة ثانية.",
   "winget could not install this runtime (exit code {code}); the log has winget's own message.": "winget ما قدر يثبّت هالمتطلب (رقم الخروج {code})؛ رسالة winget نفسها مكتوبة بالسجل.",
-  "winget, Windows' package installer, could not start. Update App Installer from the Microsoft Store, then try again.": "winget، مثبّت الحزم حق الويندوز، ما قدر يشتغل. حدّث App Installer من Microsoft Store، وبعدين جرّب مرة ثانية."
+  "winget, Windows' package installer, could not start. Update App Installer from the Microsoft Store, then try again.": "winget، مثبّت الحزم حق الويندوز، ما قدر يشتغل. حدّث App Installer من Microsoft Store، وبعدين جرّب مرة ثانية.",
+  "Another tool installed this mod on this port, so DVR leaves it as it is. Change or remove it with that tool.": "هالمود ركّبته أداة ثانية على هالبورت، عشان كذا DVR يخليه مثل ما هو. غيّره أو شيله من نفس الأداة.",
+  "ReShade is no longer beside the program: nothing was changed.": "ReShade ما عاد موجود جنب البرنامج: ما تغيّر شي.",
+  "The launcher's copy of ReShade did not match the one beside the program: nothing was changed.": "نسخة ReShade اللي عند اللانشر ما طابقت اللي جنب البرنامج: ما تغيّر شي."
 }

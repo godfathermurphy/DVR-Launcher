@@ -521,6 +521,10 @@ export default {
     working: "Folyamatban",
     installedOn: "{tag} ezen: {port}",
     foundOn: "Már telepítve ezen: {port}",
+    foundOff: "Telepítve ezen: {port}, kikapcsolva",
+    managedBy: "Kezeli: {tool}",
+    managedElsewhere: "Egy másik eszköz kezeli",
+    managedOff: "ki",
     checked: "SHA-256 ellenőrizve",
     newer: "Megjelent: {tag}",
     reason: {
@@ -533,6 +537,7 @@ export default {
       conflict: "A(z) {file} fájlt egy másik mod használja. Előbb azt távolítsd el.",
       needs: "Előbb telepítsd ezt: {name}. Ez a mod arra épül.",
       neededBy: "A(z) {name} igényli ezt: előbb távolítsd el a(z) {name} modot.",
+      found: "Ezt a modot egy másik eszköz telepítette. Azzal az eszközzel módosítsd.",
     },
     features: {
       enmaArabic: { a: "575 000 sor modern arab: történet, menük, telefon és HUD", b: "Választható angol menük arab párbeszédekkel", c: "Saját telepítő, amely biztonsági másolatot készít a fájlokról" },
@@ -649,6 +654,8 @@ export default {
       },
       working: "Folyamatban",
       foreign: "Egy másik dxgi.dll útban van.",
+      byOther: "Egy másik eszköz ReShade-je már itt van.",
+      adopt: "Kezelés innen",
     },
   },
   set: {

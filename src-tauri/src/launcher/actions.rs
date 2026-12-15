@@ -495,6 +495,9 @@ pub(crate) enum Action {
     ReshadeRemove {
         repo: String,
     },
+    ReshadeAdopt {
+        repo: String,
+    },
     ReshadePackage {
         repo: String,
         name: String,
@@ -1056,9 +1059,13 @@ impl App {
                 let mut value =
                     serde_json::to_value(crate::dvr_mod_install::view(port.as_ref(), nvidia))
                         .map_err(|e| e.to_string())?;
+                let game = PathBuf::from(self.saved.game_dir.trim());
+                value["managed"] = json!(crate::dvr_mod_install::managed(
+                    port.as_ref(),
+                    Some(game.as_path())
+                ));
                 if let Some(port) = &port {
                     let exe = port.program();
-                    let game = PathBuf::from(self.saved.game_dir.trim());
                     value["runner_dir"] = json!(exe.parent().map(|d| d.display().to_string()));
                     value["arabic"] = json!({
                         "translated": crate::arabic::game_translated(&game),
@@ -2111,6 +2118,10 @@ impl App {
             }
             Action::ReshadeRemove { repo } => {
                 self.reshade_remove(&repo)?;
+                Value::Null
+            }
+            Action::ReshadeAdopt { repo } => {
+                self.reshade_adopt(&repo)?;
                 Value::Null
             }
             Action::ReshadePackage { repo, name, on } => {
