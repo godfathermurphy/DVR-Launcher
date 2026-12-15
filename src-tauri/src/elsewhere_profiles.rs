@@ -187,6 +187,12 @@ fn whiskey_switches(text: &str, carry: &mut Carry) {
     }
 }
 
+fn dvrs_own(dir: &Path) -> bool {
+    let lower = |p: &Path| p.to_string_lossy().replace('/', "\\").to_ascii_lowercase();
+    let root = lower(&crate::launcher::workspace());
+    !root.is_empty() && lower(dir).starts_with(&root)
+}
+
 pub(crate) fn whiskey(local: &Path, out: &mut Scan) {
     let file = local.join("Whiskey").join("whiskey-config.json");
     let Some(config) = read_json(&file) else {
@@ -202,7 +208,7 @@ pub(crate) fn whiskey(local: &Path, out: &mut Scan) {
         return;
     };
     let program = root.join("bin").join("larp.exe");
-    if !program.is_file() {
+    if !program.is_file() || dvrs_own(&root) {
         return;
     }
     let controls = path_of(&config, "controls_ini")

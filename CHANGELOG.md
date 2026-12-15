@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.1.15
+
+### Ports run from DVR, never from their own launchers
+- DVR starts a port's runtime itself and never opens its own launcher window. Whiskey's release holds its launcher (Whiskey.exe) beside its runtime (bin\larp.exe); DVR now picks the runtime, also for a Whiskey already installed, so Play, shader preparation and the stream budget no longer open Whiskey's window or wait on it.
+- DVR never starts a windowed program to ask it for its commands, on any port.
+- Whiskey, Vodka and Tequila start with exactly the settings their own launchers use: DVR reads each launcher's own settings file (Whiskey's whiskey-config.json, Vodka's and Tequila's launcher-config.json) and builds the same command and switches those launchers build, such as Whiskey's 6 GB VRAM and 12 GB RAM tuning and Vodka's ray tracing, weather and rain fixes. Changes made in a port's own launcher before carry over.
+- Never passed on: the switches that unlock paid editions or packs (Whiskey's DLC unlock, Vodka's and Tequila's Ultimate Edition and Vice City pack).
+
+### The port's settings in DVR
+- The Graphics tab of Whiskey, Vodka and Tequila shows all of their launcher's settings in groups (play, picture, upscaling and frame generation, performance overlay, hardware tuning, controls) and saves every change to the port's own settings file, so the port's launcher and DVR always agree.
+- DVR's own copies of the same options step aside on those ports, one by one, so nothing contradicts: the console picker on Home, Best settings for my PC and Most beautiful write to the port's own settings, keep a backup first, and Undo puts both files back.
+
+### Home and port pages
+- Port options open in a panel that slides in from the right instead of stretching the page. On Whiskey, Vodka and Tequila it holds the port's own settings; on other ports every option has a plain name and a line saying what it does (ray tracing, ultrawide screen, the stuck weather fix, V-Sync, allow tearing, async compute, skip intro logos).
+- Each port shows its picture from GitHub beside its name where you press Play.
+- In Arabic and other right-to-left languages, the port's art no longer shows its blurred edge beside the text.
+- The ports in the family card open their own page, from Home and from another port's page.
+- A port DVR installed is no longer labelled as coming from Whiskey after Whiskey's own launcher once saw it.
+
 ## 0.1.14
 
 ### The best look for your PC

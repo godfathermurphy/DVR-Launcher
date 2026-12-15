@@ -126,15 +126,15 @@ function FieldRow({ field, onChange }: { field: PortSettingField; onChange(value
   )
 }
 
-export function PortSettingsGroups({ project: p }: { project: Project }) {
+export function PortSettingsGroups({ project: p, heading = true }: { project: Project; heading?: boolean }) {
   const t = useT()
   const { view, set } = usePortSettings(p)
   if (!view) return null
   return (
     <div className="space-y-8">
       <div>
-        <h3 className="text-[16px] font-semibold text-fg">{t("dvr.portSettings.title", { launcher: view.launcher })}</h3>
-        <p className="mt-1 text-[13px] leading-relaxed text-fg-3">{t("dvr.portSettings.lead", { launcher: view.launcher })}</p>
+        {heading && <h3 className="text-[16px] font-semibold text-fg">{t("dvr.portSettings.title", { launcher: view.launcher })}</h3>}
+        <p className={heading ? "mt-1 text-[13px] leading-relaxed text-fg-3" : "text-[13px] leading-relaxed text-fg-3"}>{t("dvr.portSettings.lead", { launcher: view.launcher })}</p>
       </div>
       {GROUPS.map((group: GroupId) => {
         const fields = view.fields.filter((f) => f.group === group)

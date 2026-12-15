@@ -8483,6 +8483,9 @@ fn profile_play_command(
         &args,
     );
     if let Some(w) = whiskey {
+        for name in w.managed {
+            command.env_remove(name);
+        }
         for (name, value) in w.env {
             command.env(name, value);
         }

@@ -104,7 +104,7 @@ export function PortArt({ p, big = false, className, avatar = true }: { p: Proje
   const mode = banner && !bannerBroken ? "banner" : !big && face && !faceBroken ? "owner" : "game"
   return (
     <div className={cn("relative overflow-hidden bg-[linear-gradient(160deg,rgb(var(--dvr-accent-2-rgb)/0.35),#120a19)]", className)}>
-      {!artBroken && <img src={artFor(p.repo, big)} alt={mode === "game" ? alt : ""} draggable={false} decoding="async" onError={() => setArtBroken(true)} className={cn("absolute inset-0 size-full object-cover transition-opacity duration-500", (mode === "owner" && faceIn) || (mode === "banner" && bannerIn) ? "opacity-0" : "opacity-100")} />}
+      {!artBroken && <img src={artFor(p.repo, big)} alt={mode === "game" ? alt : ""} draggable={false} decoding="async" onError={() => setArtBroken(true)} className={cn("absolute inset-0 size-full object-cover transition-opacity duration-500", big && "rtl:object-right", (mode === "owner" && faceIn) || (mode === "banner" && bannerIn) ? "opacity-0" : "opacity-100")} />}
       {mode === "banner" && <img src={banner!} alt={alt} draggable={false} decoding="async" onLoad={() => setBannerIn(true)} onError={() => setBannerBroken(true)} className={cn("absolute inset-0 size-full object-cover transition-opacity duration-500", bannerIn ? "opacity-100" : "opacity-0")} />}
       {mode === "owner" && (
         <>

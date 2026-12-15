@@ -3,8 +3,9 @@ import { useBoardPercent, useLeaderboard, useTopForYou } from "./leaderboard"
 import { FAMILY_NAMES, familyOf } from "./port-family"
 import { welcomePicks } from "./welcome-picks"
 import { motion } from "motion/react"
-import { useId, useMemo, useState } from "react"
-import { Check, ChevronDown, Flame, History, Layers, Puzzle, RefreshCw, Sparkles, Star, Trophy } from "lucide-react"
+import { useCallback, useId, useMemo, useState } from "react"
+import { Check, Flame, History, Layers, PanelRightOpen, Puzzle, RefreshCw, SlidersHorizontal, Sparkles, Star, Trophy } from "lucide-react"
+import { Drawer } from "@/components/ui/drawer"
 import { Dialog } from "@/components/ui/dialog"
 import { VersionsList, foundPort, hasVersions } from "@/features/library/versions-list"
 import { useT } from "@/i18n"
@@ -23,7 +24,7 @@ import { openWhatsNew } from "./updates"
 import { openPortLater } from "./ports"
 import { Kebab } from "@/features/library/library-view"
 import { ProjectTabs } from "@/features/library/project-tabs"
-import { usePortSettings } from "@/features/library/port-settings"
+import { PortSettingsGroups, usePortSettings } from "@/features/library/port-settings"
 import { BestSettingsButton } from "./best-settings"
 import { PORT_SWITCHES, offered, portSwitchesValue, switchOn as portSwitchOn } from "./port-options"
 import { Toggle } from "./settings"
@@ -91,6 +92,7 @@ export function Hero({ onScreen, port, top, onOpen }: { onScreen: (s: DvrScreen)
       <PortArt key={`art-${p.repo}`} p={p} big className="absolute inset-0" avatar={false} />
       <div className="absolute inset-0 bg-[linear-gradient(90deg,rgb(var(--dvr-ground-rgb)/0.92)_0%,rgb(var(--dvr-ground-rgb)/0.55)_45%,transparent_75%)] rtl:bg-[linear-gradient(270deg,rgb(var(--dvr-ground-rgb)/0.92)_0%,rgb(var(--dvr-ground-rgb)/0.55)_45%,transparent_75%)]" />
       <div className="absolute inset-0 bg-[linear-gradient(0deg,var(--dvr-ground)_0%,transparent_45%)]" />
+      <div className="absolute inset-y-0 left-0 hidden w-1/3 bg-[linear-gradient(90deg,rgb(var(--dvr-ground-rgb)/0.9)_0%,rgb(var(--dvr-ground-rgb)/0.45)_45%,transparent_100%)] rtl:block" />
       <motion.div key={`text-${p.repo}`} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease: "easeOut" }} className="relative w-full max-w-[640px] p-10 pb-12">
         <div className="flex flex-wrap items-center gap-2 text-[12px]">
           {p.gpu.map((g) => <BrandChip key={g} text={g} className={cn("h-7 rounded-md px-2.5 text-[13px] font-semibold", fits === false ? "bg-[#f2b33d]/15 text-[#f6cf7f] ring-1 ring-[#f2b33d]/35" : "bg-white/10 text-fg")} />)}
@@ -101,7 +103,12 @@ export function Hero({ onScreen, port, top, onOpen }: { onScreen: (s: DvrScreen)
             </button>
           )}
         </div>
-        <h1 className="mt-4 font-display text-[64px] font-extrabold leading-[0.95] tracking-tight"><bdi>{p.name}</bdi></h1>
+        <div className="mt-4 flex items-center gap-4">
+          <span className="relative size-[68px] shrink-0 overflow-hidden rounded-[18px] shadow-[0_12px_32px_-10px_rgb(0_0_0/0.85)] ring-1 ring-white/15">
+            <PortArt p={p} className="absolute inset-0" avatar={false} />
+          </span>
+          <h1 className="min-w-0 font-display text-[64px] font-extrabold leading-[0.95] tracking-tight"><bdi>{p.name}</bdi></h1>
+        </div>
         <p className="mt-3 text-[14px] text-fg-2"><bdi>{p.owner ?? p.repo.split("/")[0]}</bdi>{p.activity?.updated_ago ? <> · <bdi>{p.activity.updated_ago}</bdi></> : null}</p>
         <div className="mt-7 flex gap-8">
           {p.personal_fps != null && <Stat value={p.personal_fps.toFixed(1)} label={t("library.hero.personalFps")} />}
@@ -283,34 +290,49 @@ function ConsolePicker({ p }: { p: Project }) {
   )
 }
 
+function OptionRow({ label, hint, on, onChange }: { label: string; hint: string; on: boolean; onChange(on: boolean): void }) {
+  return (
+    <div className="flex items-start justify-between gap-4 px-4 py-3.5">
+      <span className="min-w-0">
+        <span className="block text-[13.5px] font-semibold text-fg">{label}</span>
+        <span className="mt-1 block text-[12px] leading-relaxed text-fg-3">{hint}</span>
+      </span>
+      <span className="mt-0.5 shrink-0"><Toggle on={on} onChange={onChange} label={label} /></span>
+    </div>
+  )
+}
+
 function PortOptions({ p }: { p: Project }) {
   const t = useT()
   const [open, setOpen] = useState(false)
+  const own = usePortSettings(p).view
   const global = useStore((s) => s.snap?.settings.extra_env ?? "")
   const switches = p.launch.switches ?? global
   const g = p.launch.graphics
+  const close = useCallback(() => setOpen(false), [])
   return (
-    <div className="mt-3 w-[320px] rounded-[14px] border border-white/10 bg-white/[0.04]">
-      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="flex w-full items-center justify-between px-4 py-3 text-[14px] font-semibold">
-        {t("dvr.portOptions.title")}
-        <ChevronDown className={cn("size-4 text-fg-3 transition-transform", open && "rotate-180")} />
+    <>
+      <button type="button" onClick={() => setOpen(true)} className="mt-3 flex w-[320px] items-center justify-between gap-3 rounded-[14px] border border-white/10 bg-white/[0.04] px-4 py-3 text-[14px] font-semibold transition hover:bg-white/[0.08]">
+        <span className="flex min-w-0 items-center gap-2.5"><SlidersHorizontal className="size-4 shrink-0 text-fg-3" /><span className="truncate">{t("dvr.portOptions.title")}</span></span>
+        <PanelRightOpen className="size-4 shrink-0 text-fg-3" />
       </button>
-      {open && (
-        <div className="space-y-2.5 border-t border-white/10 px-4 py-3">
-          {PORT_SWITCHES.filter((s) => offered(s, p.port_switches)).map((s) => (
-            <label key={s.id} className="flex items-center justify-between gap-3 text-[13px]">
-              <span>{t(`dvr.portOptions.${s.id}`)}</span>
-              <Toggle on={portSwitchOn(switches, s)} onChange={(on) => void run({ type: "set_project_switches", repo: p.repo, value: portSwitchesValue(p.launch.switches, global, s, on) })} label={t(`dvr.portOptions.${s.id}`)} />
-            </label>
-          ))}
-          <label className="flex items-center justify-between gap-3 text-[13px]">
-            <span>{t("dvr.portOptions.skip")}</span>
-            <Toggle on={g.runtime.skip_intro} onChange={(skip_intro) => void run({ type: "set_project_graphics", repo: p.repo, graphics: { ...g, runtime: { ...g.runtime, skip_intro } } })} label={t("dvr.portOptions.skip")} />
-          </label>
-          <p className="text-[11.5px] text-fg-4">{t("dvr.portOptions.hint")}</p>
-        </div>
-      )}
-    </div>
+      <Drawer open={open} onClose={close} title={own ? t("dvr.portSettings.title", { launcher: own.launcher }) : t("dvr.portOptions.title")}>
+        {own ? (
+          <PortSettingsGroups project={p} heading={false} />
+        ) : (
+          <div className="space-y-4">
+            <p className="text-[13px] leading-relaxed text-fg-3">{t("dvr.portOptions.lead")}</p>
+            <div className="divide-y divide-white/[0.06] overflow-hidden rounded-xl bg-white/[0.035]">
+              {PORT_SWITCHES.filter((s) => offered(s, p.port_switches)).map((s) => (
+                <OptionRow key={s.id} label={t(`dvr.portOptions.${s.id}`)} hint={t(`dvr.portOptions.${s.id}Hint`)} on={portSwitchOn(switches, s)} onChange={(on) => void run({ type: "set_project_switches", repo: p.repo, value: portSwitchesValue(p.launch.switches, global, s, on) })} />
+              ))}
+              <OptionRow label={t("dvr.portOptions.skip")} hint={t("dvr.portOptions.skipHint")} on={g.runtime.skip_intro} onChange={(skip_intro) => void run({ type: "set_project_graphics", repo: p.repo, graphics: { ...g, runtime: { ...g.runtime, skip_intro } } })} />
+            </div>
+            <p className="text-[11.5px] text-fg-4">{t("dvr.portOptions.hint")}</p>
+          </div>
+        )}
+      </Drawer>
+    </>
   )
 }
 

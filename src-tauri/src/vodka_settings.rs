@@ -3,6 +3,34 @@ use std::path::{Path, PathBuf};
 
 pub(crate) const CONFIG: &str = "launcher-config.json";
 
+pub(crate) const MANAGED: &[&str] = &[
+    "LARP_DLSS_PRESET",
+    "LARP_OWNED",
+    "LARP_RT",
+    "LARP_SUBRENDER_WORKERS",
+    "LARP_LAZY_PIPELINES",
+    "LARP_PERF_OVERLAY",
+    "LARP_HIDE_PIPELINE_BANNER",
+    "LARP_GAME_LANGUAGE",
+    "LARP_ULTRAWIDE",
+    "LARP_NO_TEARING",
+    "LARP_VSYNC",
+    "LARP_ASYNC_COMPUTE",
+    "LARP_WEATHER_FIX",
+    "LARP_RAIN_FIX",
+    "LARP_DS_TRIGGERS",
+    "LARP_DS_HAPTICS",
+    "LARP_DS_TRIGGER_STRENGTH",
+    "LARP_DS_LIGHTBAR",
+    "LARP_MIP_BIAS",
+    "LARP_KEPT_MIPS_MB",
+    "LARP_DSTORAGE_CACHE_GB",
+    "LARP_RESOLUTION",
+    "LARP_NO_MODS",
+    "LARP_DUALSENSE",
+    "LARP_DS_SDL",
+];
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Kind {
     Switch,
@@ -505,6 +533,7 @@ pub(crate) fn launch(
             .number("launch.streamBudget")
             .and_then(|mb| u32::try_from(mb).ok()),
         args,
+        managed: MANAGED,
         env,
     }
 }
