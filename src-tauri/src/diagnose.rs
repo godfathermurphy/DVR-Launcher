@@ -2069,7 +2069,9 @@ mod tests {
         ];
         for line in normal {
             assert!(
-                from_log(&[line.to_string()]).iter().all(|f| f.fix != Some(FIX_CACHE)),
+                from_log(&[line.to_string()])
+                    .iter()
+                    .all(|f| f.fix != Some(FIX_CACHE)),
                 "{line}"
             );
         }
