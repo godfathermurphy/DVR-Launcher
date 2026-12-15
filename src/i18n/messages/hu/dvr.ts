@@ -152,6 +152,7 @@ export default {
     tipNone: "Nincs teendő: ez a gép jól be van állítva.",
     found: "Ezen a gépen találtuk",
     foundHint: "A többi indítódból. A DVR ott használja őket, ahol vannak, a mentéseiddel és beállításaiddal együtt.",
+    carriedFps: "Képkockasebesség {fps}",
     foundKit: "{name} átvéve innen: {from}",
     foundNone: "Nem találtunk más indítót.",
     foundCarried: "Átvett indítási beállítások: {list}",

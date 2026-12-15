@@ -136,6 +136,7 @@ export default {
     tipNone: "Nothing to fix: this PC is set up well.",
     found: "Found on this PC",
     foundHint: "From your other launchers. DVR uses them where they are, with your saves and settings.",
+    carriedFps: "Frame rate {fps}",
     foundKit: "{name} taken from {from}",
     foundNone: "No other launchers found.",
     foundCarried: "Launch settings brought over: {list}",

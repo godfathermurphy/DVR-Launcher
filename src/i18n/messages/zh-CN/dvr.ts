@@ -152,6 +152,7 @@ export default {
     tipNone: "无需调整：这台电脑设置得很好。",
     found: "在这台电脑上找到",
     foundHint: "来自你的其他启动器。DVR 会在原位置使用它们，保留你的存档和设置。",
+    carriedFps: "帧率 {fps}",
     foundKit: "{name} 取自 {from}",
     foundNone: "没有找到其他启动器。",
     foundCarried: "已带过来的启动设置：{list}",

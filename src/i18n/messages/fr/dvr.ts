@@ -152,6 +152,7 @@ export default {
     tipNone: "Rien à corriger : ce PC est bien réglé.",
     found: "Trouvé sur ce PC",
     foundHint: "Depuis tes autres launchers. DVR les utilise là où ils sont, avec tes sauvegardes et réglages.",
+    carriedFps: "Images par seconde {fps}",
     foundKit: "{name} repris de {from}",
     foundNone: "Aucun autre launcher trouvé.",
     foundCarried: "Réglages de lancement repris : {list}",

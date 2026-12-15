@@ -136,6 +136,7 @@ export default {
     tipNone: "ما فيه شي يحتاج إصلاح، جهازك مضبوط.",
     found: "لقيناه في جهازك",
     foundHint: "من لانشراتك الثانية. DVR يستخدمها في مكانها مع حفظك وإعداداتك.",
+    carriedFps: "الفريمات {fps}",
     foundKit: "{name} مأخوذ من {from}",
     foundNone: "ما لقينا لانشرات ثانية.",
     foundCarried: "إعدادات التشغيل اللي انتقلت: {list}",

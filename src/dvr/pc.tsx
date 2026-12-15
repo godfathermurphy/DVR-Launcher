@@ -109,7 +109,7 @@ function FoundElsewhere() {
       <p className="mb-3 text-[12px] text-fg-3">{t("dvr.myPc.foundHint")}</p>
       <div className="space-y-2">
         {spots.map((s) => {
-          const carried = carriedSettings(imported, s)
+          const carried = carriedSettings(imported, s, (fps) => t("dvr.myPc.carriedFps", { fps }))
           const keys = s.controls ?? s.bindings
           return (
             <div key={s.folder} className="rounded-xl border border-white/[0.06] bg-white/[0.02] px-3 py-2.5">

@@ -152,6 +152,7 @@ export default {
     tipNone: "Düzeltilecek bir şey yok: bu bilgisayar iyi ayarlanmış.",
     found: "Bu bilgisayarda bulundu",
     foundHint: "Diğer başlatıcılarından. DVR onları olduğu yerde, kayıtların ve ayarlarınla kullanır.",
+    carriedFps: "Kare hızı {fps}",
     foundKit: "{name}, {from} kaynağından alındı",
     foundNone: "Başka başlatıcı bulunamadı.",
     foundCarried: "Aktarılan başlatma ayarları: {list}",
