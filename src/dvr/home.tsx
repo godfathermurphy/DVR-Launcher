@@ -87,10 +87,10 @@ export function Hero({ onScreen, port, top }: { onScreen: (s: DvrScreen) => void
   return (
     <section className="relative flex min-h-[580px] flex-1 items-end overflow-hidden">
       {top && <div className="absolute inset-x-0 top-0 z-20 flex items-center gap-2 px-8 pt-14">{top}</div>}
-      <PortArt key={p.repo} p={p} big className="absolute inset-0" avatar={false} />
+      <PortArt key={`art-${p.repo}`} p={p} big className="absolute inset-0" avatar={false} />
       <div className="absolute inset-0 bg-[linear-gradient(90deg,rgb(var(--dvr-ground-rgb)/0.92)_0%,rgb(var(--dvr-ground-rgb)/0.55)_45%,transparent_75%)] rtl:bg-[linear-gradient(270deg,rgb(var(--dvr-ground-rgb)/0.92)_0%,rgb(var(--dvr-ground-rgb)/0.55)_45%,transparent_75%)]" />
       <div className="absolute inset-0 bg-[linear-gradient(0deg,var(--dvr-ground)_0%,transparent_45%)]" />
-      <motion.div key={p.repo} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease: "easeOut" }} className="relative w-full max-w-[640px] p-10 pb-12">
+      <motion.div key={`text-${p.repo}`} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease: "easeOut" }} className="relative w-full max-w-[640px] p-10 pb-12">
         <div className="flex flex-wrap items-center gap-2 text-[12px]">
           {p.gpu.map((g) => <BrandChip key={g} text={g} className={cn("h-7 rounded-md px-2.5 text-[13px] font-semibold", fits === false ? "bg-[#f2b33d]/15 text-[#f6cf7f] ring-1 ring-[#f2b33d]/35" : "bg-white/10 text-fg")} />)}
           {spot && foundPort(p) && <span className="inline-flex h-7 items-center rounded-md bg-white/10 px-2.5 text-[12.5px] font-semibold text-fg" dir="auto">{spot.launcher ? t("dvr.home.from", { launcher: spot.launcher }) : t("dvr.home.fromPc")}</span>}
