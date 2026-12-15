@@ -1662,10 +1662,13 @@ Options:
         let _ = std::fs::remove_dir_all(&root);
     }
 
+    #[cfg(windows)]
     const OFFER_ROOT: &str = "DVR_TEST_CACHE_OFFER_ROOT";
+    #[cfg(windows)]
     const OFFER_TEST: &str =
         "launcher::start_fixes::tests::a_port_dvr_installed_takes_the_cache_found_with_another_launcher";
 
+    #[cfg(windows)]
     #[test]
     fn a_port_dvr_installed_takes_the_cache_found_with_another_launcher() {
         let Some(root) =
