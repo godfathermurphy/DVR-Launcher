@@ -584,6 +584,7 @@ export default {
       needs: "請先安裝 {name}：此模組在它之上執行。",
       neededBy: "{name} 需要這個模組：請先移除 {name}。",
       found: "此模組是由其他工具安裝的。請用那個工具來變更它。",
+      online: "每個移植版只能裝一個連線模組：請先移除 {name}。",
     },
     features: {
       enmaArabic: { a: "57.5 萬行現代標準阿拉伯語：劇情、選單、手機和 HUD", b: "可選英文選單搭配阿拉伯語對白", c: "自帶安裝程式，會備份你的檔案" },
@@ -659,7 +660,7 @@ export default {
     },
     stars: "{n} 顆星",
     status: { works: "目前可用", alpha: "Alpha", beta: "Beta", onePc: "一台電腦" },
-    together: { title: "一起玩", lead: "所有人使用同一版本的模組。連線模組用於和朋友自由遊玩，連線不准作弊。DVR 每次開始遊戲前都會複製你的劇情存檔。", sixm: { for: "在 LarpCity 或 VODKA 上和很多玩家連線。需要原版遊戲程式，不能用阿拉伯語版。", s1: "開啟它的頁面，下載最新版本，把它的 DLL 檔案放進移植版的 mods 資料夾。", s2: "從 DVR 啟動遊戲，等到進入世界。", s3: "按 F8 開啟伺服器清單，朋友們選擇同一個伺服器。" }, keroseneMulti: { for: "和朋友的私人大廳，每人使用任何裝有 Kerosene 的移植版。", s1: "在此頁面安裝 Kerosene，然後把發佈包裡的 Multi.asi 放到 Kerosene.asi 旁邊。", s2: "在遊戲裡開啟 Kerosene 選單（LarpCity 和 VODKA 按 F4，VIctory 按 F7，Darner 按 F6），然後進入 Addons，再進入 Kerosene Multi。", s3: "房主建立私人大廳並傳送 6 位房間碼，朋友輸入後加入。" }, coop4: { for: "一台電腦最多四名玩家，每人一個手把。", s1: "使用另一個 LarpCity 1.2.4 資料夾，把整個發佈包解壓縮進去。", s2: "從該資料夾啟動 Play-Coop，按 F8 加入玩家。", s3: "遠方的朋友可以用 Parsec 等串流軟體加入。" } },
+    together: { title: "一起玩", lead: "所有人使用同一版本的模組。連線模組用於和朋友自由遊玩，連線不准作弊。DVR 每次開始遊戲前都會複製你的劇情存檔。", sixm: { for: "在 LarpCity 或 VODKA 上和很多玩家連線。需要原版遊戲程式，不能用阿拉伯語版。", s1: "在本頁的卡片上安裝。DVR 會把它的兩個檔案放進移植版的 mods 資料夾。", s2: "從 DVR 啟動遊戲，等到進入世界。", s3: "按 F8 開啟伺服器清單，朋友們選擇同一個伺服器。SixM 也會用到 F9；如果與移植版的按鍵衝突，可以在它的選單裡改鍵。" }, keroseneMulti: { for: "和朋友的私人大廳，每人使用任何裝有 Kerosene 的移植版。", s1: "先在本頁的卡片上安裝 Kerosene，再安裝 Kerosene Multi。", s2: "在遊戲裡開啟 Kerosene 選單（LarpCity 和 VODKA 按 F4，VIctory 按 F7，Darner 按 F6），然後進入 Addons，再進入 Kerosene Multi。", s3: "房主建立私人大廳並傳送 6 位房間碼，朋友輸入後加入。" }, coop4: { for: "一台電腦最多四名玩家，每人一個手把。", s1: "使用另一個 LarpCity 1.2.4 資料夾，把整個發佈包解壓縮進去。", s2: "從該資料夾啟動 Play-Coop，按 F8 加入玩家。", s3: "遠方的朋友可以用 Parsec 等串流軟體加入。" } },
     site: "網站",
     reading: "正在讀取最新發行版",
     credit: "清單選自 PortWatch VI 的公開模組追蹤，依星號與活躍度排序。",

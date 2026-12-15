@@ -197,6 +197,30 @@ const VISE_LARP: &[Place] = &[
     folder("scripts/lib/", Dest::ExeDir),
 ];
 const MODMEE_LARP: &[Place] = &[folder("plugins/", Dest::ExeDir)];
+const SIXM_LARP: &[Place] = &[
+    file("sixm.dll", Dest::LarpMods),
+    file("sixm_host.dll", Dest::LarpMods),
+];
+const SIXM_VODKA: &[Place] = &[
+    file("sixm.dll", Dest::ExeMods),
+    file("sixm_host.dll", Dest::ExeMods),
+];
+const MULTI_LARP: &[Place] = &[
+    file("Multi.asi", Dest::LarpMods),
+    folder("Multi/", Dest::LarpMods),
+];
+const MULTI_VODKA: &[Place] = &[
+    file("Multi.asi", Dest::ExeMods),
+    folder("Multi/", Dest::ExeMods),
+];
+const MULTI_VICTORY: &[Place] = &[
+    file("Multi.asi", Dest::VictoryMods),
+    folder("Multi/", Dest::VictoryMods),
+];
+const MULTI_DARNER: &[Place] = &[
+    file("Multi.asi", Dest::DarnerMods),
+    folder("Multi/", Dest::DarnerMods),
+];
 const TOOL: &[Place] = &[];
 
 const fn mark(look: Look, name: &'static str) -> Mark {
@@ -261,9 +285,72 @@ const MODMEE_MARKS: &[Mark] = &[
     parked(Look::At(Dest::ExeDir), "plugins/.disabled/modmee.asi"),
     extra(Look::At(Dest::ExeDir), "plugins/modmee_core/"),
 ];
+const SIXM_MARKS: &[Mark] = &[
+    mark(Look::Mods, "sixm.dll"),
+    part(Look::Mods, "sixm_host.dll"),
+];
+const MULTI_MARKS: &[Mark] = &[mark(Look::Mods, "Multi.asi"), extra(Look::Mods, "Multi/")];
 const NO_MARKS: &[Mark] = &[];
 
+const ONLINE: &[&str] = &["sixm", "keroseneMulti"];
+
 const RECIPES: &[Recipe] = &[
+    Recipe {
+        id: "sixm",
+        host: Host::GitHub("traidy2222/sixm"),
+        sums: Some("SHA256SUMS.txt"),
+        kind: Kind::Files,
+        nvidia_only: false,
+        needs: None,
+        strip_top: false,
+        plans: &[
+            Plan {
+                family: Family::Larp,
+                asset: "sixm-mod-*.zip",
+                places: SIXM_LARP,
+            },
+            Plan {
+                family: Family::Vodka,
+                asset: "sixm-mod-*.zip",
+                places: SIXM_VODKA,
+            },
+        ],
+        marks: SIXM_MARKS,
+        whiskey: None,
+    },
+    Recipe {
+        id: "keroseneMulti",
+        host: Host::GitHub("Satanas1275/Kerosene-multiplayer"),
+        sums: None,
+        kind: Kind::Files,
+        nvidia_only: false,
+        needs: Some("kerosene"),
+        strip_top: false,
+        plans: &[
+            Plan {
+                family: Family::Larp,
+                asset: ".zip",
+                places: MULTI_LARP,
+            },
+            Plan {
+                family: Family::Vodka,
+                asset: ".zip",
+                places: MULTI_VODKA,
+            },
+            Plan {
+                family: Family::Victory,
+                asset: ".zip",
+                places: MULTI_VICTORY,
+            },
+            Plan {
+                family: Family::Darner,
+                asset: ".zip",
+                places: MULTI_DARNER,
+            },
+        ],
+        marks: MULTI_MARKS,
+        whiskey: None,
+    },
     Recipe {
         id: "kerosene",
         host: Host::GitHub("ACDevkit/Kerosene"),
@@ -1258,7 +1345,9 @@ fn pick<'a>(release: &'a Release, ending: &str) -> Option<&'a Asset> {
     let want = ending.to_ascii_lowercase();
     release.assets.iter().find(|a| {
         let name = a.name.to_ascii_lowercase();
-        if want.contains('-') || want.starts_with('.') {
+        if let Some((head, tail)) = want.split_once('*') {
+            name.len() >= head.len() + tail.len() && name.starts_with(head) && name.ends_with(tail)
+        } else if want.contains('-') || want.starts_with('.') {
             name.ends_with(&want)
         } else {
             name == want || name.ends_with(&want)
@@ -1476,7 +1565,8 @@ fn plan_files(
                 out.push((base.join(name), data.clone()));
             }
             Take::Folder(prefix) => {
-                let keep_prefix = matches!(prefix, "profiles/" | "plugins/" | "scripts/lib/");
+                let keep_prefix =
+                    matches!(prefix, "profiles/" | "plugins/" | "scripts/lib/" | "Multi/");
                 let mut any = false;
                 for (name, data) in &zipped {
                     if !name
@@ -1509,6 +1599,34 @@ fn plan_files(
     Ok(out)
 }
 
+fn keeps(recipe: &Recipe, path: &Path) -> bool {
+    let name = path
+        .file_name()
+        .unwrap_or_default()
+        .to_string_lossy()
+        .to_ascii_lowercase();
+    match recipe.id {
+        "vise" => name == "vise.ini",
+        "keroseneMulti" => name == "settings.ini",
+        _ => false,
+    }
+}
+
+fn online_conflict(recipe: &Recipe, port: &Port) -> Option<&'static str> {
+    if !ONLINE.contains(&recipe.id) {
+        return None;
+    }
+    let key = port.key();
+    ONLINE.iter().copied().find(|id| {
+        *id != recipe.id
+            && (read_manifest(&key, id).is_some()
+                || RECIPES
+                    .iter()
+                    .find(|r| r.id == *id)
+                    .is_some_and(|r| found_in_place(r, port).is_some()))
+    })
+}
+
 fn ours_elsewhere(port_key: &str, except: &str) -> Vec<PathBuf> {
     let dir = store().join(port_key);
     fs::read_dir(dir)
@@ -1538,6 +1656,9 @@ fn install(recipe: &Recipe, port: &Port) -> Result<(), String> {
     let key = port.key();
     if read_manifest(&key, recipe.id).is_none() && found_in_place(recipe, port).is_some() {
         return Err(format!("found:{}", recipe.id));
+    }
+    if let Some(other) = online_conflict(recipe, port) {
+        return Err(format!("online:{other}"));
     }
     if let Some(need) = recipe.needs {
         let have = read_manifest(&key, need).is_some()
@@ -1624,6 +1745,12 @@ fn install(recipe: &Recipe, port: &Port) -> Result<(), String> {
         .unwrap_or_default();
     let mut written = Vec::new();
     for (path, data) in &files {
+        if path.exists() && keeps(recipe, path) {
+            if mine.contains(path) {
+                written.push(path.clone());
+            }
+            continue;
+        }
         if path.exists() && !mine.contains(path) {
             let rel = path
                 .strip_prefix(port.dir(Dest::ExeDir).unwrap_or_default())
@@ -1635,10 +1762,6 @@ fn install(recipe: &Recipe, port: &Port) -> Result<(), String> {
             }
             fs::copy(path, &saved).map_err(|e| e.to_string())?;
             backups.push((path.clone(), saved));
-        }
-        if recipe.id == "vise" && path.file_name().is_some_and(|n| n == "vise.ini") && path.exists()
-        {
-            continue;
         }
         if let Some(parent) = path.parent() {
             fs::create_dir_all(parent)
@@ -2331,5 +2454,154 @@ mod tests {
                 println!("   {} ({} bytes)", path.display(), data.len());
             }
         }
+    }
+
+    fn zip_at(path: &Path, files: &[(&str, &[u8])]) {
+        use std::io::Write as _;
+        let mut zip = zip::ZipWriter::new(fs::File::create(path).unwrap());
+        for (name, data) in files {
+            if name.ends_with('/') {
+                zip.add_directory(*name, zip::write::SimpleFileOptions::default())
+                    .unwrap();
+            } else {
+                zip.start_file(*name, zip::write::SimpleFileOptions::default())
+                    .unwrap();
+                zip.write_all(data).unwrap();
+            }
+        }
+        zip.finish().unwrap();
+    }
+
+    #[test]
+    fn online_mods_pick_their_own_release_file() {
+        let asset = |name: &str| Asset {
+            name: name.into(),
+            browser_download_url: String::new(),
+            digest: None,
+            uuid: None,
+        };
+        let release = Release {
+            tag_name: "p11.197".into(),
+            assets: vec![
+                asset("SHA256SUMS.txt"),
+                asset("SixM-Windows-Launcher.zip"),
+                asset("sixm-server-p11.zip"),
+                asset("sixm-mod-p11.zip"),
+                asset("sixm.dll"),
+            ],
+        };
+        assert_eq!(
+            pick(&release, "sixm-mod-*.zip").unwrap().name,
+            "sixm-mod-p11.zip"
+        );
+        let later = Release {
+            tag_name: "p12.1".into(),
+            assets: vec![asset("sixm-server-p12.zip"), asset("sixm-mod-p12.zip")],
+        };
+        assert_eq!(
+            pick(&later, "sixm-mod-*.zip").unwrap().name,
+            "sixm-mod-p12.zip"
+        );
+        assert!(pick(&release, "sixm-mod-*.tar").is_none());
+    }
+
+    #[test]
+    fn online_mods_land_beside_the_mods_their_port_loads() {
+        let root = scratch("online");
+        let larp = port_at(root.join("Larp").join("bin").join("larp.exe"));
+        let vodka = port_at(root.join("Vodka").join("vodka.exe"));
+        let sixm = root.join("sixm-mod-p11.zip");
+        zip_at(
+            &sixm,
+            &[
+                ("README.txt", b"r"),
+                ("LICENSE.txt", b"l"),
+                ("host-source.json", b"{}"),
+                ("sixm.dll", b"MZ client"),
+                ("sixm_host.dll", b"MZ host"),
+            ],
+        );
+        let multi = root.join("kerosene-multiplayer-1.1.1.zip");
+        zip_at(
+            &multi,
+            &[
+                ("Multi.asi", b"MZ multi"),
+                ("Multi/", b""),
+                ("Multi/settings.ini", b"enabled=0\n"),
+                ("README.md", b"r"),
+                ("LICENSE", b"l"),
+            ],
+        );
+        let files = |id: &str, port: &Port, archive: &Path| {
+            let r = recipe(id);
+            let plan = r.plans.iter().find(|p| p.family == port.family).unwrap();
+            let name = archive.file_name().unwrap().to_string_lossy().into_owned();
+            let mut got: Vec<PathBuf> = plan_files(r, plan, port, archive, &name)
+                .unwrap()
+                .into_iter()
+                .map(|(path, _)| path)
+                .collect();
+            got.sort();
+            got
+        };
+        let larp_mods = root.join("Larp").join("mods");
+        let vodka_mods = root.join("Vodka").join("mods");
+        assert_eq!(
+            files("sixm", &larp, &sixm),
+            vec![larp_mods.join("sixm.dll"), larp_mods.join("sixm_host.dll")]
+        );
+        assert_eq!(
+            files("sixm", &vodka, &sixm),
+            vec![
+                vodka_mods.join("sixm.dll"),
+                vodka_mods.join("sixm_host.dll")
+            ]
+        );
+        assert_eq!(
+            files("keroseneMulti", &larp, &multi),
+            vec![
+                larp_mods.join("Multi").join("settings.ini"),
+                larp_mods.join("Multi.asi")
+            ]
+        );
+        assert_eq!(
+            files("keroseneMulti", &vodka, &multi),
+            vec![
+                vodka_mods.join("Multi").join("settings.ini"),
+                vodka_mods.join("Multi.asi")
+            ]
+        );
+        assert_eq!(recipe("keroseneMulti").needs, Some("kerosene"));
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn a_players_own_settings_stay_on_update() {
+        assert!(keeps(
+            recipe("keroseneMulti"),
+            Path::new("C:/L/mods/Multi/settings.ini")
+        ));
+        assert!(keeps(recipe("vise"), Path::new("C:/L/vise.ini")));
+        assert!(!keeps(
+            recipe("keroseneMulti"),
+            Path::new("C:/L/mods/Multi.asi")
+        ));
+        assert!(!keeps(recipe("sixm"), Path::new("C:/L/mods/settings.ini")));
+    }
+
+    #[test]
+    fn one_online_mod_per_port() {
+        let root = scratch("one-online");
+        let larp = port_at(root.join("Larp").join("bin").join("larp.exe"));
+        assert_eq!(online_conflict(recipe("keroseneMulti"), &larp), None);
+        put(root.join("Larp").join("mods").join("sixm.dll"), b"MZ");
+        put(root.join("Larp").join("mods").join("sixm_host.dll"), b"MZ");
+        assert_eq!(
+            online_conflict(recipe("keroseneMulti"), &larp),
+            Some("sixm")
+        );
+        assert_eq!(online_conflict(recipe("sixm"), &larp), None);
+        assert_eq!(online_conflict(recipe("kerosene"), &larp), None);
+        let _ = fs::remove_dir_all(&root);
     }
 }

@@ -314,6 +314,7 @@ function errorText(t: ReturnType<typeof useT>, error: string) {
   if (error.startsWith("needs:")) return t("dvr.modsHub.err.needs", { name: MODS.some((m) => m.id === error.slice(6)) ? t(`dvr.modsHub.names.${error.slice(6) as DescKey}`) : error.slice(6) })
   if (error.startsWith("needed-by:")) return t("dvr.modsHub.err.neededBy", { name: MODS.some((m) => m.id === error.slice(10)) ? t(`dvr.modsHub.names.${error.slice(10) as DescKey}`) : error.slice(10) })
   if (error.startsWith("found:")) return t("dvr.modsHub.err.found")
+  if (error.startsWith("online:")) return t("dvr.modsHub.err.online", { name: MODS.some((m) => m.id === error.slice(7)) ? t(`dvr.modsHub.names.${error.slice(7) as DescKey}`) : error.slice(7) })
   return error
 }
 
