@@ -456,5 +456,13 @@
   "This update was taken off the releases page, so it was not installed. DVR is checking which release is current now.": "这个更新已从发布页面撤下，因此没有安装。DVR 正在确认当前是哪个版本。",
   "Windows needs a restart to finish this install. Restart the PC, then check again.": "Windows 需要重启才能完成这次安装。请重启电脑，然后按“重新检查”。",
   "winget could not install this runtime (exit code {code}); the log has winget's own message.": "winget 无法安装这个运行组件（退出代码 {code}）；winget 自己的信息写在日志里。",
-  "winget, Windows' package installer, could not start. Update App Installer from the Microsoft Store, then try again.": "Windows 的软件包安装程序 winget 无法启动。请从 Microsoft Store 更新“应用安装程序”，然后再试。"
+  "winget, Windows' package installer, could not start. Update App Installer from the Microsoft Store, then try again.": "Windows 的软件包安装程序 winget 无法启动。请从 Microsoft Store 更新“应用安装程序”，然后再试。",
+  "Install the port first.": "请先安装这个移植版。",
+  "DVR doesn't know this port's key file, so it keeps the port's own keys.": "DVR 不认识这个移植版的按键文件，所以移植版保留它自己的按键。",
+  "Turn on GTA V style first.": "请先打开 GTA V 风格。",
+  "Close the game first: it can save over its key file while it runs, which would undo this change.": "请先关闭游戏：它运行时可能会覆盖自己的按键文件，让这次修改失效。",
+  "Could not save the key file: {error}": "无法保存按键文件：{error}",
+  "This port already uses GTA V's PC keys.": "这个移植版已经在使用 GTA V 的电脑按键。",
+  "That sensitivity is outside what the port accepts.": "这个灵敏度超出了移植版接受的范围。",
+  "This port has no mouse sensitivity DVR can set.": "这个移植版没有 DVR 可以设置的鼠标灵敏度。"
 }

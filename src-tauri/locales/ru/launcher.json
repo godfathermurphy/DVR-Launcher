@@ -456,5 +456,13 @@
   "This update was taken off the releases page, so it was not installed. DVR is checking which release is current now.": "Это обновление убрали со страницы выпусков, поэтому оно не установлено. DVR проверяет, какой выпуск сейчас актуален.",
   "Windows needs a restart to finish this install. Restart the PC, then check again.": "Windows нужно перезагрузить, чтобы завершить эту установку. Перезагрузите ПК, затем нажмите «Проверить снова».",
   "winget could not install this runtime (exit code {code}); the log has winget's own message.": "winget не смог установить этот компонент (код выхода {code}); собственное сообщение winget записано в журнале.",
-  "winget, Windows' package installer, could not start. Update App Installer from the Microsoft Store, then try again.": "winget, установщик пакетов Windows, не смог запуститься. Обновите «Установщик приложений» из Microsoft Store и попробуйте снова."
+  "winget, Windows' package installer, could not start. Update App Installer from the Microsoft Store, then try again.": "winget, установщик пакетов Windows, не смог запуститься. Обновите «Установщик приложений» из Microsoft Store и попробуйте снова.",
+  "Install the port first.": "Сначала установите порт.",
+  "DVR doesn't know this port's key file, so it keeps the port's own keys.": "DVR не знает файл клавиш этого порта, поэтому порт оставляет свои клавиши.",
+  "Turn on GTA V style first.": "Сначала включите стиль GTA V.",
+  "Close the game first: it can save over its key file while it runs, which would undo this change.": "Сначала закройте игру: пока она запущена, она может перезаписать свой файл клавиш и отменить это изменение.",
+  "Could not save the key file: {error}": "Не удалось сохранить файл клавиш: {error}",
+  "This port already uses GTA V's PC keys.": "Этот порт уже использует клавиши GTA V для ПК.",
+  "That sensitivity is outside what the port accepts.": "Эта чувствительность выходит за пределы того, что принимает порт.",
+  "This port has no mouse sensitivity DVR can set.": "У этого порта нет чувствительности мыши, которую может задать DVR."
 }

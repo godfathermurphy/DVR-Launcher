@@ -32,6 +32,25 @@ export interface LarpSettingsView {
   from_source: boolean
 }
 
+export type ControlsFamily = "larp" | "vodka" | "tequila" | "darner" | "victory" | "victory_native" | "revictory" | "unknown"
+
+export type ControlsKind = "file" | "switches" | "built_in" | "unknown"
+
+export interface ControlsView {
+  family: ControlsFamily
+  kind: ControlsKind
+  installed: boolean
+  preset: boolean
+  file: string | null
+  exists: boolean
+  restorable: boolean
+  sensitivity: number | null
+  own: string[]
+  taken: string | null
+  running: boolean
+  live: boolean
+}
+
 export interface LarpOption {
   key: string
   section: "picture" | "untested"
@@ -911,6 +930,12 @@ export type Action =
   | { type: "apply_advice"; repo: string; id: string }
   | { type: "set_script_option"; repo: string; option: keyof ScriptOptions; enabled: boolean }
   | { type: "larp_settings"; repo: string }
+  | { type: "controls"; repo: string }
+  | { type: "set_controls_preset"; repo: string; on: boolean }
+  | { type: "set_controls_sensitivity"; repo: string; value: number }
+  | { type: "reset_controls"; repo: string }
+  | { type: "restore_controls"; repo: string }
+  | { type: "reveal_controls"; repo: string }
   | { type: "auto_tune"; repo: string }
   | { type: "apply_auto_tune"; repo: string }
   | { type: "undo_auto_tune"; repo: string }

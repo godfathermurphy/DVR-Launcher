@@ -13,6 +13,7 @@ mod build_activity;
 mod build_zip;
 mod cli;
 mod controller_keys;
+mod controls_preset;
 mod dev_kit;
 mod dev_run;
 mod dev_tools;

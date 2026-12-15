@@ -2,7 +2,7 @@ import { isLocale, systemLocale } from "@/i18n/locales"
 import { BUILD_NOW, mockCommunity, mockSessions, mockShare } from "./mock-bench"
 import { MOCK_NO_LOADER, mockChoosePreset, mockViceMods, mockViceModsBuild } from "./mock-vicemods"
 import { mockSaveBackups, mockSavePicture, mockSaveRename, mockSaveRestore, mockSaveSlots, mockTransferImport, mockTransferScan, mockWgsImport, mockWgsScan } from "./mock-saves"
-import type { FoundBuild, LarpSettingsView } from "@/lib/types"
+import type { ControlsFamily, ControlsKind, ControlsView, FoundBuild, LarpSettingsView } from "@/lib/types"
 import type { Action, ActivityFeed, AutoTuneView, LarpOption, AddonView, ReshadeLook, ReshadePackage, ReshadeView, AgentEvent, AgentEventsView, DevToolView, DownloadFile, DvrFamily, DvrModState, DvrModsView, DvrRuntime, DvrRuntimes, Graphics, HarnessScenarios, HarnessSummary, JobProgress, LinkProbe, LogView, MacRunner, MacRunnerChoice, Project, ProjectVersions, ResponsibilityId, Snapshot, StageKind, StorageView, SwitchGuide, UpdateNotes } from "@/lib/types"
 
 const CONTROLLER_CONTROLS: { id: string; label: string; default_key: number }[] = [
@@ -120,6 +120,9 @@ const state = {
   ),
   addons: new Map<string, Set<string>>(),
   larpSettings: new Map<string, Map<string, string>>(),
+  controlsPreset: new Set<string>(params.get("gta5") === "on" && SAMPLE[1] ? [SAMPLE[1].repo] : []),
+  controlsSensitivity: new Map<string, number>(),
+  controlsBackups: new Set<string>(),
   branches: new Map<string, string>(),
   notes: new Map<string, string>(),
   favorites: new Set<string>(params.get("favorites")?.split(",")),
@@ -590,6 +593,31 @@ const LARP_SETTINGS: [string, "p" | "u", string[]][] = [
   ["texture_level_bias", "u", ["-2", "-1", "-0.5", "0", "0.5", "1"]],
 ]
 
+const CONTROLS_FAMILIES: ControlsFamily[] = ["larp", "vodka", "tequila", "darner", "victory", "victory_native", "revictory", "unknown"]
+
+function controlsView(repo: string): ControlsView {
+  const installed = state.installed.has(repo)
+  const asked = params.get("controls") as ControlsFamily | null
+  const family: ControlsFamily = !installed ? "unknown" : asked && CONTROLS_FAMILIES.includes(asked) ? asked : "vodka"
+  const kind: ControlsKind = ["larp", "vodka", "tequila", "darner", "victory"].includes(family) ? "file" : family === "revictory" ? "switches" : family === "victory_native" ? "built_in" : "unknown"
+  const preset = state.controlsPreset.has(repo)
+  const name = family === "larp" || family === "darner" ? "controls.ini" : "bindings.ini"
+  return {
+    family,
+    kind,
+    installed,
+    preset,
+    file: kind === "file" ? `C:\\Users\\player\\AppData\\Local\\DVR Launcher\\controls\\${repo.replace(/[^A-Za-z0-9._-]/g, "-")}\\${name}` : null,
+    exists: kind === "file" && preset,
+    restorable: state.controlsBackups.has(repo),
+    sensitivity: kind === "file" || kind === "built_in" ? (state.controlsSensitivity.get(repo) ?? 1) : null,
+    own: kind === "file" && params.get("own") === "1" ? [`D:\\Games\\Vodka\\${name}`] : [],
+    taken: kind === "file" && params.get("taken") === "1" ? "LARP_MNK_BINDINGS" : null,
+    running: params.get("larp") === "running",
+    live: family === "vodka" || family === "tequila",
+  }
+}
+
 function larpSettingsView(repo: string): LarpSettingsView {
   const mode = params.get("larp")
   const values = state.larpSettings.get(repo)
@@ -910,6 +938,22 @@ async function act(a: Action): Promise<unknown> {
       break
     case "larp_settings":
       return larpSettingsView(a.repo)
+    case "controls":
+      return controlsView(a.repo)
+    case "set_controls_preset":
+      if (a.on) state.controlsPreset.add(a.repo)
+      else state.controlsPreset.delete(a.repo)
+      return controlsView(a.repo)
+    case "set_controls_sensitivity":
+      state.controlsSensitivity.set(a.repo, a.value)
+      return controlsView(a.repo)
+    case "reset_controls":
+      state.controlsBackups.add(a.repo)
+      return controlsView(a.repo)
+    case "restore_controls":
+      return controlsView(a.repo)
+    case "reveal_controls":
+      break
     case "auto_tune":
       return autoTuneView(a.repo)
     case "apply_auto_tune": {

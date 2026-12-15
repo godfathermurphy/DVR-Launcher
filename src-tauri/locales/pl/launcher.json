@@ -456,5 +456,13 @@
   "This update was taken off the releases page, so it was not installed. DVR is checking which release is current now.": "Ta aktualizacja została usunięta ze strony wydań, więc nie została zainstalowana. DVR sprawdza, które wydanie jest teraz aktualne.",
   "Windows needs a restart to finish this install. Restart the PC, then check again.": "Windows musi się uruchomić ponownie, aby dokończyć tę instalację. Uruchom komputer ponownie, a potem naciśnij Sprawdź ponownie.",
   "winget could not install this runtime (exit code {code}); the log has winget's own message.": "winget nie mógł zainstalować tego komponentu (kod wyjścia {code}); własny komunikat winget jest w dzienniku.",
-  "winget, Windows' package installer, could not start. Update App Installer from the Microsoft Store, then try again.": "winget, instalator pakietów Windows, nie mógł się uruchomić. Zaktualizuj Instalator aplikacji ze sklepu Microsoft Store i spróbuj ponownie."
+  "winget, Windows' package installer, could not start. Update App Installer from the Microsoft Store, then try again.": "winget, instalator pakietów Windows, nie mógł się uruchomić. Zaktualizuj Instalator aplikacji ze sklepu Microsoft Store i spróbuj ponownie.",
+  "Install the port first.": "Najpierw zainstaluj port.",
+  "DVR doesn't know this port's key file, so it keeps the port's own keys.": "DVR nie zna pliku klawiszy tego portu, więc port zostaje przy swoich klawiszach.",
+  "Turn on GTA V style first.": "Najpierw włącz styl GTA V.",
+  "Close the game first: it can save over its key file while it runs, which would undo this change.": "Najpierw zamknij grę: w trakcie działania może zapisać swój plik klawiszy na nowo i cofnąć tę zmianę.",
+  "Could not save the key file: {error}": "Nie udało się zapisać pliku klawiszy: {error}",
+  "This port already uses GTA V's PC keys.": "Ten port już używa klawiszy PC z GTA V.",
+  "That sensitivity is outside what the port accepts.": "Ta czułość jest poza zakresem, który port przyjmuje.",
+  "This port has no mouse sensitivity DVR can set.": "Ten port nie ma czułości myszy, którą DVR może ustawić."
 }

@@ -456,5 +456,13 @@
   "This update was taken off the releases page, so it was not installed. DVR is checking which release is current now.": "هالتحديث انشال من صفحة الإصدارات، فما تركّب. DVR يشيك الحين أي إصدار هو الحالي.",
   "Windows needs a restart to finish this install. Restart the PC, then check again.": "الويندوز يحتاج إعادة تشغيل عشان يكمّل هالتثبيت. أعد تشغيل الجهاز، وبعدين اضغط افحص مرة ثانية.",
   "winget could not install this runtime (exit code {code}); the log has winget's own message.": "winget ما قدر يثبّت هالمتطلب (رقم الخروج {code})؛ رسالة winget نفسها مكتوبة بالسجل.",
-  "winget, Windows' package installer, could not start. Update App Installer from the Microsoft Store, then try again.": "winget، مثبّت الحزم حق الويندوز، ما قدر يشتغل. حدّث App Installer من Microsoft Store، وبعدين جرّب مرة ثانية."
+  "winget, Windows' package installer, could not start. Update App Installer from the Microsoft Store, then try again.": "winget، مثبّت الحزم حق الويندوز، ما قدر يشتغل. حدّث App Installer من Microsoft Store، وبعدين جرّب مرة ثانية.",
+  "Install the port first.": "ركّب البورت أول.",
+  "DVR doesn't know this port's key file, so it keeps the port's own keys.": "DVR ما يعرف ملف الأزرار حق هالبورت، فيخلي البورت على أزراره.",
+  "Turn on GTA V style first.": "شغّل أسلوب GTA V أول.",
+  "Close the game first: it can save over its key file while it runs, which would undo this change.": "سكّر اللعبة أول: ممكن تحفظ فوق ملف أزرارها وهي شغّالة، وهذا يلغي التغيير.",
+  "Could not save the key file: {error}": "ما قدرنا نحفظ ملف الأزرار: {error}",
+  "This port already uses GTA V's PC keys.": "هالبورت يستخدم أزرار GTA V حق الكمبيوتر من نفسه.",
+  "That sensitivity is outside what the port accepts.": "هالحساسية برّا الحدود اللي يقبلها البورت.",
+  "This port has no mouse sensitivity DVR can set.": "هالبورت ما فيه حساسية ماوس يقدر DVR يضبطها."
 }

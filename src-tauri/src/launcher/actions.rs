@@ -321,6 +321,26 @@ pub(crate) enum Action {
     LarpSettings {
         repo: String,
     },
+    Controls {
+        repo: String,
+    },
+    SetControlsPreset {
+        repo: String,
+        on: bool,
+    },
+    SetControlsSensitivity {
+        repo: String,
+        value: f64,
+    },
+    ResetControls {
+        repo: String,
+    },
+    RestoreControls {
+        repo: String,
+    },
+    RevealControls {
+        repo: String,
+    },
     AutoTune {
         repo: String,
     },
@@ -1625,6 +1645,17 @@ impl App {
                 Value::Null
             }
             Action::LarpSettings { repo } => json!(self.larp_settings(&repo)?),
+            Action::Controls { repo } => json!(self.controls_view(&repo)?),
+            Action::SetControlsPreset { repo, on } => json!(self.set_controls_preset(&repo, on)?),
+            Action::SetControlsSensitivity { repo, value } => {
+                json!(self.set_controls_sensitivity(&repo, value)?)
+            }
+            Action::ResetControls { repo } => json!(self.reset_controls(&repo)?),
+            Action::RestoreControls { repo } => json!(self.restore_controls(&repo)?),
+            Action::RevealControls { repo } => {
+                self.reveal_controls(&repo)?;
+                Value::Null
+            }
             Action::AutoTune { repo } => self.auto_tune_view(&repo)?,
             Action::ApplyAutoTune { repo } => self.apply_auto_tune(&repo)?,
             Action::UndoAutoTune { repo } => self.undo_auto_tune(&repo)?,
@@ -2786,14 +2817,14 @@ impl App {
             .unwrap_or_else(|| self.saved.launch_args.clone())
     }
 
-    fn launch_mut(&mut self, repo: &str) -> &mut ProjectLaunch {
+    pub(super) fn launch_mut(&mut self, repo: &str) -> &mut ProjectLaunch {
         self.saved
             .project_launch
             .entry(project_key(repo))
             .or_default()
     }
 
-    fn tidy_launch(&mut self, repo: &str) {
+    pub(super) fn tidy_launch(&mut self, repo: &str) {
         let key = project_key(repo);
         if self.saved.project_launch.get(&key).is_some_and(|launch| {
             launch.args.is_none()
@@ -2802,6 +2833,7 @@ impl App {
                 && launch.notes.is_empty()
                 && launch.addons.is_empty()
                 && !launch.keep_game_settings
+                && !launch.controls_preset
                 && !launch.has_confirmed_preset()
         }) {
             self.saved.project_launch.remove(&key);

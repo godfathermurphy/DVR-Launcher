@@ -456,5 +456,13 @@
   "This update was taken off the releases page, so it was not installed. DVR is checking which release is current now.": "Esta actualización se retiró de la página de versiones, así que no se instaló. DVR está comprobando cuál es la versión actual.",
   "Windows needs a restart to finish this install. Restart the PC, then check again.": "Windows necesita reiniciarse para terminar esta instalación. Reinicia el PC y luego pulsa Comprobar de nuevo.",
   "winget could not install this runtime (exit code {code}); the log has winget's own message.": "winget no pudo instalar este componente (código de salida {code}); el mensaje del propio winget está en el registro.",
-  "winget, Windows' package installer, could not start. Update App Installer from the Microsoft Store, then try again.": "winget, el instalador de paquetes de Windows, no pudo iniciarse. Actualiza el Instalador de aplicación desde Microsoft Store y vuelve a intentarlo."
+  "winget, Windows' package installer, could not start. Update App Installer from the Microsoft Store, then try again.": "winget, el instalador de paquetes de Windows, no pudo iniciarse. Actualiza el Instalador de aplicación desde Microsoft Store y vuelve a intentarlo.",
+  "Install the port first.": "Instala primero el port.",
+  "DVR doesn't know this port's key file, so it keeps the port's own keys.": "DVR no conoce el archivo de teclas de este port, así que el port mantiene sus propias teclas.",
+  "Turn on GTA V style first.": "Activa primero el estilo GTA V.",
+  "Close the game first: it can save over its key file while it runs, which would undo this change.": "Cierra primero el juego: puede guardar encima de su archivo de teclas mientras se ejecuta, y eso desharía este cambio.",
+  "Could not save the key file: {error}": "No se pudo guardar el archivo de teclas: {error}",
+  "This port already uses GTA V's PC keys.": "Este port ya usa las teclas de PC de GTA V.",
+  "That sensitivity is outside what the port accepts.": "Esa sensibilidad está fuera de lo que acepta el port.",
+  "This port has no mouse sensitivity DVR can set.": "Este port no tiene una sensibilidad del ratón que DVR pueda ajustar."
 }

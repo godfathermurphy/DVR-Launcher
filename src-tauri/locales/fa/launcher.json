@@ -456,5 +456,13 @@
   "This update was taken off the releases page, so it was not installed. DVR is checking which release is current now.": "این به‌روزرسانی از صفحهٔ نسخه‌ها برداشته شد، برای همین نصب نشد. DVR در حال بررسی است که نسخهٔ فعلی کدام است.",
   "Windows needs a restart to finish this install. Restart the PC, then check again.": "Windows برای تمام کردن این نصب باید دوباره راه‌اندازی شود. رایانه را دوباره راه‌اندازی کنید و سپس «بررسی دوباره» را بزنید.",
   "winget could not install this runtime (exit code {code}); the log has winget's own message.": "winget نتوانست این پیش‌نیاز را نصب کند (کد خروج {code})؛ پیام خود winget در گزارش آمده است.",
-  "winget, Windows' package installer, could not start. Update App Installer from the Microsoft Store, then try again.": "winget، نصب‌کنندهٔ بسته‌های Windows، اجرا نشد. App Installer را از Microsoft Store به‌روز کنید و دوباره امتحان کنید."
+  "winget, Windows' package installer, could not start. Update App Installer from the Microsoft Store, then try again.": "winget، نصب‌کنندهٔ بسته‌های Windows، اجرا نشد. App Installer را از Microsoft Store به‌روز کنید و دوباره امتحان کنید.",
+  "Install the port first.": "اول پورت را نصب کنید.",
+  "DVR doesn't know this port's key file, so it keeps the port's own keys.": "DVR فایل کلیدهای این پورت را نمی‌شناسد، پس پورت کلیدهای خودش را نگه می‌دارد.",
+  "Turn on GTA V style first.": "اول سبک GTA V را روشن کنید.",
+  "Close the game first: it can save over its key file while it runs, which would undo this change.": "اول بازی را ببندید: بازی تا وقتی اجرا است می‌تواند روی فایل کلیدهایش ذخیره کند و این تغییر را برگرداند.",
+  "Could not save the key file: {error}": "فایل کلیدها ذخیره نشد: {error}",
+  "This port already uses GTA V's PC keys.": "این پورت خودش از کلیدهای کامپیوتر GTA V استفاده می‌کند.",
+  "That sensitivity is outside what the port accepts.": "این حساسیت بیرون از محدوده‌ای است که پورت قبول می‌کند.",
+  "This port has no mouse sensitivity DVR can set.": "این پورت حساسیت ماوسی ندارد که DVR بتواند تنظیمش کند."
 }

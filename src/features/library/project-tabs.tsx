@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils"
 import { ActivityTab } from "./activity-tab"
 import { GraphicsTab } from "./graphics-tab"
 import { ChangesTab } from "./changes-tab"
+import { ControlsTab } from "./controls-tab"
 import { LaunchTab } from "./launch-tab"
 import { NotesTab } from "./notes-tab"
 import { OverviewTab } from "./overview-tab"
@@ -14,6 +15,7 @@ import { OverviewTab } from "./overview-tab"
 const TABS = [
   { id: "overview", labelKey: "library.tabs.overview" },
   { id: "graphics", labelKey: "library.tabs.graphics" },
+  { id: "controls", labelKey: "library.tabs.controls" },
   { id: "launch", labelKey: "library.tabs.launch" },
   { id: "changes", labelKey: "library.tabs.changes" },
   { id: "notes", labelKey: "library.tabs.notes" },
@@ -82,6 +84,8 @@ export function ProjectTabs({ project }: { project: Project }) {
           <OverviewTab project={project} />
         ) : tab === "graphics" ? (
           <GraphicsTab project={project} />
+        ) : tab === "controls" ? (
+          <ControlsTab project={project} />
         ) : tab === "launch" ? (
           <LaunchTab project={project} />
         ) : tab === "changes" ? (
