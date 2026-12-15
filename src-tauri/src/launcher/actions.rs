@@ -1113,8 +1113,7 @@ impl App {
                     Some(game.as_path())
                 ));
                 if let Some(port) = &port {
-                    let exe = port.program();
-                    value["runner_dir"] = json!(exe.parent().map(|d| d.display().to_string()));
+                    value["runner_dir"] = json!(port.translation_runner().display().to_string());
                     value["arabic"] = json!({
                         "translated": crate::arabic::game_translated(&game),
                         "ready": crate::arabic::game_translated(&game),
@@ -1133,6 +1132,12 @@ impl App {
                 let port = self
                     .dvr_port(&repo)?
                     .ok_or_else(|| "This port does not load mods.".to_string())?;
+                if id == "enmaArabic" {
+                    crate::dvr_mod_install::point_translation(
+                        &port,
+                        Path::new(self.saved.game_dir.trim()),
+                    );
+                }
                 crate::dvr_mod_install::open_tool(&id, &port)?;
                 Value::Null
             }

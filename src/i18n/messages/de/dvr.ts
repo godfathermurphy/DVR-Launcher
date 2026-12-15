@@ -488,8 +488,11 @@ export default {
     arabic: {
       notYet: "Die Übersetzung ist noch nicht im Spiel.",
       ready: "Die Übersetzung ist im Spiel. DVR bereitet den Port selbst dafür vor und startet das Spiel auf Arabisch.",
-      step1: "Öffne das Installationsprogramm mit dem Knopf oben und drücke «تثبيت التعريب» (installieren). Schließe vorher das Spiel.",
-      step2: "Drücke dann in DVR auf Spielen. Du musst keinen Starter vorbereiten und keinen Ordner wählen: DVR macht das selbst. Wähle im Spiel Arabisch in den Einstellungen.",
+      step1: "Öffne den Installer mit der Schaltfläche oben. DVR teilt ihm mit, wo das Spiel und dieser Port liegen, damit er sie selbst findet.",
+      step2: "Drücke im Installer «تثبيت التعريب» (Installieren), während das Spiel geschlossen ist. Er richtet diesen Port selbst ein.",
+      step3: "Fragt der Installer trotzdem nach dem Runner-Ordner, wähle diesen:",
+      step4: "Drücke danach in DVR auf Spielen und wähle in den Spieleinstellungen Arabisch.",
+      menus: "Untertitel auf Arabisch, aber Menüs und Karte auf Englisch? Schalte im Installer «القوائم بالإنجليزية · الحوار والهاتف بالعربية» aus, drücke «تطبيق لغة الواجهة» und starte das Spiel neu.",
     },
     library: {
       lead: "{count} Mods und Tools für PC-Ports, gesammelt aus dem dazacode-Katalog, PortWatch VI und dem VIper-Store: jeweils mit Quellseite, Vertrauensnote A bis D und einem Zeichen, wenn die Dateien SHA-256 haben. Aktualisiert sich selbst.",

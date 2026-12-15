@@ -673,10 +673,6 @@ pub(crate) struct Port {
 }
 
 impl Port {
-    pub(crate) fn program(&self) -> &Path {
-        &self.exe
-    }
-
     pub(crate) fn from_program(exe: PathBuf) -> Option<Port> {
         Family::of(&exe).map(|family| Port {
             exe,
@@ -715,6 +711,13 @@ impl Port {
 
     fn exe_dir(&self) -> PathBuf {
         self.exe.parent().map(Path::to_path_buf).unwrap_or_default()
+    }
+
+    pub(crate) fn translation_runner(&self) -> PathBuf {
+        match self.family {
+            Family::Vodka => self.exe_dir(),
+            _ => self.larp_root(),
+        }
     }
 
     fn larp_root(&self) -> PathBuf {
@@ -790,8 +793,38 @@ fn manifest_path(port_key: &str, id: &str) -> PathBuf {
 }
 
 fn read_manifest(port_key: &str, id: &str) -> Option<Installed> {
-    let text = fs::read_to_string(manifest_path(port_key, id)).ok()?;
-    serde_json::from_str(&text).ok()
+    let own = fs::read_to_string(manifest_path(port_key, id))
+        .ok()
+        .and_then(|text| serde_json::from_str(&text).ok());
+    if own.is_some() || cfg!(test) {
+        return own;
+    }
+    adopt_tool(&store(), port_key, id)
+}
+
+fn adopt_tool(root: &Path, port_key: &str, id: &str) -> Option<Installed> {
+    if !RECIPES.iter().any(|r| r.id == id && r.kind == Kind::Tool) {
+        return None;
+    }
+    let family = port_key.split('-').next()?;
+    let found = fs::read_dir(root)
+        .ok()?
+        .flatten()
+        .filter(|entry| {
+            let name = entry.file_name().to_string_lossy().into_owned();
+            name != port_key && name.split('-').next() == Some(family)
+        })
+        .filter_map(|entry| fs::read_to_string(entry.path().join(format!("{id}.json"))).ok())
+        .filter_map(|text| serde_json::from_str::<Installed>(&text).ok())
+        .find(|m| m.tool.as_ref().is_some_and(|tool| tool.is_file()))?;
+    let path = root.join(port_key).join(format!("{id}.json"));
+    if let Some(parent) = path.parent() {
+        let _ = fs::create_dir_all(parent);
+    }
+    if let Ok(text) = serde_json::to_string_pretty(&found) {
+        let _ = fs::write(&path, text);
+    }
+    Some(found)
 }
 
 fn plain_path(path: &Path) -> String {
@@ -1207,6 +1240,53 @@ pub(crate) fn start(id: &str, port: Port, remove: bool, ctx: &Ctx) -> Result<(),
         ctx.request_repaint();
     });
     Ok(())
+}
+
+fn translation_hints(port: &Port, game: &Path, local: &Path) -> Vec<(PathBuf, String, bool)> {
+    let game = game
+        .display()
+        .to_string()
+        .replace('/', "\\")
+        .trim_end_matches('\\')
+        .to_string();
+    let runner = port.translation_runner();
+    let remembered = local.join("GTA6Arabic");
+    let mut out = vec![
+        (remembered.join("game-path.txt"), game.clone(), true),
+        (
+            remembered.join("cnf-path.txt"),
+            runner.display().to_string(),
+            true,
+        ),
+    ];
+    match port.family {
+        Family::Vodka => out.push((
+            runner.join("launcher-config.json"),
+            serde_json::json!({ "paths": { "gameDir": game } }).to_string(),
+            false,
+        )),
+        Family::Larp => out.push((runner.join("game-dir.txt"), game, false)),
+        _ => {}
+    }
+    out
+}
+
+pub(crate) fn point_translation(port: &Port, game: &Path) {
+    let Some(local) = local_app_data() else {
+        return;
+    };
+    if game.as_os_str().is_empty() || !game.is_dir() {
+        return;
+    }
+    for (path, text, replace) in translation_hints(port, game, &local) {
+        if !replace && path.exists() {
+            continue;
+        }
+        if let Some(parent) = path.parent() {
+            let _ = fs::create_dir_all(parent);
+        }
+        let _ = fs::write(&path, text);
+    }
 }
 
 pub(crate) fn open_tool(id: &str, port: &Port) -> Result<(), String> {
@@ -2602,6 +2682,75 @@ mod tests {
         );
         assert_eq!(online_conflict(recipe("sixm"), &larp), None);
         assert_eq!(online_conflict(recipe("kerosene"), &larp), None);
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn the_translation_installer_is_told_where_the_game_and_the_port_are() {
+        let local = PathBuf::from(r"C:\Users\p\AppData\Local");
+        let game = Path::new(r"E:\Games\GTA6\");
+        let vodka = Port::from_program(PathBuf::from(
+            r"C:\DVR\target\vodka\from-release\app\vodka.exe",
+        ))
+        .unwrap();
+        let hints = translation_hints(&vodka, game, &local);
+        assert_eq!(
+            hints[0],
+            (
+                local.join("GTA6Arabic").join("game-path.txt"),
+                r"E:\Games\GTA6".to_string(),
+                true
+            )
+        );
+        assert_eq!(
+            hints[1],
+            (
+                local.join("GTA6Arabic").join("cnf-path.txt"),
+                r"C:\DVR\target\vodka\from-release\app".to_string(),
+                true
+            )
+        );
+        assert_eq!(
+            hints[2].0,
+            PathBuf::from(r"C:\DVR\target\vodka\from-release\app\launcher-config.json")
+        );
+        let config: serde_json::Value = serde_json::from_str(&hints[2].1).unwrap();
+        assert_eq!(config["paths"]["gameDir"], r"E:\Games\GTA6");
+        assert!(!hints[2].2);
+        let larp = Port::from_program(PathBuf::from(r"C:\Games\Larp\bin\larp.exe")).unwrap();
+        let hints = translation_hints(&larp, Path::new("E:/Games/GTA6"), &local);
+        assert_eq!(hints[1].1, r"C:\Games\Larp");
+        assert_eq!(
+            hints[2],
+            (
+                PathBuf::from(r"C:\Games\Larp\game-dir.txt"),
+                r"E:\Games\GTA6".to_string(),
+                false
+            )
+        );
+    }
+
+    #[test]
+    fn a_downloaded_installer_follows_its_port_to_a_new_folder() {
+        let root = scratch("adopt-tool");
+        let tool = put(root.join("old").join("GTA6-Arabic.exe"), b"MZ");
+        let manifest = serde_json::json!({
+            "id": "enmaArabic", "tag": "v1", "sha256": "x", "verified": true, "family": "vodka",
+            "files": [tool], "backups": [], "tool": tool,
+        });
+        put(
+            root.join("vodka-old").join("enmaArabic.json"),
+            manifest.to_string().as_bytes(),
+        );
+        put(root.join("larp-other").join("kerosene.json"), b"{}");
+        let adopted = adopt_tool(&root, "vodka-new", "enmaArabic").unwrap();
+        assert_eq!(adopted.tool.as_deref(), Some(tool.as_path()));
+        assert!(root.join("vodka-new").join("enmaArabic.json").is_file());
+        assert!(adopt_tool(&root, "larp-new", "enmaArabic").is_none());
+        assert!(adopt_tool(&root, "vodka-other", "kerosene").is_none());
+        fs::remove_file(&tool).unwrap();
+        assert!(adopt_tool(&root, "vodka-third", "enmaArabic").is_none());
         let _ = fs::remove_dir_all(&root);
     }
 }

@@ -488,8 +488,11 @@ export default {
     arabic: {
       notYet: "A tradução ainda não está no jogo.",
       ready: "A tradução está no jogo. O DVR prepara o port sozinho e abre o jogo em árabe.",
-      step1: "Abra o instalador pelo botão acima e aperte «تثبيت التعريب» (instalar). Feche o jogo antes.",
-      step2: "Depois aperte Jogar no DVR. Não precisa preparar o iniciador nem escolher pasta: o DVR faz isso sozinho. No jogo, escolha árabe nas configurações.",
+      step1: "Abra o instalador pelo botão acima. O DVR informa onde estão o jogo e este port, então ele os encontra sozinho.",
+      step2: "No instalador, aperte «تثبيت التعريب» (instalar) com o jogo fechado. Ele prepara este port sozinho.",
+      step3: "Se o instalador ainda pedir a pasta do runner, escolha esta:",
+      step4: "Depois aperte Jogar no DVR e escolha árabe nas configurações do jogo.",
+      menus: "Legendas em árabe, mas menus e mapa em inglês? No instalador, desmarque «القوائم بالإنجليزية · الحوار والهاتف بالعربية», aperte «تطبيق لغة الواجهة» e abra o jogo de novo.",
     },
     library: {
       lead: "{count} mods e ferramentas para ports de PC, reunidos do catálogo dazacode, do PortWatch VI e da loja VIper: cada um com sua página, nota de confiança de A a D e um selo quando os arquivos têm SHA-256. Atualiza sozinha.",

@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from "react"
 import { create } from "zustand"
 import { AnimatePresence, motion } from "motion/react"
-import { BookOpen, Check, CircleAlert, CirclePause, Download, ExternalLink, Gamepad2, Globe, Languages, LayoutGrid, Loader2, Palette, Play, Puzzle, RefreshCw, ShieldCheck, Sparkles, Star, Trash2, Wrench } from "lucide-react"
+import { BookOpen, Check, CircleAlert, CirclePause, Copy, Download, ExternalLink, Gamepad2, Globe, Languages, LayoutGrid, Loader2, Palette, Play, Puzzle, RefreshCw, ShieldCheck, Sparkles, Star, Trash2, Wrench } from "lucide-react"
 import { ModsView } from "@/features/library/mods-view"
 import { useShallow } from "zustand/react/shallow"
 import { useLocale, useT } from "@/i18n"
-import { act, inTauri, openLink } from "@/lib/api"
+import { act, copyText, inTauri, openLink } from "@/lib/api"
 import { allProjects, run, useStore } from "@/lib/store"
 import type { DvrFamily, DvrManaged, DvrModState, DvrModsView, ReshadeLook } from "@/lib/types"
 import { BrandMark, GitHubMark, isGitHub } from "./brands"
@@ -341,7 +341,16 @@ function ArabicSteps({ repo, refresh }: { repo: string | null; refresh: () => Pr
       <ol className="list-decimal space-y-1.5 ps-5">
         <li>{t("dvr.modsHub.arabic.step1")}</li>
         <li>{t("dvr.modsHub.arabic.step2")}</li>
+        <li>
+          {t("dvr.modsHub.arabic.step3")}
+          <button type="button" onClick={() => void copyText(dir)} title={t("common.copy")} className="mt-1 flex w-full items-center gap-2 rounded-lg bg-white/[0.06] px-2.5 py-1.5 text-start font-mono text-[11.5px] text-fg hover:bg-white/[0.1]" dir="ltr">
+            <span className="min-w-0 flex-1 truncate">{dir}</span>
+            <Copy className="size-3.5 shrink-0 text-fg-3" />
+          </button>
+        </li>
+        <li>{t("dvr.modsHub.arabic.step4")}</li>
       </ol>
+      <p className="text-[12px] text-fg-3">{t("dvr.modsHub.arabic.menus")}</p>
     </div>
   )
 }

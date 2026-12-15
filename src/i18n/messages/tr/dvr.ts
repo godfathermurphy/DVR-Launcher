@@ -488,8 +488,11 @@ export default {
     arabic: {
       notYet: "Çeviri henüz oyuna kurulmadı.",
       ready: "Çeviri oyunda. DVR portu kendisi hazırlar ve oyunu Arapça başlatır.",
-      step1: "Yukarıdaki düğmeyle yükleyiciyi aç ve «تثبيت التعريب» (kur) düğmesine bas. Önce oyunu kapat.",
-      step2: "Sonra DVR'da Oyna'ya bas. Başlatıcı hazırlamana ya da klasör seçmene gerek yok: DVR bunu kendisi yapar. Oyunda ayarlardan Arapça'yı seç.",
+      step1: "Yükleyiciyi yukarıdaki düğmeyle aç. DVR ona oyunun ve bu portun nerede olduğunu söyler, böylece onları kendisi bulur.",
+      step2: "Yükleyicide, oyun kapalıyken «تثبيت التعريب» (yükle) düğmesine bas. Bu portu kendisi hazırlar.",
+      step3: "Yükleyici yine de çalıştırıcı klasörünü sorarsa bunu seç:",
+      step4: "Sonra DVR'da Oyna'ya bas ve oyun ayarlarından Arapçayı seç.",
+      menus: "Altyazılar Arapça ama menüler ve harita İngilizce mi? Yükleyicide «القوائم بالإنجليزية · الحوار والهاتف بالعربية» seçeneğini kapat, «تطبيق لغة الواجهة» düğmesine bas ve oyunu yeniden başlat.",
     },
     library: {
       lead: "PC portları için {count} mod ve araç; dazacode kataloğu, PortWatch VI ve VIper mağazasından toplandı: her birinin kaynak sayfası, A–D güven notu ve dosyaları SHA-256 yayınlıyorsa bir işareti var. Kendi kendine güncellenir.",

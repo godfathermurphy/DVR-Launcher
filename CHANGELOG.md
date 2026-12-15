@@ -6,6 +6,11 @@
 - SixM and Kerosene Multi install in one click from the Online tab: SixM goes into the mods folder of LarpCity and VODKA ports, and Kerosene Multi goes beside Kerosene on every port that runs it. Both come from their authors' releases and are checked against their SHA-256, and a port runs one online mod at a time.
 - The Play together steps point at the cards, and SixM's step names its F8 and F9 keys, which can be moved in its menu when they clash with the port's.
 
+### Arabic translation
+- Before it opens the translation's installer, DVR tells it where the game and the port are, so «تثبيت التعريب» prepares the port without asking for the runner folder. The card still shows that folder with a Copy button in case the installer asks.
+- An installer downloaded before the port moved to its ready build is found again instead of being downloaded a second time.
+- The card says what to do when subtitles are in Arabic but menus and the map stay in English: turn off the installer's English menus option and apply it, then start the game again.
+
 ### Ports
 - Ports are found by their Arabic names in search: ويسكي finds Whiskey, فودكا finds VODKA.
 - The family card on Home lists the rest of the family under its top five, so new ports such as Whiskey and Tequila show before they have leaderboard results.

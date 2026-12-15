@@ -488,8 +488,11 @@ export default {
     arabic: {
       notYet: "A fordítás még nincs a játékon.",
       ready: "A fordítás a játékon van. A DVR maga készíti elő a portot, és arabul indítja a játékot.",
-      step1: "Nyisd meg a telepítőt a fenti gombbal, és nyomd meg a «تثبيت التعريب» (telepítés) gombot. Előtte zárd be a játékot.",
-      step2: "Ezután nyomd meg a Játék gombot a DVR-ben. Nem kell indítót előkészíteni vagy mappát választani: a DVR megcsinálja. A játékban válaszd az arabot a beállításokban.",
+      step1: "Nyisd meg a telepítőt a fenti gombbal. A DVR megmondja neki, hol van a játék és ez a port, így magától megtalálja őket.",
+      step2: "A telepítőben nyomd meg a «تثبيت التعريب» (telepítés) gombot, amíg a játék be van zárva. A portot magától előkészíti.",
+      step3: "Ha a telepítő mégis a futtató mappáját kéri, ezt válaszd:",
+      step4: "Ezután nyomd meg a Játék gombot a DVR-ben, és a játék beállításaiban válaszd az arabot.",
+      menus: "Arab feliratok, de angol menük és térkép? A telepítőben kapcsold ki a «القوائم بالإنجليزية · الحوار والهاتف بالعربية» lehetőséget, nyomd meg a «تطبيق لغة الواجهة» gombot, majd indítsd újra a játékot.",
     },
     library: {
       lead: "{count} mod és eszköz PC-portokhoz a dazacode katalógusból, a PortWatch VI-ból és a VIper boltból: mindegyikhez forrásoldal, A–D bizalmi jegy és jel, ha a fájloknak SHA-256 van. Magától frissül.",
