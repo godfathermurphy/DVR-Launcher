@@ -69,6 +69,7 @@ export default {
     title: "{family} család: a legjobb a gépedhez",
     current: "Ez a port",
     none: "Ebből a családból nincs más port, ami illik a gépedhez.",
+    more: "Még ebben a családban",
   },
   home: {
     warmHint: "A port megváltozott, és a shaderei nincsenek készen: melegítsd elő őket most, játék előtt.",

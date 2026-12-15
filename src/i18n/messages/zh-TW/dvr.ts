@@ -69,6 +69,7 @@ export default {
     title: "{family} 系列：最適合你的電腦",
     current: "目前移植版",
     none: "這個系列裡沒有其他適合你電腦的移植版。",
+    more: "同系列的其他移植版",
   },
   home: {
     warmHint: "移植版已更新或更換，著色器還沒準備好：先預熱再開始遊戲。",

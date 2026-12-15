@@ -133,6 +133,7 @@ function FamilyCard({ p }: { p: Project }) {
   const system = useStore((s) => s.snap?.system ?? null)
   const { data: board } = useLeaderboard()
   const ranked = useMemo(() => (family ? welcomePicks(projects.filter((x) => familyOf(x) === family), board, system, 5) : []), [family, projects, board, system])
+  const others = useMemo(() => (family ? projects.filter((x) => familyOf(x) === family && !x.listing.nuked && !ranked.some((r) => r.project.repo === x.repo)).sort((a, b) => a.name.localeCompare(b.name)) : []), [family, projects, ranked])
   if (!family) return null
   return (
     <div className="mt-5 w-[min(560px,100%)] rounded-[16px] border border-white/10 bg-black/30 p-4 backdrop-blur">
@@ -156,6 +157,19 @@ function FamilyCard({ p }: { p: Project }) {
             </li>
           ))}
         </ol>
+      )}
+      {others.length > 0 && (
+        <div className="mt-3 border-t border-white/[0.06] pt-3">
+          <div className="mb-2 text-[11.5px] text-fg-3">{t("dvr.family.more")}</div>
+          <div className="flex flex-wrap gap-1.5">
+            {others.map((x) => (
+              <button key={x.repo} type="button" onClick={() => void run({ type: "select", repo: x.repo })} className="inline-flex h-7 items-center gap-1.5 rounded-lg bg-white/[0.06] px-2.5 text-[12.5px] font-semibold transition hover:bg-white/[0.1]" dir="ltr">
+                {x.name}
+                {x.installed && <Check className="size-3.5 text-[#7ee6bf]" />}
+              </button>
+            ))}
+          </div>
+        </div>
       )}
     </div>
   )

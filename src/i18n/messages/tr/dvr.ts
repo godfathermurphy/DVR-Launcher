@@ -69,6 +69,7 @@ export default {
     title: "{family} ailesi: bilgisayarın için en iyisi",
     current: "Bu port",
     none: "Bu aileden bilgisayarına uyan başka port yok.",
+    more: "Bu ailedeki diğer portlar",
   },
   home: {
     warmHint: "Port değişti ve shader'ları hazır değil: oynamadan önce şimdi ısıt.",

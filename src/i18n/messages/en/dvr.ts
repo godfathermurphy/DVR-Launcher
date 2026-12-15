@@ -69,6 +69,7 @@ export default {
     title: "{family} family: best for your PC",
     current: "This port",
     none: "No other port in this family suits your PC.",
+    more: "Also in this family",
   },
   home: { warmHint: "The port changed and its shaders are not ready: warm them now, before you play.", from: "from {launcher}", fromPc: "found on your PC", fps: "FPS", stars: "Stars", version: "Version", all: "All ports" },
   ports: {

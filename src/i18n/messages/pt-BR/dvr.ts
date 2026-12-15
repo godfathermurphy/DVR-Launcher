@@ -69,6 +69,7 @@ export default {
     title: "Família {family}: o melhor para o seu PC",
     current: "Este port",
     none: "Nenhum outro port desta família combina com o seu PC.",
+    more: "Também nesta família",
   },
   home: {
     warmHint: "O port mudou e os shaders dele não estão prontos: aqueça agora, antes de jogar.",

@@ -1,3 +1,4 @@
+import { matchesPort } from "./port-search"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { Leaderboard, useBoardPercent } from "./leaderboard"
 import { useShallow } from "zustand/react/shallow"
@@ -145,9 +146,8 @@ export function DvrPorts({ onScreen }: { onScreen: (s: DvrScreen) => void }) {
   const system = useStore((s) => s.snap?.system ?? null)
   const selected = useStore((s) => s.snap?.selected ?? null)
   const shown = useMemo(() => {
-    const q = query.trim().toLowerCase()
     return items
-      .filter((p) => !q || p.name.toLowerCase().includes(q) || p.repo.toLowerCase().includes(q))
+      .filter((p) => matchesPort(p, query))
       .filter((p) => (filter === "fits" ? matchesCard(p, system) === true : filter === "installed" ? p.installed : filter === "updates" ? !!p.update : true))
       .filter((p) => madeFor(p, card))
       .slice()
