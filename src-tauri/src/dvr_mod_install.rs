@@ -946,20 +946,8 @@ pub(crate) fn spot_mods(spots: &[crate::elsewhere::Spot], exe: &Path) -> Vec<Pat
         .iter()
         .filter(|s| same_path(Path::new(&s.program), exe) || same_path(Path::new(&s.folder), &root))
     {
-        let data_home = spot
-            .data
-            .as_deref()
-            .map(Path::new)
-            .filter(|d| {
-                d.file_name()
-                    .is_some_and(|n| n.eq_ignore_ascii_case("data"))
-            })
-            .and_then(Path::parent);
-        for home in [Some(Path::new(&spot.folder)), data_home]
-            .into_iter()
-            .flatten()
-            .filter(|home| home.is_absolute())
-        {
+        let home = Path::new(&spot.folder);
+        if home.is_absolute() {
             add_path(&mut out, home.join("mods"));
         }
     }
@@ -2265,7 +2253,7 @@ mod tests {
     }
 
     #[test]
-    fn the_spots_mods_folders_come_from_its_folder_and_its_data() {
+    fn a_spots_mods_folder_is_only_the_one_beside_its_program() {
         use crate::elsewhere::Spot;
         let root = scratch("spot");
         let source = root.join("AmericasLauncher").join("sources").join("vodka");
@@ -2289,10 +2277,7 @@ mod tests {
             ),
             spot(Path::new(""), &exe, Some(PathBuf::from("data"))),
         ];
-        assert_eq!(
-            spot_mods(&spots, &exe),
-            [source.join("mods"), root.join("larp").join("mods")]
-        );
+        assert_eq!(spot_mods(&spots, &exe), [source.join("mods")]);
         assert!(spot_mods(&spots, &root.join("Third").join("vodka.exe")).is_empty());
         let _ = fs::remove_dir_all(root);
     }

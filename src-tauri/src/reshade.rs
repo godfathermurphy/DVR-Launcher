@@ -127,6 +127,20 @@ fn names_reshade(bytes: &[u8]) -> bool {
     bytes.windows(wide.len()).any(|window| window == wide)
 }
 
+fn names_other_injector(bytes: &[u8]) -> bool {
+    ["OptiScaler", "Special K", "SpecialK"].iter().any(|name| {
+        let wide: Vec<u8> = name.encode_utf16().flat_map(u16::to_le_bytes).collect();
+        bytes.windows(wide.len()).any(|window| window == wide)
+            || bytes
+                .windows(name.len())
+                .any(|window| window == name.as_bytes())
+    })
+}
+
+fn is_their_reshade(bytes: &[u8]) -> bool {
+    is_pe64_dll(bytes) && names_reshade(bytes) && !names_other_injector(bytes)
+}
+
 pub(crate) fn file_version(bytes: &[u8]) -> Option<String> {
     let key: Vec<u8> = "VS_VERSION_INFO"
         .encode_utf16()
@@ -170,7 +184,7 @@ fn reshade_from_elsewhere(dll: &Path) -> Option<String> {
     }
     let found = fs::read(dll)
         .ok()
-        .filter(|bytes| is_pe64_dll(bytes) && names_reshade(bytes))
+        .filter(|bytes| is_their_reshade(bytes))
         .map(|bytes| file_version(&bytes).unwrap_or_default());
     seen.insert(dll.to_path_buf(), (key.0, key.1, found.clone()));
     found
@@ -564,7 +578,7 @@ pub(crate) fn adopt(dir: &Path, store: &Path) -> Result<(), String> {
     let dll = fs::read(dir.join(DLL)).map_err(|_| {
         msg_str!("ReShade is no longer beside the program: nothing was changed.").to_owned()
     })?;
-    if dll.len() as u64 > MAX_DLL || !is_pe64_dll(&dll) || !names_reshade(&dll) {
+    if dll.len() as u64 > MAX_DLL || !is_their_reshade(&dll) {
         return Err(foreign());
     }
     let kept = keep_copy(dir, store, &dll);
@@ -602,6 +616,9 @@ fn keep_copy(dir: &Path, store: &Path, dll: &[u8]) -> Result<(), String> {
 
 pub(crate) fn install(dir: &Path, store: &Path, version: &str, dll: &[u8]) -> Result<(), String> {
     let mut record = read_record(store).unwrap_or_default();
+    if record.adopted {
+        return Err(foreign());
+    }
     for name in [DLL, DLL_OFF] {
         let path = dir.join(name);
         if path.exists() && !is_ours(&path, &record) {
@@ -1408,6 +1425,27 @@ mod tests {
         );
         assert!(!store.exists());
         assert!(state(&program, &store).other);
+        let _ = fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn another_injector_that_mentions_reshade_is_not_taken_for_it_and_theirs_is_never_overwritten()
+    {
+        let dir = temp("optiscaler");
+        let (program, store) = (dir.join("bin"), dir.join("store"));
+        fs::create_dir_all(&program).unwrap();
+        let mut opti = versioned_dll();
+        opti.extend("OptiScaler".encode_utf16().flat_map(u16::to_le_bytes));
+        fs::write(program.join(DLL), &opti).unwrap();
+        let s = state(&program, &store);
+        assert!(!s.other && !s.installed);
+        assert!(adopt(&program, &store).is_err());
+        assert!(!store.exists());
+        let theirs = versioned_dll();
+        fs::write(program.join(DLL), &theirs).unwrap();
+        adopt(&program, &store).unwrap();
+        assert!(install(&program, &store, "6.4.0", &versioned_dll()).is_err());
+        assert_eq!(fs::read(program.join(DLL)).unwrap(), theirs);
         let _ = fs::remove_dir_all(dir);
     }
 
