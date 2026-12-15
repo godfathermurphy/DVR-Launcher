@@ -14,6 +14,7 @@
 
 ### Home and port pages
 - Port options open in a panel that slides in from the right instead of stretching the page. On Whiskey, Vodka and Tequila it holds the port's own settings; on other ports every option has a plain name and a line saying what it does (ray tracing, ultrawide screen, the stuck weather fix, V-Sync, allow tearing, async compute, skip intro logos).
+- The technical names in Whiskey, Vodka and Tequila settings are plain words now (for example "Prepare shaders when needed" instead of "Lazy pipelines"), the options they share with other ports use the same names, and the harder ones have a line saying what they do.
 - Each port shows its picture from GitHub beside its name where you press Play.
 - In Arabic and other right-to-left languages, the port's art no longer shows its blurred edge beside the text.
 - The ports in the family card open their own page, from Home and from another port's page.

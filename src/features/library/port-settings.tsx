@@ -15,6 +15,8 @@ type HintKey = keyof typeof dvrMessages.portSettings.hints
 type ValueKey = keyof typeof dvrMessages.portSettings.values
 const isField = (key: string): key is FieldKey => key in dvrMessages.portSettings.fields
 const isHint = (key: string): key is HintKey => key in dvrMessages.portSettings.hints
+const SHARED = { ultrawide: "ultrawide", allow_tearing: "tearing", vsync: "vsync", async_compute: "async", weather_fix: "weather", skip_intro: "skip" } as const
+const isShared = (key: string): key is keyof typeof SHARED => key in SHARED
 
 const usePortSettingsStore = create<{ views: Record<string, PortSettingsView | null> }>(() => ({ views: {} }))
 
@@ -112,8 +114,9 @@ export function useValueLabel() {
 
 function FieldRow({ field, onChange }: { field: PortSettingField; onChange(value: string): void }) {
   const t = useT()
-  const label = isField(field.key) ? t(`dvr.portSettings.fields.${field.key}`) : field.key
-  const hint = isHint(field.key) ? t(`dvr.portSettings.hints.${field.key}`) : undefined
+  const shared = isShared(field.key) ? SHARED[field.key] : null
+  const label = shared ? t(`dvr.portOptions.${shared}`) : isField(field.key) ? t(`dvr.portSettings.fields.${field.key}`) : field.key
+  const hint = shared ? t(`dvr.portOptions.${shared}Hint`) : isHint(field.key) ? t(`dvr.portSettings.hints.${field.key}`) : undefined
   const valueLabel = useValueLabel()
   return (
     <Row label={label} hint={hint}>
