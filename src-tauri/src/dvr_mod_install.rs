@@ -448,6 +448,7 @@ static JOBS: Mutex<BTreeMap<String, Job>> = Mutex::new(BTreeMap::new());
 pub(crate) struct Port {
     pub exe: PathBuf,
     pub family: Family,
+    pub mods: Option<PathBuf>,
 }
 
 impl Port {
@@ -456,7 +457,11 @@ impl Port {
     }
 
     pub(crate) fn from_program(exe: PathBuf) -> Option<Port> {
-        Family::of(&exe).map(|family| Port { exe, family })
+        Family::of(&exe).map(|family| Port {
+            exe,
+            family,
+            mods: None,
+        })
     }
 
     fn exe_dir(&self) -> PathBuf {
@@ -478,7 +483,10 @@ impl Port {
     fn dir(&self, dest: Dest) -> Option<PathBuf> {
         Some(match dest {
             Dest::ExeDir => self.exe_dir(),
-            Dest::ExeMods => self.exe_dir().join("mods"),
+            Dest::ExeMods => self
+                .mods
+                .clone()
+                .unwrap_or_else(|| self.exe_dir().join("mods")),
             Dest::ExeMfg => self.exe_dir().join("mfg"),
             Dest::LarpMods => self.larp_root().join("mods"),
             Dest::VictoryMods => local_app_data()?.join("victory").join("mods"),
@@ -1301,6 +1309,7 @@ mod tests {
         let port = Port {
             exe: PathBuf::from("C:/Larp/bin/larp.exe"),
             family: Family::Larp,
+            mods: None,
         };
         assert_eq!(
             port.dir(Dest::LarpMods).unwrap(),
@@ -1317,10 +1326,23 @@ mod tests {
         let flat = Port {
             exe: PathBuf::from("C:/Vodka/vodka.exe"),
             family: Family::Vodka,
+            mods: None,
         };
         assert_eq!(
             flat.dir(Dest::ExeMods).unwrap(),
             PathBuf::from("C:/Vodka/mods")
+        );
+        let americas = Port {
+            mods: Some(PathBuf::from("C:/Users/me/AppData/Local/larp/mods")),
+            ..flat
+        };
+        assert_eq!(
+            americas.dir(Dest::ExeMods).unwrap(),
+            PathBuf::from("C:/Users/me/AppData/Local/larp/mods")
+        );
+        assert_eq!(
+            americas.dir(Dest::ExeDir).unwrap(),
+            PathBuf::from("C:/Vodka")
         );
     }
 
@@ -1407,10 +1429,12 @@ mod tests {
         let larp = Port {
             exe: PathBuf::from("C:/Larp/bin/larp.exe"),
             family: Family::Larp,
+            mods: None,
         };
         let vodka = Port {
             exe: PathBuf::from("C:/Vodka/vodka.exe"),
             family: Family::Vodka,
+            mods: None,
         };
         let cases = [
             ("kerosene", "Kerosene-0.11.0-alpha-larp.zip", &larp),

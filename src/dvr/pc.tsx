@@ -8,16 +8,18 @@ import { assess, type Level } from "@/lib/compat"
 import { UPLOAD_HEAPS_BUILD } from "@/lib/hardware"
 import { act } from "@/lib/api"
 import { allProjects, useStore } from "@/lib/store"
-import type { FoundSpot, Hardware, PcCheck, SystemInfo } from "@/lib/types"
+import type { FoundSpot, Hardware, ImportedSettings, PcCheck, SystemInfo } from "@/lib/types"
 import { BrandMark, brandOf, shortChip, type Brand } from "./brands"
 import { cn } from "@/lib/utils"
 import { Card } from "./parts"
+import { carriedSettings } from "./found"
 import { useRuntimes } from "./runtimes"
 
 const LEVEL_ORDER: Record<Level, number> = { good: 0, close: 1, concern: 2, unknown: 3 }
 
 const NO_SPOTS: FoundSpot[] = []
 const NO_KITS: { id: string; from: string }[] = []
+const NO_IMPORTS: ImportedSettings[] = []
 
 function LevelIcon({ level }: { level: Level }) {
   if (level === "good") return <CheckCircle2 className="size-4 shrink-0 text-[#35d49a]" />
@@ -98,6 +100,7 @@ function FoundElsewhere() {
   const t = useT()
   const spots = useStore((s) => s.snap?.found_elsewhere ?? NO_SPOTS)
   const kits = useStore((s) => s.snap?.kits_elsewhere ?? NO_KITS)
+  const imported = useStore((s) => s.snap?.imported_from ?? NO_IMPORTS)
   const runtimes = useRuntimes().data?.runtimes ?? []
   if (spots.length === 0 && kits.length === 0) return null
   const kitName = (id: string) => runtimes.find((r) => r.id === id)?.name ?? id
@@ -105,12 +108,19 @@ function FoundElsewhere() {
     <Card title={t("dvr.myPc.found")} icon={FolderSearch}>
       <p className="mb-3 text-[12px] text-fg-3">{t("dvr.myPc.foundHint")}</p>
       <div className="space-y-2">
-        {spots.map((s) => (
-          <div key={s.folder} className="rounded-xl border border-white/[0.06] bg-white/[0.02] px-3 py-2.5">
-            <div className="flex items-center gap-2 text-[13px] font-semibold"><CheckCircle2 className="size-4 shrink-0 text-[#7ee6bf]" /><bdi dir="ltr">{s.label}</bdi>{s.version && <span className="rounded-md bg-white/[0.06] px-1.5 py-0.5 text-[11px] text-fg-2" dir="ltr">{s.version}</span>}</div>
-            <div className="mt-1 truncate text-[11.5px] text-fg-3" dir="ltr" title={s.folder}>{s.launcher || t("dvr.home.fromPc")} · {s.folder}</div>
-          </div>
-        ))}
+        {spots.map((s) => {
+          const carried = carriedSettings(imported, s)
+          const keys = s.controls ?? s.bindings
+          return (
+            <div key={s.folder} className="rounded-xl border border-white/[0.06] bg-white/[0.02] px-3 py-2.5">
+              <div className="flex items-center gap-2 text-[13px] font-semibold"><CheckCircle2 className="size-4 shrink-0 text-[#7ee6bf]" /><bdi dir="ltr">{s.label}</bdi>{s.version && <span className="rounded-md bg-white/[0.06] px-1.5 py-0.5 text-[11px] text-fg-2" dir="ltr">{s.version}</span>}</div>
+              <div className="mt-1 truncate text-[11.5px] text-fg-3" dir="ltr" title={s.folder}>{s.launcher || t("dvr.home.fromPc")} · {s.folder}</div>
+              {carried && <div className="mt-1 truncate text-[11.5px] text-fg-2" title={carried}>{t("dvr.myPc.foundCarried", { list: carried })}</div>}
+              {keys && <div className="mt-0.5 truncate text-[11.5px] text-fg-3" title={keys}>{t("dvr.myPc.foundKeys", { path: keys })}</div>}
+              {s.mods && <div className="mt-0.5 truncate text-[11.5px] text-fg-3" title={s.mods}>{t("dvr.myPc.foundMods", { path: s.mods })}</div>}
+            </div>
+          )
+        })}
         {kits.map((k) => (
           <div key={k.id} className="flex items-center gap-2 text-[12.5px] text-fg-2"><CheckCircle2 className="size-4 shrink-0 text-[#7ee6bf]" />{t("dvr.myPc.foundKit", { name: kitName(k.id), from: k.from })}</div>
         ))}

@@ -10,6 +10,8 @@ pub(crate) struct Snapshot {
     notice_accepted: bool,
     found_elsewhere: Vec<crate::elsewhere::Spot>,
     kits_elsewhere: Vec<crate::elsewhere::KitFrom>,
+    imported_from: Vec<crate::elsewhere::Imported>,
+    game_offer: Option<crate::elsewhere::GameOffer>,
     brand: BrandView,
     list: ListView,
     custom: Vec<ProjectView>,
@@ -692,6 +694,8 @@ impl App {
             notice_accepted: self.saved.notice_accepted >= NOTICE_VERSION,
             found_elsewhere: self.saved.found_elsewhere.clone(),
             kits_elsewhere: self.saved.kits_elsewhere.clone(),
+            imported_from: self.saved.imported_from.clone(),
+            game_offer: self.game_offer.clone(),
             brand: BrandView {
                 name: brand::NAME,
                 team: localize(brand::TEAM),

@@ -154,6 +154,14 @@ export default {
     foundHint: "A többi indítódból. A DVR ott használja őket, ahol vannak, a mentéseiddel és beállításaiddal együtt.",
     foundKit: "{name} átvéve innen: {from}",
     foundNone: "Nem találtunk más indítót.",
+    foundCarried: "Átvett indítási beállítások: {list}",
+    foundKeys: "Billentyűkiosztás: {path}",
+    foundMods: "Modmappa: {path}",
+  },
+  gameOffer: {
+    ask: "A(z) {launcher} által használt játékmappában megvan az arab fordítás: {path}. A DVR által indított mappában nincs. Onnan játszol?",
+    use: "Azt használom",
+    keep: "Maradjon az enyém",
   },
   tray: {
     updated: "A DVR Launcher frissült: {version}",

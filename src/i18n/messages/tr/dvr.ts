@@ -154,6 +154,14 @@ export default {
     foundHint: "Diğer başlatıcılarından. DVR onları olduğu yerde, kayıtların ve ayarlarınla kullanır.",
     foundKit: "{name}, {from} kaynağından alındı",
     foundNone: "Başka başlatıcı bulunamadı.",
+    foundCarried: "Aktarılan başlatma ayarları: {list}",
+    foundKeys: "Tuş atamaları: {path}",
+    foundMods: "Mod klasörü: {path}",
+  },
+  gameOffer: {
+    ask: "{launcher} tarafından kullanılan oyun klasöründe Arapça çeviri var: {path}. DVR'ın açtığı klasörde yok. Oradan mı oynansın?",
+    use: "Onu kullan",
+    keep: "Benimki kalsın",
   },
   tray: {
     updated: "DVR Launcher {version} sürümüne güncellendi",

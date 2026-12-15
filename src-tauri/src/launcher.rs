@@ -245,6 +245,10 @@ pub(crate) struct Saved {
     cache_offers_declined: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub(crate) kits_elsewhere: Vec<crate::elsewhere::KitFrom>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(crate) imported_from: Vec<crate::elsewhere::Imported>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    declined_games: Vec<String>,
     acknowledged: Vec<String>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     trusted: Vec<String>,
@@ -920,6 +924,8 @@ struct Launch {
     verbose: bool,
     diagnostics: bool,
     found_exe: Option<PathBuf>,
+    found_keys: crate::elsewhere::Keys,
+    keys_elsewhere: crate::elsewhere::Keys,
     auto: Option<crate::auto_tune::Facts>,
     console_auto: bool,
     fast_shaders: bool,
@@ -1176,6 +1182,8 @@ pub(crate) struct App {
     pub(crate) system_languages: Vec<String>,
     taken_down: std::collections::BTreeSet<String>,
     pub(crate) autoplay: autoplay::Autoplay,
+    first_start: bool,
+    game_offer: Option<crate::elsewhere::GameOffer>,
 }
 
 #[derive(Default)]
@@ -1684,7 +1692,12 @@ impl App {
         repo: &str,
     ) -> Result<Option<crate::dvr_mod_install::Port>, String> {
         let p = self.project(repo)?;
-        Ok(dev_program(&p).and_then(crate::dvr_mod_install::Port::from_program))
+        Ok(dev_program(&p)
+            .and_then(crate::dvr_mod_install::Port::from_program)
+            .map(|mut port| {
+                port.mods = self.found_keys_of(&p.repo, Some(&port.exe)).mods;
+                port
+            }))
     }
 }
 
@@ -3387,6 +3400,8 @@ impl App {
             system_languages: Vec::new(),
             taken_down: Default::default(),
             autoplay: Default::default(),
+            first_start: false,
+            game_offer: None,
         }
     }
 
@@ -3414,6 +3429,7 @@ impl App {
         app.saved.move_stray_title_args();
         app.apply_language();
         if !app.saved.defaults_set {
+            app.first_start = true;
             app.saved.defaults_set = true;
             app.saved.fix_8gb = true;
             app.saved.bright_shadows = true;
@@ -3659,6 +3675,40 @@ impl App {
         (newer && !later).then_some(remote)
     }
 
+    fn found_keys_of(&self, repo: &str, exe: Option<&Path>) -> crate::elsewhere::Keys {
+        let Some(exe) = exe else {
+            return Default::default();
+        };
+        let key = project_key(repo);
+        self.saved
+            .found_elsewhere
+            .iter()
+            .find(|s| Path::new(&s.program) == exe && project_key(&s.repo) == key)
+            .map(crate::elsewhere::Spot::keys)
+            .unwrap_or_default()
+    }
+
+    fn keys_elsewhere(&self, repo: &str) -> crate::elsewhere::Keys {
+        let key = project_key(repo);
+        let mut out = crate::elsewhere::Keys::default();
+        for spot in self
+            .saved
+            .found_elsewhere
+            .iter()
+            .filter(|s| project_key(&s.repo) == key)
+        {
+            let keys = spot.keys();
+            let local = |path: &PathBuf| crate::elsewhere::on_this_pc(path) && path.is_file();
+            if out.bindings.is_none() {
+                out.bindings = keys.bindings.filter(local);
+            }
+            if out.controls.is_none() {
+                out.controls = keys.controls.filter(local);
+            }
+        }
+        out
+    }
+
     pub(crate) fn found_program_of<'a>(&self, p: &'a Project) -> Option<&'a str> {
         let exe = p.local_exe.as_deref()?;
         (self
@@ -3899,6 +3949,8 @@ impl App {
             auto: (!self.saved.auto_tune_off).then(|| self.tune_facts()),
             console_auto: !self.saved.console_chosen
                 && settings.is_none_or(|settings| settings.graphics.is_none()),
+            found_keys: self.found_keys_of(&p.repo, found_exe.as_deref()),
+            keys_elsewhere: self.keys_elsewhere(&p.repo),
             found_exe,
             dlss_guard,
             nvidia_files: false,
@@ -3925,7 +3977,8 @@ impl App {
             let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| match &kind {
                 Kind::Install => install(&job, &ctx, &p, updating, &mut launch)
                     .inspect(|()| follow_reshade(&job, &p))
-                    .inspect(|()| restore_launcher_profile(&p)),
+                    .inspect(|()| restore_launcher_profile(&p))
+                    .inspect(|()| carry_key_files(&job, &p, &launch)),
                 Kind::Play(choice) => {
                     let r = play(&job, &ctx, &p, &mut launch, choice);
                     finish_session(&job, &p, &launch, system.as_ref(), preset.as_deref());
@@ -6827,6 +6880,8 @@ fn test_launch(dir: PathBuf) -> Launch {
         verbose: false,
         diagnostics: false,
         found_exe: None,
+        found_keys: Default::default(),
+        keys_elsewhere: Default::default(),
         auto: None,
         console_auto: false,
         fast_shaders: false,
@@ -8233,6 +8288,9 @@ fn profile_play_command(
         replacements,
         kits: cfg!(windows).then_some(kits.as_path()),
         streamline: streamline.as_deref(),
+        bindings: l.found_keys.bindings.as_deref(),
+        controls: l.found_keys.controls.as_deref(),
+        mods: l.found_keys.mods.as_deref(),
     };
     let _ = std::fs::create_dir_all(cache);
     let _ = std::fs::create_dir_all(data);
@@ -11937,6 +11995,93 @@ fn keep_modded_saves(job: &Arc<Mutex<Job>>, p: &Project) {
         ),
     };
     job.lock().unwrap().log.push(line);
+}
+
+fn carry_key_files(job: &Arc<Mutex<Job>>, p: &Project, l: &Launch) {
+    if l.found_exe.is_some() {
+        return;
+    }
+    let Ok(exe) = project_exe(p) else {
+        return;
+    };
+    for line in key_files_beside(&exe, &l.keys_elsewhere) {
+        job.lock().unwrap().log.push(line);
+    }
+}
+
+fn key_files_beside(exe: &Path, keys: &crate::elsewhere::Keys) -> Vec<String> {
+    use crate::dvr_mod_install::Family;
+    let Some(dir) = exe.parent() else {
+        return Vec::new();
+    };
+    let family = Family::of(exe);
+    let wanted = [
+        (keys.bindings.as_deref(), "bindings.ini", Family::Vodka),
+        (keys.controls.as_deref(), "controls.ini", Family::Larp),
+    ];
+    let mut lines = Vec::new();
+    for (from, name, fits) in wanted {
+        let Some(from) = from.filter(|from| from.is_file()) else {
+            continue;
+        };
+        let to = dir.join(name);
+        if family != Some(fits) || to.exists() || from == to {
+            continue;
+        }
+        lines.push(match std::fs::copy(from, &to) {
+            Ok(_) => format!(
+                "Your key bindings from {} are now beside this build too: {}.",
+                from.display(),
+                to.display()
+            ),
+            Err(error) => format!(
+                "Could not copy your key bindings from {}: {error}",
+                from.display()
+            ),
+        });
+    }
+    lines
+}
+
+#[cfg(test)]
+#[test]
+fn a_new_build_gets_the_players_keys_from_the_other_launcher_once() {
+    let root = std::env::temp_dir().join(format!("dvr-key-files-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    let vodka = root.join("vodka").join("vodka.exe");
+    let larp = root.join("larp").join("bin").join("larp.exe");
+    for exe in [&vodka, &larp] {
+        std::fs::create_dir_all(exe.parent().unwrap()).unwrap();
+        std::fs::write(exe, b"MZ").unwrap();
+    }
+    let bindings = root.join("Game").join("bindings.ini");
+    let controls = root.join("Larp").join("controls.ini");
+    for (file, text) in [(&bindings, "jump = SPACE\n"), (&controls, "jump = B\n")] {
+        std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+        std::fs::write(file, text).unwrap();
+    }
+    let keys = crate::elsewhere::Keys {
+        bindings: Some(bindings.clone()),
+        controls: Some(controls.clone()),
+        mods: None,
+    };
+    assert_eq!(key_files_beside(&vodka, &keys).len(), 1);
+    assert_eq!(
+        std::fs::read_to_string(vodka.with_file_name("bindings.ini")).unwrap(),
+        "jump = SPACE\n"
+    );
+    assert!(!vodka.with_file_name("controls.ini").exists());
+    std::fs::write(vodka.with_file_name("bindings.ini"), "jump = E\n").unwrap();
+    assert!(key_files_beside(&vodka, &keys).is_empty());
+    assert_eq!(
+        std::fs::read_to_string(vodka.with_file_name("bindings.ini")).unwrap(),
+        "jump = E\n",
+        "keys changed since then are kept"
+    );
+    assert_eq!(key_files_beside(&larp, &keys).len(), 1);
+    assert!(larp.with_file_name("controls.ini").is_file());
+    assert!(!larp.with_file_name("bindings.ini").exists());
+    let _ = std::fs::remove_dir_all(&root);
 }
 
 fn restore_launcher_profile(p: &Project) {

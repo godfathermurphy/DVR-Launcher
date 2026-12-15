@@ -2,7 +2,7 @@ import { isLocale, systemLocale } from "@/i18n/locales"
 import { BUILD_NOW, mockCommunity, mockSessions, mockShare } from "./mock-bench"
 import { MOCK_NO_LOADER, mockChoosePreset, mockViceMods, mockViceModsBuild } from "./mock-vicemods"
 import { mockSaveBackups, mockSavePicture, mockSaveRename, mockSaveRestore, mockSaveSlots, mockTransferImport, mockTransferScan, mockWgsImport, mockWgsScan } from "./mock-saves"
-import type { FoundBuild, LarpSettingsView } from "@/lib/types"
+import type { FoundBuild, LarpSettingsView, GameOffer } from "@/lib/types"
 import type { Action, ActivityFeed, AutoTuneView, CacheSource, CacheWay, LarpOption, AddonView, ReshadeLook, ReshadePackage, ReshadeView, AgentEvent, AgentEventsView, DevToolView, DownloadFile, DvrFamily, DvrModState, DvrModsView, DvrRuntime, DvrRuntimes, Graphics, HarnessScenarios, HarnessSummary, JobProgress, LinkProbe, LogView, MacRunner, MacRunnerChoice, Project, ProjectVersions, ResponsibilityId, Snapshot, StageKind, StorageView, SwitchGuide, UpdateNotes } from "@/lib/types"
 
 const CONTROLLER_CONTROLS: { id: string; label: string; default_key: number }[] = [
@@ -100,6 +100,7 @@ const state = {
   specVram: null as number | null,
   installed: new Set(mode === "fresh" || params.get("builds") === "none" ? [] : [SAMPLE[1]?.repo, SAMPLE[4]?.repo, ...(params.get("vicemods") ? [MOCK_NO_LOADER] : [])]),
   gameDir: mode === "fresh" ? "" : "D:\\Games\\Scarlett",
+  gameOffer: (params.get("offer") ? { dir: "E:\\Games\\GTA6 Arabic", launcher: "Americas Launcher" } : null) as GameOffer | null,
   toolsReady: mode !== "fresh",
   runtimesFound: new Set<string>(mode === "fresh" ? ["d3d12", "directx9"] : ["d3d12", "vcredist", "dotnet8", "directx9"]),
   runtimeInstalls: {} as Record<string, DvrRuntime["install"]>,
@@ -366,8 +367,10 @@ function snapshot(): Snapshot {
     version: "0.1.0",
     locale,
     notice_accepted: state.notice,
-    found_elsewhere: [{ launcher: "Americas Launcher", repo: "larpcity/larp", label: "LarpCity v1.3.0 - Windows NVIDIA (UPDATE)", folder: "C:\\Users\\you\\AppData\\Local\\CNF-Larp-Community", program: "C:\\Users\\you\\AppData\\Local\\CNF-Larp-Community\\bin\\larp.exe", version: "v1.3.0" }],
+    found_elsewhere: [{ launcher: "Americas Launcher", repo: "larpcity/larp", label: "LarpCity v1.3.0 - Windows NVIDIA (UPDATE)", folder: "C:\\Users\\you\\AppData\\Local\\CNF-Larp-Community", program: "C:\\Users\\you\\AppData\\Local\\CNF-Larp-Community\\bin\\larp.exe", version: "v1.3.0", controls: "C:\\Users\\you\\AppData\\Local\\CNF-Larp-Community\\controls.ini" }, { launcher: "VODKA", repo: "skuza-oss/vodka", label: "VODKA", folder: "C:\\Users\\you\\AppData\\Local\\VODKA", program: "C:\\Users\\you\\AppData\\Local\\VODKA\\vodka.exe", version: "v0.6.1", data: "C:\\Users\\you\\AppData\\Roaming\\app.skuza.vodka\\data", bindings: "D:\\Games\\Scarlett\\bindings.ini", mods: "C:\\Users\\you\\AppData\\Local\\larp\\mods" }],
     kits_elsewhere: [{ id: "dlss", from: "C:\\Users\\you\\AppData\\Local\\CNF-Larp-Community\\bin\\dlss\\nvngx_dlss.dll" }],
+    imported_from: [{ repo: "larpcity/larp", launcher: "Americas Launcher", from: ["C:\\Users\\you\\AppData\\Local\\CNF-Larp-Community\\options.ini"], switches: ["LARP_TRAINER=1"], args: "--stream-budget 2600", console: "series-s" }],
+    game_offer: state.gameOffer,
     brand: { name: "DVR Launcher", team: "DVR (Drunk Vibes)", site: "https://github.com/godfathermurphy/DVR-Launcher", site_label: "github.com/drunkvibes", support: "https://github.com/godfathermurphy/DVR-Launcher", support_label: "github.com", source: "https://github.com/godfathermurphy/DVR-Launcher", platform, discord: params.get("discord") === "1" },
     list: { status: "ready", error: null, items: SAMPLE.map(project) },
     custom: [],
@@ -791,6 +794,7 @@ async function act(a: Action): Promise<unknown> {
     case "find_game_files":
     case "set_game_dir":
       state.gameDir = "D:\\Games\\Scarlett"
+      state.gameOffer = null
       break
     case "install":
       if (state.job || state.bulk?.running) {
@@ -1313,6 +1317,9 @@ async function act(a: Action): Promise<unknown> {
     case "leave_update":
     case "restart_to_update":
     case "dismiss_settings_notice":
+      break
+    case "decline_found_game":
+      state.gameOffer = null
       break
     case "clear_cache":
     case "clear_previous":

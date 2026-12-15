@@ -138,6 +138,14 @@ export default {
     foundHint: "From your other launchers. DVR uses them where they are, with your saves and settings.",
     foundKit: "{name} taken from {from}",
     foundNone: "No other launchers found.",
+    foundCarried: "Launch settings brought over: {list}",
+    foundKeys: "Key bindings: {path}",
+    foundMods: "Mods folder: {path}",
+  },
+  gameOffer: {
+    ask: "The game folder {launcher} uses has the Arabic translation: {path}. The one DVR plays does not. Play from it?",
+    use: "Use it",
+    keep: "Keep mine",
   },
   tray: {
     updated: "DVR Launcher was updated to {version}",
