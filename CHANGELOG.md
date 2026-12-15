@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.1.14
+
+### The best look for your PC
+- The Graphics tab opens with a card that reads your graphics card, video memory, processor, memory, screen and Windows HDR, rates ReShade, MFG Unlocker and hdr-larp for your PC (recommended, works, heavy or not for your PC) with the reason, and has a Make it beautiful button.
+- Best settings for my PC now has two goals: Steady, the port owners' table as before, and Most beautiful, the sharpest picture your card holds inside the same safety limits. It never goes past the table's limits: 8 GB cards keep balanced mode and one texture level down, 4K output needs 16 GB, and frame generation stays where players reported it helps.
+- Most beautiful raises the upscaler mode with the card's memory (quality on 12 GB, ultra quality on 16 GB, native on 20 GB and more), brings textures back to full from 10 GB, matches a 1440p or 4K screen, adds a light sharpen, turns the port's HDR on when Windows HDR is on for the main screen and off when it is off (on ports that have the setting), and picks a ReShade look (Sharp or Vivid) when ReShade is on with no look chosen.
+- Every change shows from what to what and why before anything is written, the old settings are kept, and Undo brings them back.
+- After a graphics mod is installed, its card offers to set the picture for it.
+
+### Arabic translation
+- Install the translation is one button: DVR runs the translator's installer without its window, with Arabic menus, shows its progress, and checks that the game really changed. There is no runner folder to pick: DVR prepares the port by itself when you press Play.
+- The card shows whether the menus are in Arabic or English and switches them in one click, and Remove the translation puts the original game files back.
+- The card says to choose «العربية» in the game's settings, and to start the game again if the menus or the map stay in English after that.
+
 ## 0.1.13
 
 ### Online

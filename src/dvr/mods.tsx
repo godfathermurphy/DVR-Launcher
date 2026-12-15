@@ -7,7 +7,8 @@ import { useShallow } from "zustand/react/shallow"
 import { useLocale, useT } from "@/i18n"
 import { act, inTauri, openLink } from "@/lib/api"
 import { allProjects, run, useStore } from "@/lib/store"
-import type { DvrFamily, DvrManaged, DvrModState, DvrModsView, ReshadeLook } from "@/lib/types"
+import type { AutoTuneView, DvrFamily, DvrManaged, DvrModState, DvrModsView, GraphicsFit, ReshadeLook } from "@/lib/types"
+import { BeautyButton } from "./best-settings"
 import { BrandMark, GitHubMark, isGitHub } from "./brands"
 import { cn } from "@/lib/utils"
 import { usePlayed } from "./parts"
@@ -506,6 +507,8 @@ function ModCard({ m, i, state, repo, refresh }: { m: Mod; i: number; state: Dvr
   const release = m.repo ? list?.find((r) => r.repo.toLowerCase() === m.repo!.toLowerCase()) : undefined
   const linkOnly = m.tab === "online"
   const owner = m.repo ? (m.repo.split("/").at(-2) ?? m.by) : m.by
+  const fit = useFits((s) => s.fits.find((f) => f.id === m.id))
+  const played = usePlayed()
   return (
     <motion.article
       initial={{ opacity: 0, y: 10 }}
@@ -525,6 +528,12 @@ function ModCard({ m, i, state, repo, refresh }: { m: Mod; i: number; state: Dvr
         {m.stars != null && <span className="inline-flex shrink-0 items-center gap-1 text-[12px] text-fg-2" dir="ltr"><Star className="size-3.5 text-[var(--dvr-accent-text)]" />{m.stars}</span>}
       </div>
       <p className="relative mt-3 text-[13px] text-fg-2">{t(`dvr.modsHub.desc.${m.id}`)}</p>
+      {fit && (
+        <div className="relative mt-2 flex items-start gap-2 text-[11.5px]">
+          <FitBadge fit={fit.fit} />
+          <span className="text-fg-3">{t(`dvr.beauty.why.${fit.why}`)}</span>
+        </div>
+      )}
       <div className="relative mt-2 flex flex-1 flex-wrap items-start gap-x-2 gap-y-1 text-[11.5px] text-fg-3 rtl:justify-end" dir="ltr">
         {m.repo && list === null && <Loader2 className="size-3 animate-spin" />}
         {release && <span>{release.tag}</span>}
@@ -537,6 +546,7 @@ function ModCard({ m, i, state, repo, refresh }: { m: Mod; i: number; state: Dvr
           <>
             <InstallBar m={m} state={state} repo={repo} latest={release?.tag ?? null} refresh={refresh} />
             {m.id === "enmaArabic" && state.installed && <ArabicPanel state={state} repo={repo} refresh={refresh} />}
+            {fit && fit.fit !== "no" && state.installed && played && <BeautyButton p={played} small className="mt-2 w-full justify-center" />}
           </>
         ) : (
           <button type="button" onClick={() => openLink(release?.url ?? m.url)} className={cn("flex h-10 w-full items-center justify-center gap-2 rounded-xl text-[13.5px] font-semibold transition", linkOnly ? "border border-white/10 text-fg-2 hover:bg-white/[0.06]" : "dvr-primary")}>
@@ -575,6 +585,87 @@ function ManagedElsewhere({ groups }: { groups: DvrManaged[] }) {
 }
 
 const LOOKS: ReshadeLook[] = ["none", "sharp", "vivid", "cinematic", "own"]
+
+const useFits = create<{ fits: GraphicsFit[] }>(() => ({ fits: [] }))
+
+function FitBadge({ fit }: { fit: GraphicsFit["fit"] }) {
+  const t = useT()
+  const tone = fit === "best" ? "bg-[#35d49a]/15 text-[#7ee6bf]" : fit === "good" ? "bg-white/[0.08] text-fg-2" : fit === "heavy" ? "bg-[#f2b33d]/15 text-[#f6cf7f]" : "bg-[#ff6b7a]/12 text-[#ff9aa4]"
+  return <span className={cn("shrink-0 rounded-md px-1.5 py-0.5 text-[10.5px] font-semibold", tone)}>{t(`dvr.beauty.fit.${fit}`)}</span>
+}
+
+function LookForYourPc() {
+  const t = useT()
+  const p = usePlayed()
+  const [view, setView] = useState<AutoTuneView | null>(null)
+  const repo = p?.repo ?? null
+  useEffect(() => {
+    if (!repo) return
+    let live = true
+    const load = () =>
+      act<AutoTuneView>({ type: "auto_tune", repo, beauty: true })
+        .then((found) => {
+          if (!live || !found) return
+          setView(found)
+          useFits.setState({ fits: found.fits ?? [] })
+        })
+        .catch(() => {})
+    void load()
+    window.addEventListener("focus", load)
+    return () => {
+      live = false
+      window.removeEventListener("focus", load)
+    }
+  }, [repo])
+  if (!p) return null
+  const fits = view?.fits ?? []
+  const pending = view?.applies ? view.changes.length : 0
+  const chips = view
+    ? [
+        { label: t("dvr.tune.scan.gpu"), value: view.gpu },
+        { label: t("dvr.tune.scan.vram"), value: view.vram_gb > 0 ? `${Math.round(view.vram_gb)} GB` : "" },
+        { label: t("dvr.tune.scan.threads"), value: view.threads > 0 ? String(view.threads) : "" },
+        { label: t("dvr.tune.scan.ram"), value: view.ram_gb > 0 ? `${Math.round(view.ram_gb)} GB` : "" },
+        { label: t("dvr.tune.scan.display"), value: view.display ? `${view.display[0]} × ${view.display[1]}` : "" },
+      ].filter((chip) => chip.value)
+    : []
+  return (
+    <section className="relative col-span-full overflow-hidden rounded-[20px] border border-white/10 bg-white/[0.035] p-5">
+      <div className="flex flex-wrap items-start gap-4">
+        <div className="grid size-12 place-items-center rounded-2xl bg-[var(--dvr-accent-soft)]"><Sparkles className="size-6 text-[var(--dvr-accent-text)]" /></div>
+        <div className="min-w-0 flex-1">
+          <h3 className="font-display text-[19px] font-extrabold">{t("dvr.beauty.title")}</h3>
+          <p className="mt-1 text-[13px] text-fg-2">{t("dvr.beauty.lead")}</p>
+          {chips.length > 0 && (
+            <div className="mt-2.5 flex flex-wrap gap-1.5">
+              {chips.map((chip) => (
+                <span key={chip.label} title={chip.label} className="rounded-md bg-white/[0.06] px-2 py-0.5 text-[11.5px] text-fg-2">
+                  <span className="text-fg-4">{chip.label}</span> <bdi dir="ltr">{chip.value}</bdi>
+                </span>
+              ))}
+              {view?.hdr != null && <span className={cn("rounded-md px-2 py-0.5 text-[11.5px]", view.hdr ? "bg-[#35d49a]/15 text-[#7ee6bf]" : "bg-white/[0.06] text-fg-3")}>{view.hdr ? t("dvr.beauty.hdrOn") : t("dvr.beauty.hdrOff")}</span>}
+            </div>
+          )}
+        </div>
+        <BeautyButton p={p} />
+      </div>
+      {fits.length > 0 && (
+        <ul className="mt-4 grid gap-2 sm:grid-cols-3">
+          {fits.map((f) => (
+            <li key={f.id} className="rounded-xl bg-black/20 p-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="truncate text-[13px] font-semibold text-fg" dir="ltr">{f.id === "reshade" ? "ReShade" : t(`dvr.modsHub.names.${f.id}`)}</span>
+                <FitBadge fit={f.fit} />
+              </div>
+              <p className="mt-1.5 text-[12px] leading-relaxed text-fg-3">{t(`dvr.beauty.why.${f.why}`)}</p>
+            </li>
+          ))}
+        </ul>
+      )}
+      {pending > 0 && <p className="mt-3 text-[12px] text-[var(--dvr-accent-text)]">{t("dvr.beauty.pending", { count: pending })}</p>}
+    </section>
+  )
+}
 
 function Reshade() {
   const t = useT()
@@ -659,6 +750,7 @@ export function DvrMods() {
               {tab === "online" && <PlayTogether />}
               <ManagedElsewhere groups={view?.managed ?? []} />
               <div className="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-3">
+                {tab === "graphics" && <LookForYourPc />}
                 {tab === "graphics" && <Reshade />}
                 {shown.map((m, i) => <ModCard key={m.id} m={m} i={i} state={view?.mods.find((s) => s.id === m.id)} repo={repo} refresh={refresh} />)}
               </div>

@@ -76,6 +76,34 @@ fn check<T>(device: &ID3D12Device, feature: D3D12_FEATURE, data: &mut T) -> bool
     }
 }
 
+pub(super) fn hdr_on() -> Option<bool> {
+    use ::windows::core::Interface;
+    use ::windows::Win32::Graphics::Dxgi::Common::DXGI_COLOR_SPACE_RGB_FULL_G2084_NONE_P2020;
+    use ::windows::Win32::Graphics::Dxgi::IDXGIOutput6;
+    unsafe {
+        let factory = CreateDXGIFactory1::<IDXGIFactory1>().ok()?;
+        let mut i = 0;
+        while let Ok(adapter) = factory.EnumAdapters1(i) {
+            i += 1;
+            let mut j = 0;
+            while let Ok(output) = adapter.EnumOutputs(j) {
+                j += 1;
+                let Ok(output) = output.cast::<IDXGIOutput6>() else {
+                    continue;
+                };
+                let Ok(desc) = output.GetDesc1() else {
+                    continue;
+                };
+                let at = desc.DesktopCoordinates;
+                if desc.AttachedToDesktop.as_bool() && at.left == 0 && at.top == 0 {
+                    return Some(desc.ColorSpace == DXGI_COLOR_SPACE_RGB_FULL_G2084_NONE_P2020);
+                }
+            }
+        }
+        None
+    }
+}
+
 pub(super) fn cards() -> Vec<super::Card> {
     let mut out = Vec::new();
     unsafe {

@@ -467,6 +467,217 @@ pub(crate) fn picks(f: &Facts, defs: &[Def], now: &dyn Fn(&str) -> String) -> Ve
     out
 }
 
+const TOP_VRAM_GB: f64 = 19.0;
+
+pub(crate) fn beauty(
+    f: &Facts,
+    defs: &[Def],
+    hdr: Option<bool>,
+    now: &dyn Fn(&str) -> String,
+) -> Vec<Pick> {
+    let mut out: Vec<Pick> = Vec::new();
+    let mut want = |key: &str, value: &str, why: &'static str| {
+        let Some(def) = defs.iter().find(|d| d.key == key && !d.launch_only) else {
+            return false;
+        };
+        let offered =
+            value == crate::larp_settings::DEFAULT || def.choices.iter().any(|c| c == value);
+        if !offered || out.iter().any(|p| p.key == key) {
+            return false;
+        }
+        out.push(Pick {
+            key: key.to_owned(),
+            value: value.to_owned(),
+            why,
+        });
+        true
+    };
+    let is = |key: &str, value: &str| now(key).eq_ignore_ascii_case(value);
+    let unset = |key: &str| is(key, crate::larp_settings::DEFAULT) || is(key, "off");
+    let family = family(f);
+    let Some(tier) = tier(f.vram_gb) else {
+        return out;
+    };
+    let top = f.vram_gb >= TOP_VRAM_GB;
+    let mut upscaler = now("upscaler");
+    if matches!(family, Family::Rtx(_)) && !is("upscaler", "dlss") {
+        if want("upscaler", "dlss", "rtx") {
+            upscaler = "dlss".to_owned();
+        }
+    } else if unset("upscaler") {
+        match family {
+            Family::Rtx(_) => {}
+            Family::ArcB if want("upscaler", "xess", "arc") => upscaler = "xess".to_owned(),
+            _ => {
+                if want("upscaler", "fsr", "fsrAny") {
+                    upscaler = "fsr".to_owned();
+                }
+            }
+        }
+    }
+    let sixteen_nine = |(w, h): (u32, u32)| w * 9 == h * 16;
+    let mut output = now("resolution").to_ascii_lowercase();
+    let wanted = match f.display {
+        Some((3840, 2160)) if tier == Tier::Gb16 => Some(("3840x2160", "res4k")),
+        Some(screen) if tier >= Tier::Gb12 && screen.1 >= 1440 && sixteen_nine(screen) => {
+            Some(("2560x1440", "res1440"))
+        }
+        _ if tier <= Tier::Gb8 && is("resolution", "3840x2160") => Some(("1920x1080", "res1080")),
+        _ => None,
+    };
+    if let Some((value, why)) = wanted {
+        if want("resolution", value, why) {
+            output = value.to_owned();
+        }
+    }
+    let four_k = output == "3840x2160";
+    let mode = match tier {
+        Tier::Gb8 => Some(("balanced", "modeBalanced")),
+        Tier::Gb12 => Some(("quality", "modeQuality")),
+        Tier::Gb16 if four_k && top => Some(("ultra quality", "modeUltraQuality")),
+        Tier::Gb16 if four_k => Some(("quality", "mode4k")),
+        Tier::Gb16 if top => Some(("native", "modeNative")),
+        Tier::Gb16 => Some(("ultra quality", "modeUltraQuality")),
+        _ if is("upscaler_mode", "ultra performance") => Some(("performance", "noUltraPerf")),
+        _ => None,
+    };
+    let mut native = is("upscaler_mode", "native");
+    if let Some((value, why)) = mode {
+        if want("upscaler_mode", value, why) || is("upscaler_mode", value) {
+            native = value == "native";
+        }
+    }
+    match tier {
+        Tier::Small | Tier::Gb6 => {
+            want("texture_detail", "2 levels down", "tex2");
+        }
+        Tier::Gb8 => {
+            want("texture_detail", "1 level down", "tex1");
+        }
+        _ if !is("texture_detail", "full")
+            && !is("texture_detail", crate::larp_settings::DEFAULT) =>
+        {
+            want("texture_detail", "full", "texFull");
+        }
+        _ => {}
+    }
+    let scaled = !upscaler.eq_ignore_ascii_case("off")
+        && !upscaler.eq_ignore_ascii_case(crate::larp_settings::DEFAULT);
+    if scaled && unset("upscaler_sharpening") {
+        want(
+            "upscaler_sharpening",
+            if native { "0.2" } else { "0.3" },
+            "sharpen",
+        );
+    }
+    let own_frame_generation =
+        matches!(family, Family::Rtx(g) if g >= 40) || matches!(family, Family::Radeon(_));
+    let unlocked = matches!(family, Family::Rtx(_)) && generation_most(f) >= 2;
+    if tier >= Tier::Gb12 && is("frame_generation", crate::larp_settings::DEFAULT) {
+        if own_frame_generation {
+            want("frame_generation", "2x", "fg2x");
+        } else if unlocked {
+            want("frame_generation", "2x", "fgUnlocker");
+        }
+    }
+    match hdr {
+        Some(true) if !is("hdr", "on") => {
+            want("hdr", "on", "hdr");
+        }
+        Some(false) if is("hdr", "on") => {
+            want("hdr", "off", "hdrOff");
+        }
+        _ => {}
+    }
+    if is("ssro_sample_count", "1") {
+        want("ssro_sample_count", crate::larp_settings::DEFAULT, "ssro");
+    }
+    if f.threads > 0 && f.threads <= 8 {
+        want("crowd_density", "75%", "cpuLight");
+        want("traffic_density", "75%", "cpuLight");
+        want("draw_scale", "80%", "cpuLight");
+    }
+    out
+}
+
+pub(crate) fn beauty_tuned(
+    f: &Facts,
+    defs: &[Def],
+    hdr: Option<bool>,
+    m: Option<&Measured>,
+    now: &dyn Fn(&str) -> String,
+) -> Vec<Pick> {
+    let mut out = beauty(f, defs, hdr, now);
+    if let Some(m) = m {
+        adjust(&mut out, m, defs, now);
+        generation_by_measure(&mut out, f, m, defs, now);
+    }
+    out
+}
+
+pub(crate) fn look_hint(
+    hdr: Option<bool>,
+    picks: &[Pick],
+    now: &dyn Fn(&str) -> String,
+) -> Option<&'static str> {
+    if hdr == Some(true) {
+        return None;
+    }
+    let after = |key: &str| {
+        picks
+            .iter()
+            .find(|p| p.key == key)
+            .map(|p| p.value.clone())
+            .unwrap_or_else(|| now(key))
+            .to_ascii_lowercase()
+    };
+    let small = after("resolution")
+        .split('x')
+        .nth(1)
+        .and_then(|h| h.parse::<u32>().ok())
+        .is_some_and(|h| h <= 1080);
+    let soft = matches!(
+        after("upscaler_mode").as_str(),
+        "balanced" | "performance" | "ultra performance"
+    );
+    Some(if small || soft { "sharp" } else { "vivid" })
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub(crate) struct Fit {
+    pub id: &'static str,
+    pub fit: &'static str,
+    pub why: &'static str,
+}
+
+pub(crate) fn fits(f: &Facts, hdr: Option<bool>) -> Vec<Fit> {
+    let roomy = tier(f.vram_gb).map(|t| t >= Tier::Gb12);
+    let reshade = if hdr == Some(true) {
+        ("good", "reshadeHdr")
+    } else {
+        ("best", "reshadeLight")
+    };
+    let mfg = match (family(f), roomy) {
+        (Family::Rtx(_), Some(false)) => ("heavy", "mfg8gb"),
+        (Family::Rtx(g), _) if g < 40 => ("best", "mfgOld"),
+        (Family::Rtx(_), _) => ("good", "mfgMore"),
+        _ => ("no", "mfgRtx"),
+    };
+    let screen = match hdr {
+        Some(true) => ("best", "hdrOn"),
+        Some(false) => ("no", "hdrOff"),
+        None => ("good", "hdrUnknown"),
+    };
+    [
+        ("reshade", reshade),
+        ("mfgUnlocker", mfg),
+        ("hdrLarp", screen),
+    ]
+    .into_iter()
+    .map(|(id, (fit, why))| Fit { id, fit, why })
+    .collect()
+}
+
 pub(crate) fn int8_frame_generation(switches: &str, kit: bool) -> bool {
     let on = |name: &str| {
         switches
@@ -936,6 +1147,177 @@ mod tests {
             display: Some((2560, 1440)),
             ..Facts::default()
         }
+    }
+
+    fn beautiful() -> Vec<Def> {
+        let mut defs = vodka();
+        defs.push(def(
+            "upscaler_sharpening",
+            &["off", "0.1", "0.2", "0.3", "0.4"],
+        ));
+        defs.push(def("hdr", &["off", "on"]));
+        defs
+    }
+
+    fn only(key: &'static str, value: &'static str) -> impl Fn(&str) -> String {
+        move |k: &str| {
+            if k == key {
+                value.to_owned()
+            } else {
+                "default".to_owned()
+            }
+        }
+    }
+
+    #[test]
+    fn the_most_beautiful_picture_stays_inside_the_safe_table() {
+        let defs = beautiful();
+        let small = card("NVIDIA GeForce RTX 5050", Vendor::Nvidia, 8.0);
+        let p = beauty(&small, &defs, None, &fresh);
+        assert_eq!(get(&p, "upscaler"), Some("dlss"));
+        assert_eq!(get(&p, "upscaler_mode"), Some("balanced"));
+        assert_eq!(get(&p, "texture_detail"), Some("1 level down"));
+        assert_eq!(get(&p, "frame_generation"), None);
+        assert_eq!(get(&p, "resolution"), None);
+        assert_eq!(get(&p, "upscaler_sharpening"), Some("0.3"));
+        assert_eq!(get(&p, "hdr"), None);
+        let mid = card("NVIDIA GeForce RTX 4070", Vendor::Nvidia, 12.0);
+        let p = beauty(&mid, &defs, Some(true), &fresh);
+        assert_eq!(get(&p, "upscaler_mode"), Some("quality"));
+        assert_eq!(get(&p, "resolution"), Some("2560x1440"));
+        assert_eq!(get(&p, "frame_generation"), Some("2x"));
+        assert_eq!(get(&p, "hdr"), Some("on"));
+        assert_eq!(get(&p, "texture_detail"), None);
+        let mut big = card("NVIDIA GeForce RTX 4080", Vendor::Nvidia, 16.0);
+        big.display = Some((3840, 2160));
+        let p = beauty(&big, &defs, Some(false), &fresh);
+        assert_eq!(get(&p, "resolution"), Some("3840x2160"));
+        assert_eq!(get(&p, "upscaler_mode"), Some("quality"));
+        assert_eq!(get(&p, "hdr"), None);
+        let top = card("NVIDIA GeForce RTX 4090", Vendor::Nvidia, 24.0);
+        let p = beauty(&top, &defs, None, &fresh);
+        assert_eq!(get(&p, "upscaler_mode"), Some("native"));
+        assert_eq!(get(&p, "upscaler_sharpening"), Some("0.2"));
+        let mut top_4k = top.clone();
+        top_4k.display = Some((3840, 2160));
+        assert_eq!(
+            get(&beauty(&top_4k, &defs, None, &fresh), "upscaler_mode"),
+            Some("ultra quality")
+        );
+        let mut twelve_4k = mid.clone();
+        twelve_4k.display = Some((3840, 2160));
+        assert_eq!(
+            get(&beauty(&twelve_4k, &defs, None, &fresh), "resolution"),
+            Some("2560x1440")
+        );
+        assert_eq!(
+            get(&beauty(&mid, &defs, Some(false), &only("hdr", "on")), "hdr"),
+            Some("off")
+        );
+        assert_eq!(
+            get(
+                &beauty(&mid, &defs, None, &only("upscaler_sharpening", "0.6")),
+                "upscaler_sharpening"
+            ),
+            None
+        );
+        assert_eq!(
+            get(
+                &beauty(&mid, &defs, None, &only("texture_detail", "2 levels down")),
+                "texture_detail"
+            ),
+            Some("full")
+        );
+        let rx = card("AMD Radeon RX 7800 XT", Vendor::Amd, 16.0);
+        let p = beauty(&rx, &defs, None, &fresh);
+        assert_eq!(get(&p, "upscaler"), Some("fsr"));
+        assert_eq!(get(&p, "upscaler_mode"), Some("ultra quality"));
+        assert_eq!(get(&p, "frame_generation"), Some("2x"));
+        let six = card("NVIDIA GeForce RTX 2060", Vendor::Nvidia, 6.0);
+        assert_eq!(
+            get(
+                &beauty(
+                    &six,
+                    &defs,
+                    None,
+                    &only("upscaler_mode", "ultra performance")
+                ),
+                "upscaler_mode"
+            ),
+            Some("performance")
+        );
+        assert_eq!(
+            get(&beauty(&six, &defs, None, &fresh), "texture_detail"),
+            Some("2 levels down")
+        );
+        let mut few = mid.clone();
+        few.threads = 8;
+        assert_eq!(
+            get(&beauty(&few, &defs, None, &fresh), "crowd_density"),
+            Some("75%")
+        );
+        assert!(beauty(&mid, &larp(), Some(true), &fresh)
+            .iter()
+            .all(|p| p.key != "hdr" && p.key != "upscaler_sharpening"));
+    }
+
+    #[test]
+    fn graphics_mods_are_rated_for_the_card_and_the_screen() {
+        let fit = |f: &Facts, hdr: Option<bool>, id: &str| {
+            fits(f, hdr)
+                .into_iter()
+                .find(|x| x.id == id)
+                .map(|x| (x.fit, x.why))
+                .unwrap()
+        };
+        let rtx3080 = card("NVIDIA GeForce RTX 3080", Vendor::Nvidia, 10.0);
+        assert_eq!(fit(&rtx3080, None, "mfgUnlocker"), ("best", "mfgOld"));
+        let rtx5050 = card("NVIDIA GeForce RTX 5050", Vendor::Nvidia, 8.0);
+        assert_eq!(fit(&rtx5050, None, "mfgUnlocker"), ("heavy", "mfg8gb"));
+        let rtx4090 = card("NVIDIA GeForce RTX 4090", Vendor::Nvidia, 24.0);
+        assert_eq!(fit(&rtx4090, None, "mfgUnlocker"), ("good", "mfgMore"));
+        let rx = card("AMD Radeon RX 7800 XT", Vendor::Amd, 16.0);
+        assert_eq!(fit(&rx, None, "mfgUnlocker"), ("no", "mfgRtx"));
+        assert_eq!(fit(&rx, Some(true), "hdrLarp"), ("best", "hdrOn"));
+        assert_eq!(fit(&rx, Some(false), "hdrLarp"), ("no", "hdrOff"));
+        assert_eq!(fit(&rx, None, "hdrLarp"), ("good", "hdrUnknown"));
+        assert_eq!(fit(&rx, Some(true), "reshade"), ("good", "reshadeHdr"));
+        assert_eq!(fit(&rx, Some(false), "reshade"), ("best", "reshadeLight"));
+    }
+
+    #[test]
+    fn the_reshade_look_follows_the_picture() {
+        let p = |pairs: &[(&str, &str)]| {
+            pairs
+                .iter()
+                .map(|(k, v)| Pick {
+                    key: (*k).into(),
+                    value: (*v).into(),
+                    why: "x",
+                })
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(look_hint(Some(true), &[], &fresh), None);
+        assert_eq!(
+            look_hint(None, &p(&[("resolution", "1920x1080")]), &fresh),
+            Some("sharp")
+        );
+        assert_eq!(
+            look_hint(
+                Some(false),
+                &p(&[("resolution", "2560x1440"), ("upscaler_mode", "balanced")]),
+                &fresh
+            ),
+            Some("sharp")
+        );
+        assert_eq!(
+            look_hint(
+                None,
+                &p(&[("resolution", "2560x1440"), ("upscaler_mode", "quality")]),
+                &fresh
+            ),
+            Some("vivid")
+        );
     }
 
     #[test]

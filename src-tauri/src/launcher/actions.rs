@@ -355,9 +355,13 @@ pub(crate) enum Action {
     },
     AutoTune {
         repo: String,
+        #[serde(default)]
+        beauty: bool,
     },
     ApplyAutoTune {
         repo: String,
+        #[serde(default)]
+        beauty: bool,
     },
     UndoAutoTune {
         repo: String,
@@ -1714,8 +1718,8 @@ impl App {
                 self.reveal_controls(&repo)?;
                 Value::Null
             }
-            Action::AutoTune { repo } => self.auto_tune_view(&repo)?,
-            Action::ApplyAutoTune { repo } => self.apply_auto_tune(&repo)?,
+            Action::AutoTune { repo, beauty } => self.auto_tune_view(&repo, beauty)?,
+            Action::ApplyAutoTune { repo, beauty } => self.apply_auto_tune(&repo, beauty)?,
             Action::UndoAutoTune { repo } => self.undo_auto_tune(&repo)?,
             Action::PcChecks => Value::Null,
             Action::SetAutoTune { on } => {
@@ -2741,7 +2745,7 @@ impl App {
         })
     }
 
-    fn auto_tune_view(&self, repo: &str) -> Result<Value, String> {
+    fn auto_tune_view(&self, repo: &str, beauty: bool) -> Result<Value, String> {
         let TuneInputs {
             facts,
             defs,
@@ -2758,7 +2762,17 @@ impl App {
             &workspace(),
             &slug(repo),
         ));
-        let picks = crate::auto_tune::tuned(&facts, &defs, measured.as_ref(), &now);
+        let hdr = crate::platform::hdr_on();
+        let picks = if beauty {
+            crate::auto_tune::beauty_tuned(&facts, &defs, hdr, measured.as_ref(), &now)
+        } else {
+            crate::auto_tune::tuned(&facts, &defs, measured.as_ref(), &now)
+        };
+        let look = if beauty {
+            crate::auto_tune::look_hint(hdr, &picks, &now)
+        } else {
+            None
+        };
         let changes: Vec<Value> = crate::auto_tune::changes(&picks, &now)
             .into_iter()
             .map(|(pick, from)| json!({ "key": pick.key, "from": from, "to": pick.value, "why": pick.why }))
@@ -2788,6 +2802,10 @@ impl App {
             "undo": undo,
             "hags_off": facts.hags_on == Some(false),
             "budget_forced": self.saved.graphics_for(repo).runtime.stream_budget,
+            "beauty": beauty,
+            "hdr": hdr,
+            "fits": crate::auto_tune::fits(&facts, hdr),
+            "look": look,
         }))
     }
 
@@ -2813,7 +2831,7 @@ impl App {
         Some(path?.with_file_name("dvr-budget-was-on.txt"))
     }
 
-    fn apply_auto_tune(&mut self, repo: &str) -> Result<Value, String> {
+    fn apply_auto_tune(&mut self, repo: &str, beauty: bool) -> Result<Value, String> {
         refuse_while_job(self.job_running().0)?;
         if self.larp_game_running(repo) {
             return Err(msg!(
@@ -2839,13 +2857,21 @@ impl App {
         let now = |key: &str| crate::larp_settings::current(&text, key);
         let measured_path = crate::auto_tune::measured_path(&workspace(), &slug(repo));
         let measured = crate::auto_tune::read_measured(&measured_path);
-        let picks: Vec<crate::auto_tune::Pick> = crate::auto_tune::changes(
-            &crate::auto_tune::tuned(&facts, &defs, measured.as_ref(), &now),
-            &now,
-        )
-        .into_iter()
-        .map(|(pick, _)| pick)
-        .collect();
+        let wanted = if beauty {
+            crate::auto_tune::beauty_tuned(
+                &facts,
+                &defs,
+                crate::platform::hdr_on(),
+                measured.as_ref(),
+                &now,
+            )
+        } else {
+            crate::auto_tune::tuned(&facts, &defs, measured.as_ref(), &now)
+        };
+        let picks: Vec<crate::auto_tune::Pick> = crate::auto_tune::changes(&wanted, &now)
+            .into_iter()
+            .map(|(pick, _)| pick)
+            .collect();
         let mut graphics = self.saved.graphics_for(repo);
         if graphics.runtime.stream_budget {
             graphics.runtime.stream_budget = false;
@@ -2872,7 +2898,7 @@ impl App {
             crate::auto_tune::write_measured(&measured_path, &measured);
         }
         self.saved.auto_tune_off = false;
-        self.auto_tune_view(repo)
+        self.auto_tune_view(repo, beauty)
     }
 
     fn undo_auto_tune(&mut self, repo: &str) -> Result<Value, String> {
@@ -2898,7 +2924,7 @@ impl App {
                 "There is nothing to undo: DVR has not changed these settings."
             ));
         }
-        self.auto_tune_view(repo)
+        self.auto_tune_view(repo, false)
     }
 
     pub(crate) fn hardware(&self) -> crate::known_problems::Hardware {

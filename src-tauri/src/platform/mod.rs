@@ -407,6 +407,17 @@ pub(crate) struct Card {
     pub memory: u64,
 }
 
+pub(crate) fn hdr_on() -> Option<bool> {
+    #[cfg(windows)]
+    {
+        d3d12::hdr_on()
+    }
+    #[cfg(not(windows))]
+    {
+        None
+    }
+}
+
 pub(crate) fn cards() -> Vec<Card> {
     #[cfg(windows)]
     {

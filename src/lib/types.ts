@@ -95,6 +95,15 @@ export interface AutoTuneView {
   hags_off: boolean
   budget_forced: boolean
   measured?: { fps: number; low: number | null; vram: number | null; busy: number | null; minutes: number } | null
+  beauty?: boolean
+  hdr?: boolean | null
+  fits?: GraphicsFit[]
+  look?: "sharp" | "vivid" | null
+}
+export interface GraphicsFit {
+  id: "reshade" | "mfgUnlocker" | "hdrLarp"
+  fit: "best" | "good" | "heavy" | "no"
+  why: "reshadeLight" | "reshadeHdr" | "mfgOld" | "mfgMore" | "mfg8gb" | "mfgRtx" | "hdrOn" | "hdrOff" | "hdrUnknown"
 }
 export type RuntimeControls = "auto" | "keyboard" | "xbox" | "playstation"
 
@@ -1007,8 +1016,8 @@ export type Action =
   | { type: "reset_controls"; repo: string }
   | { type: "restore_controls"; repo: string }
   | { type: "reveal_controls"; repo: string }
-  | { type: "auto_tune"; repo: string }
-  | { type: "apply_auto_tune"; repo: string }
+  | { type: "auto_tune"; repo: string; beauty?: boolean }
+  | { type: "apply_auto_tune"; repo: string; beauty?: boolean }
   | { type: "undo_auto_tune"; repo: string }
   | { type: "set_auto_tune"; on: boolean }
   | { type: "pc_checks" }
