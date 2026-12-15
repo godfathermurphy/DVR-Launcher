@@ -3,7 +3,7 @@ import { useBoardPercent, useLeaderboard, useTopForYou } from "./leaderboard"
 import { FAMILY_NAMES, familyOf } from "./port-family"
 import { welcomePicks } from "./welcome-picks"
 import { motion } from "motion/react"
-import { useMemo, useState } from "react"
+import { useId, useMemo, useState } from "react"
 import { Check, ChevronDown, Flame, History, Layers, Puzzle, RefreshCw, Sparkles, Star, Trophy } from "lucide-react"
 import { Dialog } from "@/components/ui/dialog"
 import { VersionsList, foundPort, hasVersions } from "@/features/library/versions-list"
@@ -161,31 +161,58 @@ function FamilyCard({ p }: { p: Project }) {
 }
 
 function SeriesSGlyph({ className }: { className?: string }) {
+  const id = "s" + useId().replace(/[^a-zA-Z0-9]/g, "")
   return (
-    <svg viewBox="0 0 40 40" className={className} aria-hidden>
-      <path d="M9 11.2 22.6 7.4 27.4 8.6 13.8 12.4Z" fill="#ffffff" />
-      <path d="M9 11.2 13.8 12.4 13.8 34.2 9 33Z" fill="#c9c9c4" />
-      <path d="M13.8 12.4 27.4 8.6 27.4 30.4 13.8 34.2Z" fill="#ecece8" />
-      <ellipse cx="20.6" cy="18.4" rx="4.9" ry="5.4" transform="rotate(-15 20.6 18.4)" fill="#141416" />
-      <ellipse cx="20.6" cy="18.4" rx="3.3" ry="3.7" transform="rotate(-15 20.6 18.4)" fill="none" stroke="#2c2c31" strokeWidth="0.9" />
-      <path d="M10.2 30.3 12.6 30.9" stroke="#8d8d88" strokeWidth="0.9" strokeLinecap="round" />
-      <path d="M9 11.2 13.8 12.4 27.4 8.6" fill="none" stroke="#ffffff" strokeOpacity="0.9" strokeWidth="0.5" />
+    <svg viewBox="0 0 48 48" className={className} aria-hidden>
+      <defs>
+        <radialGradient id={`${id}v`} cx="0.45" cy="0.4" r="0.65">
+          <stop offset="0" stopColor="#26262b" />
+          <stop offset="1" stopColor="#0b0b0d" />
+        </radialGradient>
+      </defs>
+      <ellipse cx="24" cy="46.6" rx="11" ry="1.3" fill="#000" opacity="0.45" />
+      <polygon points="25.30,46.50 15.93,42.57 15.93,8.46 25.30,12.39" fill="#f1f1ed" />
+      <polygon points="25.30,46.50 32.07,45.35 32.07,11.24 25.30,12.39" fill="#cfcfca" />
+      <polygon points="25.30,12.39 32.07,11.24 22.70,7.31 15.93,8.46" fill="#ffffff" />
+      <g transform="matrix(-0.0620 -0.0260 0 -0.1240 25.30 46.50)">
+        <circle cx="75.5" cy="188" r="55" fill={`url(#${id}v)`} />
+        <circle cx="75.5" cy="188" r="41" fill="none" stroke="#34343a" strokeWidth="3" />
+      </g>
+      <g transform="matrix(0.1067 -0.0181 0 -0.1240 25.30 46.50)">
+        <circle cx="31.75" cy="257" r="6.5" fill="#e9e9e5" stroke="#9c9c97" strokeWidth="2" />
+        <rect x="24.5" y="19" width="14.5" height="5" rx="1" fill="#2c2c30" />
+        <circle cx="31.75" cy="34" r="2.6" fill="#a9a9a4" />
+      </g>
     </svg>
   )
 }
 
 function SeriesXGlyph({ className }: { className?: string }) {
+  const id = "x" + useId().replace(/[^a-zA-Z0-9]/g, "")
   return (
-    <svg viewBox="0 0 40 40" className={className} aria-hidden>
-      <path d="M10 9.6 20.8 6.6 30 8.4 19.2 11.4Z" fill="#2a2a2f" />
-      <ellipse cx="20" cy="9" rx="6.6" ry="1.9" transform="rotate(-6 20 9)" fill="#0b0b0d" />
-      <ellipse cx="20" cy="9" rx="5.2" ry="1.35" transform="rotate(-6 20 9)" fill="#2f8f43" opacity="0.85" />
-      <path d="M10 9.6 19.2 11.4 19.2 35.4 10 33.6Z" fill="#1b1b1f" />
-      <path d="M19.2 11.4 30 8.4 30 32.4 19.2 35.4Z" fill="#111114" />
-      <path d="M10 9.6 19.2 11.4 30 8.4" fill="none" stroke="#5a5a62" strokeWidth="0.6" />
-      <path d="M19.2 11.4 19.2 35.4" stroke="#3a3a41" strokeWidth="0.5" />
-      <circle cx="12.6" cy="14.4" r="0.95" fill="#e8e8ec" />
-      <path d="M11.4 31.4 13.6 31.8" stroke="#4a4a52" strokeWidth="0.8" strokeLinecap="round" />
+    <svg viewBox="0 0 48 48" className={className} aria-hidden>
+      <defs>
+        <radialGradient id={`${id}g`} cx="0.5" cy="0.5" r="0.6">
+          <stop offset="0" stopColor="#3fae57" />
+          <stop offset="1" stopColor="#123b1b" />
+        </radialGradient>
+      </defs>
+      <ellipse cx="24" cy="46.6" rx="15" ry="1.5" fill="#000" opacity="0.5" />
+      <polygon points="20.63,46.50 11.27,42.57 11.27,5.24 20.63,9.17" fill="#17171c" />
+      <polygon points="20.63,46.50 36.73,43.76 36.73,6.43 20.63,9.17" fill="#24242a" />
+      <polygon points="20.63,9.17 36.73,6.43 27.37,2.50 11.27,5.24" fill="#33333a" />
+      <g transform="matrix(0.1067 -0.0181 -0.0620 -0.0260 20.63 9.17)">
+        <circle cx="75.5" cy="75.5" r="62" fill="#09090b" />
+        <circle cx="75.5" cy="75.5" r="51" fill={`url(#${id}g)`} opacity="0.9" />
+      </g>
+      <g transform="matrix(0.1067 -0.0181 0 -0.1240 20.63 46.50)">
+        <circle cx="21" cy="283" r="7.5" fill="#ececf1" />
+        <rect x="13" y="40" width="2.4" height="170" rx="1.2" fill="#323238" />
+        <rect x="128" y="19" width="12" height="4.5" rx="1" fill="#34343a" />
+        <circle cx="116" cy="21" r="2.4" fill="#4a4a52" />
+      </g>
+      <polyline points="11.27,5.24 20.63,9.17 36.73,6.43" fill="none" stroke="#6a6a75" strokeWidth="0.4" />
+      <line x1="20.63" y1="9.17" x2="20.63" y2="46.5" stroke="#4a4a53" strokeWidth="0.45" />
     </svg>
   )
 }
@@ -214,8 +241,8 @@ function ConsolePicker({ p }: { p: Project }) {
           >
             {suggestS === seriesS && <span className="absolute -top-2.5 end-3 z-10 rounded-full bg-[var(--dvr-accent)] px-2 py-px text-[10px] leading-4 font-bold whitespace-nowrap text-white shadow-[0_2px_8px_rgb(0_0_0/0.45)]">{t("dvr.console.yours")}</span>}
             {on && <motion.span layoutId={`console-${p.repo}`} transition={{ type: "spring", stiffness: 520, damping: 40 }} className="absolute inset-0 rounded-xl bg-white/[0.085] shadow-[inset_0_0_0_1px_rgb(var(--dvr-accent-rgb)/0.6)]" />}
-            <span className={cn("relative grid size-12 shrink-0 place-items-center rounded-[13px] bg-[linear-gradient(180deg,rgb(255_255_255/0.09),rgb(255_255_255/0.02))] ring-1 transition", on ? "ring-[rgb(var(--dvr-accent-rgb)/0.45)]" : "opacity-75 ring-white/[0.08] group-hover:opacity-100")}>
-              <Glyph className="size-11 drop-shadow-[0_3px_4px_rgb(0_0_0/0.5)]" />
+            <span className={cn("relative grid size-14 shrink-0 place-items-center rounded-[14px] bg-[linear-gradient(180deg,rgb(255_255_255/0.09),rgb(255_255_255/0.02))] ring-1 transition", on ? "ring-[rgb(var(--dvr-accent-rgb)/0.45)]" : "opacity-90 ring-white/[0.08] group-hover:opacity-100")}>
+              <Glyph className="size-12" />
             </span>
             <span className="relative min-w-0 flex-1">
               <span className={cn("block font-display text-[16px] leading-5 font-extrabold whitespace-nowrap transition-colors", on ? "text-fg" : "text-fg-2")} dir="ltr">{seriesS ? "Series S" : "Series X"}</span>
