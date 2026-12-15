@@ -347,6 +347,23 @@ export interface Project {
     keep_game_settings: boolean
     notes: string
   }
+  cache_from?: CacheSource[]
+}
+
+export type CacheWay = "move" | "copy"
+
+export interface CacheSource {
+  path: string
+  launcher: string
+  label: string
+  same_drive: boolean
+}
+
+export interface CacheOffer {
+  target: string
+  drive: string
+  free: number | null
+  sources: (CacheSource & { files: number; bytes: number; room: boolean })[]
 }
 
 export type RunnerKind = "none" | "crossover" | "wine" | "proton"
@@ -448,6 +465,7 @@ export interface Snapshot {
     stage: string
     stage_kind: StageKind
     failed: boolean
+    stopped?: boolean
     stoppable: boolean
     progress: JobProgress | null
     left_secs?: number | null
@@ -495,7 +513,7 @@ export interface JobProgress {
   failed: number
 }
 
-export type ProgressPhase = "receiving" | "resolving" | "checking_out" | "compiling" | "translating" | "pipelines" | "storing"
+export type ProgressPhase = "receiving" | "resolving" | "checking_out" | "compiling" | "translating" | "pipelines" | "storing" | "copying"
 
 export type StageKind =
   | "update_failed"
@@ -851,6 +869,9 @@ export type Action =
   | { type: "confirm_preset"; repo: string; index: number | null }
   | { type: "start_with_save"; repo: string; choice: SaveChoice }
   | { type: "warm"; repo: string }
+  | { type: "cache_offer"; repo: string }
+  | { type: "take_cache"; repo: string; from: string; how: CacheWay }
+  | { type: "skip_cache_offer"; repo: string }
   | { type: "bench_send"; repo: string; at: number; note?: string }
   | { type: "open_own_launcher"; repo: string }
   | { type: "fix"; repo: string }

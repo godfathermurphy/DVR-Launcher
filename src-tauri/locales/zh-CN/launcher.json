@@ -456,5 +456,18 @@
   "This update was taken off the releases page, so it was not installed. DVR is checking which release is current now.": "这个更新已从发布页面撤下，因此没有安装。DVR 正在确认当前是哪个版本。",
   "Windows needs a restart to finish this install. Restart the PC, then check again.": "Windows 需要重启才能完成这次安装。请重启电脑，然后按“重新检查”。",
   "winget could not install this runtime (exit code {code}); the log has winget's own message.": "winget 无法安装这个运行组件（退出代码 {code}）；winget 自己的信息写在日志里。",
-  "winget, Windows' package installer, could not start. Update App Installer from the Microsoft Store, then try again.": "Windows 的软件包安装程序 winget 无法启动。请从 Microsoft Store 更新“应用安装程序”，然后再试。"
+  "winget, Windows' package installer, could not start. Update App Installer from the Microsoft Store, then try again.": "Windows 的软件包安装程序 winget 无法启动。请从 Microsoft Store 更新“应用安装程序”，然后再试。",
+  "That shader cache is not offered for this port any more.": "这个着色器缓存已不再提供给此移植版。",
+  "That shader cache is no longer there, so nothing was changed.": "这个着色器缓存已经不在了，因此没有做任何更改。",
+  "This port's shader cache folder is not empty any more, so nothing was changed.": "此移植版的着色器缓存文件夹已不再是空的，因此没有做任何更改。",
+  "That shader cache is on another drive, so it can only be copied. Nothing was changed.": "这个着色器缓存在另一个磁盘上，因此只能复制。没有做任何更改。",
+  "There is not enough free space on {drive}: the shader cache needs {need} GB and {free} GB is free. Nothing was copied. Free some space, then try again.": "{drive} 上的可用空间不足：着色器缓存需要 {need} GB，可用 {free} GB。没有复制任何内容。请先腾出一些空间，然后再试一次。",
+  "The shader cache changed while it was being copied, so the copy was removed and nothing was changed. Close the other launcher and its game, then try again.": "着色器缓存在复制过程中发生了变化，因此已删除副本，没有做任何更改。请关闭另一个启动器及其游戏，然后再试一次。",
+  "The drive filled up while the shader cache was being copied, so the copy was removed and nothing was changed. Free some space, then try again.": "复制着色器缓存时磁盘已满，因此已删除副本，没有做任何更改。请先腾出一些空间，然后再试一次。",
+  "The shader cache could not be brought over ({error}), so nothing was changed.": "无法迁移着色器缓存（{error}），因此没有做任何更改。",
+  "Moving the shader cache": "正在移动着色器缓存",
+  "Copying the shader cache": "正在复制着色器缓存",
+  "{program} is still running, and it uses that shader cache. Close it, then try again: nothing was changed.": "{program} 仍在运行，并且正在使用这个着色器缓存。请关闭它，然后再试一次：没有做任何更改。",
+  "Shader cache moved: ready to play": "着色器缓存已移动：可以开始游戏",
+  "Shader cache copied: ready to play": "着色器缓存已复制：可以开始游戏"
 }

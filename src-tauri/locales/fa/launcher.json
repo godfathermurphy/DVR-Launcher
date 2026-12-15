@@ -456,5 +456,18 @@
   "This update was taken off the releases page, so it was not installed. DVR is checking which release is current now.": "این به‌روزرسانی از صفحهٔ نسخه‌ها برداشته شد، برای همین نصب نشد. DVR در حال بررسی است که نسخهٔ فعلی کدام است.",
   "Windows needs a restart to finish this install. Restart the PC, then check again.": "Windows برای تمام کردن این نصب باید دوباره راه‌اندازی شود. رایانه را دوباره راه‌اندازی کنید و سپس «بررسی دوباره» را بزنید.",
   "winget could not install this runtime (exit code {code}); the log has winget's own message.": "winget نتوانست این پیش‌نیاز را نصب کند (کد خروج {code})؛ پیام خود winget در گزارش آمده است.",
-  "winget, Windows' package installer, could not start. Update App Installer from the Microsoft Store, then try again.": "winget، نصب‌کنندهٔ بسته‌های Windows، اجرا نشد. App Installer را از Microsoft Store به‌روز کنید و دوباره امتحان کنید."
+  "winget, Windows' package installer, could not start. Update App Installer from the Microsoft Store, then try again.": "winget، نصب‌کنندهٔ بسته‌های Windows، اجرا نشد. App Installer را از Microsoft Store به‌روز کنید و دوباره امتحان کنید.",
+  "That shader cache is not offered for this port any more.": "این کش شیدر دیگر برای این پورت پیشنهاد نمی‌شود.",
+  "That shader cache is no longer there, so nothing was changed.": "این کش شیدر دیگر وجود ندارد، برای همین چیزی تغییر نکرد.",
+  "This port's shader cache folder is not empty any more, so nothing was changed.": "پوشهٔ کش شیدر این پورت دیگر خالی نیست، برای همین چیزی تغییر نکرد.",
+  "That shader cache is on another drive, so it can only be copied. Nothing was changed.": "این کش شیدر روی درایو دیگری است و فقط می‌شود آن را کپی کرد. چیزی تغییر نکرد.",
+  "There is not enough free space on {drive}: the shader cache needs {need} GB and {free} GB is free. Nothing was copied. Free some space, then try again.": "فضای آزاد کافی روی {drive} نیست: کش شیدر {need} GB نیاز دارد و {free} GB آزاد است. چیزی کپی نشد. کمی فضا آزاد کنید و دوباره امتحان کنید.",
+  "The shader cache changed while it was being copied, so the copy was removed and nothing was changed. Close the other launcher and its game, then try again.": "کش شیدر هنگام کپی تغییر کرد، برای همین کپی پاک شد و چیزی تغییر نکرد. لانچر دیگر و بازی‌اش را ببندید و دوباره امتحان کنید.",
+  "The drive filled up while the shader cache was being copied, so the copy was removed and nothing was changed. Free some space, then try again.": "درایو هنگام کپی کش شیدر پر شد، برای همین کپی پاک شد و چیزی تغییر نکرد. کمی فضا آزاد کنید و دوباره امتحان کنید.",
+  "The shader cache could not be brought over ({error}), so nothing was changed.": "کش شیدر منتقل نشد ({error})، برای همین چیزی تغییر نکرد.",
+  "Moving the shader cache": "در حال جابه‌جایی کش شیدر",
+  "Copying the shader cache": "در حال کپی کش شیدر",
+  "{program} is still running, and it uses that shader cache. Close it, then try again: nothing was changed.": "{program} هنوز در حال اجراست و از این کش شیدر استفاده می‌کند. آن را ببندید و دوباره امتحان کنید: چیزی تغییر نکرد.",
+  "Shader cache moved: ready to play": "کش شیدر جابه‌جا شد: آمادهٔ بازی",
+  "Shader cache copied: ready to play": "کش شیدر کپی شد: آمادهٔ بازی"
 }

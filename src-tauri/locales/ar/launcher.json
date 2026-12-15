@@ -456,5 +456,18 @@
   "This update was taken off the releases page, so it was not installed. DVR is checking which release is current now.": "هالتحديث انشال من صفحة الإصدارات، فما تركّب. DVR يشيك الحين أي إصدار هو الحالي.",
   "Windows needs a restart to finish this install. Restart the PC, then check again.": "الويندوز يحتاج إعادة تشغيل عشان يكمّل هالتثبيت. أعد تشغيل الجهاز، وبعدين اضغط افحص مرة ثانية.",
   "winget could not install this runtime (exit code {code}); the log has winget's own message.": "winget ما قدر يثبّت هالمتطلب (رقم الخروج {code})؛ رسالة winget نفسها مكتوبة بالسجل.",
-  "winget, Windows' package installer, could not start. Update App Installer from the Microsoft Store, then try again.": "winget، مثبّت الحزم حق الويندوز، ما قدر يشتغل. حدّث App Installer من Microsoft Store، وبعدين جرّب مرة ثانية."
+  "winget, Windows' package installer, could not start. Update App Installer from the Microsoft Store, then try again.": "winget، مثبّت الحزم حق الويندوز، ما قدر يشتغل. حدّث App Installer من Microsoft Store، وبعدين جرّب مرة ثانية.",
+  "That shader cache is not offered for this port any more.": "كاش الشيدرات هذا ما عاد متاح لهالبورت.",
+  "That shader cache is no longer there, so nothing was changed.": "كاش الشيدرات هذا ما عاد موجود، فما تغيّر شي.",
+  "This port's shader cache folder is not empty any more, so nothing was changed.": "مجلد كاش الشيدرات حق هالبورت ما عاد فاضي، فما تغيّر شي.",
+  "That shader cache is on another drive, so it can only be copied. Nothing was changed.": "كاش الشيدرات هذا على قرص ثاني، فما ينفع إلا ننسخه. ما تغيّر شي.",
+  "There is not enough free space on {drive}: the shader cache needs {need} GB and {free} GB is free. Nothing was copied. Free some space, then try again.": "ما فيه مساحة فاضية كافية في {drive}: كاش الشيدرات يحتاج {need} جيقا والفاضي {free} جيقا. ما انتسخ شي. فضّ شوية مساحة، وبعدين جرّب مرة ثانية.",
+  "The shader cache changed while it was being copied, so the copy was removed and nothing was changed. Close the other launcher and its game, then try again.": "كاش الشيدرات تغيّر وقت النسخ، فحذفنا النسخة وما تغيّر شي. سكّر اللانشر الثاني ولعبته، وبعدين جرّب مرة ثانية.",
+  "The drive filled up while the shader cache was being copied, so the copy was removed and nothing was changed. Free some space, then try again.": "القرص تعبّى وقت نسخ كاش الشيدرات، فحذفنا النسخة وما تغيّر شي. فضّ شوية مساحة، وبعدين جرّب مرة ثانية.",
+  "The shader cache could not be brought over ({error}), so nothing was changed.": "ما قدرنا نجيب كاش الشيدرات ({error})، فما تغيّر شي.",
+  "Moving the shader cache": "ينقل كاش الشيدرات",
+  "Copying the shader cache": "ينسخ كاش الشيدرات",
+  "{program} is still running, and it uses that shader cache. Close it, then try again: nothing was changed.": "{program} للحين شغّال ويستخدم كاش الشيدرات هذا. سكّره، وبعدين جرّب مرة ثانية: ما تغيّر شي.",
+  "Shader cache moved: ready to play": "انتقل كاش الشيدرات: جاهز للعب",
+  "Shader cache copied: ready to play": "انتسخ كاش الشيدرات: جاهز للعب"
 }

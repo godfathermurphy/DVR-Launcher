@@ -10,6 +10,7 @@ export default {
     translating: "Shader vorbereiten",
     pipelines: "Pipelines vorbereiten",
     storing: "Pipelines speichern",
+    copying: "Shader kopieren",
   },
   count: "{phase} · {done} von {total}",
   counted: "{phase} · {done}",

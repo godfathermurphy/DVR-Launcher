@@ -85,6 +85,17 @@ pub(crate) enum Action {
     Warm {
         repo: String,
     },
+    CacheOffer {
+        repo: String,
+    },
+    TakeCache {
+        repo: String,
+        from: String,
+        how: super::start_fixes::How,
+    },
+    SkipCacheOffer {
+        repo: String,
+    },
     OpenOwnLauncher {
         repo: String,
     },
@@ -590,6 +601,7 @@ impl App {
                 | Action::ConfirmPreset { .. }
                 | Action::StartWithSave { .. }
                 | Action::Warm { .. }
+                | Action::TakeCache { .. }
                 | Action::Fix { .. }
                 | Action::ClearShaderCache { .. }
                 | Action::Rollback { .. }
@@ -812,6 +824,15 @@ impl App {
             Action::Warm { repo } => {
                 let p = self.project(&repo)?;
                 self.start(&ctx, p, Kind::Warm);
+                Value::Null
+            }
+            Action::CacheOffer { repo } => serde_json::to_value(self.cache_plan(&repo)?.measure()?)
+                .map_err(|error| error.to_string())?,
+            Action::TakeCache { repo, from, how } => {
+                json!({ "generation": self.take_cache(&repo, &from, how)? })
+            }
+            Action::SkipCacheOffer { repo } => {
+                self.decline_cache_offer(&repo)?;
                 Value::Null
             }
             Action::OpenOwnLauncher { repo } => {

@@ -456,5 +456,18 @@
   "This update was taken off the releases page, so it was not installed. DVR is checking which release is current now.": "Dieses Update wurde von der Release-Seite entfernt, deshalb wurde es nicht installiert. DVR prüft gerade, welche Version aktuell ist.",
   "Windows needs a restart to finish this install. Restart the PC, then check again.": "Windows muss neu starten, um diese Installation abzuschließen. Starte den PC neu und drücke dann auf Erneut prüfen.",
   "winget could not install this runtime (exit code {code}); the log has winget's own message.": "winget konnte diese Laufzeitkomponente nicht installieren (Exit-Code {code}); die eigene Meldung von winget steht im Protokoll.",
-  "winget, Windows' package installer, could not start. Update App Installer from the Microsoft Store, then try again.": "winget, der Paket-Installer von Windows, konnte nicht starten. Aktualisiere den App-Installer im Microsoft Store und versuche es dann erneut."
+  "winget, Windows' package installer, could not start. Update App Installer from the Microsoft Store, then try again.": "winget, der Paket-Installer von Windows, konnte nicht starten. Aktualisiere den App-Installer im Microsoft Store und versuche es dann erneut.",
+  "That shader cache is not offered for this port any more.": "Dieser Shader-Cache wird für diesen Port nicht mehr angeboten.",
+  "That shader cache is no longer there, so nothing was changed.": "Dieser Shader-Cache ist nicht mehr da, deshalb wurde nichts geändert.",
+  "This port's shader cache folder is not empty any more, so nothing was changed.": "Der Shader-Cache-Ordner dieses Ports ist nicht mehr leer, deshalb wurde nichts geändert.",
+  "That shader cache is on another drive, so it can only be copied. Nothing was changed.": "Dieser Shader-Cache liegt auf einem anderen Laufwerk und kann nur kopiert werden. Es wurde nichts geändert.",
+  "There is not enough free space on {drive}: the shader cache needs {need} GB and {free} GB is free. Nothing was copied. Free some space, then try again.": "Auf {drive} ist nicht genug Platz frei: Der Shader-Cache braucht {need} GB, frei sind {free} GB. Es wurde nichts kopiert. Mach etwas Platz frei und versuche es dann erneut.",
+  "The shader cache changed while it was being copied, so the copy was removed and nothing was changed. Close the other launcher and its game, then try again.": "Der Shader-Cache hat sich beim Kopieren verändert, deshalb wurde die Kopie entfernt und nichts geändert. Schließe den anderen Launcher und sein Spiel und versuche es dann erneut.",
+  "The drive filled up while the shader cache was being copied, so the copy was removed and nothing was changed. Free some space, then try again.": "Das Laufwerk wurde beim Kopieren des Shader-Caches voll, deshalb wurde die Kopie entfernt und nichts geändert. Mach etwas Platz frei und versuche es dann erneut.",
+  "The shader cache could not be brought over ({error}), so nothing was changed.": "Der Shader-Cache konnte nicht übernommen werden ({error}), deshalb wurde nichts geändert.",
+  "Moving the shader cache": "Shader-Cache wird verschoben",
+  "Copying the shader cache": "Shader-Cache wird kopiert",
+  "{program} is still running, and it uses that shader cache. Close it, then try again: nothing was changed.": "{program} läuft noch und nutzt diesen Shader-Cache. Schließe es und versuche es dann erneut: Es wurde nichts geändert.",
+  "Shader cache moved: ready to play": "Shader-Cache verschoben: bereit zum Spielen",
+  "Shader cache copied: ready to play": "Shader-Cache kopiert: bereit zum Spielen"
 }

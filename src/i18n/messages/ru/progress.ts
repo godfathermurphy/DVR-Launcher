@@ -10,6 +10,7 @@ export default {
     translating: "Подготовка шейдеров",
     pipelines: "Подготовка конвейеров",
     storing: "Сохранение конвейеров",
+    copying: "Копирование шейдеров",
   },
   count: "{phase} · {done} из {total}",
   counted: "{phase} · {done}",

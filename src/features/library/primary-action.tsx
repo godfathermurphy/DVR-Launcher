@@ -51,7 +51,13 @@ function busy(job: Snapshot["job"]): ActionState {
 
 const ALWAYS_ALLOW_TOLD = "vilauncher.vicemods-always-allow-told"
 
-export async function startPlay(repo: string): Promise<boolean> {
+export async function startPlay(repo: string, { cacheAsked = false }: { cacheAsked?: boolean } = {}): Promise<boolean> {
+  const before = useStore.getState()
+  const offered = before.snap ? allProjects(before.snap).find((x) => x.repo === repo)?.cache_from?.length : 0
+  if (!cacheAsked && offered && !before.snap?.job.running) {
+    before.open({ kind: "cache", repo })
+    return true
+  }
   const next = await run<PlayNext>({ type: "play", repo })
   if (!next) return false
   const open = useStore.getState().open

@@ -193,6 +193,7 @@ pub(crate) struct ProjectView {
     vicemods: Option<crate::vicemods_bridge::BuildView>,
     activity: Option<ActivityView>,
     launch: LaunchView,
+    cache_from: Vec<super::start_fixes::CacheSource>,
 }
 
 #[derive(Serialize)]
@@ -436,6 +437,7 @@ struct JobView {
     stage: String,
     stage_kind: &'static str,
     failed: bool,
+    stopped: bool,
     stoppable: bool,
     progress: Option<crate::progress::Progress>,
     left_secs: Option<u64>,
@@ -484,6 +486,7 @@ impl From<&Job> for JobView {
                 stage_kind(&job.stage)
             },
             failed: job.failed,
+            stopped: job.stopped,
             stoppable: job.running && job.stoppable,
             progress: job.running.then(|| job.progress.view()).flatten(),
             left_secs: job.running.then(|| job.progress.left_secs()).flatten(),
@@ -1087,6 +1090,11 @@ impl App {
                 graphics_override: launch.is_some_and(|l| l.graphics.is_some()),
                 keep_game_settings: launch.is_some_and(|l| l.keep_game_settings),
                 notes: launch.map(|l| l.notes.clone()).unwrap_or_default(),
+            },
+            cache_from: if installed {
+                self.cache_from(p)
+            } else {
+                Vec::new()
             },
         }
     }

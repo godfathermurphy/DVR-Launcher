@@ -7,6 +7,7 @@ export default {
     translating: "يجهّز الشيدرات",
     pipelines: "يجهّز خطوط الرسم",
     storing: "يحفظ خطوط الرسم",
+    copying: "ينسخ الشيدرات",
   },
   count: "{phase} · {done} من {total}",
   counted: "{phase} · {done}",

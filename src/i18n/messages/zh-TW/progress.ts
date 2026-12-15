@@ -10,6 +10,7 @@ export default {
     translating: "正在準備著色器",
     pipelines: "正在準備管線",
     storing: "正在儲存管線",
+    copying: "正在複製著色器",
   },
   count: "{phase} · {done} / {total}",
   counted: "{phase} · {done}",
