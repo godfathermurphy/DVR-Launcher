@@ -209,6 +209,7 @@ export default {
     "label": "Projekt",
     "overview": "Übersicht",
     "graphics": "Grafik",
+    "controls": "Steuerung",
     "launch": "Startoptionen",
     "notes": "Notizen",
     "activity": "Aktivität",
@@ -321,6 +322,30 @@ export default {
       "sourceYours": "Aus deinen eigenen Sitzungen auf diesem PC",
       "sourceBoard": "Von Spielern mit einer Karte desselben Herstellers (PortWatch)"
     }
+  },
+  "controls": {
+    "title": "Tastatur und Maus",
+    "lead": "Die PC-Tasten und die Maus von GTA V für diesen Port. Sie sind für das Controller-Layout „Classic“ des Spiels gemacht: Stelle es in den Einstellungen des Spiels ein.",
+    "builtIn": "Dieser Port nutzt schon die PC-Tasten von GTA V.",
+    "unknown": "DVR kennt die Tastendatei dieses Ports nicht, deshalb behält der Port seine eigenen Tasten.",
+    "install": "Installiere den Port, um seine Steuerung einzustellen.",
+    "preset": "GTA-V-Stil",
+    "presetFile": "DVR führt für diesen Port eine eigene Tastendatei, und der Port liest sie von dort. Deine eigenen Tastendateien bleiben unverändert.",
+    "presetSwitches": "Schaltet die eigenen GTA-V-Tasten des Ports mit seiner 1:1-Mauskamera ein.",
+    "sensitivity": "Mausempfindlichkeit",
+    "sensitivityHint": "1.00 ist die eigene Geschwindigkeit des Ports.",
+    "live": "Änderungen erreichen das Spiel schon, während du spielst.",
+    "pointer": "Dieser Port dreht die Kamera mit dem Windows-Mauszeiger: Schalte „Zeigerbeschleunigung verbessern“ in Windows aus, damit das Zielen ruhig bleibt.",
+    "file": "Tastendatei",
+    "open": "Öffnen",
+    "reset": "Zurücksetzen",
+    "resetDone": "Der GTA-V-Stil ist zurück. Die alte Datei liegt als Sicherung daneben.",
+    "restore": "Wiederherstellen",
+    "restored": "Die vorherige Tastendatei ist zurück.",
+    "own": "Deine eigene Tastendatei bleibt, wie sie ist, und wird wieder genutzt, wenn der GTA-V-Stil aus ist: {path}",
+    "taken": "Deine Startschalter setzen {name}, deshalb wird deine eigene Tastendatei genutzt.",
+    "darner": "Darner bereitet seine Pipelines nach dieser Änderung einmal neu vor.",
+    "running": "Schließe das Spiel, um die Tastendatei zu ändern."
   },
   "graphics": {
     "standalone": "Dieses Projekt wird eigenständig ausgeführt. Die Grafikeinstellungen gelten nur für Builds, die das Spiel starten.",

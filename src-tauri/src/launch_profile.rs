@@ -83,7 +83,7 @@ pub(crate) const PROFILES: &[Profile] = &[Profile {
                 ("LARP_PROMPTS", "keys"),
                 ("LARP_MOUSE_CAMERA", "direct"),
                 ("LARP_KEYBOARD_DRIVING", "1"),
-                ("LARP_VEHICLE_AUTO_CENTER", "0"),
+                ("LARP_VEHICLE_AUTO_CENTER", "auto"),
             ],
         ),
         (
@@ -730,7 +730,9 @@ impl Profile {
         }
         if let Some((_, vars)) = self.controls.iter().find(|(c, _)| *c == options.controls) {
             for (name, value) in *vars {
-                command.env(name, value);
+                if crate::controls_preset::reads(exe, name) {
+                    command.env(name, value);
+                }
             }
         }
         for (var, path) in [

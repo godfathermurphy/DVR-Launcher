@@ -209,6 +209,7 @@ export default {
     "label": "Proje",
     "overview": "Genel bakış",
     "graphics": "Grafik",
+    "controls": "Kontroller",
     "launch": "Başlatma seçenekleri",
     "notes": "Notlar",
     "activity": "Etkinlik",
@@ -321,6 +322,30 @@ export default {
       "concern": "Bunu kontrol et",
       "unknown": "Bilinmiyor"
     }
+  },
+  "controls": {
+    "title": "Klavye ve fare",
+    "lead": "Bu port için GTA V'nin PC tuşları ve fare ayarı. Oyunun Classic kumanda düzeni için hazırlandılar: bunu oyunun kendi ayarlarından seçin.",
+    "builtIn": "Bu port zaten GTA V'nin PC tuşlarını kullanıyor.",
+    "unknown": "DVR bu portun tuş dosyasını tanımıyor, bu yüzden port kendi tuşlarını korur.",
+    "install": "Kontrollerini ayarlamak için portu kurun.",
+    "preset": "GTA V tarzı",
+    "presetFile": "DVR bu port için kendi tuş dosyasını tutar ve port onu oradan okur. Kendi tuş dosyalarınız değişmez.",
+    "presetSwitches": "Portun kendi GTA V tuşlarını 1:1 fare kamerasıyla birlikte açar.",
+    "sensitivity": "Fare hassasiyeti",
+    "sensitivityHint": "1.00, portun kendi hızıdır.",
+    "live": "Değişiklikler siz oynarken oyuna ulaşır.",
+    "pointer": "Bu port kamerayı Windows işaretçisiyle döndürür: düzgün nişan için Windows'ta “İşaretçi hassasiyetini artır” seçeneğini kapatın.",
+    "file": "Tuş dosyası",
+    "open": "Aç",
+    "reset": "Sıfırla",
+    "resetDone": "GTA V tarzı geri geldi. Eski dosya yanında saklanıyor.",
+    "restore": "Geri getir",
+    "restored": "Önceki tuş dosyası geri geldi.",
+    "own": "Kendi tuş dosyanız olduğu gibi kalır ve GTA V tarzı kapalıyken yeniden kullanılır: {path}",
+    "taken": "Başlatma anahtarlarınız {name} değerini ayarlıyor, bu yüzden kendi tuş dosyanız kullanılır.",
+    "darner": "Darner bu değişiklikten sonra pipeline'larını bir kez yeniden hazırlar.",
+    "running": "Tuş dosyasını değiştirmek için oyunu kapatın."
   },
   "graphics": {
     "standalone": "Bu proje kendi başına çalışır: grafik ayarları oyunu çalıştıran derlemeler için geçerlidir.",

@@ -15,6 +15,7 @@ pub(crate) use autoplay::plain_start;
 mod bulk;
 #[cfg(all(test, windows))]
 mod bulk_tests;
+mod controls_actions;
 mod elsewhere_actions;
 mod find_actions;
 #[cfg(all(test, windows))]
@@ -331,6 +332,8 @@ pub(crate) struct ProjectLaunch {
     keep_game_settings: bool,
     #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
     addons: std::collections::BTreeMap<String, crate::addons::Applied>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    controls_preset: bool,
 }
 
 impl ProjectLaunch {
@@ -939,6 +942,7 @@ struct Launch {
     share_reports: Option<Vec<String>>,
     dlss_guard: Option<crate::auto_tune::Guard>,
     nvidia_files: bool,
+    controls_preset: bool,
 }
 
 const FILES_RECHECK: std::time::Duration = std::time::Duration::from_secs(3);
@@ -2391,6 +2395,10 @@ fn found_beside(program_dir: &Path, name: &str) -> PathBuf {
 
 fn project_state(repo: &str) -> PathBuf {
     workspace().join("data").join(slug(repo))
+}
+
+fn controls_dir(repo: &str) -> PathBuf {
+    default_workspace().join("controls").join(slug(repo))
 }
 
 const PROJECT_PARTS: &[&str] = &[
@@ -3937,6 +3945,7 @@ impl App {
             found_exe,
             dlss_guard,
             nvidia_files: false,
+            controls_preset: settings.is_some_and(|settings| settings.controls_preset),
         };
         let (ctx, repos) = (ctx.clone(), self.repos.clone());
         let installed_cache = self.installed_cache.clone();
@@ -6903,6 +6912,7 @@ fn test_launch(dir: PathBuf) -> Launch {
         share_reports: None,
         dlss_guard: None,
         nvidia_files: false,
+        controls_preset: false,
     }
 }
 
@@ -8318,6 +8328,91 @@ fn profile_play_command(
         &l.extra,
         &l.args,
     )
+}
+
+fn apply_controls_preset(
+    job: &Arc<Mutex<Job>>,
+    p: &Project,
+    l: &Launch,
+    exe: &Path,
+    c: &mut Command,
+) {
+    if !l.controls_preset {
+        return;
+    }
+    let line = if l.vicemods_preset.is_some() {
+        "GTA V style keys do not reach a game started through Vice Mods VI, so the port keeps its own keys this time.".to_owned()
+    } else {
+        match crate::controls_preset::apply(&controls_dir(&p.repo), exe, c) {
+            Ok(applied) => applied.line(),
+            Err(error) => format!(
+                "Could not write the GTA V style key file, so the port keeps its own keys: {error}"
+            ),
+        }
+    };
+    job.lock().unwrap().log.push(line);
+}
+
+#[cfg(test)]
+#[test]
+fn gta_v_keys_reach_the_port_unless_the_player_set_a_key_file() {
+    use crate::controls_preset::Applied;
+    let root = std::env::temp_dir().join(format!("dvr-gta5-keys-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    let (cache, data, dvr) = (root.join("cache"), root.join("data"), root.join("controls"));
+    let vodka = root.join("vodka").join("vodka.exe");
+    let city = root.join("city").join("larp.exe");
+    for (exe, names) in [
+        (
+            &vodka,
+            "LARP_DATA_DIR LARP_CONTROLS LARP_PROMPTS LARP_MNK_BINDINGS AutoPadLayout",
+        ),
+        (
+            &city,
+            "LARP_DATA_DIR LARP_CONTROLS_INI LARP_PROMPTS LARP_MOUSE_CAMERA LARP_KEYBOARD_DRIVING LARP_VEHICLE_AUTO_CENTER",
+        ),
+    ] {
+        std::fs::create_dir_all(exe.parent().unwrap()).unwrap();
+        std::fs::write(exe, format!("MZ {names}")).unwrap();
+    }
+    let profile = crate::launch_profile::for_program(&vodka).unwrap();
+    let mut l = test_launch(root.clone());
+    l.graphics.runtime.controls = crate::launch_profile::Controls::Keyboard;
+    let start = |l: &Launch, exe: &Path| {
+        let mut c = profile_play_command(profile, l, exe, &[], &cache, &data);
+        let applied = crate::controls_preset::apply(&dvr, exe, &mut c).unwrap();
+        (c, applied)
+    };
+    let env = |c: &Command, name: &str| {
+        c.get_envs()
+            .find(|(key, _)| *key == name)
+            .and_then(|(_, value)| value)
+            .map(|value| value.to_string_lossy().into_owned())
+    };
+    let ours = |name: &str| Some(dvr.join(name).to_string_lossy().into_owned());
+    let (c, _) = start(&l, &vodka);
+    assert_eq!(env(&c, "LARP_CONTROLS").as_deref(), Some("mnk"));
+    assert_eq!(env(&c, "LARP_PROMPTS").as_deref(), Some("keys"));
+    for name in [
+        "LARP_MOUSE_CAMERA",
+        "LARP_KEYBOARD_DRIVING",
+        "LARP_VEHICLE_AUTO_CENTER",
+    ] {
+        assert_eq!(env(&c, name), None, "{name} is unknown to Vodka");
+    }
+    assert_eq!(env(&c, "LARP_MNK_BINDINGS"), ours("bindings.ini"));
+    assert_eq!(env(&c, "LARP_CONTROLS_INI"), None);
+    let (c, _) = start(&l, &city);
+    assert_eq!(env(&c, "LARP_MOUSE_CAMERA").as_deref(), Some("direct"));
+    assert_eq!(env(&c, "LARP_KEYBOARD_DRIVING").as_deref(), Some("1"));
+    assert_eq!(env(&c, "LARP_VEHICLE_AUTO_CENTER").as_deref(), Some("auto"));
+    assert_eq!(env(&c, "LARP_CONTROLS_INI"), ours("controls.ini"));
+    let mine = "D:\\Games\\Vodka\\bindings.ini";
+    l.extra = format!("LARP_MNK_BINDINGS={mine}");
+    let (c, applied) = start(&l, &vodka);
+    assert_eq!(applied, Applied::Kept("LARP_MNK_BINDINGS"));
+    assert_eq!(env(&c, "LARP_MNK_BINDINGS").as_deref(), Some(mine));
+    let _ = std::fs::remove_dir_all(&root);
 }
 
 fn prefer_main_gpu(job: &Arc<Mutex<Job>>, p: &Project, l: &Launch, exe: &Path) {
@@ -11589,6 +11684,7 @@ fn play(
                 "This build starts the game with run --game-dir: giving it the game folder.".into(),
             );
         }
+        apply_controls_preset(job, p, l, &exe, &mut command);
         stage(job, ctx, msg_str!("Checking known problems"));
         run_fixes(job, ctx, p, l, false)?;
         prepare_pad_bridge(job, &exe);
@@ -11779,6 +11875,7 @@ fn play(
     if data != project_data && profile.is_none() {
         c.env("VICTORY_DATA_DIR", &data);
     }
+    apply_controls_preset(job, p, l, &exe, &mut c);
     let preload_mark = run_cache(&p.repo, &l.game_dir)
         .join("pipelines")
         .join(PRELOADED_MARK);
