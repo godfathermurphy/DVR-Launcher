@@ -815,14 +815,14 @@ export interface DvrModState {
   fits: boolean
   installed: DvrModInstalled | null
   job: { state: "running" } | { state: "done" } | { state: "failed"; error: string } | null
+  note?: string | null
 }
 
 export interface DvrModsView {
   family: DvrFamily | null
   mods: DvrModState[]
   managed?: DvrManaged[]
-  runner_dir?: string | null
-  arabic?: { translated: boolean; ready: boolean }
+  arabic?: { translated: boolean; ready: boolean; broken?: boolean; menus?: "ar" | "en" }
 }
 
 export interface DvrRuntimes {
@@ -963,6 +963,7 @@ export type Action =
   | { type: "dvr_mods"; repo: string | null; nvidia: boolean }
   | { type: "dvr_mod_run"; id: string; repo: string; remove?: boolean }
   | { type: "dvr_mod_open"; id: string; repo: string }
+  | { type: "dvr_arabic"; step: "install" | "menus_arabic" | "menus_english" | "remove"; repo: string }
   | { type: "install_runtime"; id: string }
   | { type: "open_dev_tool_page"; id: string }
   | { type: "install_agent_skill" }

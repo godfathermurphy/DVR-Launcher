@@ -175,6 +175,10 @@ pub(crate) enum Action {
         id: String,
         repo: String,
     },
+    DvrArabic {
+        step: crate::dvr_mod_install::ArabicStep,
+        repo: String,
+    },
     InstallRuntime {
         id: String,
     },
@@ -1112,12 +1116,8 @@ impl App {
                     port.as_ref(),
                     Some(game.as_path())
                 ));
-                if let Some(port) = &port {
-                    value["runner_dir"] = json!(port.translation_runner().display().to_string());
-                    value["arabic"] = json!({
-                        "translated": crate::arabic::game_translated(&game),
-                        "ready": crate::arabic::game_translated(&game),
-                    });
+                if port.is_some() {
+                    value["arabic"] = json!(crate::arabic::translation(&game));
                 }
                 value
             }
@@ -1139,6 +1139,18 @@ impl App {
                     );
                 }
                 crate::dvr_mod_install::open_tool(&id, &port)?;
+                Value::Null
+            }
+            Action::DvrArabic { step, repo } => {
+                let port = self
+                    .dvr_port(&repo)?
+                    .ok_or_else(|| "This port does not load mods.".to_string())?;
+                crate::dvr_mod_install::start_arabic(
+                    step,
+                    port,
+                    PathBuf::from(self.saved.game_dir.trim()),
+                    &ctx,
+                )?;
                 Value::Null
             }
             Action::InstallRuntime { id } => {

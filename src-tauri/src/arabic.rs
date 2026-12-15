@@ -134,6 +134,97 @@ pub(crate) fn game_translated(game_dir: &Path) -> bool {
     game_dir.join(BACKUP).join("state.json").is_file()
 }
 
+#[derive(serde::Serialize, Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Translation {
+    pub translated: bool,
+    pub ready: bool,
+    pub broken: bool,
+    pub menus: &'static str,
+}
+
+pub(crate) fn translation(game_dir: &Path) -> Translation {
+    let path = game_dir.join(BACKUP).join("state.json");
+    let translated = path.is_file();
+    let state: Option<serde_json::Value> = std::fs::read_to_string(&path)
+        .ok()
+        .and_then(|text| serde_json::from_str(text.trim_start_matches('\u{feff}')).ok());
+    let text = |name: &str| {
+        state
+            .as_ref()
+            .and_then(|s| s.get(name))
+            .and_then(serde_json::Value::as_str)
+            .map(str::to_owned)
+    };
+    Translation {
+        translated,
+        ready: translated,
+        broken: state
+            .as_ref()
+            .and_then(|s| s.get("busy"))
+            .is_some_and(|busy| !busy.is_null()),
+        menus: if text("ui").as_deref() == Some("en") {
+            "en"
+        } else {
+            "ar"
+        },
+    }
+}
+
+pub(crate) fn forget_cores(exe: &Path) {
+    if let Some(core) = core_name(exe) {
+        let _ = std::fs::remove_file(core.with_extension("dvr"));
+        let _ = std::fs::remove_file(&core);
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn the_translation_state_says_which_language_the_menus_are_in() {
+    let root = std::env::temp_dir().join(format!("dvr-arabic-state-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    assert_eq!(
+        translation(&root),
+        Translation {
+            translated: false,
+            ready: false,
+            broken: false,
+            menus: "ar"
+        }
+    );
+    std::fs::create_dir_all(root.join(BACKUP)).unwrap();
+    let state = root.join(BACKUP).join("state.json");
+    std::fs::write(&state, "\u{feff}{\"version\":\"1.0.8-beta\",\"ui\":\"en\"}").unwrap();
+    assert_eq!(
+        translation(&root),
+        Translation {
+            translated: true,
+            ready: true,
+            broken: false,
+            menus: "en"
+        }
+    );
+    std::fs::write(&state, "{\"ui\":\"ar\",\"busy\":\"ui\"}").unwrap();
+    assert_eq!(
+        translation(&root),
+        Translation {
+            translated: true,
+            ready: true,
+            broken: true,
+            menus: "ar"
+        }
+    );
+    std::fs::write(&state, "not json").unwrap();
+    assert_eq!(translation(&root).menus, "ar");
+    assert!(translation(&root).translated);
+    let exe = root.join("vodka.exe");
+    let core = core_name(&exe).unwrap();
+    std::fs::write(&core, b"MZ").unwrap();
+    std::fs::write(core.with_extension("dvr"), b"x").unwrap();
+    forget_cores(&exe);
+    assert!(!core.exists() && !core.with_extension("dvr").exists());
+    let _ = std::fs::remove_dir_all(&root);
+}
+
 pub(crate) fn through(runner: &Path, play: &Command) -> Command {
     let mut c = Command::new(runner);
     for (key, value) in play.get_envs() {

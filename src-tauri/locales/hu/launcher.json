@@ -496,5 +496,11 @@
   "Your story is safe in the copy from {when}. DVR finishes putting it back when it starts.": "A történeted biztonságban van a(z) {when} másolatban. A DVR induláskor befejezi a visszaállítását.",
   "This safe copy is damaged, so it was not used.": "Ez a biztonsági másolat sérült, ezért nem lett felhasználva.",
   "This safe copy is missing.": "Ez a biztonsági másolat hiányzik.",
-  "Continue lost track of your story, so it now plays the one you saved last: {name}.": "A Folytatás elvesztette a történeted nyomát, ezért most azt játssza, amelyet utoljára mentettél: {name}."
+  "Continue lost track of your story, so it now plays the one you saved last: {name}.": "A Folytatás elvesztette a történeted nyomát, ezért most azt játssza, amelyet utoljára mentettél: {name}.",
+  "The translation's installer stopped with an error. Open it with the button to see why.": "A fordítás telepítője hibával leállt. Nyisd meg a gombbal, hogy lásd, miért.",
+  "The translation's installer finished, but the game did not change. Open it with the button to see why.": "A fordítás telepítője végzett, de a játék nem változott. Nyisd meg a gombbal, hogy lásd, miért.",
+  "Get the translation's installer first.": "Előbb töltsd le a fordítás telepítőjét.",
+  "The translation's installer is gone: get it again.": "A fordítás telepítője eltűnt: töltsd le újra.",
+  "Choose the game folder first: the translation is made in the game's own files.": "Előbb válaszd ki a játék mappáját: a fordítás a játék saját fájljaiba kerül.",
+  "Close the game, the port's own launcher and the translation's installer window first, then try again.": "Előbb zárd be a játékot, a port saját indítóját és a fordítás telepítőjének ablakát, aztán próbáld újra."
 }

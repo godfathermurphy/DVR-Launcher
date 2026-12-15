@@ -496,5 +496,11 @@
   "Your story is safe in the copy from {when}. DVR finishes putting it back when it starts.": "Sua história está segura na cópia de {when}. O DVR termina de restaurá-la quando abrir.",
   "This safe copy is damaged, so it was not used.": "Esta cópia segura está danificada, então não foi usada.",
   "This safe copy is missing.": "Esta cópia segura não existe mais.",
-  "Continue lost track of your story, so it now plays the one you saved last: {name}.": "O Continuar perdeu sua história de vista, então agora ele joga a que você salvou por último: {name}."
+  "Continue lost track of your story, so it now plays the one you saved last: {name}.": "O Continuar perdeu sua história de vista, então agora ele joga a que você salvou por último: {name}.",
+  "The translation's installer stopped with an error. Open it with the button to see why.": "O instalador da tradução parou com um erro. Abra-o pelo botão para ver o motivo.",
+  "The translation's installer finished, but the game did not change. Open it with the button to see why.": "O instalador da tradução terminou, mas o jogo não mudou. Abra-o pelo botão para ver o motivo.",
+  "Get the translation's installer first.": "Baixe primeiro o instalador da tradução.",
+  "The translation's installer is gone: get it again.": "O instalador da tradução sumiu: baixe-o de novo.",
+  "Choose the game folder first: the translation is made in the game's own files.": "Escolha primeiro a pasta do jogo: a tradução é aplicada nos próprios arquivos do jogo.",
+  "Close the game, the port's own launcher and the translation's installer window first, then try again.": "Feche primeiro o jogo, o launcher do próprio port e a janela do instalador da tradução, e tente de novo."
 }

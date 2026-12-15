@@ -2,7 +2,7 @@ use crate::notify::Ctx;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::fs::{self, File};
-use std::io::{Read, Write};
+use std::io::{BufRead, BufReader, Read, Write};
 use std::path::{Component, Path, PathBuf};
 use std::sync::Mutex;
 use std::time::Duration;
@@ -654,6 +654,7 @@ pub(crate) struct ModState {
     pub fits: bool,
     pub installed: Option<Installed>,
     pub job: Option<Job>,
+    pub note: Option<String>,
 }
 
 #[derive(Serialize, Debug)]
@@ -663,6 +664,7 @@ pub(crate) struct View {
 }
 
 static JOBS: Mutex<BTreeMap<String, Job>> = Mutex::new(BTreeMap::new());
+static NOTES: Mutex<BTreeMap<String, String>> = Mutex::new(BTreeMap::new());
 
 #[derive(Clone, Debug)]
 pub(crate) struct Port {
@@ -1166,6 +1168,7 @@ fn job_key(port_key: &str, id: &str) -> String {
 
 pub(crate) fn view(port: Option<&Port>, nvidia: bool) -> View {
     let jobs = JOBS.lock().unwrap().clone();
+    let notes = NOTES.lock().unwrap().clone();
     let listed = if port.is_some() {
         kerosene_installs()
     } else {
@@ -1190,7 +1193,10 @@ pub(crate) fn view(port: Option<&Port>, nvidia: bool) -> View {
                     .as_deref()
                     .and_then(|k| read_manifest(k, r.id))
                     .or_else(|| port.and_then(|p| found_with(r, p, &listed))),
-                job: key.and_then(|k| jobs.get(&job_key(&k, r.id)).cloned()),
+                job: key
+                    .as_deref()
+                    .and_then(|k| jobs.get(&job_key(k, r.id)).cloned()),
+                note: key.and_then(|k| notes.get(&job_key(&k, r.id)).cloned()),
             }
         })
         .collect();
@@ -1303,6 +1309,187 @@ pub(crate) fn open_tool(id: &str, port: &Port) -> Result<(), String> {
         let name = tool.file_name().unwrap_or_default().to_string_lossy();
         crate::elevation::blocked_start(&e, &name).unwrap_or_else(|| e.to_string())
     })
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum ArabicStep {
+    Install,
+    MenusArabic,
+    MenusEnglish,
+    Remove,
+}
+
+fn arabic_args(step: ArabicStep, game: &Path, fresh: bool) -> Vec<String> {
+    let game = game
+        .display()
+        .to_string()
+        .replace('/', "\\")
+        .trim_end_matches('\\')
+        .to_string();
+    let mut args = match step {
+        ArabicStep::Install => vec!["--install".to_owned(), game],
+        ArabicStep::MenusArabic => vec!["--ui".to_owned(), game, "ar".to_owned()],
+        ArabicStep::MenusEnglish => vec!["--ui".to_owned(), game, "en".to_owned()],
+        ArabicStep::Remove => vec!["--uninstall".to_owned(), game],
+    };
+    if step == ArabicStep::Install && fresh {
+        args.extend(["--ui".to_owned(), "ar".to_owned()]);
+    }
+    args
+}
+
+fn readable(text: String) -> Option<String> {
+    let text = text.trim().to_owned();
+    (!text.is_empty() && !text.contains('\u{FFFD}')).then_some(text)
+}
+
+fn installer_error(stderr: &str) -> Option<String> {
+    let mut error: Option<String> = None;
+    let mut shown = None;
+    for line in stderr.lines() {
+        if let Some(text) = line.strip_prefix("shown: ") {
+            shown = readable(text.replace(" | ", "\n"));
+        } else if let Some(text) = line.strip_prefix("error: ") {
+            error = Some(text.to_owned());
+        } else if let Some(error) = error.as_mut().filter(|_| shown.is_none()) {
+            error.push('\n');
+            error.push_str(line);
+        }
+    }
+    shown.or_else(|| error.and_then(readable))
+}
+
+fn run_installer(program: &Path, args: &[String], note: &dyn Fn(String)) -> Result<(), String> {
+    let mut c = std::process::Command::new(program);
+    c.args(args)
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped());
+    if let Some(dir) = program.parent() {
+        c.current_dir(dir);
+    }
+    crate::platform::configure_background_command(&mut c);
+    let mut child = c.spawn().map_err(|e| {
+        let name = program.file_name().unwrap_or_default().to_string_lossy();
+        crate::elevation::blocked_start(&e, &name).unwrap_or_else(|| e.to_string())
+    })?;
+    let stderr = child.stderr.take();
+    let errors = std::thread::spawn(move || {
+        let mut bytes = Vec::new();
+        if let Some(mut stream) = stderr {
+            let _ = stream.read_to_end(&mut bytes);
+        }
+        String::from_utf8_lossy(&bytes).replace("\r\n", "\n")
+    });
+    if let Some(out) = child.stdout.take() {
+        let mut reader = BufReader::new(out);
+        let mut line = Vec::new();
+        while reader.read_until(b'\n', &mut line).is_ok_and(|n| n > 0) {
+            if let Some(text) = readable(String::from_utf8_lossy(&line).into_owned()) {
+                note(text);
+            }
+            line.clear();
+        }
+    }
+    let status = child.wait().map_err(|e| e.to_string())?;
+    let errors = errors.join().unwrap_or_default();
+    if status.success() {
+        return Ok(());
+    }
+    Err(installer_error(&errors).unwrap_or_else(|| {
+        crate::i18n::localize(msg_str!(
+            "The translation's installer stopped with an error. Open it with the button to see why."
+        ))
+    }))
+}
+
+fn arabic_done(step: ArabicStep, game: &Path) -> Result<(), String> {
+    let state = crate::arabic::translation(game);
+    let fine = match step {
+        ArabicStep::Install => state.translated && !state.broken,
+        ArabicStep::MenusArabic => state.translated && state.menus == "ar",
+        ArabicStep::MenusEnglish => state.translated && state.menus == "en",
+        ArabicStep::Remove => !state.translated,
+    };
+    if fine {
+        Ok(())
+    } else {
+        Err(crate::i18n::localize(msg_str!(
+            "The translation's installer finished, but the game did not change. Open it with the button to see why."
+        )))
+    }
+}
+
+pub(crate) fn start_arabic(
+    step: ArabicStep,
+    port: Port,
+    game: PathBuf,
+    ctx: &Ctx,
+) -> Result<(), String> {
+    let id = "enmaArabic";
+    let installed = read_manifest(&port.key(), id)
+        .ok_or_else(|| crate::i18n::localize(msg_str!("Get the translation's installer first.")))?;
+    let tool = installed
+        .tool
+        .filter(|tool| tool.is_file())
+        .ok_or_else(|| {
+            crate::i18n::localize(msg_str!(
+                "The translation's installer is gone: get it again."
+            ))
+        })?;
+    if game.as_os_str().is_empty() || !game.join(crate::launcher::EXE_NAME).is_file() {
+        return Err(crate::i18n::localize(msg_str!(
+            "Choose the game folder first: the translation is made in the game's own files."
+        )));
+    }
+    let runner = port.translation_runner();
+    let busy = [
+        runner.as_path(),
+        port.exe_dir().as_path(),
+        tool.parent().unwrap_or(&tool),
+    ]
+    .into_iter()
+    .any(crate::platform::programs_running_under);
+    if busy {
+        return Err(crate::i18n::localize(msg_str!(
+            "Close the game, the port's own launcher and the translation's installer window first, then try again."
+        )));
+    }
+    let key = job_key(&port.key(), id);
+    {
+        let mut jobs = JOBS.lock().unwrap();
+        if matches!(jobs.get(&key), Some(Job::Running)) {
+            return Ok(());
+        }
+        jobs.insert(key.clone(), Job::Running);
+    }
+    NOTES.lock().unwrap().remove(&key);
+    ctx.request_repaint();
+    let ctx = ctx.clone();
+    std::thread::spawn(move || {
+        let fresh = !crate::arabic::game_translated(&game);
+        let args = arabic_args(step, &game, fresh);
+        let notes_key = key.clone();
+        let painter = ctx.clone();
+        let note = move |line: String| {
+            NOTES.lock().unwrap().insert(notes_key.clone(), line);
+            painter.request_repaint();
+        };
+        let result = run_installer(&tool, &args, &note).and_then(|()| arabic_done(step, &game));
+        if result.is_ok() && step == ArabicStep::Remove {
+            crate::arabic::forget_cores(&port.exe);
+        }
+        let job = match result {
+            Ok(()) => Job::Done,
+            Err(error) => Job::Failed {
+                error: crate::report::scrub(&error, &[]),
+            },
+        };
+        JOBS.lock().unwrap().insert(key, job);
+        ctx.request_repaint();
+    });
+    Ok(())
 }
 
 #[derive(Deserialize)]
@@ -2752,5 +2939,71 @@ mod tests {
         fs::remove_file(&tool).unwrap();
         assert!(adopt_tool(&root, "vodka-third", "enmaArabic").is_none());
         let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn the_translation_installer_gets_the_right_command() {
+        let game = Path::new("E:/Games/GTA VI/");
+        let dir = "E:\\Games\\GTA VI";
+        assert_eq!(
+            arabic_args(ArabicStep::Install, game, true),
+            ["--install", dir, "--ui", "ar"]
+        );
+        assert_eq!(
+            arabic_args(ArabicStep::Install, game, false),
+            ["--install", dir]
+        );
+        assert_eq!(
+            arabic_args(ArabicStep::MenusArabic, game, false),
+            ["--ui", dir, "ar"]
+        );
+        assert_eq!(
+            arabic_args(ArabicStep::MenusEnglish, game, true),
+            ["--ui", dir, "en"]
+        );
+        assert_eq!(
+            arabic_args(ArabicStep::Remove, game, false),
+            ["--uninstall", dir]
+        );
+    }
+
+    #[test]
+    fn the_installers_own_words_explain_what_went_wrong() {
+        assert_eq!(
+            installer_error("error: اللعبة قيد التشغيل.\n").as_deref(),
+            Some("اللعبة قيد التشغيل.")
+        );
+        assert_eq!(
+            installer_error("error: Access denied\nshown: أغلق اللعبة | ثم أعد المحاولة\n")
+                .as_deref(),
+            Some("أغلق اللعبة\nثم أعد المحاولة")
+        );
+        assert_eq!(
+            installer_error("error: first\nsecond line\n").as_deref(),
+            Some("first\nsecond line")
+        );
+        assert_eq!(installer_error("error: \u{FFFD}\u{FFFD}\n"), None);
+        assert_eq!(installer_error("nothing\n"), None);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn the_installer_runs_without_a_window_and_its_lines_are_followed() {
+        let cmd = std::env::var_os("ComSpec")
+            .map(PathBuf::from)
+            .unwrap_or_else(|| PathBuf::from(r"C:\Windows\System32\cmd.exe"));
+        let lines = Mutex::new(Vec::new());
+        let note = |line: String| lines.lock().unwrap().push(line);
+        run_installer(&cmd, &["/C".into(), "echo one&& echo two".into()], &note).unwrap();
+        assert_eq!(*lines.lock().unwrap(), ["one", "two"]);
+        let error = run_installer(
+            &cmd,
+            &["/C".into(), "echo error: no game 1>&2&& exit /b 1".into()],
+            &note,
+        )
+        .unwrap_err();
+        assert_eq!(error, "no game");
+        let error = run_installer(&cmd, &["/C".into(), "exit /b 3".into()], &note).unwrap_err();
+        assert!(error.contains("installer"), "{error}");
     }
 }

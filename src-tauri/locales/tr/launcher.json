@@ -496,5 +496,11 @@
   "Your story is safe in the copy from {when}. DVR finishes putting it back when it starts.": "Hikâyen {when} tarihli kopyada güvende. DVR açıldığında geri yüklemeyi tamamlar.",
   "This safe copy is damaged, so it was not used.": "Bu güvenli kopya bozuk, bu yüzden kullanılmadı.",
   "This safe copy is missing.": "Bu güvenli kopya artık yok.",
-  "Continue lost track of your story, so it now plays the one you saved last: {name}.": "Devam, hikâyeni kaybetti; bu yüzden artık en son kaydettiğin hikâyeyi oynatıyor: {name}."
+  "Continue lost track of your story, so it now plays the one you saved last: {name}.": "Devam, hikâyeni kaybetti; bu yüzden artık en son kaydettiğin hikâyeyi oynatıyor: {name}.",
+  "The translation's installer stopped with an error. Open it with the button to see why.": "Çeviri yükleyicisi bir hatayla durdu. Nedenini görmek için düğmeyle açın.",
+  "The translation's installer finished, but the game did not change. Open it with the button to see why.": "Çeviri yükleyicisi bitti ama oyun değişmedi. Nedenini görmek için düğmeyle açın.",
+  "Get the translation's installer first.": "Önce çeviri yükleyicisini indirin.",
+  "The translation's installer is gone: get it again.": "Çeviri yükleyicisi silinmiş: yeniden indirin.",
+  "Choose the game folder first: the translation is made in the game's own files.": "Önce oyun klasörünü seçin: çeviri oyunun kendi dosyalarına yazılır.",
+  "Close the game, the port's own launcher and the translation's installer window first, then try again.": "Önce oyunu, portun kendi başlatıcısını ve çeviri yükleyicisinin penceresini kapatın, sonra yeniden deneyin."
 }

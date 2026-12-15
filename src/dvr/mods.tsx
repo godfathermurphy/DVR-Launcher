@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from "react"
 import { create } from "zustand"
 import { AnimatePresence, motion } from "motion/react"
-import { BookOpen, Check, CircleAlert, CirclePause, Copy, Download, ExternalLink, Gamepad2, Globe, Languages, LayoutGrid, Loader2, Palette, Play, Puzzle, RefreshCw, ShieldCheck, Sparkles, Star, Trash2, Wrench } from "lucide-react"
+import { BookOpen, Check, CircleAlert, CirclePause, Download, ExternalLink, Gamepad2, Globe, Languages, LayoutGrid, Loader2, Palette, Play, Puzzle, RefreshCw, ShieldCheck, Sparkles, Star, Trash2, Wrench } from "lucide-react"
 import { ModsView } from "@/features/library/mods-view"
 import { useShallow } from "zustand/react/shallow"
 import { useLocale, useT } from "@/i18n"
-import { act, copyText, inTauri, openLink } from "@/lib/api"
+import { act, inTauri, openLink } from "@/lib/api"
 import { allProjects, run, useStore } from "@/lib/store"
 import type { DvrFamily, DvrManaged, DvrModState, DvrModsView, ReshadeLook } from "@/lib/types"
 import { BrandMark, GitHubMark, isGitHub } from "./brands"
@@ -320,37 +320,77 @@ function errorText(t: ReturnType<typeof useT>, error: string) {
 
 const openWhenReady = new Set<string>()
 
-function ArabicSteps({ repo, refresh }: { repo: string | null; refresh: () => Promise<void> }) {
+type ArabicStep = "install" | "menus_arabic" | "menus_english" | "remove"
+
+function ArabicPanel({ state, repo, refresh }: { state: DvrModState; repo: string | null; refresh: () => Promise<void> }) {
   const t = useT()
-  const view = useInstall((s) => (s.repo === repo ? s.view : null))
-  const dir = view?.runner_dir ?? null
-  const ar = view?.arabic
+  const ar = useInstall((s) => (s.repo === repo ? s.view?.arabic : undefined))
+  const [sure, setSure] = useState(false)
   useEffect(() => {
     const again = () => void refresh()
     window.addEventListener("focus", again)
     return () => window.removeEventListener("focus", again)
   }, [refresh])
-  if (!dir) return null
-  const status = ar?.translated ? "ready" : "notYet"
+  if (!ar || !repo) return null
+  const busy = state.job?.state === "running"
+  const step = (s: ArabicStep) => {
+    setSure(false)
+    void run({ type: "dvr_arabic", step: s, repo }).then(() => refresh())
+  }
+  const status = !ar.translated ? "notYet" : ar.broken ? "broken" : "ready"
+  const menus = ar.menus ?? "ar"
   return (
     <div className="mt-3 space-y-2.5 rounded-xl bg-black/25 p-3 text-[12.5px] text-fg-2">
       <p className={cn("flex items-center gap-1.5 font-semibold", status === "ready" ? "text-[#7ee6bf]" : "text-[#f6cf7f]")}>
-        {status === "ready" ? <Check className="size-4" /> : <CircleAlert className="size-4" />}
+        {status === "ready" ? <Check className="size-4 shrink-0" /> : <CircleAlert className="size-4 shrink-0" />}
         {t(`dvr.modsHub.arabic.${status}`)}
       </p>
-      <ol className="list-decimal space-y-1.5 ps-5">
-        <li>{t("dvr.modsHub.arabic.step1")}</li>
-        <li>{t("dvr.modsHub.arabic.step2")}</li>
-        <li>
-          {t("dvr.modsHub.arabic.step3")}
-          <button type="button" onClick={() => void copyText(dir)} title={t("common.copy")} className="mt-1 flex w-full items-center gap-2 rounded-lg bg-white/[0.06] px-2.5 py-1.5 text-start font-mono text-[11.5px] text-fg hover:bg-white/[0.1]" dir="ltr">
-            <span className="min-w-0 flex-1 truncate">{dir}</span>
-            <Copy className="size-3.5 shrink-0 text-fg-3" />
+      {busy && state.note && <p className="truncate text-[12px] text-fg-3" dir="auto">{state.note}</p>}
+      {!ar.translated ? (
+        <>
+          <button type="button" disabled={busy} onClick={() => step("install")} className="dvr-primary flex h-10 w-full items-center justify-center gap-2 rounded-xl text-[13.5px] font-semibold disabled:opacity-50">
+            {busy ? <Loader2 className="size-4 animate-spin" /> : <Languages className="size-4" />}
+            {t("dvr.modsHub.arabic.installNow")}
           </button>
-        </li>
-        <li>{t("dvr.modsHub.arabic.step4")}</li>
-      </ol>
-      <p className="text-[12px] text-fg-3">{t("dvr.modsHub.arabic.menus")}</p>
+          <p className="text-[12px] text-fg-3">{t("dvr.modsHub.arabic.installHint")}</p>
+        </>
+      ) : (
+        <>
+          <div className="flex items-center gap-2">
+            <span className="text-fg-3">{t("dvr.modsHub.arabic.menusLabel")}</span>
+            <div className="inline-flex rounded-lg bg-white/[0.06] p-0.5">
+              {(["ar", "en"] as const).map((lang) => (
+                <button
+                  key={lang}
+                  type="button"
+                  disabled={busy || ar.broken || menus === lang}
+                  onClick={() => step(lang === "ar" ? "menus_arabic" : "menus_english")}
+                  className={cn("rounded-md px-2.5 py-1 text-[12px] transition-colors", menus === lang ? "bg-[var(--dvr-accent-soft)] font-semibold text-[var(--dvr-accent-text)]" : "text-fg-2 hover:text-fg disabled:opacity-50")}
+                >
+                  {t(`dvr.modsHub.arabic.menus_${lang}`)}
+                </button>
+              ))}
+            </div>
+            {busy && <Loader2 className="size-4 animate-spin text-fg-3" />}
+          </div>
+          {!ar.broken && (
+            <ol className="list-decimal space-y-1.5 ps-5">
+              <li>{t("dvr.modsHub.arabic.play1")}</li>
+              <li>{t("dvr.modsHub.arabic.play2")}</li>
+              <li>{t("dvr.modsHub.arabic.play3")}</li>
+            </ol>
+          )}
+          <p className="text-[12px] text-fg-3">{t("dvr.modsHub.arabic.videos")}</p>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" disabled={busy} onClick={() => void run({ type: "dvr_mod_open", id: "enmaArabic", repo })} className="flex h-9 items-center gap-2 rounded-lg border border-white/10 px-3 text-[12.5px] text-fg-2 hover:bg-white/[0.06] disabled:opacity-50">
+              <Play className="size-3.5" />{t("dvr.modsHub.arabic.openWindow")}
+            </button>
+            <button type="button" disabled={busy} onClick={() => (sure ? step("remove") : setSure(true))} className={cn("flex h-9 items-center gap-2 rounded-lg border px-3 text-[12.5px] disabled:opacity-50", sure ? "border-[#ff9aa4]/50 text-[#ff9aa4]" : "border-white/10 text-fg-2 hover:text-[#ff9aa4]")}>
+              <Trash2 className="size-3.5" />{sure ? t("dvr.modsHub.arabic.removeSure") : t("dvr.modsHub.arabic.remove")}
+            </button>
+          </div>
+        </>
+      )}
     </div>
   )
 }
@@ -363,6 +403,8 @@ function InstallBar({ m, state, repo, latest, refresh }: { m: Mod; state: DvrMod
   const installed = state.installed
   const found = installed?.tag === "found"
   const outdated = !!installed && !found && !!latest && installed.tag !== latest
+  const arabic = m.id === "enmaArabic"
+  const translated = useInstall((s) => (arabic && s.repo === repo ? !!s.view?.arabic?.translated : false))
   const go = (remove = false) => {
     if (!repo) return
     if (!remove && state.tool) openWhenReady.add(m.id)
@@ -371,8 +413,8 @@ function InstallBar({ m, state, repo, latest, refresh }: { m: Mod; state: DvrMod
   useEffect(() => {
     if (!repo || !state.tool || !installed || found || busy || !openWhenReady.has(m.id)) return
     openWhenReady.delete(m.id)
-    void run({ type: "dvr_mod_open", id: m.id, repo })
-  }, [repo, state.tool, installed, found, busy, m.id])
+    void run(arabic ? { type: "dvr_arabic", step: "install", repo } : { type: "dvr_mod_open", id: m.id, repo }).then(() => refresh())
+  }, [repo, state.tool, installed, found, busy, m.id, arabic, refresh])
   const windows = useStore((s) => s.snap?.brand.platform === "windows")
   const reason = !windows ? t("dvr.modsHub.reason.windows") : !repo ? t("dvr.modsHub.reason.noPort") : state.nvidia_only ? t("dvr.modsHub.reason.nvidia") : t("dvr.modsHub.reason.family", { port: portName })
   return (
@@ -404,6 +446,15 @@ function InstallBar({ m, state, repo, latest, refresh }: { m: Mod; state: DvrMod
           <span className="flex h-10 min-w-0 flex-1 items-center justify-center rounded-xl bg-white/[0.04] px-3 text-[13px] text-fg-3">
             <span className="truncate">{installed?.by ? t("dvr.modsHub.managedBy", { tool: installed.by }) : t("dvr.modsHub.managedElsewhere")}</span>
           </span>
+        ) : installed && arabic ? (
+          <>
+            {outdated && (
+              <button type="button" onClick={() => go()} className="dvr-primary flex h-10 flex-1 items-center justify-center gap-2 rounded-xl text-[13.5px] font-semibold"><RefreshCw className="size-4" />{t("dvr.modsHub.update")}</button>
+            )}
+            {!translated && (
+              <button type="button" onClick={() => go(true)} aria-label={t("dvr.modsHub.remove")} className="grid size-10 place-items-center rounded-xl border border-white/10 text-fg-2 hover:bg-white/[0.06] hover:text-[#ff9aa4]"><Trash2 className="size-4" /></button>
+            )}
+          </>
         ) : installed ? (
           <>
             {state.tool ? (
@@ -417,7 +468,7 @@ function InstallBar({ m, state, repo, latest, refresh }: { m: Mod; state: DvrMod
           </>
         ) : (
           <button type="button" disabled={!state.fits} onClick={() => go()} className="dvr-primary flex h-10 flex-1 items-center justify-center gap-2 rounded-xl text-[13.5px] font-semibold disabled:opacity-40">
-            <Download className="size-4" />{state.tool ? t("dvr.modsHub.getTool") : t("dvr.modsHub.install")}
+            <Download className="size-4" />{arabic ? t("dvr.modsHub.arabic.install") : state.tool ? t("dvr.modsHub.getTool") : t("dvr.modsHub.install")}
           </button>
         )}
         <button type="button" onClick={() => openLink(m.url)} aria-label={t("dvr.modsHub.open")} className="grid size-10 place-items-center rounded-xl border border-white/10 text-fg-2 hover:bg-white/[0.06]"><ExternalLink className="size-4" /></button>
@@ -485,7 +536,7 @@ function ModCard({ m, i, state, repo, refresh }: { m: Mod; i: number; state: Dvr
         {state ? (
           <>
             <InstallBar m={m} state={state} repo={repo} latest={release?.tag ?? null} refresh={refresh} />
-            {m.id === "enmaArabic" && state.installed && <ArabicSteps repo={repo} refresh={refresh} />}
+            {m.id === "enmaArabic" && state.installed && <ArabicPanel state={state} repo={repo} refresh={refresh} />}
           </>
         ) : (
           <button type="button" onClick={() => openLink(release?.url ?? m.url)} className={cn("flex h-10 w-full items-center justify-center gap-2 rounded-xl text-[13.5px] font-semibold transition", linkOnly ? "border border-white/10 text-fg-2 hover:bg-white/[0.06]" : "dvr-primary")}>

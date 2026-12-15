@@ -496,5 +496,11 @@
   "Your story is safe in the copy from {when}. DVR finishes putting it back when it starts.": "你的劇情安全地保存在 {when} 的副本中。DVR 啟動時會完成還原。",
   "This safe copy is damaged, so it was not used.": "這個安全副本已損毀，所以沒有使用。",
   "This safe copy is missing.": "這個安全副本不見了。",
-  "Continue lost track of your story, so it now plays the one you saved last: {name}.": "「繼續」找不到你的劇情了，所以現在改為繼續你最後儲存的那一個：{name}。"
+  "Continue lost track of your story, so it now plays the one you saved last: {name}.": "「繼續」找不到你的劇情了，所以現在改為繼續你最後儲存的那一個：{name}。",
+  "The translation's installer stopped with an error. Open it with the button to see why.": "翻譯安裝程式出錯停止了。用按鈕開啟它查看原因。",
+  "The translation's installer finished, but the game did not change. Open it with the button to see why.": "翻譯安裝程式已完成，但遊戲沒有變化。用按鈕開啟它查看原因。",
+  "Get the translation's installer first.": "請先取得翻譯安裝程式。",
+  "The translation's installer is gone: get it again.": "翻譯安裝程式不見了：請重新取得。",
+  "Choose the game folder first: the translation is made in the game's own files.": "請先選擇遊戲資料夾：翻譯會寫入遊戲本身的檔案。",
+  "Close the game, the port's own launcher and the translation's installer window first, then try again.": "請先關閉遊戲、移植版自帶的啟動器和翻譯安裝程式視窗，然後再試一次。"
 }

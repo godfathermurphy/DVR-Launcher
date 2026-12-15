@@ -496,5 +496,11 @@
   "Your story is safe in the copy from {when}. DVR finishes putting it back when it starts.": "داستان شما در نسخهٔ {when} امن است. DVR وقتی باز شود بازگرداندنش را تمام می‌کند.",
   "This safe copy is damaged, so it was not used.": "این نسخهٔ امن آسیب دیده است، پس از آن استفاده نشد.",
   "This safe copy is missing.": "این نسخهٔ امن وجود ندارد.",
-  "Continue lost track of your story, so it now plays the one you saved last: {name}.": "«ادامه» داستان شما را گم کرد، پس حالا داستانی را اجرا می‌کند که آخرین بار ذخیره کردید: {name}."
+  "Continue lost track of your story, so it now plays the one you saved last: {name}.": "«ادامه» داستان شما را گم کرد، پس حالا داستانی را اجرا می‌کند که آخرین بار ذخیره کردید: {name}.",
+  "The translation's installer stopped with an error. Open it with the button to see why.": "نصب‌کنندهٔ ترجمه با خطا متوقف شد. آن را با دکمه باز کنید تا علت را ببینید.",
+  "The translation's installer finished, but the game did not change. Open it with the button to see why.": "نصب‌کنندهٔ ترجمه تمام شد، اما بازی تغییری نکرد. آن را با دکمه باز کنید تا علت را ببینید.",
+  "Get the translation's installer first.": "اول نصب‌کنندهٔ ترجمه را دریافت کنید.",
+  "The translation's installer is gone: get it again.": "نصب‌کنندهٔ ترجمه دیگر نیست: دوباره دریافتش کنید.",
+  "Choose the game folder first: the translation is made in the game's own files.": "اول پوشهٔ بازی را انتخاب کنید: ترجمه در خود فایل‌های بازی اعمال می‌شود.",
+  "Close the game, the port's own launcher and the translation's installer window first, then try again.": "اول بازی، لانچر خود پورت و پنجرهٔ نصب‌کنندهٔ ترجمه را ببندید و دوباره امتحان کنید."
 }
