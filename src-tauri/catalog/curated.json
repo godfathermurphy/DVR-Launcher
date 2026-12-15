@@ -1,0 +1,1282 @@
+[
+ {
+  "id": "dvr-mexht-first-person-mod",
+  "name": "First Person Mod for GTA VI",
+  "summary": "ViceHook plugin that turns on the game's own hidden first-person camera with F7, on foot and in vehicles, and remembers the choice. It goes back to third person while eating, drinking or smoking, in the wardrobe and clothing shops, in bed/rest scenes and while a weapon is drawn (scopes and binoculars keep their view). Needs VIctory with ViceHook on build 1.0.2.1: put first_person.asi from the release next to ViceHook.dll.",
+  "category": "graphics",
+  "license": "MIT",
+  "repo": "https://github.com/mexht/first-person-mod",
+  "adult": false,
+  "needs": "ViceHook installed; first_person.asi from the release zip next to ViceHook.dll. F7 toggles (F6 is VIctory's mouse lock);"
+ },
+ {
+  "id": "dvr-albert79711-first-person-mod",
+  "name": "First-Person Mod (albert79711)",
+  "summary": "One DLL that turns on the game's hidden first-person view with F3. Hold F3 for a live camera menu: FOV multiplier (x1.00-x2.00), optional head follow, and look limits for on foot and in vehicles. It asks the camera for the view through its requested-mode field, so the game plays its own transition and the old water-splash sound is gone. Goes in larp's (CNF) mods folder and also loads on Darner. Build 1.0.2.1 only.",
+  "category": "menus",
+  "license": "GPL-3.0-or-later",
+  "repo": "https://github.com/albert79711/first-person-mod",
+  "adult": false,
+  "needs": "first-person.dll in <larp root>\\mods, <larp root>\\bin\\mods or %LOCALAPPDATA%\\larp\\mods (legacy: rename to winmm.dll next"
+ },
+ {
+  "id": "dvr-corderoooooo-first-person-plus-vodka",
+  "name": "First Person Plus (VODKA)",
+  "summary": "Upgrades VODKA's F7 first person: a fixed 120° FOV with no aim zoom, bodycam-style motion (sway, weight, leaning, braking dips, breathing, hand shake, recoil), and the game's own lens vignette kept on in first person. J turns it on and off. Needs VODKA (tested 0.7.0) with ViceHook in its mods folder. The newer 2.0 build is in the repo's release folder.",
+  "category": "graphics",
+  "license": "GPL-3.0-or-later",
+  "repo": "https://github.com/corderoooooo/First-Person-Plus-vodka",
+  "adult": false,
+  "needs": "ViceHook in VODKA's mods folder; FirstPersonPlus.asi + FirstPersonPlus.ini next to ViceHook.dll. Turn on VODKA's first p"
+ },
+ {
+  "id": "dvr-viper-mods-mod-first-person-camera",
+  "name": "First Person Camera (VIper)",
+  "summary": "First person on foot and in any vehicle, toggled with Ctrl+Shift+V. Its Dynamic Driving Camera adds drift look-ahead, wider FOV at speed, braking/acceleration/gear-shift inertia and road micro-shake. It has Subtle, Dynamic, Motorsport and Off presets, plus sliders in the VIper menu or launcher. It gives the normal camera back in cutscenes, when you leave a vehicle and when you die. Needs the VIper launcher; install from viper-mods.com.",
+  "category": "graphics",
+  "license": "GPL-3.0-or-later",
+  "repo": "https://github.com/viper-mods/mod-first-person-camera",
+  "adult": false,
+  "needs": "VIper launcher (free, GPL-3.0); install from viper-mods.com/mods/first-person-camera into %LOCALAPPDATA%\\VIper\\mods. Ctr"
+ },
+ {
+  "id": "dvr-chuanghoward902-gta6-fov-wheel",
+  "name": "gta6-fov-wheel",
+  "summary": "ScriptHook VI plugin pack for ReVIctory: the game's own first person (F6; F8 keeps it in vehicles), first- and third-person FOV multipliers that stay steady while aiming, an F5 settings menu, steering-wheel support (tested with a MOZA R3), and a fix that removes the dark screen edges. Needs ReVIctory with the SHVI hosted-start patch (the pack ships a patched victory.exe; back up yours), the ScriptHook VI core outside the game folder, and the VICTORY_SCRIPTHOOK launch variables.",
+  "category": "graphics",
+  "license": "MIT (plugins); bundled ReVIctory patch a",
+  "repo": "https://github.com/ChuangHoward902/gta6-fov-wheel",
+  "adult": false,
+  "needs": "Patched victory.exe from the pack, or ReVIctory built with 01-revictory-shvi-hosted-start.patch (back up the original). "
+ },
+ {
+  "id": "dvr-sebastttt-cameraviewcycle",
+  "name": "CameraViewCycle",
+  "summary": "GTA V-style camera key: V cycles Close, Medium, Far and First Person, on foot and in vehicles, and skips views the game doesn't allow there. Needs larp with ViceHook. Remove V from the View binding in bindings.ini so the key doesn't do two things at once.",
+  "category": "graphics",
+  "license": "GPL-3.0",
+  "repo": "https://github.com/sebastttt/CameraViewCycle",
+  "adult": false,
+  "needs": "larp with ViceHook.dll; CameraViewCycle.asi in <launcher>\\mods; in <launcher>\\bindings.ini take V off the View binding ("
+ },
+ {
+  "id": "dvr-sebastttt-novehicleautocenter",
+  "name": "NoVehicleAutoCenter",
+  "summary": "Stops the vehicle camera from snapping back behind the car, so you get a free 360° mouse camera while driving. Always on, no key needed. Needs larp with ViceHook.",
+  "category": "graphics",
+  "license": "GPL-3.0",
+  "repo": "https://github.com/sebastttt/NoVehicleAutoCenter",
+  "adult": false,
+  "needs": "larp with ViceHook.dll; NoVehicleAutoCenter.asi in <launcher>\\mods. No key or settings."
+ },
+ {
+  "id": "dvr-azaelmew-nocrashcam",
+  "name": "nocrashcam",
+  "summary": "Removes the crash camera and its slow motion while you're in a vehicle. Drop nocrashcam.asi into a larp mods folder; it works on larp-family forks that load a mods\\ folder. Build 1.0.2.1 only. The repo is archived, so there will be no more updates.",
+  "category": "graphics",
+  "license": "GPL-3.0",
+  "repo": "https://github.com/AzaelMew/nocrashcam",
+  "adult": false,
+  "needs": "nocrashcam.asi in a larp mods folder (next to larp.exe, <larp root>\\mods or %LOCALAPPDATA%\\larp\\mods). No key; LARP_NO_M"
+ },
+ {
+  "id": "dvr-maarriik-gta-vi-yandex-music-radio",
+  "name": "Yandex Music for GTA VI",
+  "summary": "Adds a Yandex Music station to the radio wheel. It plays the official Yandex Music Windows app through the game's audio and fades as you walk away from the car, with skip and volume keys. Needs VODKA with VISE, Windows 11 and the Yandex Music app (and a subscription if the app requires one). Don't run it with GTA VI Spotify Radio.",
+  "category": "audio",
+  "license": "MIT",
+  "repo": "https://github.com/MAARRIIK/GTA-VI-Yandex-Music-Radio",
+  "adult": false,
+  "needs": "Windows 11; the Yandex Music app for Windows (a subscription if the app asks for one). Take GTA VI Spotify Radio's plugi"
+ },
+ {
+  "id": "dvr-vinioliveiras-gta6-spotify-radio",
+  "name": "Spotify Radio (trunk-bass edition)",
+  "summary": "Adds a Spotify station to the radio wheel that plays the Spotify desktop app through the car, with the album cover as its icon, play/pause tied to the radio, and a trunk-bass rattle synced to the music. Nightclubs can play Spotify too. Needs VODKA and the Spotify desktop app; no ViceHook needed.",
+  "category": "audio",
+  "license": "MIT",
+  "repo": "https://github.com/vinioliveiras/gta6-spotify-radio",
+  "adult": false,
+  "needs": "Spotify desktop app for Windows (not the web player); Windows 10 2004+ or 11. No ViceHook, Kerosene or VC++ runtime need"
+ },
+ {
+  "id": "dvr-dazacode-gta6-spotify-radio",
+  "name": "Spotify Radio for GTA 6 (dazacode)",
+  "summary": "Puts Spotify on the radio wheel as a real station, with the album cover as its tile, the song on the wheel, and a Now Playing panel with keyboard controls. Plays through the game's audio, with no Spotify login. A ScriptHook VI plugin installed with Keystone; needs the Spotify desktop app.",
+  "category": "audio",
+  "license": "GPL-3.0-or-later",
+  "repo": "https://github.com/dazacode/gta6-spotify-radio",
+  "adult": false,
+  "needs": "ScriptHook VI 0.4+ (github.com/modpapi/scripthook-vi). Keystone (github.com/dazacode/keystone) is recommended; without i"
+ },
+ {
+  "id": "dvr-pwndr-vodka-radio-mod",
+  "name": "VODKA Radio Mod",
+  "summary": "Adds a local-music station named VODKA to the radio wheel. It plays your own audio files through the game's 3D car audio, shows the song and artist on the wheel with a cover-art toast, and turns subfolders into extra stations. Needs VODKA 0.6.3 (game 1.0.2.1). No .rpf changes.",
+  "category": "audio",
+  "license": "None stated (source public)",
+  "repo": "https://github.com/pwndr/VODKA-Radio-Mod",
+  "adult": false,
+  "needs": "Windows 10/11 x64; your own audio files (MP3, FLAC, OGG, Opus, WAV, M4A, AAC) in mods\\music. Nothing else: no loader, no"
+ },
+ {
+  "id": "dvr-mariuszm-pl-vice-spotify",
+  "name": "Vice-Spotify",
+  "summary": "Spotify as a station on the radio wheel, played through the car's audio. It comes with a launcher where you log in to Spotify once and pick the playlists your controller cycles through (d-pad left + Y); B/X skip and RT/LT set the volume. Needs larp and the Spotify desktop app; switching playlists needs Spotify Premium and your own Spotify developer app.",
+  "category": "audio",
+  "license": "MIT",
+  "repo": "https://github.com/MariuszM-PL/Vice-Spotify",
+  "adult": false,
+  "needs": "Spotify desktop app; WebView2 runtime for the launcher. Switching playlists needs Spotify Premium and your own free Spot"
+ },
+ {
+  "id": "dvr-a980430675-ai-gta6-sodaradio",
+  "name": "GTA6-SodaRadio",
+  "summary": "Replaces the car radio with the music player on your PC (Soda Music by default; NetEase, QQ Music, Spotify, Apple Music and others via the config). Music fades in when you get into a vehicle and pauses when you get out; ] and [ skip, F8 turns it on or off. Needs LarpCity with ViceHook and Python 3.10+; turn the game's vehicle radio off.",
+  "category": "audio",
+  "license": "MIT",
+  "repo": "https://github.com/a980430675-ai/GTA6-SodaRadio",
+  "adult": false,
+  "needs": "Python 3.10+ on PATH (the installer runs pip for pycaw, comtypes, psutil and winrt). A desktop player with Windows media"
+ },
+ {
+  "id": "dvr-tomk134-vodka-reflex2-framewarp-public",
+  "name": "Reflex 2 Frame Warp on VODKA",
+  "summary": "A setup that swaps in a patched VODKA (or Whiskey) exe with NVIDIA Reflex 2 Frame Warp, frame generation up to 6x, a fix for smearing and bands at the screen edges under frame generation, controller and truekeys support, and F10 settings. It keeps your original exe and saves, and undoes in one step. Needs an NVIDIA RTX card and nvngx_latewarp.dll. Built for VODKA v0.7.3. VODKA v0.7.4 and later already include most of this work.",
+  "category": "graphics",
+  "license": "None stated on this repo; the patch and ",
+  "repo": "https://github.com/tomk134/vodka-reflex2-framewarp-public",
+  "adult": false,
+  "needs": "NVIDIA RTX card (frame generation above 2x needs RTX 50). NVIDIA's nvngx_latewarp.dll from THE FINALS: a copy is bundled"
+ },
+ {
+  "id": "dvr-erfet-vi-firstperson",
+  "name": "VI-FirstPerson",
+  "summary": "A dxgi.dll for the game folder that switches on the game's own hidden first-person camera (F6) and scales the field of view with numpad + and - (x1.00 to x3.00, separately for first and third person). It also removes the dark screen edges in first person. Build 1.0.2.1 only; confirmed on Darner and CNF / larp. It replaces VI-Ultrawide, since both are dxgi.dll.",
+  "category": "graphics",
+  "license": "MIT",
+  "repo": "https://github.com/erfet/VI-FirstPerson",
+  "adult": false,
+  "needs": "Game build 1.0.2.1 (checked at start; on any other build it changes nothing). It is a dxgi.dll next to the game exe, so "
+ },
+ {
+  "id": "dvr-p2xe1-fixfsrvi",
+  "name": "FixFSRVI",
+  "summary": "A replacement larp.exe for LarpCity's Windows AMD package that fixes the car ghosting of FSR 3.1 frame generation: the cut-off bumper, the smeared road under the car and the doubled, flickering shadow. Only larp.exe is swapped (with a backup), so the shader cache stays valid. A preview zip is built for each new LarpCity version; take the one that matches yours. It fixes only the player's car, and only with FSR 3.1.",
+  "category": "graphics",
+  "license": "GPL-3.0-or-later (the bundled AMD Fideli",
+  "repo": "https://github.com/P2xe1/FixFSRVI",
+  "adult": false,
+  "needs": "The matching LarpCity Windows AMD package with its FSR 3.1 frame generation DLL (amd_fidelityfx_framegeneration_dx12.dll"
+ },
+ {
+  "id": "dvr-yangsongrui-larp-xemfg-amd-setup",
+  "name": "Larp AMD 4.6.1 + XeMFG 4x setup",
+  "summary": "A PowerShell script that makes a separate copy of your larp-amd 4.6.1 install with XeMFG 4x frame generation through OptiScaler and MFG Unlocker, on the Xbox Series X profile at 4K with FSR Performance. The original install is left alone; saves, settings and cache are copied over. Tested on an RX 7900 XTX: about 30 rendered FPS shown as about 120. The guide is in English and Chinese.",
+  "category": "graphics",
+  "license": "GPL-3.0",
+  "repo": "https://github.com/yangsongrui/larp-xemfg-amd-setup",
+  "adult": false,
+  "needs": "Windows PowerShell 5.1, an AMD Radeon RX 7000 card (tested only on an RX 7900 XTX) and a stock larp-amd 4.6.1 folder. Th"
+ },
+ {
+  "id": "dvr-lungenkrebs-vodka-reflex2-xess",
+  "name": "VODKA + Reflex 2 Frame Warp (XeSS FG) patch",
+  "summary": "A small unofficial patch (3 files) plus a menu script, Reflex2.cmd, that lets VODKA's Reflex 2 Frame Warp run with XeSS frame generation; stock VODKA pauses the warp while XeSS frame generation runs. It downloads the patched vodka.exe and backs up yours, fetches nvngx_latewarp.dll from THE FINALS through your Steam account, and turns frame_warp on. VODKA 0.7.0 only; needs an NVIDIA RTX card.",
+  "category": "graphics",
+  "license": "GPL-3.0-or-later",
+  "repo": "https://github.com/lungenkrebs/vodka-reflex2-xess",
+  "adult": false,
+  "needs": "Windows 10/11, an NVIDIA RTX card (Turing or newer), and VODKA 0.7.0 started once. Also a Steam account with the free TH"
+ },
+ {
+  "id": "dvr-pevsufferer-vicedrive",
+  "name": "ViceDrive (car radio + digital dash)",
+  "summary": "A ViceSuite .asi overlay with a digital dash (speed, RPM bar, gear, G-force meter, 0-100 km/h timer) and an F8 car radio. The radio plays internet streams from stations.json (six Nightride FM presets), your own MP3/WAV/OGG/FLAC playlists with a spectrum display, and the Spotify desktop app as the last station. On build 1.0.2.1 it reads speed and in-car state by itself; gear and RPM are estimated. Needs Ultimate ASI Loader or VISE.",
+  "category": "audio",
+  "license": "GPL-3.0-or-later",
+  "repo": "https://github.com/PEVsufferer/ViceDrive",
+  "adult": false,
+  "needs": "Ultimate ASI Loader x64 or VISE; the Spotify desktop app for the Spotify station; Windows 10 2004 or later for the optio"
+ },
+ {
+  "id": "dvr-zdradakali-vicemetric",
+  "name": "ViceMetric (digital car dashboards in km/h)",
+  "summary": "A ViceHook plugin that makes the digital dashboards of cars and bikes show km/h instead of mph. Linked dials follow, and physics, HUD, GPS and minimap are untouched. The small MPH label stays for now. Needs ViceHook 0.3.2 and build 1.0.2.1, and switches itself off on other builds.",
+  "category": "audio",
+  "license": "MIT",
+  "repo": "https://github.com/ZdradaKali/ViceMetric",
+  "adult": false,
+  "needs": "ViceHook 0.3.2 (ViceHook.dll in the mods folder); game build 1.0.2.1"
+ },
+ {
+  "id": "dvr-salutatorian-our-radio",
+  "name": "Our Radio (MY STATION)",
+  "summary": "Adds MY STATION to the car radio wheel, playing your own MP3/M4A/FLAC/OGG/WAV files from mods\\our-radio\\music. The station has original artwork and title and artist labels in the game's own style. Page Up/Down skip and minus/plus set its volume. When you get out, the song stays with the car and fades out within 35 m. A ViceHook .asi tested on the AMD CNF/LARP runner 1.1.6 with build 1.0.2.1.",
+  "category": "audio",
+  "license": "No license file (source code is public o",
+  "repo": "https://github.com/Salutatorian/our-radio",
+  "adult": false,
+  "needs": "ViceHook loading .asi plugins from the runner's mods folder; your own music files in mods\\our-radio\\music (mp3, m4a, fla"
+ },
+ {
+  "id": "dvr-shikomt-ownwave",
+  "name": "OwnWave",
+  "summary": "Your own station on the radio wheel, with its own name, cover and song title, playing local music folders, YouTube Music playlists or Spotify. The sound stays with the car when you get out, works on the portable radio and mutes on pause and the map. Controls are on the numpad (Num Lock, then Num /). A Spanish/English Setup.exe installs it on vodka or larp together with ScriptHook VI and updates itself; VB-Cable is optional for Spotify.",
+  "category": "audio",
+  "license": "GPL-3.0",
+  "repo": "https://github.com/ShikoMT/OwnWave",
+  "adult": false,
+  "needs": "Windows 10/11 with .NET Framework 4 for the Setup. The Setup includes ScriptHook VI and installs it as hid.dll, or xinpu"
+ },
+ {
+  "id": "dvr-minami0721-gta-vi-music-radio",
+  "name": "GTA VI Music Radio (QQ Music / NetEase / Spotify)",
+  "summary": "Turns QQ Music, NetEase Cloud Music or Spotify into a car radio station, with the title, artist and app icon on the wheel. It uses the desktop player's Windows media session and audio. QQ Music and NetEase can also be two separate stations. Ctrl+F7/F8/F9 or pad combos skip and pause. Needs Windows 11, build 1.0.2.1, an ASI loader (Vodka, larp or VISE) and the desktop app with SMTC on.",
+  "category": "audio",
+  "license": "MIT",
+  "repo": "https://github.com/Minami0721/GTA-VI-Music-Radio",
+  "adult": false,
+  "needs": "Windows 11; an ASI loader or VISE; the QQ Music, NetEase Cloud Music or Spotify desktop app playing, with its System Med"
+ },
+ {
+  "id": "dvr-videostarvox-gtavi-netease-radio",
+  "name": "NetEase Radio (gtavi-netease-radio)",
+  "summary": "A standalone NetEase Cloud Music car radio. You log in once by scanning a QR code on a local web page. Then it plays daily picks, personal FM, your playlists, charts or search results at up to FLAC quality, with an F5 menu and a now-playing card. It plays while the game's radio is off and pauses when you get out. Needs only ViceHook.dll in Larp\\mods and a NetEase account; the UI is in Chinese.",
+  "category": "audio",
+  "license": "MIT",
+  "repo": "https://github.com/VideoStarVox/gtavi-netease-radio",
+  "adult": false,
+  "needs": "ViceHook.dll in Larp\\mods (no Kerosene and no NetEase desktop app needed); a NetEase Cloud Music account, logged in once"
+ },
+ {
+  "id": "dvr-reznov-swing-gta6",
+  "name": "NetEase Cloud Music Radio (Swing)",
+  "summary": "Adds a NetEase Cloud Music station to the radio wheel that plays through the game's own audio, with the live album cover as its icon, [ and ] to skip, and your character dancing to the beat. The player is paused when the game exits. Since v0.3.0, vi_radio.toml can point it at QQ Music, KuGou, Kuwo or Spotify. Needs an .asi loader (ViceHook) in vodka\\mods or larp\\mods and the NetEase desktop app playing; README in Chinese.",
+  "category": "audio",
+  "license": "MIT (patches over c4k3ss/GTA-VI-Spotify-",
+  "repo": "https://github.com/Reznov-Swing/GTA6--",
+  "adult": false,
+  "needs": "An .asi loader such as ViceHook (Kerosene's or a larp loader); the NetEase Cloud Music desktop app open and playing (fro"
+ },
+ {
+  "id": "dvr-fazebuns-pocket-ios-gta6",
+  "name": "Pocket-iOS for GTA VI",
+  "summary": "Runs a real virtual iOS 27 (vphone-windows on QEMU, no extra window) on Jason and Lucia's 3D phone. You get Safari with live internet and YouTube, and Maps and Weather that follow your in-game position. Camera and Photos save in-game photos (F9) and videos (F11), and there are notifications, mouse touch, keyboard typing and auto landscape. It ships its own patched larp.exe (LarpCity with Leonida Buns Menu). There is no App Store: other apps install only from decrypted .ipa files you supply, which is piracy for paid apps. Making the phone the first time needs WSL2, 150 GB free and about 13.5 GB of firmware from Apple. The launcher updates itself at every start without asking (about 261 MB).",
+  "category": "fun",
+  "license": "MIT (launcher, scripts, docs, art) + GPL",
+  "repo": "https://github.com/FaZeBuns/Pocket-iOS-GTA6",
+  "adult": false,
+  "needs": "Windows 10 (19041+) or 11 x64; D3D12 GPU with Shader Model 6.6; VC++ 2015-2022 x64 runtime and Python 3 (the launcher in"
+ },
+ {
+  "id": "dvr-aaddrruuss-larp-phone-mod",
+  "name": "larp phone & TV mods (YouTube and browser on the phone, Live TV)",
+  "summary": "Two separate DLLs for larp's mods folder. larp_phone_web.dll adds YouTube and a DuckDuckGo browser to the 3D phone through WebView2, with controller or mouse and keyboard (F11 opens YouTube). It is a port of ReVIctory's phone_yt. larp_tv.dll plays live TV on every in-game TV, with sound only near the TV (F12 changes channel). No channels are included: you add your own live pages in tv-channels.txt. Needs WebView2, internet, and LARP_PHONE_WEB=1 for the phone part (LARP Launcher sets it).",
+  "category": "fun",
+  "license": "GPL-3.0",
+  "repo": "https://github.com/aaddrruuss/larp-phone-mod",
+  "adult": false,
+  "needs": "Microsoft Edge WebView2 Runtime (built into Windows 11), internet; phone part needs LARP_PHONE_WEB=1 and LARP_TRAINER=1 "
+ },
+ {
+  "id": "dvr-ultimatejeeves-vodka-tube",
+  "name": "VODKA Tube",
+  "summary": "YouTube inside the game. In a vehicle, YouTube Music plays as the car stereo and the game radio goes quiet (F2). On the phone you watch YouTube with a tap-to-type keyboard (F3), and you sign in once (F4) for your playlists. The mod is built into the layer, so the download swaps vodka.exe (VODKA v0.7.3) or larp.exe (LarpCity v1.4-rc.1 NVIDIA) for a patched build plus a vodka-tube.exe WebView2 helper. Keep the original exe; a layer update removes the mod. The LarpCity build is not yet played in game. For other versions, build it from source. Needs WebView2.",
+  "category": "audio",
+  "license": "GPL-3.0-or-later",
+  "repo": "https://github.com/ultimatejeeves/vodka-tube",
+  "adult": false,
+  "needs": "Microsoft Edge WebView2 Runtime; replaces the layer's exe with the patched one from the matching zip, plus the vodka-tub"
+ },
+ {
+  "id": "dvr-21i0-larp-phone-bing",
+  "name": "LARP Phone Bing",
+  "summary": "A Bing mobile search app on LarpCity's in-game phone through WebView2, with Chinese input through the Windows IME, one cursor for mouse and controller, and Ctrl+B to go back (F11 opens it). v1.1.0 adds an optional Cloud Genshin entry (off by default) to the in-game living-room console. It opens miHoYo's official cloud gaming site full screen. It is a fork of larp-phone-mod 1.0.1 that replaces that mod's larp_phone_web.dll, so use one or the other. README in Chinese. Needs WebView2, LARP_PHONE_WEB=1 and LARP_TRAINER=1.",
+  "category": "fun",
+  "license": "GPL-3.0",
+  "repo": "https://github.com/21i0/larp-phone-bing",
+  "adult": false,
+  "needs": "Microsoft Edge WebView2 Runtime; LARP_TRAINER=1 and LARP_PHONE_WEB=1 in user.env; replaces mods\\larp_phone_web.dll, so i"
+ },
+ {
+  "id": "dvr-oerum-doomscroll",
+  "name": "Doomscroll",
+  "summary": "A clock-dial app on the phone that skips 1 to 24 in-game hours. Set it with the mouse, controller or arrow keys and confirm with Space, Enter or Skip, and the world clock moves on. It is a fork of larp-phone-mod: its larp_phone_web.dll replaces that mod's DLL, puts Doomscroll in the DuckDuckGo slot and keeps YouTube. The dial works offline. Needs LarpCity on build 1.0.2.1, ViceHook 0.9.1 or later, WebView2, and LARP_PHONE_WEB=1 with LARP_TRAINER=1.",
+  "category": "fun",
+  "license": "GPL-3.0-only",
+  "repo": "https://github.com/Oerum/doomscroll",
+  "adult": false,
+  "needs": "ViceHook 0.9.1 or later, Microsoft Edge WebView2 Runtime, LARP_PHONE_WEB=1 and LARP_TRAINER=1; replaces mods\\larp_phone_"
+ },
+ {
+  "id": "dvr-xxxthesaviorangelxxx-vicetunes",
+  "name": "ViceTunes",
+  "summary": "Your own Spotify in the game: an app on the phone home screen (playlists, albums, liked songs, search, queue, moving playback between devices) and a real station on the radio wheel with song, artist and cover. Music pauses in the pause menu. It drives Spotify's web player hidden in the background, which Spotify's rules do not allow, and the author warns an account could be restricted. This is a beta for VODKA 0.7.2 only: swap in the changed vodka.exe from the download (GPL source included) and run Install-ViceTunes.exe. Tested only on NVIDIA RTX. The author's account is new, and there are no in-game screenshots yet.",
+  "category": "audio",
+  "license": "ViceTunes License 1.0 (permissive, credi",
+  "repo": "https://github.com/xXxTheSaviorAngelxXx/vicetunes",
+  "adult": false,
+  "needs": "Windows 10/11 64-bit; NVIDIA GeForce RTX (the only GPU tested); your own Spotify account (tested with Premium); Spotify "
+ },
+ {
+  "id": "dvr-bv0073194-spotify-radio-gta-vi",
+  "name": "Spotify Radio for GTA VI (phone player)",
+  "summary": "A Spotify app on the in-game phone (Library and Now Playing) that leaves walking and driving controls free. Handset sound is placed in 3D, playback moves to the car radio when you get in, and car and phone have separate volumes. It uses Spotify's web player in WebView2 (sign in with Ctrl+Shift+F10). The installer adds a larp-spotify.exe renderer beside larp.exe and edits bin\\launch.ps1; uninstalling reverses it. Based on c4k3ss's Spotify Radio. The in-game plugin can update itself from the author's GitHub releases (SHA-256 checked); auto_update = false in mods\\vi_radio.toml stops that. A Linux/Proton MPRIS bridge is included.",
+  "category": "audio",
+  "license": "MIT (radio plugin); companion LarpCity r",
+  "repo": "https://github.com/BV0073194/Spotify-Radio---GTA-VI",
+  "adult": false,
+  "needs": "Microsoft Edge WebView2, Windows process loopback audio, your Spotify account; the installer adds larp-spotify.exe besid"
+ },
+ {
+  "id": "dvr-dowflamingow-apple-music-radio-gta6",
+  "name": "Apple Music Radio for GTA VI",
+  "summary": "Adds an APPLE MUSIC station to the radio wheel in place of WKTT. It plays your library and playlists from the Apple Music app for Windows and shows track cards with album art. It also adds an Apple Music app to the in-game phone (now playing, play/pause, skip, volume, shuffle, playlists). Cars only. Needs VISE 0.5.2 with vise-luau and the Apple Music app for Windows, signed in.",
+  "category": "audio",
+  "license": "MIT (GitHub shows NOASSERTION only becau",
+  "repo": "https://github.com/Dowflamingow/apple-music-radio-gta6",
+  "adult": false,
+  "needs": "VISE 0.5.2 with its vise-luau plugin; Apple Music app for Windows (Microsoft Store), signed in; author recommends moving"
+ },
+ {
+  "id": "dvr-dazacode-phone-kit",
+  "name": "phone-kit",
+  "summary": "A framework that adds your own HTML/CSS/JS apps as tiles on the in-game iFruit phone. Apps draw on the handset, you drive them with the d-pad, and they can call into the game, for example to read cash and bank balance. It ships a Wallet example, a phone version of the VI Menu mod menu and the shadcn-vi UI kit. Needs VISE 0.5.2+ and WebView2, with Keystone recommended; uses about 300-500 MB of RAM once an app is open.",
+  "category": "fun",
+  "license": "MIT OR Apache-2.0",
+  "repo": "https://github.com/dazacode/phone-kit",
+  "adult": false,
+  "needs": "VISE 0.5.2 or later; Microsoft Edge WebView2 runtime (built into Windows 11); Keystone recommended for installing; VI Me"
+ },
+ {
+  "id": "dvr-scymicx-ifruit-store",
+  "name": "iFruit Store",
+  "summary": "One DLL that adds an iFruit Store to the in-game phone for installing, enabling and disabling local apps (up to 3 extra home-screen tiles), plus a Now Playing music-control widget. Comes with a devkit, an offline layout designer and demo apps. Apps run as separate Windows programs with your account's permissions, so install only ones you trust. Some apps need Python, Node.js or .NET Framework 4.x.",
+  "category": "fun",
+  "license": "GPL-3.0-or-later",
+  "repo": "https://github.com/ScymicX/iFruit-Store",
+  "adult": false,
+  "needs": "Nothing extra for the Store and Now Playing (ifruit_store.dll goes in the launcher's mods folder); individual apps may n"
+ },
+ {
+  "id": "dvr-scymicx-ifruit-companion",
+  "name": "iFruit Companion",
+  "summary": "Puts your real Home Assistant devices on the in-game phone: lights, switches, sensors, thermostat, scenes and scripts, in a layout you design in a Home Assistant sidebar editor. Needs iFruit Store v0.2.0 on VODKA and Home Assistant 2025.6+ with the integration added through HACS, paired once with a pairing string. The author says v0.9.3 still needs a live in-game test.",
+  "category": "fun",
+  "license": "GPL-3.0-or-later",
+  "repo": "https://github.com/ScymicX/iFruit-Companion",
+  "adult": false,
+  "needs": "iFruit Store v0.2.0 host DLL; Home Assistant 2025.6.0+ with the integration added as a HACS custom repository; one-time "
+ },
+ {
+  "id": "dvr-ethanfel-vice-phone",
+  "name": "Vice Phone",
+  "summary": "Control the in-game phone from a real Android phone or a browser: open apps through 10 shortcuts plus Reminders, use the Snapmatic camera shutter, and see your speed and waypoint direction. Pairs over the home network by scanning a QR code (Alt+Home). Needs a launcher that loads ViceHook 0.9.0 (included) and Android 8+. Work in progress: menu sync and answering calls can be unreliable.",
+  "category": "fun",
+  "license": "GPL-3.0-only",
+  "repo": "https://github.com/ethanfel/Vice-Phone",
+  "adult": false,
+  "needs": "ViceHook 0.9.0 (included); Android 8+ with a current WebView, or a browser for a temporary session; PC and phone on the "
+ },
+ {
+  "id": "dvr-utherellus-pocketdroid",
+  "name": "PocketDroid",
+  "summary": "Mirrors your real Android phone's screen and sound onto the in-game phone through scrcpy over USB, at up to 60 FPS, with a virtual touchscreen (taps, swipes, long presses), so your phone's real apps run in the character's hand. A Windows launcher installs the DLL into VODKA and starts the bridge. Needs USB debugging on the phone; sound needs Android 11+. Experimental: no licence yet and tested only on the developer's PC.",
+  "category": "fun",
+  "license": "None chosen yet (source is published, bu",
+  "repo": "https://github.com/Utherellus/PocketDroid",
+  "adult": false,
+  "needs": "Android phone with USB debugging enabled, connected by USB cable; Android 11+ for sound (some apps block capture); relea"
+ },
+ {
+  "id": "dvr-dvs-code-gta6lens",
+  "name": "GTA6Lens",
+  "summary": "Turns your real phone into a hand-held camera in GTA VI: point it and the in-game camera follows. ARCore Android phones and the iPhone app add walk-around AR tracking. Includes Car View presets, Freecam, Gap Cam, zoom, stabilization, live view on the phone and recording with game sound on the PC. Needs darner on build 1.0.2.1 and the phone on the same Wi-Fi. It loads its camera mod with a runtime injector (a Z-ROX fork, source included), so antivirus may flag it. Story mode only.",
+  "category": "graphics",
+  "license": "GPL-3.0-or-later",
+  "repo": "https://github.com/DVS-code/GTA6Lens",
+  "adult": false,
+  "needs": "Windows 10/11; phone on the same Wi-Fi set to Private (Android Chrome with ARCore, or iPhone Safari or the GTA6Lens IPA "
+ },
+ {
+  "id": "dvr-leering-pandamart",
+  "name": "PandaMart",
+  "summary": "A shopping app on the in-game phone for offline story mode. Buy homes (including RASPUTIN's vacation home), garages, 7 businesses and 5 Empire operations; order cars and boats delivered by ScooterBros; hire guards and house staff; and work out with kettlebells at home. Adds map markers and lets BuckMe hold up to $1 billion for its purchases. Needs stock VODKA (tested 0.7.0) with Native mods on; keep the phonemod-saves folder with your saves.",
+  "category": "vehicles",
+  "license": "MIT for PandaMart's own files; the combi",
+  "repo": "https://github.com/Leering/PandaMart",
+  "adult": false,
+  "needs": "Stock VODKA with Native mods on; full ZIP (about 108 MB: DLL, pandamart.ini, 204 catalog photos); keep the phonemod-save"
+ },
+ {
+  "id": "dvr-drkm9743-gta6-live-radio",
+  "name": "GTA VI Live Radio",
+  "summary": "Plays an internet radio stream in place of a station you pick, through the game's own audio, so it sounds muffled inside the car and stops when you change station. It is a source patch: you rebuild your VIctory fork, bandaid or VODKA with Rust (only VIcious-Scarlett was tested in game). Needs ffmpeg and a stream URL. Optional scripts change the station's logo, name and song texts.",
+  "category": "audio",
+  "license": "GPL-3.0-or-later",
+  "repo": "https://github.com/drkm9743/gta6-live-radio",
+  "adult": false,
+  "needs": "Rebuild the port from source with the patch (Rust, Visual Studio C++ Build Tools, git). Also needs ffmpeg (the script in"
+ },
+ {
+  "id": "dvr-rxdey-radio-subtitles-mod",
+  "name": "Self Radio & Radio Subtitles",
+  "summary": "Adds your own station to the radio wheel. It plays music from a folder on your PC with synced LRC lyrics, scrolling titles and a custom logo. It also shows Chinese subtitles for stock songs, podcasts, ads and news, and police-radio captions (experimental). For LarpCity with ViceHook on 1.0.2.1; ViceHook comes in the zip. Settings on Ctrl+Alt+7. Page in Chinese.",
+  "category": "audio",
+  "license": "MIT (the author's own code; the bundled ",
+  "repo": "https://github.com/Rxdey/radio-subtitles-mod",
+  "adult": false,
+  "needs": "The release zip, extracted into the Larp launcher folder. It bundles ViceHook (bin/xinput1_4.dll and mods/ViceHook.dll)."
+ },
+ {
+  "id": "dvr-rakanrkk-leonidasub",
+  "name": "LeonidaSub",
+  "summary": "In-game subtitles for what you hear while exploring: radio talk and ads, scrolling song lyrics, lines that follow passing pedestrians, and police radio with a dispatch board during chases. Text is in Simplified or Traditional Chinese, with the English original beside it where available. An ASI plugin for ViceHook, tested on Larp with 1.0.2.1. Its installer downloads the subtitle database (about 165 MB, or 30 MB without police).",
+  "category": "tools",
+  "license": "MIT (the author's own code; the subtitle",
+  "repo": "https://github.com/Rakanrkk/LeonidaSub",
+  "adult": false,
+  "needs": "ViceHook installed, and the six LeonidaSub files copied into ViceHook's plugin folder. install-subtitles.bat downloads t"
+ },
+ {
+  "id": "dvr-sylveonamx-leonida-custom-radio",
+  "name": "Leonida Custom Radio",
+  "summary": "Early work in progress for larp and larp-amd players on Linux (Proton). It puts your own music in place of Radio On-U, the only station mapped so far, from local files or a Navidrome/OpenSubsonic server. Adds a Now Playing card with album art, an in-game music player and a spectrum visualizer. The installer swaps in its own patched larp.exe (built on Larp 1.2.6 or larp-amd) and keeps a backup. Needs python3 and ffmpeg.",
+  "category": "audio",
+  "license": "None (no license file; the larp patches ",
+  "repo": "https://github.com/SylveonaMx/Leonida-Custom-Radio",
+  "adult": false,
+  "needs": "Linux with Proton, python3, and ffmpeg with libopus; a Navidrome or OpenSubsonic server is optional. The installer repla"
+ },
+ {
+  "id": "dvr-therealencryptedstudios-project-scorpion-radio-stations",
+  "name": "Scorpion Radio Stations",
+  "summary": "Adds The Vault Radio, Thrillbilly Mud Club Radio and The Sniper of La Perle to the car radio wheel on build 1.0.2.1. These are Rust source files for loader builders: they have to be added to a loader and rebuilt, so you cannot just drop them in. Vice Mods VI carries a port that credits the author. Made by the author of Scorpion YouTube Phone.",
+  "category": "audio",
+  "license": "GPL-3.0",
+  "repo": "https://github.com/therealencryptedstudios/project-scorpion-radio-stations",
+  "adult": false,
+  "needs": "A loader maintainer has to add the four Rust files and rebuild the loader. The default mode also needs the author's scor"
+ },
+ {
+  "id": "dvr-rorodev6-xbox-radio-modding",
+  "name": "Xbox Radio Workshop",
+  "summary": "Python tools by Roro that re-encode your own songs into an existing station's music banks in audio.rpf and swap a station's logo in the UI textures, keeping backups. They edit the archives in a copy of your game, so it works with any runtime (checked with Vertex). Tested on Flash FM and Radio La Ola: some stock songs still play, and station names and DJ lines stay. Needs Python 3.12+, FFmpeg, SixNG and room for a full copy of the game.",
+  "category": "audio",
+  "license": "GPL-3.0",
+  "repo": "https://github.com/rorodev6/Xbox-Radio-Modding",
+  "adult": false,
+  "needs": "Windows, Python 3.12+, FFmpeg with libopus, and SixNG for the indexes (v0.12.0 was used). Also a separate full copy of t"
+ },
+ {
+  "id": "dvr-theo1761-gta6-custom-radio",
+  "name": "GTA VI Custom Radio",
+  "summary": "Adds your own stations to the radio wheel. The game's own radio display shows the station, song, artist and cover, and you can skip tracks on your stations and on all 20 stock music stations. It also unlocks the hidden station The Vault. A manager app (in Chinese) installs it into VODKA's mods folder, or as a proxy DLL for other launchers. Brand new, for build 1.0.2.1.",
+  "category": "audio",
+  "license": "MIT",
+  "repo": "https://github.com/THEO1761/gta6-custom-radio",
+  "adult": false,
+  "needs": "The release zip with gta6-radio-manager.exe and gta6_custom_radio.dll. The manager installs, updates and uninstalls with"
+ },
+ {
+  "id": "dvr-felizardoneto23-dev-vicewaves-gta6",
+  "name": "ViceWaves",
+  "summary": "Custom stations, podcasts and 3D nightclub sound from your own music. Each folder becomes a station in an F3 panel, and you can pin up to four to the car's radio wheel, with song titles and covers in the game's own display. DJ jingles change with the time, rain, speed and police. For VODKA with VISE 0.5.0 or newer on 1.0.2.1: an ASI plugin and a Luau script, with a one-click installer and updater. Page in Portuguese.",
+  "category": "audio",
+  "license": "MIT (bundled fonts under SIL OFL 1.1)",
+  "repo": "https://github.com/felizardoneto23-dev/ViceWaves-GTA6",
+  "adult": false,
+  "needs": "VISE 0.5.0+ (vise_core.dll next to vodka.exe). Instalar_ViceWaves.bat copies vicewaves_audio.asi into plugins and vicewa"
+ },
+ {
+  "id": "dvr-embrayage-simple-cinematic-camera-mod",
+  "name": "Simple Cinematic Camera Mod",
+  "summary": "Choose and hold any of 22 native vehicle-cinematic shots (cabin, seat, hood, side and wide views) instead of letting the game cycle them. The game's real camera motion stays. A VISE panel (Ctrl+Alt+Home) drives a local Python/Frida helper, and there is an optional gamepad add-on. Experimental preview; needs VISE 0.5.0, 64-bit Python 3.11+ and Frida 17.31.1 on build 1.0.2.1.",
+  "category": "graphics",
+  "license": "None stated (no license file)",
+  "repo": "https://github.com/embrayage/Simple-Cinematic-Camera-Mod",
+  "adult": false,
+  "needs": "VISE 0.5.0, 64-bit Python 3.11+, Frida 17.31.1"
+ },
+ {
+  "id": "dvr-httpjxrdn-gta-vi-free-camera-photo-studio",
+  "name": "Photo Mode Free Look",
+  "summary": "Free camera inside the game's own Photo Studio (pause menu, free roam). Move with the sticks, raise and lower with RT/LT, zoom and roll with the D-pad, hide the interface with Y and reset with the left stick. One DLL in the mods folder, controller only, made for CNF-Larp on build 1.0.2.1.",
+  "category": "graphics",
+  "license": "MIT",
+  "repo": "https://github.com/HTTPJXRDN/GTA-VI-Free-Camera-Photo-Studio",
+  "adult": false,
+  "needs": "Xbox controller; mods enabled in CNF-Larp"
+ },
+ {
+  "id": "dvr-durg-photo-studio-plus",
+  "name": "Photo Studio PLUS",
+  "summary": "VISE plugin that runs behind the game's own Photo Studio. It adds a locked tripod camera and lens (1 to 130 degrees) so you can walk around and set up the scene, plus a follow camera, long exposure from 1/60 s to 30 s, and tiled 2x to 8x super-resolution up to 140 MP. The native Take Photo button saves PNG (8-bit or 16-bit HDR) or JPEG to a Photo Studio PLUS folder in Pictures. Works with keyboard, numpad, mouse or controller. No release yet: build it from source.",
+  "category": "graphics",
+  "license": "MIT",
+  "repo": "https://git.gtahub.st/durg/Photo-Studio-PLUS",
+  "adult": false,
+  "needs": "VISE; build from source (Rust + Visual Studio Build Tools), no release yet"
+ },
+ {
+  "id": "dvr-eziogg-eztrack",
+  "name": "ezTrack",
+  "summary": "Head and eye tracking with a plain webcam (MediaPipe), no TrackIR or OpenTrack. The ezTrack app reads your face and ezTrack_Plugin.asi turns the game camera. Three modes (Stay On Target, Rate, 1:1 Peek); F2 recenters and F3 pauses. The v1.1 installer also adds ReShade 6.8, an optional FrameWarp / Reflex 2 toggle and a tuned settings.ini, with backups. Beta.",
+  "category": "graphics",
+  "license": "MIT",
+  "repo": "https://github.com/eziogg/ezTrack",
+  "adult": false,
+  "needs": "Webcam; the ezTrack.exe companion app (about 146 MB download, Python and MediaPipe bundled)"
+ },
+ {
+  "id": "dvr-ogshotz-vodkavr",
+  "name": "VodkaVR",
+  "summary": "Experimental first-person VR camera. The game view goes to your headset through OpenXR with rotational head tracking only (no stereo depth, no motion controllers), and you keep using keyboard and mouse. Ctrl+F11 starts VR, Ctrl+F12 recenters, and Ctrl+B hides or shows the player model, also on desktop. Needs VODKA with ViceHook and SteamVR.",
+  "category": "graphics",
+  "license": "None stated (no license file; the bundle",
+  "repo": "https://github.com/OGShotz/VodkaVR",
+  "adult": false,
+  "needs": "ViceHook; SteamVR as the OpenXR runtime; a VR headset; Windows 11"
+ },
+ {
+  "id": "dvr-champppppppp-driver-focus",
+  "name": "Driver Focus",
+  "summary": "Keyboard and mouse help in the driver's seat. Hold right-click with empty hands to focus the camera on a person or object, and tap Ctrl to back out of the phone or a parked mod-shop menu. One ASI beside ViceHook.dll plus two additions in controls.ini. Made for LarpCity 1.3.1 with ViceHook 0.3.3 on build 1.0.2.1.",
+  "category": "vehicles",
+  "license": "MIT",
+  "repo": "https://github.com/CHampppppppp/driver-focus",
+  "adult": false,
+  "needs": "ViceHook with LARP support; keyboard and mouse; two additions in controls.ini"
+ },
+ {
+  "id": "dvr-livingprism-livingvice",
+  "name": "LivingVice",
+  "summary": "Large realism and immersion ASI for the story and post-story free roam, set up in one INI with no on-screen UI. It adds smarter police and self-defense rules, wounded-enemy reactions, cruise control, engine stalls after crashes, sputtering on low fuel, refuel and quick wash at gas stations, a six-stage tropical weather cycle, rain that washes off dirt, and headlight shadows at night. A mission guard keeps cutscenes and missions intact. Needs ViceHook on build 1.0.2.1.",
+  "category": "graphics",
+  "license": "GPL-3.0-or-later",
+  "repo": "https://github.com/LivingPrism/LivingVice",
+  "adult": false,
+  "needs": "ViceHook"
+ },
+ {
+  "id": "dvr-fabuloushotdog-gta6floodmod",
+  "name": "Rising Ocean & Tsunami Flood Mod",
+  "summary": "F6 menu that raises or lowers the sea over the whole map with 3D waves (lakes can get ocean waves too), or drains it for a Dry World. It also has a storm weather override, an underwater look editor and a water vehicle spawner; F5 stops or restarts the water. Closed-source DLL for the mods folder; the current release also syncs with ViceLink co-op.",
+  "category": "graphics",
+  "license": "None stated (closed source)",
+  "repo": "https://github.com/FabulousHotdog/GTA6FLOODMOD",
+  "adult": false,
+  "needs": "Nothing extra (DLL and INI in the port's mods folder); ViceLink only for co-op sync"
+ },
+ {
+  "id": "dvr-dliedke-gta6master-vodka",
+  "name": "GTAVI Master for VODKA (gta6master-vodka)",
+  "summary": "VODKA port of gta6master: a single-player trainer with player, vehicle, weapon, map and world options plus Lua 5.4 scripts, in 10 languages including Arabic. Start story mode, run gta6master.exe (it loads the trainer into vodka.exe), then press Insert or Home.",
+  "category": "menus",
+  "license": "MIT",
+  "repo": "https://github.com/dliedke/gta6master-vodka",
+  "adult": false,
+  "needs": "Nothing else: its gta6master.exe loader injects gta6master.dll into vodka.exe"
+ },
+ {
+  "id": "dvr-lechefdev-chiev-vi",
+  "name": "Chiev VI",
+  "summary": "Open-source story-mode trainer built on ScriptHook VI: vehicle spawner, weapons, about 10,000 clothing items, teleports, no-clip, police, time and weather, with the menu in six languages including Arabic. Chiev-VI-Setup.exe installs it for larp 1.1.8+, LarpCity Neo or VODKA; F4 (or RB + D-pad Left) opens it.",
+  "category": "menus",
+  "license": "GPL-3.0-or-later",
+  "repo": "https://github.com/Lechefdev/chiev-vi",
+  "adult": false,
+  "needs": "ScriptHook VI core (Chiev-VI-Setup.exe puts shvi_core.dll in the layer's mods folder)"
+ },
+ {
+  "id": "dvr-draco-vicex-larp",
+  "name": "ViceX",
+  "summary": "Story-mode trainer with favorites, profiles, search and a help line for every option. Its own ViceX launcher (from this page's launcher releases) installs the right build for darner, LarpCity or VODKA and loads it into the game; F4 opens the menu. Back up your saves first.",
+  "category": "menus",
+  "license": "None (all rights reserved)",
+  "repo": "https://git.gtahub.st/Draco/ViceX-Larp",
+  "adult": false,
+  "needs": "Its ViceX launcher (launcher-v releases on this page), which downloads the payload per host and loads it into the game"
+ },
+ {
+  "id": "dvr-fxceless-bbc-mods",
+  "name": "bbc-mods (Mod Settings menu + BBC Mod Manager)",
+  "summary": "18+: adds a Mod Settings entry to the pause menu with a tab per mod and saved settings, a universal DLL mod loader and the BBC Mod Manager, plus mods you pick (custom radio with Spotify and YouTube, first person, classic mode, chainsaw). It also includes optional nudity and sexual-content modules. For LarpCity and VODKA.",
+  "category": "scripts",
+  "license": "GPL-3.0-or-later",
+  "repo": "https://github.com/fxceless/bbc-mods",
+  "adult": true,
+  "needs": "BBC Mod Manager (WebView2); installs xinput1_4.dll and bbc_mods.dll beside larp.exe or vodka.exe"
+ },
+ {
+  "id": "dvr-modpapi-scripthook-vi",
+  "name": "ScriptHook VI (modpapi)",
+  "summary": "Script hook and C/C++ SDK for story mode: it runs .asi plugins on the game's script thread, draws a D3D12 overlay, ships a sample trainer on F4 and switches itself off if it sees an online session. Use the mods-folder zip for larp, VODKA, VIctory or darner; Chiev VI, Native Settings and other mods need it.",
+  "category": "tools",
+  "license": "GPL-3.0-or-later",
+  "repo": "https://github.com/modpapi/scripthook-vi",
+  "adult": false,
+  "needs": "Nothing; pick the mods-folder, game-folder or runner zip"
+ },
+ {
+  "id": "dvr-ghstace-ghst-trainer",
+  "name": "GHST Trainer",
+  "summary": "F4 trainer menu as one DLL for the mods folder: player options, money presets (they write the save, so back it up), vehicle spawning with a ghost preview, NOS, tuning and loadouts. Single player only; on the original CNF, which has no mods folder, an optional script loads it.",
+  "category": "menus",
+  "license": "GPL-3.0-or-later",
+  "repo": "https://github.com/ghstace/ghst-trainer",
+  "adult": false,
+  "needs": "Nothing on mods-folder hosts; ghst-inject.cmd/.ps1 only for the original CNF"
+ },
+ {
+  "id": "dvr-mikakod-mktrainervi",
+  "name": "MKTrainerVI",
+  "summary": "Rust trainer and mod menu in one DLL with 7 themes and 17 languages, including Arabic with right-to-left layout: spawning, NPC inspector, teleports by region, radio control, hotkeys and an ESP. F11 (or RB + D-pad Left) opens it on Larp, Darner, VIctory or VODKA.",
+  "category": "menus",
+  "license": "GPL-3.0-or-later",
+  "repo": "https://github.com/mikakod/MKTrainerVI",
+  "adult": false,
+  "needs": "Nothing; one mktrainervi.dll (MKTrainer-Setup.cmd copies it to each mods folder)"
+ },
+ {
+  "id": "dvr-fivenine-truekeys",
+  "name": "truekeys (native keyboard & mouse)",
+  "summary": "Native keyboard and mouse controls: keys trigger the game's own actions instead of a pretend controller, with mouse camera and menus, keycap button prompts and rebinding. The installer checks your game.exe is build 1.0.2.1, leaves the exe unchanged and can undo everything; for larp, larp-amd, whiplash and VODKA.",
+  "category": "tools",
+  "license": "GPL-3.0",
+  "repo": "https://github.com/FiveNine/truekeys",
+  "adult": false,
+  "needs": "Nothing; its installer (Windows or Linux) sets it up in the game folder"
+ },
+ {
+  "id": "dvr-efeumut0-gta6-vice-trainer",
+  "name": "GTA 6 Vice Trainer",
+  "summary": "In-game trainer with Turkish and English menus, mouse control and a shortcut for any action; F5 opens it. Copy its mods folder beside vodka.exe (tested on VODKA; LARP, Darner and JustCity are untested); it checks a signed manifest for updates.",
+  "category": "menus",
+  "license": "None stated",
+  "repo": "https://github.com/Efeumut0/gta6-vice-trainer",
+  "adult": false,
+  "needs": "gta6-mod-sdk (included in its zip)"
+ },
+ {
+  "id": "dvr-edupode-xbox-game-trainer",
+  "name": "Julia's Trainer Mod Loader (Xbox Game Trainer)",
+  "summary": "18+: one-click EXE that finds your VIctory build and installs an F8 cheat menu (money, player, vehicles, teleport, world, chaos) with an adults-only nudity page, plus a save editor and a catalog of the author's other mods. On builds without a mods folder it loads the DLL into the running game, and it asks before sending crash logs to the author.",
+  "category": "menus",
+  "license": "GPL-3.0 with an attribution term",
+  "repo": "https://github.com/edupode/Xbox-game-trainer",
+  "adult": true,
+  "needs": "Nothing; XboxGameTrainer.exe does the install"
+ },
+ {
+  "id": "dvr-rdtg-native-settings",
+  "name": "Native Settings",
+  "summary": "Moves larp's F10 settings (graphics, visual extras, display, controller, UI) into the game's own Settings screen and lets mods add their own categories through NativeSettings.xml. For LARP, in a ScriptHook VI or a VISE edition.",
+  "category": "tools",
+  "license": "GPL-3.0",
+  "repo": "https://git.gtahub.st/rdtg/native-settings",
+  "adult": false,
+  "needs": "ScriptHook VI, or VISE 0.3.2+ (host ABI 1.1)"
+ },
+ {
+  "id": "dvr-dev-gu-riptide",
+  "name": "Riptide",
+  "summary": "All-in-one story-mode mod menu built on Kerosene: Builder Mode to place objects, vehicles and peds from a free camera, spawners with live previews, Hulk mode and superpowers, 1,400+ teleports, money, outfits, world effects and ESP. F4 opens it on LarpCity or darner; ViceHook comes in the zip.",
+  "category": "menus",
+  "license": "MIT",
+  "repo": "https://github.com/Dev-gu/Riptide",
+  "adult": false,
+  "needs": "ViceHook (included in the zip)"
+ },
+ {
+  "id": "dvr-jack-mod-sdk",
+  "name": "modsdk (mod loader + SDK)",
+  "summary": "Mod loader and SDK for story mode: each mod gets its own folder with a mod.toml, plus chained hooks, reserved keys, an ImGui overlay, settings in the pause menu, natives on the script thread and a trainer-style quick menu (F5 or LB + RB). Runs under Darner and LarpCity.",
+  "category": "tools",
+  "license": "MIT",
+  "repo": "https://git.gtahub.st/jack/mod-sdk",
+  "adult": false,
+  "needs": "Nothing; mods go in mods/modsdk/mods, one folder each"
+ },
+ {
+  "id": "dvr-pevsufferer-viceasi",
+  "name": "ViceASI",
+  "summary": "Small, readable x64 ASI loader: one proxy DLL (winmm, dinput8 or version) beside the exe loads your .asi plugins, and ViceASI-Setup.exe installs it and manages them. Made for the ViceSuite mods (VImenu, ViceCam, ViceMon); no injection and no network code.",
+  "category": "tools",
+  "license": "GPL-3.0",
+  "repo": "https://github.com/PEVsufferer/ViceASI",
+  "adult": false,
+  "needs": "Nothing"
+ },
+ {
+  "id": "dvr-keel62155-victorytrainer",
+  "name": "VIctoryTrainer",
+  "summary": "Experimental ScriptHook VI trainer with Z-ROX features: health, invincibility, super strength, fly and no-clip, a searchable vehicle spawner, weapons, teleports, money and world controls; F4 opens it. Needs Classy or another VIctory runtime that starts ScriptHook VI (VICTORY_SCRIPTHOOK_DIR).",
+  "category": "menus",
+  "license": "GPL-3.0-or-later",
+  "repo": "https://github.com/Keel62155/VIctoryTrainer",
+  "adult": false,
+  "needs": "Its bundled ScriptHook VI core; VICTORY_SCRIPTHOOK=1, VICTORY_SCRIPTHOOK_DIR and SHVI_EXPERIMENTAL_VEHICLE=1 (Classy set"
+ },
+ {
+  "id": "dvr-sn7d-cookie-trainer",
+  "name": "Cookie Trainer",
+  "summary": "Story-mode menu built on Kerosene: spawn any car, ped or animal, 1,414 teleports, a wardrobe for Jason and Lucia, a mod shop, freecam filming tools and its own menu themes. Runs on ViceHook under VIctory, darner and the larp family including VODKA; F4 on larp and VODKA, F6 on darner, F7 on VIctory.",
+  "category": "menus",
+  "license": "MIT",
+  "repo": "https://github.com/sn7d/Cookie-Trainer",
+  "adult": false,
+  "needs": "ViceHook (included in the zip)"
+ },
+ {
+  "id": "dvr-alexr03-x3vice",
+  "name": "x3Vice",
+  "summary": "DirectX 12 mod menu and trainer in one DLL and one folder: player, appearance, vehicle handling, weapons, teleport, world, peds and squad, spooner, camera and HUD. Drop it into larp's mods folder; Page Down opens it and Page Up toggles no-clip.",
+  "category": "menus",
+  "license": "MIT",
+  "repo": "https://github.com/Alexr03/x3Vice",
+  "adult": false,
+  "needs": "Nothing"
+ },
+ {
+  "id": "dvr-sunburnoffical-sunburn",
+  "name": "SunBurn",
+  "summary": "Offline story-mode mod menu, a Kerosene fork on ViceHook: 300+ vehicles, 2,319 peds and a model changer, god mode, no-clip, first person, weapons and loadouts, bodyguards, an NPC inspector, and director tools (freecam, Ghost Observer, clean recording mode). F7 on VIctory, F6 on darner, F5 on larp.",
+  "category": "menus",
+  "license": "MIT",
+  "repo": "https://git.gtahub.st/SunBurnOffical/SunBurn",
+  "adult": false,
+  "needs": "ViceHook (included in the zip)"
+ },
+ {
+  "id": "dvr-nanoeray-scripthookvi",
+  "name": "ScriptHookVI + NativeTrainerVI (nanoeray)",
+  "summary": "A ScriptHookV-style C++ script hook (scriptRegister, WAIT, nativeCall) with an SDK, plus its first mod NativeTrainerVI, an F4 trainer in English, Turkish, German, Spanish and Russian. For darner and larp; not the same project as modpapi's ScriptHook VI.",
+  "category": "tools",
+  "license": "MIT",
+  "repo": "https://github.com/nanoeray/ScriptHookVI",
+  "adult": false,
+  "needs": "Nothing"
+ },
+ {
+  "id": "dvr-m4cs-vi-mods",
+  "name": "VI Mods: Director camera and more (M4cs)",
+  "summary": "Six VODKA mods: Director, a live cinematic camera with six rigs, keyframes, 30-second silent clip export and full-resolution PNG (F11/F12); Fitment for suspension and camber (F1); Coastline gauges (F3); Meridian, a holographic GPS arrow (F4); ScooterPreview and Pinpoint. Unzip the ones you want into the mods folder beside vodka.exe.",
+  "category": "scripts",
+  "license": "None stated",
+  "repo": "https://github.com/M4cs/vi-mods",
+  "adult": false,
+  "needs": "ViCore.dll (inside each overlay zip); VODKA with native mods on"
+ },
+ {
+  "id": "dvr-acuteflower-luz",
+  "name": "Luz / LuzHook",
+  "summary": "LuzHook runtime and C++ SDK with the Luz mod manager (F3: mods on and off, profiles, key conflicts, safe start after a crash) and LuzMenu, a trainer and driving HUD (F2). The Windows installer sets it up for VODKA; a manual zip covers VIctory, darner and larp.",
+  "category": "tools",
+  "license": "MIT",
+  "repo": "https://github.com/acuteflower/luz",
+  "adult": false,
+  "needs": "Nothing; LuzHook replaces ViceHook (the installer moves ViceHook aside)"
+ },
+ {
+  "id": "dvr-rdj415-leonidatools",
+  "name": "Leonida Tools",
+  "summary": "ViceHook story-mode trainer (Solar Chrome Edition) built on Kerosene, with vehicle, weapon and ped preview cards, 1,414 landmarks, Ghost Observer, clean recording mode, ESP and radar, 1,424 scenario animations and bodyguards. Needs ViceHook 0.3.2+; F5 on larp, F6 on darner, F7 on VIctory.",
+  "category": "menus",
+  "license": "MIT",
+  "repo": "https://github.com/rdj415/LeonidaTools",
+  "adult": false,
+  "needs": "ViceHook 0.3.2 or newer"
+ },
+ {
+  "id": "dvr-lorkydey-mangomenu",
+  "name": "Mango Menu",
+  "summary": "Compact offline story-mode menu for VODKA on ViceHook, adapted from Kerosene: player, vehicles (search, spawn, customise, saved cars), weapons, world and teleports. F11 opens it and F4 toggles flight; experimental beta.",
+  "category": "menus",
+  "license": "MIT",
+  "repo": "https://github.com/Lorkydey/MangoMenu",
+  "adult": false,
+  "needs": "ViceHook (included in the zip)"
+ },
+ {
+  "id": "dvr-dazacode-keystone",
+  "name": "Keystone",
+  "summary": "Open mod loader for the PC ports: one mods folder, a simple mod.json per mod, ScriptHook VI, VISE and ViceHook mods together, and a crash guard that names the broken mod and skips it next time. Command line and text UI; works with VODKA and larp today.",
+  "category": "tools",
+  "license": "MIT or Apache-2.0",
+  "repo": "https://github.com/dazacode/keystone",
+  "adult": false,
+  "needs": "Mods that carry a mod.json (keystone convert wraps a loose .asi or .dll)"
+ },
+ {
+  "id": "dvr-battleontherock-vinco",
+  "name": "VINCØ",
+  "summary": "Mouse-and-keyboard mod menu started from ViceHook: a Control Centre with 262 rows, model libraries with pictures, a 4,831-item clothing catalogue, weapon and vehicle workshops, Lua mods and a native console. F4 opens it; tested on CNF-Larp, and the download is large (about 313 MB).",
+  "category": "menus",
+  "license": "MIT",
+  "repo": "https://github.com/BattleOnTheRock/VINCO",
+  "adult": false,
+  "needs": "ViceHook (included in the zip)"
+ },
+ {
+  "id": "dvr-jack-trainer",
+  "name": "modsdk Trainer (example trainer)",
+  "summary": "Example trainer for modsdk 1.6 in its quick menu (F5 or LB + RB): player, vehicle, weapons, law, world, spawn, teleport, nearby people, misc and an ESP page. Needs the modsdk runtime; the same DLL runs under Darner and LarpCity.",
+  "category": "menus",
+  "license": "MIT",
+  "repo": "https://git.gtahub.st/jack/trainer",
+  "adult": false,
+  "needs": "modsdk 1.6.0 beta 1 runtime"
+ },
+ {
+  "id": "dvr-weedude12-vodka-viper",
+  "name": "VODKA-VIper",
+  "summary": "A drop-in VODKA-VIper.dll for VODKA's mods folder that runs VIper mods on a stock VODKA without changing vodka.exe or the game files; the VIper mods go in viper/mods beside vodka.exe. While a VIper mod's own menu is open, the game still reads your keys.",
+  "category": "tools",
+  "license": "GPL-3.0-or-later",
+  "repo": "https://github.com/weedude12/vodka-viper",
+  "adult": false,
+  "needs": "VIper mods built against VIper commit aa18256 (the current ones)"
+ },
+ {
+  "id": "dvr-dazacode-vi-menu",
+  "name": "VI Menu (dazacode)",
+  "summary": "About 190 features for ScriptHook VI as a Keystone mod, opened with F4: god mode, no-clip, weapons, vehicle, ped and object spawning, teleports, time and game speed, weather, world and camera. Built on ScriptHook VI's sample trainer; needs Keystone and ScriptHook VI 0.4+ with its full native table.",
+  "category": "menus",
+  "license": "GPL-3.0-or-later",
+  "repo": "https://github.com/dazacode/vi-menu",
+  "adult": false,
+  "needs": "Keystone, and ScriptHook VI 0.4+ with its full native table"
+ },
+ {
+  "id": "dvr-rdtg-photo-studio-fix",
+  "name": "Photo Studio Fix",
+  "summary": "Saves pictures from the in-game Photo Studio to disk: an SDR PNG, plus an HDR PNG when HDR is on, in a folder you set in PhotoStudio.ini. For LARP on Windows 11, in a ScriptHook VI or a VISE edition.",
+  "category": "tools",
+  "license": "None stated",
+  "repo": "https://git.gtahub.st/rdtg/photo-studio-fix",
+  "adult": false,
+  "needs": "ScriptHook VI or VISE"
+ },
+ {
+  "id": "dvr-soverneffect-simulacra-photo-studio",
+  "name": "Simulacra Photo Studio",
+  "summary": "Photo mode built from Kerosene on ViceHook: free camera with FOV and saved shots, scene freeze with single-frame advance, poses, character placement, outfits, light and weather, and lossless PNG or short GIF captures with colour looks. F6 on Darner, F4 on VODKA; it takes Kerosene's place and needs FFmpeg for captures.",
+  "category": "tools",
+  "license": "MIT",
+  "repo": "https://git.gtahub.st/soverneffect/simulacra-photo-studio",
+  "adult": false,
+  "needs": "ViceHook (included); FFmpeg for photos and GIFs"
+ },
+ {
+  "id": "dvr-vi-city-vi-scripthook",
+  "name": "vi-scripthook (JavaScript)",
+  "summary": "JavaScript (QuickJS) script hook for story mode: scripts call the game's natives, a desktop app writes and runs them, and an MCP server lets an AI agent look up commands. Beta, for larp on Windows; F11 reloads scripts.",
+  "category": "tools",
+  "license": "MIT",
+  "repo": "https://github.com/vi-city/vi-scripthook",
+  "adult": false,
+  "needs": "Nothing (an xinput1_4.dll proxy in larp's bin folder loads it)"
+ },
+ {
+  "id": "dvr-lqpv-czft",
+  "name": "Czft",
+  "summary": "Arabic-first app that turns a car model from Blender (glb, gltf, fbx, obj or blend) into a game car file and swaps it in for one of 129 game cars through a small carloader.dll; only the look changes, handling and sound stay the game car's. Needs Blender 4.2+, your own game files and VODKA, plus a model you have the right to use.",
+  "category": "vehicles",
+  "license": "Custom: personal use, no redistribution ",
+  "repo": "https://github.com/Lqpv/Czft",
+  "adult": false,
+  "needs": "Windows 10 or 11, Blender 4.2+, your own game files (the folder with levels.rpf and game_scarlett_master.exe), VODKA's b"
+ },
+ {
+  "id": "dvr-picerus-vicejobs",
+  "name": "ViceJobs",
+  "summary": "Ambulance and taxi side jobs for story mode, started with the horn like in GTA V: random passers-by as patients and fares, the game's GPS to each stop, and pay to BuckMe or cash, doubled for a patient delivered unhurt. In 13 languages including Arabic; needs ViceHook 0.9.0+ with ViceMenu on VODKA (larp and VIctory work too).",
+  "category": "scripts",
+  "license": "MIT",
+  "repo": "https://github.com/Picerus/ViceJobs",
+  "adult": false,
+  "needs": "ViceHook 0.9.0+ with ViceMenu (ViceHook is already in DVR). Install ViceJobs.bat copies the Lua mod and ViceJobsBank.asi"
+ },
+ {
+  "id": "dvr-nextmp-vicelink",
+  "name": "Vice Link",
+  "summary": "Open-source multiplayer mod for LarpCity and VODKA, based on GotTwoApples: shared world and cars, chat, proximity voice, PvP and 1v1 duels, saved money and weapons, an experimental story co-op, a server browser and hosting by link, on your PC or a VPS. Its guides for hosting, co-op, testing, reports and server accounts are in Arabic; the in-game interface is English.",
+  "category": "online",
+  "license": "GPL-3.0-or-later (with GotTwoApples attr",
+  "repo": "https://git.gtahub.st/NextMP/ViceLink",
+  "adult": false,
+  "needs": "Install-ViceLink.cmd from the FULL zip copies its mods folder into the LarpCity folder that holds bin\\ or the VODKA fold"
+ },
+ {
+  "id": "dvr-alexguale0508-larp-spotifyradio",
+  "name": "Spotify Radio (LARP-SpotifyRadio)",
+  "summary": "Puts Spotify, YouTube Music (YTMDesktop) or a local music folder on the game's radio wheel, with live title and artist, spatial audio, in-game headphones and portable speakers. Needs ViceHook or VISE (tested on VODKA), and Spotify needs its own silent audio output; the English/Spanish installer handles setup, updates and removal.",
+  "category": "audio",
+  "license": "GPL-3.0-or-later",
+  "repo": "https://github.com/alexguale0508/LARP-SpotifyRadio",
+  "adult": false,
+  "needs": "ViceHook or VISE; Spotify desktop on its own silent output, YTMDesktop, or a local music folder"
+ },
+ {
+  "id": "dvr-adstar123-variable-weather-everywhere",
+  "name": "VarIable Weather Everywhere",
+  "summary": "Weather arrives in timed spells, from the chapter's own fair weather to cloud, rain, thunder, tropical storms and a rare hurricane, so chapter 1 is no longer endless sun; story missions keep their own weather. One DLL in larp's mods folder, untested on VODKA (where VODKA's own Weather Fix must stay off).",
+  "category": "maps",
+  "license": "GPL-3.0-or-later",
+  "repo": "https://github.com/Adstar123/VarIable-Weather-Everywhere",
+  "adult": false,
+  "needs": "Nothing else: one DLL and ini in the mods folder"
+ },
+ {
+  "id": "dvr-alexr03-x3gps",
+  "name": "x3GPS",
+  "summary": "Smarter GPS routes (wrong-way roads allowed, the nearer side of your pin, shortest distance) and separate minimap zoom on foot and in cars, from 30% to 300%. One DLL with its own menu (Home) in larp's mods folder, no script hook needed.",
+  "category": "maps",
+  "license": "MIT",
+  "repo": "https://github.com/Alexr03/x3GPS",
+  "adult": false,
+  "needs": "Nothing else (own menu, no script hook)"
+ },
+ {
+  "id": "dvr-keiranross-nofilter",
+  "name": "No Filter",
+  "summary": "Takes off the game's dark vignette and yellow-green tint, each with its own on/off switch. One Luau script for VISE 0.4.0+; deleting it gives every value back to the game.",
+  "category": "graphics",
+  "license": "GPL-3.0",
+  "repo": "https://github.com/keiranross/nofilter",
+  "adult": false,
+  "needs": "VISE 0.4.0+"
+ },
+ {
+  "id": "dvr-piixell-palmshift",
+  "name": "Palmshift",
+  "summary": "A car marketplace app on the in-hand iFruit phone: browse 155 cars with photos, compare them, keep favourites and a two-car garage, and order delivery paid from BuckMe. Needs VISE 0.5.0 on a larp host; the installer leaves the game and host executables alone.",
+  "category": "vehicles",
+  "license": "GPL-3.0-or-later",
+  "repo": "https://github.com/Piixell/Palmshift",
+  "adult": false,
+  "needs": "VISE 0.5.0 with Luau and UI kit"
+ },
+ {
+  "id": "dvr-sov87-larp-rt-ultra",
+  "name": "larp-rt-ultra",
+  "summary": "ReShade 6.8+ add-on for larp that unlocks hidden 'PC Ultra+' ray tracing: full-resolution reflections, BVH tier 4, RTGI probe presets, a cleaner denoiser and a live DLSS monitor. Heavy on the GPU; it checks the game build before hooking.",
+  "category": "graphics",
+  "license": "GPL-3.0-or-later",
+  "repo": "https://github.com/sov87/larp-rt-ultra",
+  "adult": false,
+  "needs": "ReShade 6.8+ with add-on support; a strong GPU"
+ },
+ {
+  "id": "dvr-emretascii-gta6-tr-yama",
+  "name": "GTA VI Türkçe Yama (Turkish text pack)",
+  "summary": "Full offline Turkish game text (572,462 lines) as a drop-in winmm.dll and tr_yama folder beside larp.exe, with no exe changes. It takes the winmm.dll slot, so it can't run alongside an external MFG Unlocker.",
+  "category": "tools",
+  "license": "MIT",
+  "repo": "https://github.com/emretascii/gta6-tr-yama",
+  "adult": false,
+  "needs": "Nothing else; uses the winmm.dll slot beside larp.exe"
+ },
+ {
+  "id": "dvr-lqpv-manualvi",
+  "name": "ManualVI",
+  "summary": "Manual 6-speed gearbox with a gear gauge, traction and launch control, drive-layout switching, garage ride height and window stickers that take Arabic text; README and in-game menu are in Arabic and English. For larp and VODKA, installed and updated by the ManualVI app with a SHA-256 check.",
+  "category": "vehicles",
+  "license": "All rights reserved; free for personal u",
+  "repo": "https://github.com/Lqpv/ManualVI",
+  "adult": false,
+  "needs": "Nothing else; ManualVI.exe or the install script"
+ },
+ {
+  "id": "dvr-zro-zro-zro-zro-kickback",
+  "name": "Kickback",
+  "summary": "DualSense adaptive triggers while driving: throttle and brake resistance per car from its weight, length and top speed, with kicks when tyres skid or revs run high. Needs larp (not Darner) with VISE and larp's adaptive triggers on; press 0 to compare.",
+  "category": "vehicles",
+  "license": "MIT",
+  "repo": "https://github.com/zro-zro-zro-zro/Kickback",
+  "adult": false,
+  "needs": "VISE; DualSense; larp's adaptive triggers on"
+ },
+ {
+  "id": "dvr-miatafreak-lc-mods-larpspeedometer",
+  "name": "LarpCity Speedometer",
+  "summary": "Analog speedometer and tachometer drawn into the game's own frame (SDR and HDR10), with real RPM and gear, a shift light, class themes and an in-game layout editor; it only reads the game. Needs LarpCity with ViceHook 0.9.0+ or VISE 0.5.0+.",
+  "category": "vehicles",
+  "license": "MIT",
+  "repo": "https://github.com/Miatafreak-LC-Mods/LarpSpeedometer",
+  "adult": false,
+  "needs": "ViceHook 0.9.0+ or VISE 0.5.0+"
+ },
+ {
+  "id": "dvr-mishkile-vice-life",
+  "name": "Vice Life",
+  "summary": "Buy motels, homes, condos, bars, clubs and marinas with story money through the game's own prompts, and owned businesses earn into their own safe. Luau scripts plus a small wallet plugin, tested only on VISE 0.3.2 with larp/LarpCity and VODKA 0.5.5/0.6.3.",
+  "category": "scripts",
+  "license": "GPL-3.0-or-later (wallet plugin MIT)",
+  "repo": "https://github.com/Mishkile/vice-life",
+  "adult": false,
+  "needs": "VISE 0.3.2 with its Luau and menu plugins"
+ },
+ {
+  "id": "dvr-jayem1427-pool-plus",
+  "name": "Pool+",
+  "summary": "Overhead camera at pool tables (R3) and 9-ball against the computer under WPA rules, with a difficulty setting and a highlight on the ball to hit. A VISE plugin for LarpCity.",
+  "category": "scripts",
+  "license": "MIT",
+  "repo": "https://github.com/jayem1427/pool-plus",
+  "adult": false,
+  "needs": "VISE (built against 0.3.2)"
+ },
+ {
+  "id": "dvr-armaku-mods-oberdriver",
+  "name": "Ober Driver",
+  "summary": "A ride-hailing job in an Ober phone app: base fare plus a rate per km, tips for quick rides and less pay for damage, paid to BuckMe. Luau scripts for VISE 0.5.0+.",
+  "category": "scripts",
+  "license": "MIT",
+  "repo": "https://github.com/armaku-mods/OberDriver",
+  "adult": false,
+  "needs": "VISE 0.5.0+"
+ },
+ {
+  "id": "dvr-zazatsar-the-contractor",
+  "name": "The Contractor",
+  "summary": "A hitman career in a phone app: contracts on guarded marks around Leonida, disguises taken from bodies, quiet or loud kills, pay into BuckMe and a rating per job. Early beta for VODKA; the download includes VISE and leaves vodka.exe and your saves untouched.",
+  "category": "scripts",
+  "license": "GPL-3.0-only with additional terms",
+  "repo": "https://github.com/ZazaTsar/the-contractor",
+  "adult": false,
+  "needs": "Nothing else (VISE is in the download)"
+ },
+ {
+  "id": "dvr-crumblecode-vice-wars",
+  "name": "Vice Wars",
+  "summary": "Gang turf wars: start with two rookies, take block-sized turfs one fight at a time, collect their earnings and pay your crew (10 turfs in Key Lento, 13 in Vice City). Early development; needs ViceHook 0.9.0+ (tested on VODKA), menu on F11.",
+  "category": "scripts",
+  "license": "MIT",
+  "repo": "https://github.com/CrumbleCode/vice-wars",
+  "adult": false,
+  "needs": "ViceHook 0.9.0+"
+ },
+ {
+  "id": "dvr-traidy2222-larp-freemode",
+  "name": "larp_freemode",
+  "summary": "Free roam with no story: the intro is cut short, no missions start and the first mission marker is removed. One DLL in larp's mods folder (mod API v3+); remove it to get the story back.",
+  "category": "scripts",
+  "license": "GPL-3.0-or-later",
+  "repo": "https://github.com/traidy2222/larp-freemode",
+  "adult": false,
+  "needs": "larp with mod API v3 or newer"
+ },
+ {
+  "id": "dvr-realdcln-glideline",
+  "name": "GlideLine",
+  "summary": "GTA V-style gliding on bicycles and motorcycles, driven by speed and nose-up angle (F9 toggles it). One Luau script for VISE 0.4.0+, tested on VODKA, that touches no game files or handling data.",
+  "category": "vehicles",
+  "license": "MIT",
+  "repo": "https://github.com/RealDCLN/glideline",
+  "adult": false,
+  "needs": "VISE 0.4.0+"
+ },
+ {
+  "id": "dvr-bagelshootingvertigo-vise-trailer",
+  "name": "Trailer Hoes (vise-trailer)",
+  "summary": "Phone app to buy 11 trailer models and have them delivered; trailers are kept like owned cars per save, shown on the map, and can hold stash bags. Needs VISE 0.5.0 and the included cash plugin for buying and selling.",
+  "category": "vehicles",
+  "license": "GPL-3.0-or-later with an attribution ter",
+  "repo": "https://github.com/bagelshootingvertigo/vise-trailer",
+  "adult": false,
+  "needs": "VISE 0.5.0 with its Luau runtime and UI kit, plus the included cash plugin"
+ },
+ {
+  "id": "dvr-koma431-gta6-easyfishing",
+  "name": "EasyFishing",
+  "summary": "Fishing without line breaks, tension or snag escapes, or fish pulling line out, plus faster reeling (F6 toggles it, settings in an ini). ViceHook plugin for VODKA or larp.",
+  "category": "scripts",
+  "license": "MIT",
+  "repo": "https://github.com/Koma431/GTA6-EasyFishing",
+  "adult": false,
+  "needs": "ViceHook"
+ },
+ {
+  "id": "dvr-kadiratesdev-gta6-companion-pets",
+  "name": "Companion Pets",
+  "summary": "A Chop-style dog, cat or alligator that follows, sits, comes, attacks (optional), can be fed, petted and carried, and rides in your car. One DLL in the mods folder of larp, VODKA or similar builds; F6 menu in English or Turkish.",
+  "category": "scripts",
+  "license": "MIT",
+  "repo": "https://github.com/kadiratesdev/gta6-companion-pets",
+  "adult": false,
+  "needs": "Nothing else (one DLL in the mods folder)"
+ },
+ {
+  "id": "dvr-galacticlink-friendzone",
+  "name": "Friendzone",
+  "summary": "San Andreas-style local co-op and split screen for story mode, plus a menu with vehicles, weapons, cheats, flying cars, weather and freecam. Needs an NVIDIA RTX card and a second controller; its unsigned, closed-source launcher installs and updates a modified VODKA.",
+  "category": "scripts",
+  "license": "Closed source since 1.2.0 (free for pers",
+  "repo": "https://github.com/Galacticlink/Friendzone",
+  "adult": false,
+  "needs": "NVIDIA RTX card; a second controller"
+ },
+ {
+  "id": "dvr-tadikwa-twinport",
+  "name": "TwinPort",
+  "summary": "Couch co-op for up to four players on one screen: players 2 to 4 press START to join, with revive, regroup and a smart shared camera. VODKA 0.7.3 only, one controller per player; pre-release with full source in each release.",
+  "category": "scripts",
+  "license": "MIT (launcher), GPL-3.0-or-later (plugin",
+  "repo": "https://github.com/tadikwa/twinport",
+  "adult": false,
+  "needs": "One controller per player"
+ },
+ {
+  "id": "dvr-neocromicon-keepmyhud",
+  "name": "KeepMyHUD",
+  "summary": "Keeps the game's own health, stamina, focus, bank and cash indicators on screen, each set separately, with an in-game menu (Ctrl+F7) and hotkeys. Needs VODKA with ViceHook 0.6.1 or 0.9.1.",
+  "category": "tools",
+  "license": "MIT",
+  "repo": "https://github.com/neocromicon/KeepMyHUD",
+  "adult": false,
+  "needs": "ViceHook 0.6.1 or 0.9.1"
+ },
+ {
+  "id": "dvr-neocromicon-bettermoneytransfer",
+  "name": "BetterMoneyTransfer",
+  "summary": "Type exact ATM amounts on the keyboard, or use an on-screen keypad on a controller; it creates no money and keeps the game's limits. Needs LarpCity with ViceHook 0.3.2.",
+  "category": "tools",
+  "license": "MIT",
+  "repo": "https://github.com/neocromicon/BetterMoneyTransfer",
+  "adult": false,
+  "needs": "ViceHook 0.3.2"
+ },
+ {
+  "id": "dvr-zro-zro-zro-zro-nocompilebar",
+  "name": "NoCompileBar",
+  "summary": "Hides larp's 'Compiling pipelines' bar at the top of the screen while compiling still runs. A VISE plugin for larp; after a larp update that changes the code it logs why and does nothing.",
+  "category": "tools",
+  "license": "MIT",
+  "repo": "https://github.com/zro-zro-zro-zro/NoCompileBar",
+  "adult": false,
+  "needs": "VISE"
+ },
+ {
+  "id": "dvr-claud711-vise-context-controls",
+  "name": "vise-ctx (context controls)",
+  "summary": "GTA V-style keyboard and mouse controls that change on foot, aiming, driving and flying, with keyboard, mouse and a controller working together. Experimental VISE 0.3.1+ plugin for larp-based runners; VISE's own vise-mnk plugin must be disabled.",
+  "category": "tools",
+  "license": "GPL-3.0-or-later with attribution terms",
+  "repo": "https://github.com/Claud711/vise-context-controls",
+  "adult": false,
+  "needs": "VISE 0.3.1+ with vise-mnk disabled"
+ },
+ {
+  "id": "dvr-o0vreine-vodka-gyro-aim",
+  "name": "GyroAim for VODKA / larp",
+  "summary": "Gyro aiming with a DualSense, DualSense Edge or DualShock 4 while you aim (mute button or F11 toggles it). A mods-folder DLL for VODKA and larp that patches nothing in the runner or the game.",
+  "category": "tools",
+  "license": "GPL-3.0-or-later",
+  "repo": "https://github.com/o0vreine/vodka-gyro-aim",
+  "adult": false,
+  "needs": "DualSense, DualSense Edge or DualShock 4; NativeAim = 1 in bindings.ini (VODKA default)"
+ },
+ {
+  "id": "dvr-okone1995-impulsetriggersvi",
+  "name": "ImpulseTriggersVI",
+  "summary": "Forza-style Xbox impulse-trigger feedback for braking and ABS, traction, drift, gear shifts and impacts, on top of the game's own rumble. One DLL in the mods folder of larp/DelusionFix; Xbox One or Series pad over USB or the wireless adapter.",
+  "category": "vehicles",
+  "license": "GPL-3.0-or-later",
+  "repo": "https://github.com/okone1995/ImpulseTriggersVI",
+  "adult": false,
+  "needs": "Xbox One or Series controller over USB or the Xbox Wireless Adapter; GameInputSvc running"
+ },
+ {
+  "id": "dvr-sebastttt-carcontrols",
+  "name": "CarControls",
+  "summary": "GTA V PC driving keys, separated from the mouse buttons, plus shortcuts for GTA VI vehicle features such as windows, signals and radio; driver's seat only. One ASI for larp/LarpCity with ViceHook.",
+  "category": "vehicles",
+  "license": "GPL-3.0",
+  "repo": "https://github.com/sebastttt/CarControls",
+  "adult": false,
+  "needs": "ViceHook.dll"
+ },
+ {
+  "id": "dvr-sebastttt-flightcontrols",
+  "name": "FlightControls",
+  "summary": "GTA V PC controls for planes, helicopters and blimps, active only in the pilot seat. One ASI for larp/LarpCity with ViceHook.",
+  "category": "vehicles",
+  "license": "GPL-3.0",
+  "repo": "https://github.com/sebastttt/FlightControls",
+  "adult": false,
+  "needs": "ViceHook.dll"
+ },
+ {
+  "id": "dvr-sebastttt-novignette",
+  "name": "NoVignette",
+  "summary": "Removes the round vignette, edge tint and dark screen borders, always on. One ASI for larp/LarpCity with ViceHook, an alternative to No Filter for setups without VISE.",
+  "category": "graphics",
+  "license": "GPL-3.0",
+  "repo": "https://github.com/sebastttt/NoVignette",
+  "adult": false,
+  "needs": "ViceHook.dll"
+ },
+ {
+  "id": "dvr-bigprice0451-gta-6-uw-reshade-addon",
+  "name": "GTA 6 UW ReShade Addon",
+  "summary": "ReShade 6.8 add-on with live graphics presets (Series S, Series X, PS5 Pro), a 21:9 ultrawide camera, keyboard and mouse prompts, a mouse weapon wheel and window options. For VIctory-NVIDIA hosts; the release includes a patched host build and a developer kit for other forks.",
+  "category": "graphics",
+  "license": "GPL-3.0-or-later",
+  "repo": "https://github.com/Bigprice0451/GTA-6-UW-ReShade-Addon",
+  "adult": false,
+  "needs": "ReShade 6.8 add-on runtime; the matching VIctory-NVIDIA host 1.6.0 (included)"
+ },
+ {
+  "id": "dvr-sjackp-too-much-baggage",
+  "name": "Too Much Baggage",
+  "summary": "Choose how new stash bags look (all 15 game variants) for each character and outfit, from the wardrobe with a preview. Needs VODKA with ViceHook; pre-release, with no licence of its own.",
+  "category": "fun",
+  "license": "None of its own (third-party licence fil",
+  "repo": "https://github.com/sjackp/Too-Much-Baggage",
+  "adult": false,
+  "needs": "ViceHook"
+ },
+ {
+  "id": "dvr-bunniejin-joker-shades-up",
+  "name": "Shades Up",
+  "summary": "Raise or lower sunglasses onto the head as Jason or Lucia with one key (Num 5), with a saved fit per hairstyle. Beta for VODKA with Kerosene 0.11.1-alpha: its installer swaps in a patched Kerosene.asi and keeps the original.",
+  "category": "fun",
+  "license": "MIT",
+  "repo": "https://github.com/bunniejin-joker/shades-up",
+  "adult": false,
+  "needs": "Kerosene 0.11.1-alpha (larp package); optional VISE for Photo Mode"
+ },
+ {
+  "id": "dvr-wuruoye-gta6-mods",
+  "name": "GTA6-Mods (NightShift QoL suite)",
+  "summary": "Quality-of-life plugins: AutosaveRing (last 30 autosaves), HiddenMapBlips (358 hidden places), WantedManager, SaveStudio location snapshots and AlwaysNonLethal, with the NightShift manager. Needs ViceHook and Kerosene on VODKA, larp, Nerr or VIctory; menus are in Simplified Chinese.",
+  "category": "tools",
+  "license": "MIT",
+  "repo": "https://github.com/wuruoye/GTA6-Mods",
+  "adult": false,
+  "needs": "ViceHook 0.3.2+ and Kerosene 0.10.1+"
+ },
+ {
+  "id": "dvr-vicemods6-com-mods-seiko-octane-vice-city-edition",
+  "name": "Octane: Vice City Edition",
+  "summary": "Replaces the Bandito with a customisable Octane, the Rocket League-style car, with two paint channels and impact damage. Free on the Vice Mods VI store, it needs the Vice Mods VI app and its loader on build 1.0.2.1.",
+  "category": "vehicles",
+  "license": "Custom; model CC BY 4.0, loader GPL-3.0-",
+  "repo": "https://vicemods6.com/mods/seiko/octane-vice-city-edition",
+  "adult": false,
+  "needs": "The Vice Mods VI app and its vm6 native v1 loader"
+ },
+ {
+  "id": "dvr-jannes-31-vodka-bink-fix",
+  "name": "vodka-bink-fix",
+  "summary": "Stops one VODKA crash in the Bink video decoder during cutscenes (0xC0000005 at larp-image-…dll+0x14f88); check launcher.log first to confirm it is that crash. One DLL in VODKA's mods folder, made for VODKA 0.7.3.",
+  "category": "tools",
+  "license": "MIT",
+  "repo": "https://github.com/jannes-31/vodka-bink-fix",
+  "adult": false,
+  "needs": "Native mods on in VODKA"
+ }
+]

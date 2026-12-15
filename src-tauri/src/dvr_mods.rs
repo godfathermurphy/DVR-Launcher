@@ -1001,6 +1001,71 @@ const FROM_PORT_DOCS: &[(&str, &str, &str, &str, &str)] = &[(
     "A drop-in dxgi.dll that brings ultrawide and any-resolution support to build 1.0.2.1, with a properly scaled HUD. It works with VIctory, CNF / LARP, PengVIn, Mandy / Leonida and their forks; VODKA has it built in.",
 )];
 
+const CURATED: &str = include_str!("../catalog/curated.json");
+
+#[derive(Deserialize)]
+struct Curated {
+    id: String,
+    name: String,
+    summary: String,
+    category: String,
+    #[serde(default)]
+    license: Option<String>,
+    repo: String,
+    #[serde(default)]
+    adult: bool,
+    #[serde(default)]
+    needs: Option<String>,
+}
+
+pub(crate) fn curated() -> Vec<CatalogMod> {
+    serde_json::from_str::<Vec<Curated>>(CURATED)
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|m| m.repo.starts_with("https://"))
+        .map(|m| CatalogMod {
+            keys: vec![m.id.clone()],
+            id: m.id,
+            name: m.name,
+            summary: m.summary,
+            category: m.category,
+            kind: "mod".to_owned(),
+            version: None,
+            license: m.license,
+            repo: m.repo,
+            trust: "C".to_owned(),
+            checked: false,
+            updated: None,
+            adult: m.adult,
+            works: Vec::new(),
+            needs: m.needs,
+        })
+        .collect()
+}
+
+#[cfg(test)]
+#[test]
+fn every_curated_mod_has_a_safe_link_a_known_category_and_its_own_id() {
+    let mods = curated();
+    assert!(mods.len() >= 100, "{}", mods.len());
+    let cats = [
+        "menus", "tools", "scripts", "fun", "graphics", "audio", "vehicles", "maps", "online",
+    ];
+    let mut ids = std::collections::BTreeSet::new();
+    for m in &mods {
+        assert!(m.repo.starts_with("https://"), "{}", m.repo);
+        assert!(
+            cats.contains(&m.category.as_str()),
+            "{} {}",
+            m.id,
+            m.category
+        );
+        assert!(!m.summary.is_empty() && !m.name.is_empty(), "{}", m.id);
+        assert!(ids.insert(m.id.clone()), "{} twice", m.id);
+        assert!(!hidden(&m.repo), "{}", m.repo);
+    }
+}
+
 fn from_port_docs() -> Vec<CatalogMod> {
     FROM_PORT_DOCS
         .iter()
@@ -1194,6 +1259,7 @@ pub(crate) fn catalog() -> Vec<CatalogMod> {
         .collect()
     });
     lists.push(from_port_docs());
+    lists.push(curated());
     merge_catalogs(lists)
 }
 
