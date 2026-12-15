@@ -747,6 +747,8 @@ export default {
   checks: {
     title: "Ready to play",
     driver: { title: "NVIDIA driver", ok: "Version {value}.", warn: "Version {value}: older than 572.16, which DLSS 4 models and frame generation need.", info: "{value}" },
+    amdDriver: { title: "AMD driver", ok: "{value}. No port has reported it as too old; DVR asks for an update only when a port does.", warn: "{value}: the last time you played {port}, the port reported this driver as too old. Update the AMD driver, then play again.", info: "{value}" },
+    intelDriver: { title: "Intel driver", ok: "Version {value}. No port has reported it as too old; DVR asks for an update only when a port does.", warn: "Version {value}: the last time you played {port}, the port reported this driver as too old. Update the Intel driver, then play again.", info: "{value}" },
     hags: { title: "Hardware-accelerated GPU scheduling", ok: "On: DLSS frame generation can run.", warn: "Off: DLSS frame generation cannot run. Turn it on in Windows graphics settings, then restart.", info: "Could not be read." },
     remappers: { title: "Controller remappers", ok: "None running.", warn: "{value} is running: it can swap or double buttons. Close it while playing.", info: "{value}" },
     overlays: { title: "Overlays", ok: "None running.", warn: "{value} is running: its overlay can crash frame generation or cost frames.", info: "{value}" },

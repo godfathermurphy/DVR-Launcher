@@ -65,7 +65,7 @@ function SetupChecks() {
             {c.status === "ok" ? <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-[#7ee6bf]" /> : c.status === "warn" ? <TriangleAlert className="mt-0.5 size-4 shrink-0 text-[#f6cf7f]" /> : <CircleHelp className="mt-0.5 size-4 shrink-0 text-fg-3" />}
             <div className="min-w-0">
               <div className="text-fg-2">{t(`dvr.checks.${c.id}.title`)}</div>
-              <div className="text-[12px] text-fg-3">{t(`dvr.checks.${c.id}.${c.status}`, { value: c.value ?? "" })}</div>
+              <div className="text-[12px] text-fg-3">{t(`dvr.checks.${c.id}.${c.status}`, { value: c.value ?? "", port: c.port ?? "" })}</div>
             </div>
           </div>
         ))}

@@ -132,7 +132,7 @@ On Windows, some antivirus programs flag new unsigned programs. See [docs/FALSE-
 
 ### Your PC
 - Processor, graphics card, video memory and RAM with their makers' logos, the graphics features ports need, and a verdict for every port.
-- Ready to play checks: the NVIDIA driver version, hardware-accelerated GPU scheduling, controller remappers and overlays that break frame generation.
+- Ready to play checks: the NVIDIA, AMD or Intel driver version, hardware-accelerated GPU scheduling, controller remappers and overlays that break frame generation.
 
 ### Look and language
 - Eighteen colour themes, applied at once, and the neon Vice City and DVR logos.

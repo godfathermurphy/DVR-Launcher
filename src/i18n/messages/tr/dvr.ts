@@ -1011,6 +1011,18 @@ export default {
       warn: "Sürüm {value}: DLSS 4 modellerinin ve kare oluşturmanın gerektirdiği 572.16'dan eski.",
       info: "{value}",
     },
+    amdDriver: {
+      title: "AMD sürücüsü",
+      ok: "{value}. Hiçbir port bunun çok eski olduğunu bildirmedi; DVR güncellemeyi yalnızca bir port istediğinde ister.",
+      warn: "{value}: {port} son oturumunda bu sürücünün çok eski olduğunu bildirdi. AMD sürücüsünü güncelle, sonra yeniden oyna.",
+      info: "{value}",
+    },
+    intelDriver: {
+      title: "Intel sürücüsü",
+      ok: "Sürüm {value}. Hiçbir port bunun çok eski olduğunu bildirmedi; DVR güncellemeyi yalnızca bir port istediğinde ister.",
+      warn: "Sürüm {value}: {port} son oturumunda bu sürücünün çok eski olduğunu bildirdi. Intel sürücüsünü güncelle, sonra yeniden oyna.",
+      info: "{value}",
+    },
     hags: {
       title: "Donanım hızlandırmalı GPU zamanlaması",
       ok: "Açık: DLSS kare oluşturma çalışabilir.",

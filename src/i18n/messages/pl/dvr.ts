@@ -1011,6 +1011,18 @@ export default {
       warn: "Wersja {value}: starsza niż 572.16, której wymagają modele DLSS 4 i generowanie klatek.",
       info: "{value}",
     },
+    amdDriver: {
+      title: "Sterownik AMD",
+      ok: "{value}. Żaden port nie zgłosił, że jest za stary; DVR prosi o aktualizację tylko wtedy, gdy zrobi to port.",
+      warn: "{value}: podczas ostatniej sesji w {port} port zgłosił, że ten sterownik jest za stary. Zaktualizuj sterownik AMD i zagraj ponownie.",
+      info: "{value}",
+    },
+    intelDriver: {
+      title: "Sterownik Intel",
+      ok: "Wersja {value}. Żaden port nie zgłosił, że jest za stary; DVR prosi o aktualizację tylko wtedy, gdy zrobi to port.",
+      warn: "Wersja {value}: podczas ostatniej sesji w {port} port zgłosił, że ten sterownik jest za stary. Zaktualizuj sterownik Intel i zagraj ponownie.",
+      info: "{value}",
+    },
     hags: {
       title: "Sprzętowo przyspieszone planowanie GPU",
       ok: "Włączone: generowanie klatek DLSS może działać.",

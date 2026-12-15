@@ -1011,6 +1011,18 @@ export default {
       warn: "版本 {value}：低於 572.16，而 DLSS 4 模型和影格生成需要此版本。",
       info: "{value}",
     },
+    amdDriver: {
+      title: "AMD 驅動程式",
+      ok: "{value}。沒有移植版回報它太舊；只有移植版提出時，DVR 才會要求更新。",
+      warn: "{value}：上次玩 {port} 時，該移植版回報此驅動程式太舊。請更新 AMD 驅動程式，然後再玩。",
+      info: "{value}",
+    },
+    intelDriver: {
+      title: "Intel 驅動程式",
+      ok: "版本 {value}。沒有移植版回報它太舊；只有移植版提出時，DVR 才會要求更新。",
+      warn: "版本 {value}：上次玩 {port} 時，該移植版回報此驅動程式太舊。請更新 Intel 驅動程式，然後再玩。",
+      info: "{value}",
+    },
     hags: {
       title: "硬體加速 GPU 排程",
       ok: "已開啟：DLSS 影格生成可以執行。",

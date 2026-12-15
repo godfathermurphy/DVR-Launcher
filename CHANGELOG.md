@@ -41,6 +41,7 @@
 - A lost graphics device no longer says the video driver may be behind.
 - A failed DLSS frame generation check moves only frame generation to FSR; DLSS upscaling stays.
 - The AMD shader compiler crash points at the build fix, not at a driver update, and the driver row no longer promises fewer crashes.
+- AMD and Intel cards get a driver row in Ready to play on My PC: the version, with its Adrenalin number on AMD, and a warning only when a port's own log said the driver is too old for it.
 
 ### Windows prompts
 - Windows asks for administrator rights only when NVIDIA's driver lacks the shader heap for the programs that will run, and a No is remembered so Play does not ask again. A No, Smart App Control and other blocks are explained in plain words.

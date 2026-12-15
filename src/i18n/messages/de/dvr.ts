@@ -1011,6 +1011,18 @@ export default {
       warn: "Version {value}: älter als 572.16, die DLSS-4-Modelle und Frame Generation brauchen.",
       info: "{value}",
     },
+    amdDriver: {
+      title: "AMD-Treiber",
+      ok: "{value}. Kein Port hat ihn als zu alt gemeldet; DVR fordert ein Update nur, wenn ein Port das tut.",
+      warn: "{value}: Als du {port} zuletzt gespielt hast, hat der Port diesen Treiber als zu alt gemeldet. Aktualisiere den AMD-Treiber und spiele dann erneut.",
+      info: "{value}",
+    },
+    intelDriver: {
+      title: "Intel-Treiber",
+      ok: "Version {value}. Kein Port hat ihn als zu alt gemeldet; DVR fordert ein Update nur, wenn ein Port das tut.",
+      warn: "Version {value}: Als du {port} zuletzt gespielt hast, hat der Port diesen Treiber als zu alt gemeldet. Aktualisiere den Intel-Treiber und spiele dann erneut.",
+      info: "{value}",
+    },
     hags: {
       title: "Hardwarebeschleunigte GPU-Planung",
       ok: "An: DLSS Frame Generation kann laufen.",

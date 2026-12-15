@@ -2552,6 +2552,38 @@ impl App {
         system.driver_of(&gpu.name).filter(|v| !v.is_empty())
     }
 
+    pub(crate) fn main_card_driver(&self) -> Option<(crate::system::Vendor, String)> {
+        let system = self.system.lock().unwrap();
+        let system = system.as_ref()?;
+        let gpu = system.gpus.first()?;
+        if !matches!(
+            gpu.vendor,
+            crate::system::Vendor::Amd | crate::system::Vendor::Intel
+        ) {
+            return None;
+        }
+        system
+            .driver_of(&gpu.name)
+            .filter(|v| !v.trim().is_empty())
+            .map(|v| (gpu.vendor, v))
+    }
+
+    pub(crate) fn old_driver_port(&self) -> Option<String> {
+        self.all_projects()
+            .into_iter()
+            .filter(|p| super::project_installed(&p.repo))
+            .filter_map(|p| {
+                let path = super::project_state(&p.repo).join("last-run.txt");
+                let when = std::fs::metadata(&path).and_then(|m| m.modified()).ok()?;
+                let log = std::fs::read_to_string(&path).ok()?;
+                log.lines()
+                    .any(crate::pc_checks::names_old_driver)
+                    .then(|| (when, p.name.clone()))
+            })
+            .max_by_key(|(when, _)| *when)
+            .map(|(_, name)| name)
+    }
+
     pub(crate) fn bench_payload(
         &self,
         repo: &str,

@@ -1,5 +1,7 @@
 use serde::Serialize;
 
+use crate::system::Vendor;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub(crate) enum Status {
@@ -13,9 +15,39 @@ pub(crate) struct Check {
     pub id: &'static str,
     pub status: Status,
     pub value: Option<String>,
+    pub port: Option<String>,
+}
+
+pub(crate) struct Card<'a> {
+    pub vendor: Vendor,
+    pub driver: &'a str,
 }
 
 const MIN_NVIDIA: (u32, u32) = (572, 16);
+
+const ADRENALIN: &[(&str, &str)] = &[
+    ("32.0.32029.2010", "26.11.2"),
+    ("32.0.21045.29003", "26.11.2"),
+    ("32.0.32015.16001", "26.11.1"),
+    ("32.0.21045.26001", "26.11.1"),
+    ("32.0.32015.12012", "26.10.2"),
+    ("32.0.21045.20006", "26.10.2"),
+    ("32.0.32015.7029", "26.10.1"),
+    ("32.0.21045.16010", "26.10.1"),
+    ("32.0.32015.2008", "26.9.2"),
+    ("32.0.21045.11001", "26.9.2"),
+    ("32.0.31041.3013", "26.9.1"),
+    ("32.0.21045.9003", "26.9.1"),
+    ("32.0.31041.1004", "26.8.1"),
+    ("32.0.21045.5002", "26.8.1"),
+    ("32.0.31035.1003", "26.7.1"),
+    ("32.0.21045.1000", "26.7.1"),
+    ("32.0.23033.1002", "26.3.1"),
+    ("32.0.21043.5001", "26.3.1"),
+    ("32.0.21025.10016", "25.9.1"),
+];
+
+const OLD_DRIVER: &[&str] = &["amd driver is older than", "no usable d3d12 device"];
 
 const REMAPPERS: &[(&str, &str)] = &[
     ("ds4windows.exe", "DS4Windows"),
@@ -44,6 +76,19 @@ pub(crate) fn nvidia_version(windows_version: &str) -> Option<(u32, u32)> {
     Some((joined / 100, joined % 100))
 }
 
+pub(crate) fn adrenalin(windows_version: &str) -> Option<&'static str> {
+    let version = windows_version.trim().trim_end_matches('.');
+    ADRENALIN
+        .iter()
+        .find(|(windows, _)| *windows == version)
+        .map(|(_, public)| *public)
+}
+
+pub(crate) fn names_old_driver(line: &str) -> bool {
+    let line = line.to_ascii_lowercase();
+    OLD_DRIVER.iter().any(|needle| line.contains(needle))
+}
+
 fn running(list: &[(&str, &'static str)], processes: &[String]) -> Vec<&'static str> {
     let mut found: Vec<&'static str> = list
         .iter()
@@ -54,8 +99,36 @@ fn running(list: &[(&str, &'static str)], processes: &[String]) -> Vec<&'static 
     found
 }
 
+fn card_row(card: Card, old_driver_port: Option<&str>) -> Option<Check> {
+    let id = match card.vendor {
+        Vendor::Amd => "amdDriver",
+        Vendor::Intel => "intelDriver",
+        _ => return None,
+    };
+    let driver = card.driver.trim().trim_end_matches('.');
+    if driver.is_empty() {
+        return None;
+    }
+    let value = match (card.vendor, adrenalin(driver)) {
+        (Vendor::Amd, Some(public)) => format!("Adrenalin {public} ({driver})"),
+        _ => driver.to_string(),
+    };
+    Some(Check {
+        id,
+        status: if old_driver_port.is_some() {
+            Status::Warn
+        } else {
+            Status::Ok
+        },
+        value: Some(value),
+        port: old_driver_port.map(str::to_owned),
+    })
+}
+
 pub(crate) fn checks(
     nvidia_driver: Option<&str>,
+    card: Option<Card>,
+    old_driver_port: Option<&str>,
     hags_on: Option<bool>,
     processes: &[String],
 ) -> Vec<Check> {
@@ -69,6 +142,7 @@ pub(crate) fn checks(
                 Status::Warn
             },
             value: Some(format!("{}.{:02}", version.0, version.1)),
+            port: None,
         });
     }
     if nvidia_driver.is_some() {
@@ -80,7 +154,10 @@ pub(crate) fn checks(
                 None => Status::Info,
             },
             value: None,
+            port: None,
         });
+    } else if let Some(row) = card.and_then(|card| card_row(card, old_driver_port)) {
+        out.push(row);
     }
     let remappers = running(REMAPPERS, processes);
     out.push(Check {
@@ -91,6 +168,7 @@ pub(crate) fn checks(
             Status::Warn
         },
         value: (!remappers.is_empty()).then(|| remappers.join(", ")),
+        port: None,
     });
     let overlays = running(OVERLAYS, processes);
     if !overlays.is_empty() {
@@ -98,6 +176,7 @@ pub(crate) fn checks(
             id: "overlays",
             status: Status::Warn,
             value: Some(overlays.join(", ")),
+            port: None,
         });
     }
     out
@@ -144,7 +223,7 @@ mod tests {
             "DS4Windows.exe".to_string(),
             "rtss.exe".to_string(),
         ];
-        let c = checks(Some("32.0.15.6094"), Some(false), &procs);
+        let c = checks(Some("32.0.15.6094"), None, None, Some(false), &procs);
         let get = |id: &str| c.iter().find(|x| x.id == id).unwrap();
         assert_eq!(get("driver").status, Status::Warn);
         assert_eq!(get("driver").value.as_deref(), Some("560.94"));
@@ -154,9 +233,95 @@ mod tests {
             get("overlays").value.as_deref(),
             Some("RivaTuner Statistics Server")
         );
-        let clean = checks(None, None, &[]);
+        let clean = checks(None, None, None, None, &[]);
         assert!(clean
             .iter()
             .all(|x| x.id != "hags" && x.id != "driver" && x.id != "overlays"));
+    }
+
+    #[test]
+    fn amd_windows_versions_get_their_adrenalin_name() {
+        assert_eq!(adrenalin("32.0.32029.2010"), Some("26.11.2"));
+        assert_eq!(adrenalin("32.0.21045.29003"), Some("26.11.2"));
+        assert_eq!(adrenalin("32.0.32015.16001"), Some("26.11.1"));
+        assert_eq!(adrenalin("32.0.21045.26001"), Some("26.11.1"));
+        assert_eq!(adrenalin("32.0.31041.3013."), Some("26.9.1"));
+        assert_eq!(adrenalin("32.0.21025.10016"), Some("25.9.1"));
+        assert_eq!(adrenalin("32.0.23033.1002"), Some("26.3.1"));
+        assert_eq!(adrenalin("32.0.40001.1"), None);
+    }
+
+    #[test]
+    fn amd_and_intel_cards_get_a_driver_row_that_warns_only_when_a_port_does() {
+        let amd = |driver| Card {
+            vendor: Vendor::Amd,
+            driver,
+        };
+        let c = checks(None, Some(amd("32.0.32029.2010")), None, None, &[]);
+        let row = c.iter().find(|x| x.id == "amdDriver").unwrap();
+        assert_eq!(row.status, Status::Ok);
+        assert_eq!(
+            row.value.as_deref(),
+            Some("Adrenalin 26.11.2 (32.0.32029.2010)")
+        );
+        assert!(c.iter().all(|x| x.id != "hags" && x.id != "driver"));
+
+        let c = checks(
+            None,
+            Some(amd("32.0.23033.1002")),
+            Some("larp-amd"),
+            None,
+            &[],
+        );
+        let row = c.iter().find(|x| x.id == "amdDriver").unwrap();
+        assert_eq!(row.status, Status::Warn);
+        assert_eq!(row.port.as_deref(), Some("larp-amd"));
+
+        let c = checks(None, Some(amd("32.0.40001.1")), None, None, &[]);
+        let row = c.iter().find(|x| x.id == "amdDriver").unwrap();
+        assert_eq!(row.value.as_deref(), Some("32.0.40001.1"));
+
+        let arc = Card {
+            vendor: Vendor::Intel,
+            driver: "32.0.101.9261",
+        };
+        let c = checks(None, Some(arc), None, None, &[]);
+        let row = c.iter().find(|x| x.id == "intelDriver").unwrap();
+        assert_eq!(
+            (row.status, row.value.as_deref()),
+            (Status::Ok, Some("32.0.101.9261"))
+        );
+
+        let with_nvidia = checks(
+            Some("32.0.15.7216"),
+            Some(amd("32.0.32029.2010")),
+            Some("larp-amd"),
+            Some(true),
+            &[],
+        );
+        assert!(with_nvidia.iter().all(|x| x.id != "amdDriver"));
+        assert!(with_nvidia.iter().all(|x| x.port.is_none()));
+
+        let blank = checks(None, Some(amd(" ")), None, None, &[]);
+        assert!(blank.iter().all(|x| x.id != "amdDriver"));
+        let other = Card {
+            vendor: Vendor::Other,
+            driver: "1.2.3.4",
+        };
+        assert!(checks(None, Some(other), None, None, &[])
+            .iter()
+            .all(|x| x.id == "remappers"));
+    }
+
+    #[test]
+    fn only_a_port_line_about_an_old_driver_counts() {
+        assert!(names_old_driver("WARN larp_gpu::host: the AMD driver is older than those larp-amd is tested with (it offers no byte offset views on this card; Adrenalin 26.11 does): update it"));
+        assert!(names_old_driver("ERROR larp: no usable D3D12 device"));
+        assert!(!names_old_driver(
+            "INFO skipping adapter without enhanced barriers: Intel(R) UHD Graphics 770"
+        ));
+        assert!(!names_old_driver(
+            "INFO host device: AMD GPU detected driver=32.0.32029.2010"
+        ));
     }
 }

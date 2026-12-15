@@ -1011,6 +1011,18 @@ export default {
       warn: "Versión {value}: anterior a la 572.16, que necesitan los modelos de DLSS 4 y la generación de fotogramas.",
       info: "{value}",
     },
+    amdDriver: {
+      title: "Controlador de AMD",
+      ok: "{value}. Ningún port lo ha señalado como demasiado antiguo; DVR solo pide actualizarlo cuando un port lo hace.",
+      warn: "{value}: la última vez que jugaste a {port}, el port señaló este controlador como demasiado antiguo. Actualiza el controlador de AMD y vuelve a jugar.",
+      info: "{value}",
+    },
+    intelDriver: {
+      title: "Controlador de Intel",
+      ok: "Versión {value}. Ningún port lo ha señalado como demasiado antiguo; DVR solo pide actualizarlo cuando un port lo hace.",
+      warn: "Versión {value}: la última vez que jugaste a {port}, el port señaló este controlador como demasiado antiguo. Actualiza el controlador de Intel y vuelve a jugar.",
+      info: "{value}",
+    },
     hags: {
       title: "Programación de GPU acelerada por hardware",
       ok: "Activada: la generación de fotogramas DLSS puede funcionar.",

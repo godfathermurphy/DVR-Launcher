@@ -50,6 +50,7 @@ pub(crate) struct Observer {
     kept: Vec<String>,
     kept_ids: BTreeSet<String>,
     guard_kept: bool,
+    driver_kept: bool,
     shader_prep: Option<f64>,
     fixes: Vec<String>,
     switches: u32,
@@ -70,6 +71,7 @@ impl Observer {
             kept: Vec::new(),
             kept_ids: BTreeSet::new(),
             guard_kept: false,
+            driver_kept: false,
             shader_prep: None,
             fixes: Vec::new(),
             switches: 0,
@@ -193,8 +195,10 @@ impl Observer {
             }
         }
         let guard = !self.guard_kept && line.contains("memory guard: a compile is put off");
-        if fresh || guard {
+        let driver = !self.driver_kept && crate::pc_checks::names_old_driver(line);
+        if fresh || guard || driver {
             self.guard_kept |= guard;
+            self.driver_kept |= driver;
             for (id, _) in diagnose::from_log_ids(&one) {
                 self.kept_ids.insert(id.to_string());
             }

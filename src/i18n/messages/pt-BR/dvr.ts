@@ -1011,6 +1011,18 @@ export default {
       warn: "Versão {value}: mais antiga que a 572.16, exigida pelos modelos do DLSS 4 e pela geração de quadros.",
       info: "{value}",
     },
+    amdDriver: {
+      title: "Driver da AMD",
+      ok: "{value}. Nenhum port disse que ele é antigo demais; o DVR só pede atualização quando um port pede.",
+      warn: "{value}: na última vez que você jogou {port}, o port disse que este driver é antigo demais. Atualize o driver da AMD e jogue de novo.",
+      info: "{value}",
+    },
+    intelDriver: {
+      title: "Driver da Intel",
+      ok: "Versão {value}. Nenhum port disse que ele é antigo demais; o DVR só pede atualização quando um port pede.",
+      warn: "Versão {value}: na última vez que você jogou {port}, o port disse que este driver é antigo demais. Atualize o driver da Intel e jogue de novo.",
+      info: "{value}",
+    },
     hags: {
       title: "Agendamento de GPU acelerado por hardware",
       ok: "Ligado: a geração de quadros DLSS pode rodar.",

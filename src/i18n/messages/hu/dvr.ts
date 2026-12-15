@@ -1011,6 +1011,18 @@ export default {
       warn: "{value} verzió: régebbi a 572.16-nál, amely a DLSS 4 modellekhez és a képkocka-generáláshoz kell.",
       info: "{value}",
     },
+    amdDriver: {
+      title: "AMD illesztőprogram",
+      ok: "{value}. Egyik port sem jelezte túl réginek; a DVR csak akkor kér frissítést, ha egy port is kér.",
+      warn: "{value}. Amikor legutóbb a(z) {port} portot játszottad, a port túl réginek jelezte ezt az illesztőprogramot. Frissítsd az AMD illesztőprogramot, majd játssz újra.",
+      info: "{value}",
+    },
+    intelDriver: {
+      title: "Intel illesztőprogram",
+      ok: "Verzió: {value}. Egyik port sem jelezte túl réginek; a DVR csak akkor kér frissítést, ha egy port is kér.",
+      warn: "Verzió: {value}. Amikor legutóbb a(z) {port} portot játszottad, a port túl réginek jelezte ezt az illesztőprogramot. Frissítsd az Intel illesztőprogramot, majd játssz újra.",
+      info: "{value}",
+    },
     hags: {
       title: "Hardveresen gyorsított GPU-ütemezés",
       ok: "Be: a DLSS képkocka-generálás futhat.",

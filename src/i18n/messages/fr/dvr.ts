@@ -1011,6 +1011,18 @@ export default {
       warn: "Version {value} : antérieure à 572.16, nécessaire aux modèles DLSS 4 et à la génération d'images.",
       info: "{value}",
     },
+    amdDriver: {
+      title: "Pilote AMD",
+      ok: "{value}. Aucun port ne l'a signalé comme trop ancien ; DVR ne demande une mise à jour que si un port le fait.",
+      warn: "{value} : la dernière fois que tu as joué à {port}, le port a signalé ce pilote comme trop ancien. Mets à jour le pilote AMD, puis rejoue.",
+      info: "{value}",
+    },
+    intelDriver: {
+      title: "Pilote Intel",
+      ok: "Version {value}. Aucun port ne l'a signalé comme trop ancien ; DVR ne demande une mise à jour que si un port le fait.",
+      warn: "Version {value} : la dernière fois que tu as joué à {port}, le port a signalé ce pilote comme trop ancien. Mets à jour le pilote Intel, puis rejoue.",
+      info: "{value}",
+    },
     hags: {
       title: "Planification GPU accélérée par le matériel",
       ok: "Activée : la génération d'images DLSS peut fonctionner.",

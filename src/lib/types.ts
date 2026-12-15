@@ -62,9 +62,10 @@ export interface LarpOption {
 }
 
 export interface PcCheck {
-  id: "driver" | "hags" | "remappers" | "overlays"
+  id: "driver" | "amdDriver" | "intelDriver" | "hags" | "remappers" | "overlays"
   status: "ok" | "warn" | "info"
   value: string | null
+  port?: string | null
 }
 
 export interface AutoTuneChange {

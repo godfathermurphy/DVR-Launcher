@@ -165,9 +165,24 @@ async fn act(action: Action, handle: tauri::AppHandle) -> Result<serde_json::Val
     }
     if matches!(action, Action::PcChecks) {
         return off_window(handle, |state, _| {
-            let driver = state.app().nvidia_driver();
+            let (driver, card, port) = {
+                let app = state.app();
+                let driver = app.nvidia_driver();
+                let card = if driver.is_none() {
+                    app.main_card_driver()
+                } else {
+                    None
+                };
+                let port = card.as_ref().and_then(|_| app.old_driver_port());
+                (driver, card, port)
+            };
             let checks = pc_checks::checks(
                 driver.as_deref(),
+                card.as_ref().map(|(vendor, version)| pc_checks::Card {
+                    vendor: *vendor,
+                    driver: version,
+                }),
+                port.as_deref(),
                 dvr_runtimes::hags_on(),
                 &pc_checks::processes(),
             );

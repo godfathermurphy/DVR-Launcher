@@ -1011,6 +1011,18 @@ export default {
       warn: "版本 {value}：低于 572.16，而 DLSS 4 模型和帧生成需要该版本。",
       info: "{value}",
     },
+    amdDriver: {
+      title: "AMD 驱动",
+      ok: "{value}。没有移植版报告它太旧；只有移植版提出时，DVR 才会要求更新。",
+      warn: "{value}：上次玩 {port} 时，该移植版报告此驱动太旧。请更新 AMD 驱动，然后再玩。",
+      info: "{value}",
+    },
+    intelDriver: {
+      title: "Intel 驱动",
+      ok: "版本 {value}。没有移植版报告它太旧；只有移植版提出时，DVR 才会要求更新。",
+      warn: "版本 {value}：上次玩 {port} 时，该移植版报告此驱动太旧。请更新 Intel 驱动，然后再玩。",
+      info: "{value}",
+    },
     hags: {
       title: "硬件加速 GPU 计划",
       ok: "已开启：DLSS 帧生成可以运行。",
