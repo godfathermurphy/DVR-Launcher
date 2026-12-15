@@ -10,6 +10,8 @@ const arg = (name, fallback) => {
 }
 const BASE = arg("url", "http://localhost:1420").replace(/\/$/, "")
 const OUT = resolve(arg("out", "docs/design/screens"))
+const LANG = arg("lang", "")
+const EXTRA = new URLSearchParams(arg("query", ""))
 const ONLY = arg("only", "")
   .split(",")
   .map((s) => s.trim())
@@ -272,6 +274,8 @@ async function shoot(cdp, shot, platform) {
   await evaluate(cdp, "try { localStorage.clear() } catch {}; true").catch(() => undefined)
   const params = new URLSearchParams(shot.query)
   params.set("platform", platform)
+  if (LANG) params.set("lang", LANG)
+  for (const [key, value] of EXTRA) params.set(key, value)
   await cdp.send("Page.navigate", { url: `${BASE}/?${params}` })
   await sleep(300)
   await waitFor(cdp, "document.readyState === 'complete' && document.getElementById('root')?.childElementCount > 0")
@@ -282,7 +286,7 @@ async function shoot(cdp, shot, platform) {
   await sleep(900 + (shot.wait ?? 0))
   const clip = shot.clip && { x: shot.clip[0], y: shot.clip[1], width: shot.clip[2], height: shot.clip[3], scale: 1 }
   const { data } = await cdp.send("Page.captureScreenshot", { format: "png", captureBeyondViewport: false, ...(clip && { clip }) })
-  const file = join(OUT, `${shot.name}-${platform}.png`)
+  const file = join(OUT, `${shot.name}-${platform}${LANG ? `-${LANG}` : ""}.png`)
   writeFileSync(file, Buffer.from(data, "base64"))
   return file
 }
