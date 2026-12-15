@@ -2,6 +2,14 @@
 
 ## 0.1.16
 
+### Faster shader building
+- On processors with performance and efficiency cores, larp builds the game's pipelines on the efficiency cores only. The first start of a new build now lets it use every processor until the pipelines are made (LARP_CORES=free): on the test PC the building went from under 3 busy cores of 20 to 10 to 11. Later starts keep the faster cores for the game.
+- Whiskey's shader preparation threads are passed the way that does not reset the shader cache, so changing them no longer makes the game build every pipeline again.
+- Best settings leaves Whiskey's shader preparation threads on Auto on PCs with more than 13 GB of memory: larp then picks them by the processor and memory (12 on a 20-thread PC with 32 GB, where Whiskey's own rule picks 6).
+
+### Paid content
+- The switches that unlock paid editions and packs, including the ones Whiskey 0.6.5 added (LARP_OWNED and its kin), are never passed to a game, even from extra switches.
+
 ### Requirements
 - Build tools (Git, Rust, C++) are marked essential: DVR builds and updates source ports with them.
 

@@ -3475,7 +3475,6 @@ fn machine(facts: &crate::auto_tune::Facts) -> crate::whiskey::Machine {
     crate::whiskey::Machine {
         vram_gb: facts.vram_gb,
         ram_gb: facts.ram_gb,
-        threads: facts.threads,
         amd: crate::release::amd_card(),
     }
 }

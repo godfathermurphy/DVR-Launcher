@@ -187,7 +187,25 @@ pub(crate) fn frame_rate_of(value: &str) -> Option<u32> {
         .filter(|fps| FRAME_RATES.contains(fps))
 }
 
+pub(crate) const PAID_SWITCHES: &[&str] = &[
+    "LARP_OWNED",
+    "LARP_OWNED_DURABLES",
+    "VICTORY_OWNED_DURABLES",
+    "WHISKEY_UNLOCK_DLC",
+];
+
+pub(crate) fn paid_switch(name: &str) -> bool {
+    let name = name.trim().to_ascii_uppercase();
+    PAID_SWITCHES.contains(&name.as_str())
+        || name.starts_with("LARP_OWNED")
+        || name.ends_with("_UNLOCK_DLC")
+        || name.ends_with("_OWNED_DURABLES")
+}
+
 pub(crate) fn safe_switch(name: &str, value: &str) -> bool {
+    if paid_switch(name) {
+        return false;
+    }
     let name = name.trim().to_ascii_uppercase();
     let value = bare_value(value);
     if value.is_empty() || (name.ends_with("_UNLOCKER") && switch_word(value)) {

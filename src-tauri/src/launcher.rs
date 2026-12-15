@@ -8490,6 +8490,16 @@ fn profile_play_command(
             command.env(name, value);
         }
     }
+    let paid: Vec<std::ffi::OsString> = command
+        .get_envs()
+        .filter(|(key, value)| {
+            value.is_some() && crate::launch_profile::paid_switch(&key.to_string_lossy())
+        })
+        .map(|(key, _)| key.to_owned())
+        .collect();
+    for key in paid {
+        command.env_remove(key);
+    }
     command
 }
 
@@ -8715,6 +8725,25 @@ fn warm(job: &Arc<Mutex<Job>>, ctx: &Ctx, p: &Project, l: &Launch) -> Result<(),
 
 const SHADERS_AHEAD_MARK: &str = "shaders-ahead.txt";
 const PREPARED_MARK: &str = "dvr-prepared.txt";
+const PIPELINES_MARK: &str = "dvr-pipelines-made.txt";
+
+fn pipelines_pending(cache: &Path, stamp: Option<&str>) -> bool {
+    stamp.is_some_and(|stamp| {
+        std::fs::read_to_string(cache.join(PIPELINES_MARK))
+            .unwrap_or_default()
+            .trim()
+            != stamp
+    })
+}
+
+fn cores_while_building(c: &mut Command, building: bool) -> bool {
+    let chosen = c.get_envs().any(|(key, _)| key == "LARP_CORES");
+    if building && !chosen {
+        c.env("LARP_CORES", "free");
+        return true;
+    }
+    false
+}
 
 pub(crate) fn shaders_ready(p: &Project, game_dir: &Path, ctx: &Ctx) -> Option<bool> {
     let exe = project_exe(p).ok()?;
@@ -8768,6 +8797,34 @@ fn prepare_command(
         c.arg("--jobs").arg(jobs.to_string());
     }
     c
+}
+
+#[cfg(test)]
+#[test]
+fn every_processor_builds_the_pipelines_until_they_are_made() {
+    let cache = std::env::temp_dir().join(format!("dvr-pipelines-mark-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&cache);
+    std::fs::create_dir_all(&cache).unwrap();
+    assert!(pipelines_pending(&cache, Some("1 2 E:/Game")));
+    assert!(!pipelines_pending(&cache, None));
+    std::fs::write(cache.join(PIPELINES_MARK), "1 2 E:/Game").unwrap();
+    assert!(!pipelines_pending(&cache, Some("1 2 E:/Game")));
+    assert!(pipelines_pending(&cache, Some("3 4 E:/Game")));
+    let mut c = Command::new("larp.exe");
+    assert!(cores_while_building(&mut c, true));
+    assert!(c
+        .get_envs()
+        .any(|(k, v)| k == "LARP_CORES" && v == Some(std::ffi::OsStr::new("free"))));
+    let mut fresh = Command::new("larp.exe");
+    assert!(!cores_while_building(&mut fresh, false));
+    assert!(fresh.get_envs().next().is_none());
+    let mut chosen = Command::new("larp.exe");
+    chosen.env("LARP_CORES", "fast");
+    assert!(!cores_while_building(&mut chosen, true));
+    assert!(chosen
+        .get_envs()
+        .any(|(k, v)| k == "LARP_CORES" && v == Some(std::ffi::OsStr::new("fast"))));
+    let _ = std::fs::remove_dir_all(&cache);
 }
 
 #[cfg(test)]
@@ -12093,6 +12150,13 @@ fn play(
             ));
         }
     }
+    let larp_build = profile.is_some_and(|profile| profile.id == "larp");
+    let build_stamp = larp_build
+        .then(|| prepared_stamp(&exe, &l.game_dir))
+        .flatten();
+    if cores_while_building(&mut c, pipelines_pending(&cache, build_stamp.as_deref())) {
+        job.lock().unwrap().log.push("This build's pipelines are not made yet: the port may make them on every processor (LARP_CORES=free) instead of the efficiency cores only. Once they are made, later starts keep the faster cores for the game.".to_owned());
+    }
     prepare_linux_runner(job, p, l, &exe, &root, &mut c)?;
     let fullscreen = l.fullscreen;
     let game_dir = l.game_dir.clone();
@@ -12153,6 +12217,12 @@ fn play(
         "crashed"
     };
     save_guard::after_play(job, p, &data, outcome);
+    if let Some(stamp) = build_stamp.as_deref() {
+        let reading = job.lock().unwrap().hold.reading();
+        if reading.ready || reading.making == Some(0) {
+            let _ = std::fs::write(cache.join(PIPELINES_MARK), stamp);
+        }
+    }
     if preloading && result.is_ok() {
         if let Some(dir) = preload_mark.parent() {
             let _ = std::fs::create_dir_all(dir);

@@ -431,18 +431,13 @@ const SCALES: &[(&str, &str)] = &[
 pub(crate) struct Machine {
     pub vram_gb: f64,
     pub ram_gb: f64,
-    pub threads: u32,
     pub amd: bool,
 }
 
 pub(crate) fn recommended_tuning(m: &Machine) -> Vec<(&'static str, &'static str)> {
     let low_ram = m.ram_gb <= 13.0;
     let yes = |flag: bool| if flag { "on" } else { "off" };
-    let workers = if !low_ram && m.threads >= 12 {
-        "6"
-    } else {
-        "4"
-    };
+    let workers = if low_ram { "4" } else { "Auto" };
     let store = if low_ram { "4" } else { "6" };
     let inflate = if low_ram { "128" } else { "192" };
     let mut out = vec![
@@ -657,6 +652,8 @@ pub(crate) const MANAGED: &[&str] = &[
     "WHISKEY_DSTORAGE_BURST",
     "WHISKEY_UNLOCK_DLC",
     "LARP_PIPELINE_WORKERS",
+    "LARP_PRELOAD_THREADS",
+    "LARP_PRELOAD_CPU",
     "LARP_DSTORAGE_CACHE_GB",
     "LARP_XMA_PRIORITY",
     "LARP_TITLE_WATCHDOG",
@@ -862,7 +859,7 @@ fn launch_for(cfg: &Config, root: &Path, game_dir: &Path, amd: bool) -> Launch {
     }
     if cfg.pipeline_workers != "Auto" {
         if let Some(workers) = number(&cfg.pipeline_workers) {
-            set(e, "LARP_PIPELINE_WORKERS", &workers.to_string());
+            set(e, "LARP_PRELOAD_THREADS", &workers.to_string());
         }
     }
     if cfg.dstorage_cache_gb != "Auto" {
@@ -1193,11 +1190,10 @@ mod tests {
         let this_pc = Machine {
             vram_gb: 8.0,
             ram_gb: 32.0,
-            threads: 20,
             amd: false,
         };
         assert_eq!(get(&this_pc, "whiskey_low_ram_12gb"), Some("off"));
-        assert_eq!(get(&this_pc, "pipeline_workers"), Some("6"));
+        assert_eq!(get(&this_pc, "pipeline_workers"), Some("Auto"));
         assert_eq!(get(&this_pc, "dstorage_cache_gb"), Some("6"));
         assert_eq!(get(&this_pc, "shader_rt_profile"), Some("balanced"));
         assert_eq!(get(&this_pc, "keep_drawn_pipelines"), Some("on"));
@@ -1205,7 +1201,6 @@ mod tests {
         let small = Machine {
             vram_gb: 6.0,
             ram_gb: 12.0,
-            threads: 8,
             amd: false,
         };
         assert_eq!(get(&small, "whiskey_low_ram_12gb"), Some("on"));
@@ -1216,7 +1211,6 @@ mod tests {
         let big = Machine {
             vram_gb: 16.0,
             ram_gb: 32.0,
-            threads: 24,
             amd: true,
         };
         assert_eq!(get(&big, "shader_rt_profile"), Some("stock"));
@@ -1241,7 +1235,15 @@ mod tests {
         .unwrap();
         let changes = tuning_changes(&path, &this_pc);
         assert!(changes.contains(&("whiskey_low_ram_12gb", "on".to_owned(), "off".to_owned())));
-        assert!(changes.contains(&("pipeline_workers", "4".to_owned(), "6".to_owned())));
+        assert!(changes.contains(&("pipeline_workers", "4".to_owned(), "Auto".to_owned())));
+        let fixed = Config {
+            pipeline_workers: "6".into(),
+            ..Config::default()
+        };
+        let l = launch_for(&fixed, &root, Path::new("E:/Game"), false);
+        assert_eq!(value(&l, "LARP_PRELOAD_THREADS"), Some("6"));
+        assert_eq!(value(&l, "LARP_PIPELINE_WORKERS"), None);
+        assert!(l.managed.contains(&"LARP_PIPELINE_WORKERS"));
         let _ = std::fs::remove_dir_all(&root);
     }
 
@@ -1271,6 +1273,27 @@ mod tests {
         assert_eq!(value(&l, "LARP_BAR"), Some("2"));
         assert_eq!(value(&l, "LARP_larp_bad"), None);
         assert!(l.env.iter().all(|(k, _)| !k.contains("UNLOCK_DLC")));
+        let sneaky = Config {
+            extra_switches: "OWNED=9PN4LLBR8RCH\nLARP_OWNED_DURABLES=9PLVSSH8849X\nCORES=free"
+                .into(),
+            ..Config::default()
+        };
+        let l = launch(&sneaky, &root, Path::new("E:/Game"));
+        assert!(l.env.iter().all(|(k, _)| !k.contains("OWNED")));
+        assert_eq!(value(&l, "LARP_CORES"), Some("free"));
+        for paid in [
+            "LARP_OWNED",
+            "LARP_OWNED_DURABLES",
+            "VICTORY_OWNED_DURABLES",
+            "WHISKEY_UNLOCK_DLC",
+        ] {
+            assert!(
+                !crate::launch_profile::safe_switch(paid, "9PN4LLBR8RCH"),
+                "{paid}"
+            );
+        }
+        assert!(crate::launch_profile::paid_switch("larp_owned"));
+        assert!(!crate::launch_profile::paid_switch("LARP_CORES"));
         assert_eq!(read(&root.join("missing.json")), Config::default());
         std::fs::write(&path, "not json").unwrap();
         assert_eq!(read(&path), Config::default());
