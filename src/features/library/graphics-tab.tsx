@@ -9,6 +9,7 @@ import { ReshadeGroup, ReshadePackages } from "@/features/library/reshade-group"
 import { useT } from "@/i18n"
 import type { DlssModel } from "@/lib/types"
 import { LarpGameSettings } from "./larp-game-settings"
+import { PortSettingsGroups, usePortSettings } from "./port-settings"
 import { withSpec } from "@/lib/compat"
 import {
   graphicsMode,
@@ -69,11 +70,13 @@ function ProfileGraphics({ project: p }: { project: Project }) {
   const [packages, setPackages] = useState(false)
   const [gameSettings, setGameSettings] = useState(false)
   const g = p.launch.graphics
+  const own = usePortSettings(p).view
   const set = (graphics: Graphics) => void run({ type: "set_project_graphics", repo: p.repo, graphics })
   if (gameSettings) return <LarpGameSettings project={p} back={() => setGameSettings(false)} />
   if (packages && p.reshade) return <ReshadePackages project={p} back={() => setPackages(false)} />
   return (
     <div className="max-w-[760px] space-y-8">
+      <PortSettingsGroups project={p} />
       <Group>
         <button type="button" onClick={() => setGameSettings(true)} className="group block w-full cursor-pointer text-start">
           <Row label={t("larp.row")} hint={t("larp.rowHint", { name: p.name })}>
@@ -81,16 +84,18 @@ function ProfileGraphics({ project: p }: { project: Project }) {
           </Row>
         </button>
       </Group>
-      <Group>
-        <Row label={t("library.graphics.useDefaults")} hint={p.launch.graphics_override ? t("library.graphics.ownSettings") : t("library.graphics.defaultsHint")}>
-          <Switch
-            checked={!p.launch.graphics_override}
-            onCheckedChange={(on) => void run({ type: "set_project_graphics", repo: p.repo, graphics: on ? null : g })}
-            aria-label={t("library.graphics.useDefaults")}
-          />
-        </Row>
-      </Group>
-      <RuntimeGroup graphics={g} onChange={set} console repo={p.installed ? p.repo : undefined} />
+      {!own && (
+        <Group>
+          <Row label={t("library.graphics.useDefaults")} hint={p.launch.graphics_override ? t("library.graphics.ownSettings") : t("library.graphics.defaultsHint")}>
+            <Switch
+              checked={!p.launch.graphics_override}
+              onCheckedChange={(on) => void run({ type: "set_project_graphics", repo: p.repo, graphics: on ? null : g })}
+              aria-label={t("library.graphics.useDefaults")}
+            />
+          </Row>
+        </Group>
+      )}
+      <RuntimeGroup graphics={g} onChange={set} console owned={new Set(own?.fields.map((f) => f.key) ?? [])} repo={p.installed ? p.repo : undefined} />
       {p.reshade && <ReshadeGroup project={p} openPackages={() => setPackages(true)} />}
     </div>
   )
@@ -106,7 +111,7 @@ function shaderHeapMb(vram: number | null): number {
   return vram !== null && vram >= 11 ? 2048 : 1024
 }
 
-export function RuntimeGroup({ graphics: g, onChange, console = false, repo }: { graphics: Graphics; onChange(g: Graphics): void; console?: boolean; repo?: string }) {
+export function RuntimeGroup({ graphics: g, onChange, console = false, owned = new Set<string>(), repo }: { graphics: Graphics; onChange(g: Graphics): void; console?: boolean; owned?: ReadonlySet<string>; repo?: string }) {
   const t = useT()
   const r = g.runtime
   const windows = useStore((s) => s.snap?.brand.platform === "windows")
@@ -126,47 +131,59 @@ export function RuntimeGroup({ graphics: g, onChange, console = false, repo }: {
   ]
   return (
     <Group title={t("library.graphics.runtime")} description={t("library.graphics.runtimeHint")}>
-      {console && (
+      {console && !owned.has("console") && (
         <Row label={t("library.graphics.console")} hint={t("library.graphics.consoleHint")}>
           <Select label={t("library.graphics.console")} value={g.series_s ? "s" : "x"} options={CONSOLES} onChange={(v) => onChange({ ...g, series_s: v === "s" })} />
         </Row>
       )}
-      <Row label={t("library.graphics.frameRate")} hint={t("library.graphics.frameRateHint")}>
-        <Select
-          label={t("library.graphics.frameRate")}
-          value={r.frame_rate === null ? "default" : String(r.frame_rate)}
-          options={rates}
-          onChange={(v) => onChange({ ...g, runtime: { ...r, frame_rate: v === "default" ? null : Number(v) } })}
-        />
-      </Row>
-      <Row label={t("larp.dlssModel")} hint={t("larp.dlssModelHint")}>
-        <Select
-          label={t("larp.dlssModel")}
-          value={r.dlss_model ?? "default"}
-          options={[{ value: "default", label: t("larp.dlssModelDefault") }, ...DLSS_MODELS.map((m) => ({ value: m, label: m }))]}
-          onChange={(v) => onChange({ ...g, runtime: { ...r, dlss_model: v === "default" ? null : (v as DlssModel) } })}
-        />
-      </Row>
+      {!owned.has("fps_cap") && (
+        <Row label={t("library.graphics.frameRate")} hint={t("library.graphics.frameRateHint")}>
+          <Select
+            label={t("library.graphics.frameRate")}
+            value={r.frame_rate === null ? "default" : String(r.frame_rate)}
+            options={rates}
+            onChange={(v) => onChange({ ...g, runtime: { ...r, frame_rate: v === "default" ? null : Number(v) } })}
+          />
+        </Row>
+      )}
+      {!owned.has("dlss_preset") && (
+        <Row label={t("larp.dlssModel")} hint={t("larp.dlssModelHint")}>
+          <Select
+            label={t("larp.dlssModel")}
+            value={r.dlss_model ?? "default"}
+            options={[{ value: "default", label: t("larp.dlssModelDefault") }, ...DLSS_MODELS.map((m) => ({ value: m, label: m }))]}
+            onChange={(v) => onChange({ ...g, runtime: { ...r, dlss_model: v === "default" ? null : (v as DlssModel) } })}
+          />
+        </Row>
+      )}
       <Row label={t("larp.fsrExposure")} hint={t("larp.fsrExposureHint")}>
         <Switch checked={r.fsr_auto_exposure} onCheckedChange={(fsr_auto_exposure) => onChange({ ...g, runtime: { ...r, fsr_auto_exposure } })} aria-label={t("larp.fsrExposure")} />
       </Row>
-      <Row label={t("larp.smoothShaders")} hint={t("larp.smoothShadersHint")}>
-        <Switch checked={r.smooth_shaders} onCheckedChange={(smooth_shaders) => onChange({ ...g, runtime: { ...r, smooth_shaders } })} aria-label={t("larp.smoothShaders")} />
-      </Row>
-      <Row label={t("library.graphics.streamBudget")} hint={t("library.graphics.streamBudgetHint")}>
-        <Switch checked={r.stream_budget} onCheckedChange={(stream_budget) => onChange({ ...g, runtime: { ...r, stream_budget } })} aria-label={t("library.graphics.streamBudget")} />
-      </Row>
-      <Row label={t("library.graphics.skipIntro")} hint={t("library.graphics.skipIntroHint")}>
-        <Switch checked={r.skip_intro} onCheckedChange={(skip_intro) => onChange({ ...g, runtime: { ...r, skip_intro } })} aria-label={t("library.graphics.skipIntro")} />
-      </Row>
-      <Row label={t("library.graphics.controls")} hint={t("library.graphics.controlsHint")}>
-        <Select
-          label={t("library.graphics.controls")}
-          value={r.controls ?? "auto"}
-          options={CONTROLS.map((value) => ({ value, label: controlsLabel[value] }))}
-          onChange={(v) => onChange({ ...g, runtime: { ...r, controls: v as RuntimeControls } })}
-        />
-      </Row>
+      {!owned.has("anti_freeze_wait") && (
+        <Row label={t("larp.smoothShaders")} hint={t("larp.smoothShadersHint")}>
+          <Switch checked={r.smooth_shaders} onCheckedChange={(smooth_shaders) => onChange({ ...g, runtime: { ...r, smooth_shaders } })} aria-label={t("larp.smoothShaders")} />
+        </Row>
+      )}
+      {!owned.has("stream_budget") && (
+        <Row label={t("library.graphics.streamBudget")} hint={t("library.graphics.streamBudgetHint")}>
+          <Switch checked={r.stream_budget} onCheckedChange={(stream_budget) => onChange({ ...g, runtime: { ...r, stream_budget } })} aria-label={t("library.graphics.streamBudget")} />
+        </Row>
+      )}
+      {!owned.has("skip_intro") && (
+        <Row label={t("library.graphics.skipIntro")} hint={t("library.graphics.skipIntroHint")}>
+          <Switch checked={r.skip_intro} onCheckedChange={(skip_intro) => onChange({ ...g, runtime: { ...r, skip_intro } })} aria-label={t("library.graphics.skipIntro")} />
+        </Row>
+      )}
+      {!owned.has("controls_mode") && (
+        <Row label={t("library.graphics.controls")} hint={t("library.graphics.controlsHint")}>
+          <Select
+            label={t("library.graphics.controls")}
+            value={r.controls ?? "auto"}
+            options={CONTROLS.map((value) => ({ value, label: controlsLabel[value] }))}
+            onChange={(v) => onChange({ ...g, runtime: { ...r, controls: v as RuntimeControls } })}
+          />
+        </Row>
+      )}
       {repo && windows && nvidia && (
         <Row label={t("library.graphics.shaderHeap")} hint={t("library.graphics.shaderHeapHint", { mb: heapMb })}>
           <Button size="sm" variant="secondary" disabled={busy} onClick={() => void run({ type: "set_shader_heap", repo })}>

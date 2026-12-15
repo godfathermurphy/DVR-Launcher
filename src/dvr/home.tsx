@@ -23,6 +23,7 @@ import { openWhatsNew } from "./updates"
 import { openPortLater } from "./ports"
 import { Kebab } from "@/features/library/library-view"
 import { ProjectTabs } from "@/features/library/project-tabs"
+import { usePortSettings } from "@/features/library/port-settings"
 import { BestSettingsButton } from "./best-settings"
 import { PORT_SWITCHES, offered, portSwitchesValue, switchOn as portSwitchOn } from "./port-options"
 import { Toggle } from "./settings"
@@ -60,7 +61,7 @@ function UpdateTools({ p }: { p: Project }) {
   )
 }
 
-export function Hero({ onScreen, port, top }: { onScreen: (s: DvrScreen) => void; port?: Project; top?: React.ReactNode }) {
+export function Hero({ onScreen, port, top, onOpen }: { onScreen: (s: DvrScreen) => void; port?: Project; top?: React.ReactNode; onOpen?: (repo: string) => void }) {
   const t = useT()
   const played = usePlayed()
   const p = port ?? played
@@ -120,13 +121,20 @@ export function Hero({ onScreen, port, top }: { onScreen: (s: DvrScreen) => void
         {p.installed && (p.cache_from?.length ? <CacheCard p={p} className="mt-3" /> : p.shaders_ready === false && <WarmButton p={p} />)}
         {p.installed && p.launch_profile === "larp" && <PortOptions p={p} />}
         <LivePanel p={p} />
-        <FamilyCard p={p} />
+        <FamilyCard
+          p={p}
+          onOpen={(repo) => {
+            if (onOpen) return onOpen(repo)
+            openPortLater(repo)
+            onScreen("ports")
+          }}
+        />
       </motion.div>
     </section>
   )
 }
 
-function FamilyCard({ p }: { p: Project }) {
+function FamilyCard({ p, onOpen }: { p: Project; onOpen: (repo: string) => void }) {
   const t = useT()
   const family = familyOf(p)
   const projects = useStore(useShallow((s) => (s.snap ? allProjects(s.snap) : [])))
@@ -144,7 +152,7 @@ function FamilyCard({ p }: { p: Project }) {
         <ol className="space-y-1.5">
           {ranked.map(({ project: x, rank, fps, fpsYours }, i) => (
             <li key={x.repo}>
-              <button type="button" onClick={() => void run({ type: "select", repo: x.repo })} className={cn("flex w-full items-center gap-3 rounded-xl px-3 py-2 text-start transition hover:bg-white/[0.06]", x.repo === p.repo && "bg-white/[0.06]")}>
+              <button type="button" onClick={() => onOpen(x.repo)} className={cn("flex w-full items-center gap-3 rounded-xl px-3 py-2 text-start transition hover:bg-white/[0.06]", x.repo === p.repo && "bg-white/[0.06]")}>
                 <span className="w-5 text-center font-display text-[15px] font-extrabold text-fg-3 tabular-nums">{i + 1}</span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[13.5px] font-semibold" dir="ltr">{x.name}</span>
@@ -163,7 +171,7 @@ function FamilyCard({ p }: { p: Project }) {
           <div className="mb-2 text-[11.5px] text-fg-3">{t("dvr.family.more")}</div>
           <div className="flex flex-wrap gap-1.5">
             {others.map((x) => (
-              <button key={x.repo} type="button" onClick={() => void run({ type: "select", repo: x.repo })} className="inline-flex h-7 items-center gap-1.5 rounded-lg bg-white/[0.06] px-2.5 text-[12.5px] font-semibold transition hover:bg-white/[0.1]" dir="ltr">
+              <button key={x.repo} type="button" onClick={() => onOpen(x.repo)} className="inline-flex h-7 items-center gap-1.5 rounded-lg bg-white/[0.06] px-2.5 text-[12.5px] font-semibold transition hover:bg-white/[0.1]" dir="ltr">
                 {x.name}
                 {x.installed && <Check className="size-3.5 text-[#7ee6bf]" />}
               </button>
@@ -235,15 +243,20 @@ function SeriesXGlyph({ className }: { className?: string }) {
 function ConsolePicker({ p }: { p: Project }) {
   const t = useT()
   const g = p.launch.graphics
+  const own = usePortSettings(p)
+  const ownConsole = own.view?.fields.find((f) => f.key === "console") ?? null
+  const current = ownConsole ? ownConsole.value === "series-s" : g.series_s
   const vram = useStore((s) => s.snap?.settings.spec_vram_gb ?? Math.max(0, ...(s.snap?.system?.gpus ?? []).map((gpu) => gpu.vram_gb ?? 0)))
   const suggestS = vram > 0 ? vram * 1024 < 13500 : null
   const pick = (seriesS: boolean) => {
-    if (seriesS !== g.series_s) void run({ type: "set_project_graphics", repo: p.repo, graphics: { ...g, series_s: seriesS } })
+    if (seriesS === current) return
+    if (ownConsole) void own.set("console", seriesS ? "series-s" : "series-x")
+    else void run({ type: "set_project_graphics", repo: p.repo, graphics: { ...g, series_s: seriesS } })
   }
   return (
     <div role="radiogroup" aria-label={t("dvr.console.title")} className="mt-4 flex w-full max-w-[468px] gap-1 rounded-2xl border border-white/[0.09] bg-[rgb(10_8_14/0.62)] p-1.5 backdrop-blur-md">
       {([true, false] as const).map((seriesS) => {
-        const on = g.series_s === seriesS
+        const on = current === seriesS
         const Glyph = seriesS ? SeriesSGlyph : SeriesXGlyph
         return (
           <button

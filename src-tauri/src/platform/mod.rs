@@ -407,6 +407,51 @@ pub(crate) struct Card {
     pub memory: u64,
 }
 
+pub(crate) fn is_gui_program(path: &Path) -> bool {
+    use std::io::Read;
+    let Ok(file) = std::fs::File::open(path) else {
+        return false;
+    };
+    let mut head = Vec::new();
+    if file.take(4096).read_to_end(&mut head).is_err() {
+        return false;
+    }
+    gui_subsystem(&head)
+}
+
+fn gui_subsystem(head: &[u8]) -> bool {
+    let Some(at) = head
+        .get(0x3c..0x40)
+        .map(|b| u32::from_le_bytes([b[0], b[1], b[2], b[3]]) as usize)
+    else {
+        return false;
+    };
+    if head.get(at..at + 4) != Some(b"PE\0\0".as_slice()) {
+        return false;
+    }
+    let subsystem = at + 24 + 68;
+    head.get(subsystem..subsystem + 2)
+        .is_some_and(|b| u16::from_le_bytes([b[0], b[1]]) == 2)
+}
+
+#[cfg(test)]
+#[test]
+fn windowed_programs_are_told_apart_from_console_runtimes() {
+    let pe = |subsystem: u16| {
+        let mut head = vec![0u8; 512];
+        head[0] = b'M';
+        head[1] = b'Z';
+        head[0x3c..0x40].copy_from_slice(&0x80u32.to_le_bytes());
+        head[0x80..0x84].copy_from_slice(b"PE\0\0");
+        head[0x80 + 24 + 68..0x80 + 24 + 70].copy_from_slice(&subsystem.to_le_bytes());
+        head
+    };
+    assert!(gui_subsystem(&pe(2)));
+    assert!(!gui_subsystem(&pe(3)));
+    assert!(!gui_subsystem(b"MZ not a program"));
+    assert!(!gui_subsystem(&[]));
+}
+
 pub(crate) fn hdr_on() -> Option<bool> {
     #[cfg(windows)]
     {

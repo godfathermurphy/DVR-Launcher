@@ -1,0 +1,648 @@
+use serde_json::{Map, Value};
+use std::path::{Path, PathBuf};
+
+pub(crate) const CONFIG: &str = "launcher-config.json";
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Kind {
+    Switch,
+    Choice(&'static [&'static str]),
+    Number(&'static [&'static str]),
+    Maybe(&'static [&'static str]),
+}
+
+pub(crate) struct Field {
+    pub key: &'static str,
+    pub group: &'static str,
+    pub path: &'static str,
+    pub kind: Kind,
+    pub vodka_only: bool,
+}
+
+const fn f(key: &'static str, group: &'static str, path: &'static str, kind: Kind) -> Field {
+    Field {
+        key,
+        group,
+        path,
+        kind,
+        vodka_only: false,
+    }
+}
+
+const fn v(key: &'static str, group: &'static str, path: &'static str, kind: Kind) -> Field {
+    Field {
+        key,
+        group,
+        path,
+        kind,
+        vodka_only: true,
+    }
+}
+
+const RESOLUTIONS: &[&str] = &[
+    "default",
+    "1280x720",
+    "1664x936",
+    "1920x1080",
+    "2560x1440",
+    "3440x1440",
+    "3840x2160",
+    "5120x1440",
+];
+const STRENGTH: &[&str] = &["off", "weak", "medium", "strong"];
+const LIGHTBAR: &[&str] = &["dynamic", "off", "amber", "blue", "red", "magenta", "white"];
+
+pub(crate) const FIELDS: &[Field] = &[
+    f(
+        "console",
+        "play",
+        "launch.console",
+        Kind::Choice(&["series-s", "series-x"]),
+    ),
+    f("skip_intro", "play", "launch.skipIntro", Kind::Switch),
+    f(
+        "resolution",
+        "picture",
+        "launch.resolution",
+        Kind::Choice(RESOLUTIONS),
+    ),
+    f("ultrawide", "picture", "launch.ultrawide", Kind::Switch),
+    f(
+        "allow_tearing",
+        "picture",
+        "launch.allowTearing",
+        Kind::Switch,
+    ),
+    f("vsync", "picture", "launch.vsync", Kind::Switch),
+    f(
+        "dlss_preset",
+        "upscaling",
+        "launch.dlssPreset",
+        Kind::Choice(&["default", "J", "K", "L", "M"]),
+    ),
+    f(
+        "perf_overlay",
+        "overlay",
+        "launch.perfOverlay",
+        Kind::Switch,
+    ),
+    v(
+        "hide_pipeline_banner",
+        "overlay",
+        "launch.hidePipelineBanner",
+        Kind::Switch,
+    ),
+    f(
+        "async_compute",
+        "tuning",
+        "launch.asyncCompute",
+        Kind::Switch,
+    ),
+    f(
+        "lazy_pipelines",
+        "tuning",
+        "launch.lazyPipelines",
+        Kind::Switch,
+    ),
+    f(
+        "subrender_workers",
+        "tuning",
+        "launch.subrenderWorkers",
+        Kind::Number(&["0", "2", "4", "6", "8", "12", "16"]),
+    ),
+    f("weather_fix", "tuning", "launch.weatherFix", Kind::Switch),
+    v("rain_fix", "tuning", "launch.rainFix", Kind::Switch),
+    f(
+        "stream_budget",
+        "tuning",
+        "launch.streamBudget",
+        Kind::Maybe(&[
+            "auto", "2000", "2560", "2800", "3000", "3200", "3500", "4000",
+        ]),
+    ),
+    f(
+        "card_budget",
+        "tuning",
+        "launch.cardBudget",
+        Kind::Maybe(&["auto", "4096", "6144", "8192", "10240", "12288", "16384"]),
+    ),
+    f(
+        "kept_mips_mb",
+        "tuning",
+        "launch.keptMipsMb",
+        Kind::Maybe(&["auto", "96", "128", "256", "512"]),
+    ),
+    f(
+        "dstorage_cache_gb",
+        "tuning",
+        "launch.dstorageCacheGb",
+        Kind::Maybe(&["auto", "2", "4", "6", "8"]),
+    ),
+    v(
+        "disable_native_mods",
+        "tuning",
+        "launch.disableNativeMods",
+        Kind::Switch,
+    ),
+    v(
+        "gpu_crash_diagnostics",
+        "tuning",
+        "launch.gpuCrashDiagnostics",
+        Kind::Switch,
+    ),
+    v(
+        "ds_input",
+        "controls",
+        "launch.dsInput",
+        Kind::Choice(&["auto", "native", "sdl"]),
+    ),
+    f("ds_triggers", "controls", "launch.dsTriggers", Kind::Switch),
+    f("ds_haptics", "controls", "launch.dsHaptics", Kind::Switch),
+    f(
+        "ds_trigger_strength",
+        "controls",
+        "launch.dsTriggerStrength",
+        Kind::Choice(STRENGTH),
+    ),
+    f(
+        "ds_lightbar",
+        "controls",
+        "launch.dsLightbar",
+        Kind::Choice(LIGHTBAR),
+    ),
+];
+
+pub(crate) fn fields(tequila: bool) -> impl Iterator<Item = &'static Field> {
+    FIELDS.iter().filter(move |f| !(tequila && f.vodka_only))
+}
+
+pub(crate) fn defaults(tequila: bool) -> Value {
+    serde_json::json!({
+        "launch": {
+            "console": "series-s",
+            "resolution": "default",
+            "skipIntro": true,
+            "streamBudget": null,
+            "cardBudget": null,
+            "keptMipsMb": null,
+            "dlssPreset": "default",
+            "dlssInt8": "off",
+            "subrenderWorkers": if tequila { 8 } else { 0 },
+            "lazyPipelines": false,
+            "perfOverlay": false,
+            "hidePipelineBanner": false,
+            "gameLanguage": "auto",
+            "ultrawide": false,
+            "disableNativeMods": false,
+            "allowTearing": true,
+            "vsync": false,
+            "asyncCompute": true,
+            "weatherFix": false,
+            "rainFix": false,
+            "gpuCrashDiagnostics": false,
+            "dsInput": "auto",
+            "dsTriggers": true,
+            "dsTriggerStrength": "strong",
+            "dsLightbar": "dynamic",
+            "dsHaptics": true,
+            "dstorageCacheGb": null,
+        }
+    })
+}
+
+pub(crate) fn config_path(app: &Path, tequila: bool) -> Option<PathBuf> {
+    let beside = app.join(CONFIG);
+    if beside.is_file() {
+        return Some(beside);
+    }
+    let base = std::env::var_os("APPDATA")?;
+    let id = if tequila {
+        "app.tequila.launcher"
+    } else {
+        "app.skuza.vodka"
+    };
+    Some(PathBuf::from(base).join(id).join(CONFIG))
+}
+
+pub(crate) fn stored(path: &Path) -> Map<String, Value> {
+    std::fs::read_to_string(path)
+        .ok()
+        .and_then(|text| serde_json::from_str::<Value>(text.trim_start_matches('\u{feff}')).ok())
+        .and_then(|value| value.as_object().cloned())
+        .unwrap_or_default()
+}
+
+fn at<'a>(root: &'a Value, path: &str) -> Option<&'a Value> {
+    path.split('.').try_fold(root, |node, part| node.get(part))
+}
+
+fn put(root: &mut Map<String, Value>, path: &str, value: Value) {
+    let mut parts: Vec<&str> = path.split('.').collect();
+    let last = parts.pop().unwrap_or(path);
+    let mut node = root;
+    for part in parts {
+        let entry = node
+            .entry(part.to_owned())
+            .or_insert_with(|| Value::Object(Map::new()));
+        if !entry.is_object() {
+            *entry = Value::Object(Map::new());
+        }
+        node = entry.as_object_mut().unwrap();
+    }
+    node.insert(last.to_owned(), value);
+}
+
+pub(crate) struct Settings {
+    value: Value,
+    tequila: bool,
+}
+
+impl Settings {
+    pub(crate) fn read(path: &Path, tequila: bool) -> Settings {
+        Settings {
+            value: Value::Object(stored(path)),
+            tequila,
+        }
+    }
+
+    fn raw(&self, path: &str) -> Value {
+        match at(&self.value, path) {
+            Some(found) => found.clone(),
+            None => at(&defaults(self.tequila), path)
+                .cloned()
+                .unwrap_or(Value::Null),
+        }
+    }
+
+    pub(crate) fn text(&self, path: &str) -> String {
+        match self.raw(path) {
+            Value::String(text) => text,
+            Value::Number(n) => n.to_string(),
+            Value::Bool(on) => if on { "on" } else { "off" }.to_owned(),
+            _ => String::new(),
+        }
+    }
+
+    pub(crate) fn flag(&self, path: &str) -> bool {
+        self.raw(path).as_bool().unwrap_or(false)
+    }
+
+    pub(crate) fn number(&self, path: &str) -> Option<u64> {
+        self.raw(path).as_u64()
+    }
+
+    pub(crate) fn float(&self, path: &str) -> Option<f64> {
+        self.raw(path).as_f64()
+    }
+}
+
+pub(crate) fn view(path: &Path, tequila: bool) -> Vec<crate::whiskey::FieldView> {
+    let s = Settings::read(path, tequila);
+    fields(tequila)
+        .map(|field| {
+            let value = match field.kind {
+                Kind::Switch => if s.flag(field.path) { "on" } else { "off" }.to_owned(),
+                Kind::Maybe(_) => s
+                    .number(field.path)
+                    .map_or_else(|| "auto".to_owned(), |n| n.to_string()),
+                _ => s.text(field.path),
+            };
+            let mut choices: Vec<&'static str> = match field.kind {
+                Kind::Switch => Vec::new(),
+                Kind::Choice(c) | Kind::Number(c) | Kind::Maybe(c) => c.to_vec(),
+            };
+            if !choices.is_empty() && !choices.contains(&value.as_str()) {
+                choices.push(Box::leak(value.clone().into_boxed_str()));
+            }
+            crate::whiskey::FieldView {
+                key: field.key,
+                group: field.group,
+                kind: if matches!(field.kind, Kind::Switch) {
+                    "switch"
+                } else {
+                    "choice"
+                },
+                choices,
+                value,
+            }
+        })
+        .collect()
+}
+
+pub(crate) fn save(path: &Path, tequila: bool, key: &str, value: &str) -> Result<(), String> {
+    let field = fields(tequila)
+        .find(|f| f.key == key)
+        .ok_or_else(|| format!("Unknown launcher setting: {key}"))?;
+    let json = match field.kind {
+        Kind::Switch => match value {
+            "on" => Value::Bool(true),
+            "off" => Value::Bool(false),
+            _ => return Err(format!("{key} is on or off, not {value}")),
+        },
+        Kind::Choice(choices) if choices.contains(&value) => Value::String(value.to_owned()),
+        Kind::Number(choices) if choices.contains(&value) => {
+            Value::from(value.parse::<u64>().map_err(|e| e.to_string())?)
+        }
+        Kind::Maybe(choices) if choices.contains(&value) => match value {
+            "auto" => Value::Null,
+            _ => Value::from(value.parse::<u64>().map_err(|e| e.to_string())?),
+        },
+        _ => return Err(format!("{value} is not one of {key}'s choices")),
+    };
+    write_value(path, field.path, json)
+}
+
+pub(crate) fn write_value(path: &Path, at_path: &str, json: Value) -> Result<(), String> {
+    let mut saved = stored(path);
+    put(&mut saved, at_path, json);
+    let text = serde_json::to_string_pretty(&Value::Object(saved)).map_err(|e| e.to_string())?;
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    }
+    let temporary = path.with_extension("json.dvr-tmp");
+    std::fs::write(&temporary, text).map_err(|e| e.to_string())?;
+    std::fs::rename(&temporary, path).map_err(|e| {
+        let _ = std::fs::remove_file(&temporary);
+        e.to_string()
+    })
+}
+
+pub(crate) fn seed(path: &Path, series_s: bool, skip_intro: bool) -> Result<(), String> {
+    if path.exists() {
+        return Ok(());
+    }
+    write_value(
+        path,
+        "launch.console",
+        Value::String(if series_s { "series-s" } else { "series-x" }.to_owned()),
+    )?;
+    write_value(path, "launch.skipIntro", Value::Bool(skip_intro))
+}
+
+fn on(flag: bool) -> &'static str {
+    if flag {
+        "1"
+    } else {
+        "0"
+    }
+}
+
+pub(crate) fn launch(
+    path: &Path,
+    tequila: bool,
+    app: &Path,
+    game_dir: &Path,
+) -> crate::whiskey::Launch {
+    let s = Settings::read(path, tequila);
+    let mut env: Vec<(String, String)> = Vec::new();
+    let mut set = |name: &str, value: &str| env.push((name.to_owned(), value.to_owned()));
+    set("LARP_GAME_DIR", &game_dir.to_string_lossy());
+    let own_replace = PathBuf::from(s.text("paths.shaderReplace"));
+    let replace = if own_replace.is_absolute() && own_replace.is_dir() {
+        Some(own_replace)
+    } else {
+        Some(app.join("shader-replace")).filter(|dir| dir.is_dir())
+    };
+    if let Some(dir) = replace {
+        set("LARP_SHADER_REPLACE", &dir.to_string_lossy());
+    }
+    let resolution = s.text("launch.resolution");
+    if resolution != "default" && !resolution.is_empty() {
+        set("LARP_RESOLUTION", &resolution);
+    }
+    let dlss_int8 = s.text("launch.dlssInt8");
+    if dlss_int8 != "off" && !dlss_int8.is_empty() {
+        set("LARP_DLSS_INT8", &dlss_int8);
+        let dir = app.join("dlss-int8");
+        if dir.is_dir() {
+            set("LARP_DLSS_INT8_DIR", &dir.to_string_lossy());
+        }
+    }
+    set("LARP_RT", "hardware");
+    set("LARP_ULTRAWIDE", on(s.flag("launch.ultrawide")));
+    if !tequila && s.flag("launch.disableNativeMods") {
+        set("LARP_NO_MODS", "1");
+    }
+    if let Some(bias) = s.float("launch.mipBias") {
+        set("LARP_MIP_BIAS", &bias.to_string());
+    }
+    if !tequila && s.flag("launch.gpuCrashDiagnostics") {
+        set("LARP_D3D12_DRED", "1");
+    }
+    if !tequila {
+        match s.text("launch.dsInput").as_str() {
+            "native" => {
+                set("LARP_DUALSENSE", "native");
+                set("LARP_DS_SDL", "0");
+            }
+            "sdl" => {
+                set("LARP_DUALSENSE", "auto");
+                set("LARP_DS_SDL", "1");
+            }
+            _ => {}
+        }
+    }
+    let preset = s.text("launch.dlssPreset");
+    if preset != "default" && !preset.is_empty() {
+        set("LARP_DLSS_PRESET", &preset);
+    }
+    let workers = s.number("launch.subrenderWorkers").unwrap_or(0);
+    if tequila || workers != 0 {
+        set("LARP_SUBRENDER_WORKERS", &workers.to_string());
+    }
+    set("LARP_LAZY_PIPELINES", on(s.flag("launch.lazyPipelines")));
+    set("LARP_PERF_OVERLAY", on(s.flag("launch.perfOverlay")));
+    if !tequila && s.flag("launch.hidePipelineBanner") {
+        set("LARP_HIDE_PIPELINE_BANNER", "1");
+    }
+    let language = s.text("launch.gameLanguage");
+    if !tequila && !language.is_empty() && language != "auto" {
+        set("LARP_GAME_LANGUAGE", &language);
+    }
+    if !s.flag("launch.allowTearing") {
+        set("LARP_NO_TEARING", "1");
+    }
+    if s.flag("launch.vsync") {
+        set("LARP_VSYNC", "1");
+    }
+    if !s.flag("launch.asyncCompute") {
+        set("LARP_ASYNC_COMPUTE", "0");
+    }
+    if s.flag("launch.weatherFix") {
+        set("LARP_WEATHER_FIX", "1");
+    }
+    if !tequila && s.flag("launch.rainFix") {
+        set("LARP_RAIN_FIX", "1");
+    }
+    if !s.flag("launch.dsTriggers") {
+        set("LARP_DS_TRIGGERS", "0");
+    }
+    if !s.flag("launch.dsHaptics") {
+        set("LARP_DS_HAPTICS", "0");
+    }
+    let strength = s.text("launch.dsTriggerStrength");
+    if STRENGTH.contains(&strength.as_str()) {
+        set("LARP_DS_TRIGGER_STRENGTH", &strength);
+    }
+    let lightbar = s.text("launch.dsLightbar");
+    if lightbar != "dynamic" && !lightbar.is_empty() {
+        set("LARP_DS_LIGHTBAR", &lightbar);
+    }
+    if let Some(mb) = s.number("launch.keptMipsMb") {
+        set("LARP_KEPT_MIPS_MB", &mb.to_string());
+    }
+    if let Some(gb) = s.number("launch.dstorageCacheGb") {
+        set("LARP_DSTORAGE_CACHE_GB", &gb.to_string());
+    }
+    let mut args = Vec::new();
+    if let Some(mb) = s.number("launch.cardBudget") {
+        args.extend(["--card-budget".to_owned(), mb.to_string()]);
+    }
+    crate::whiskey::Launch {
+        series_s: s.text("launch.console") == "series-s",
+        skip_intro: s.flag("launch.skipIntro"),
+        stream_budget: s
+            .number("launch.streamBudget")
+            .and_then(|mb| u32::try_from(mb).ok()),
+        args,
+        env,
+    }
+}
+
+pub(crate) fn tune_value(path: &Path, tequila: bool, key: &str) -> Option<String> {
+    if key != "resolution" {
+        return None;
+    }
+    let s = Settings::read(path, tequila);
+    Some(s.text("launch.resolution")).filter(|r| r != "default" && !r.is_empty())
+}
+
+pub(crate) fn tuned_to(key: &str, value: &str) -> Option<(&'static str, String)> {
+    (key == "resolution" && RESOLUTIONS.contains(&value) && value != "default")
+        .then(|| ("resolution", value.to_owned()))
+}
+
+pub(crate) fn backup_path(path: &Path) -> PathBuf {
+    path.with_file_name("launcher-config.before-dvr.json")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn scratch(name: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("dvr-vodka-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    fn value<'a>(l: &'a crate::whiskey::Launch, name: &str) -> Option<&'a str> {
+        l.env
+            .iter()
+            .rev()
+            .find(|(k, _)| k == name)
+            .map(|(_, v)| v.as_str())
+    }
+
+    #[test]
+    fn dvr_starts_vodka_and_tequila_the_way_their_launchers_do() {
+        let app = scratch("launch");
+        std::fs::create_dir_all(app.join("shader-replace")).unwrap();
+        let path = app.join(CONFIG);
+        let l = launch(&path, false, &app, Path::new("E:/Game"));
+        assert!(l.series_s && l.skip_intro);
+        assert_eq!(l.stream_budget, None);
+        assert!(l.args.is_empty());
+        assert_eq!(value(&l, "LARP_RT"), Some("hardware"));
+        assert_eq!(value(&l, "LARP_ULTRAWIDE"), Some("0"));
+        assert_eq!(value(&l, "LARP_LAZY_PIPELINES"), Some("0"));
+        assert_eq!(value(&l, "LARP_PERF_OVERLAY"), Some("0"));
+        assert_eq!(value(&l, "LARP_SUBRENDER_WORKERS"), None);
+        assert_eq!(value(&l, "LARP_DS_TRIGGER_STRENGTH"), Some("strong"));
+        assert_eq!(value(&l, "LARP_NO_TEARING"), None);
+        assert!(value(&l, "LARP_SHADER_REPLACE").is_some());
+        assert_eq!(value(&l, "LARP_OWNED"), None);
+        let t = launch(&path, true, &app, Path::new("E:/Game"));
+        assert_eq!(value(&t, "LARP_SUBRENDER_WORKERS"), Some("8"));
+        std::fs::write(
+            &path,
+            "{\"paths\":{\"gameDir\":\"C:\\\\G\"},\"launch\":{\"console\":\"series-x\",\"skipIntro\":false,\"streamBudget\":3000,\"cardBudget\":8192,\"ultimateEdition\":true,\"vicePack\":true,\"allowTearing\":false,\"vsync\":true,\"asyncCompute\":false,\"weatherFix\":true,\"rainFix\":true,\"dsInput\":\"native\",\"resolution\":\"2560x1440\",\"dlssPreset\":\"K\",\"keptMipsMb\":256}}",
+        )
+        .unwrap();
+        let l = launch(&path, false, &app, Path::new("E:/Game"));
+        assert!(!l.series_s && !l.skip_intro);
+        assert_eq!(l.stream_budget, Some(3000));
+        assert_eq!(l.args, ["--card-budget", "8192"]);
+        for (name, want) in [
+            ("LARP_NO_TEARING", "1"),
+            ("LARP_VSYNC", "1"),
+            ("LARP_ASYNC_COMPUTE", "0"),
+            ("LARP_WEATHER_FIX", "1"),
+            ("LARP_RAIN_FIX", "1"),
+            ("LARP_DUALSENSE", "native"),
+            ("LARP_DS_SDL", "0"),
+            ("LARP_RESOLUTION", "2560x1440"),
+            ("LARP_DLSS_PRESET", "K"),
+            ("LARP_KEPT_MIPS_MB", "256"),
+        ] {
+            assert_eq!(value(&l, name), Some(want), "{name}");
+        }
+        assert_eq!(value(&l, "LARP_OWNED"), None);
+        let t = launch(&path, true, &app, Path::new("E:/Game"));
+        assert_eq!(value(&t, "LARP_RAIN_FIX"), None);
+        assert_eq!(value(&t, "LARP_DUALSENSE"), None);
+        let _ = std::fs::remove_dir_all(&app);
+    }
+
+    #[test]
+    fn vodkas_own_settings_are_shown_and_changed_in_its_own_file() {
+        let app = scratch("fields");
+        let path = app.join(CONFIG);
+        let fresh = view(&path, false);
+        let get = |v: &[crate::whiskey::FieldView], key: &str| {
+            v.iter().find(|f| f.key == key).unwrap().value.clone()
+        };
+        assert_eq!(get(&fresh, "console"), "series-s");
+        assert_eq!(get(&fresh, "stream_budget"), "auto");
+        assert_eq!(get(&fresh, "subrender_workers"), "0");
+        assert!(view(&path, true).iter().all(|f| f.key != "rain_fix"));
+        assert_eq!(get(&view(&path, true), "subrender_workers"), "8");
+        std::fs::write(
+            &path,
+            "{\"paths\":{\"gameDir\":\"C:\\\\G\"},\"theme\":{\"preset\":\"x\"}}",
+        )
+        .unwrap();
+        save(&path, false, "stream_budget", "3000").unwrap();
+        save(&path, false, "vsync", "on").unwrap();
+        save(&path, false, "subrender_workers", "4").unwrap();
+        assert!(save(&path, false, "ultimate_edition", "on").is_err());
+        assert!(save(&path, true, "rain_fix", "on").is_err());
+        assert!(save(&path, false, "stream_budget", "1234").is_err());
+        let after = view(&path, false);
+        assert_eq!(get(&after, "stream_budget"), "3000");
+        assert_eq!(get(&after, "vsync"), "on");
+        assert_eq!(get(&after, "subrender_workers"), "4");
+        save(&path, false, "stream_budget", "auto").unwrap();
+        assert_eq!(get(&view(&path, false), "stream_budget"), "auto");
+        let kept = stored(&path);
+        assert_eq!(kept["paths"]["gameDir"], "C:\\G");
+        assert_eq!(kept["theme"]["preset"], "x");
+        assert_eq!(kept["launch"]["subrenderWorkers"], 4);
+        let other = app.join("other").join(CONFIG);
+        seed(&other, false, true).unwrap();
+        assert_eq!(get(&view(&other, false), "console"), "series-x");
+        seed(&other, true, false).unwrap();
+        assert_eq!(
+            get(&view(&other, false), "console"),
+            "series-x",
+            "seed only fills a missing file"
+        );
+        assert_eq!(
+            tuned_to("resolution", "2560x1440"),
+            Some(("resolution", "2560x1440".to_owned()))
+        );
+        assert_eq!(tuned_to("upscaler", "dlss"), None);
+        let _ = std::fs::remove_dir_all(&app);
+    }
+}

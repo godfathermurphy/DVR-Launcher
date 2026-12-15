@@ -7275,20 +7275,34 @@ fn runnable(path: PathBuf) -> Result<PathBuf, String> {
     Ok(path)
 }
 
-pub(crate) fn runtime_beside(exe: &Path) -> Option<PathBuf> {
-    let name = exe.file_stem()?.to_string_lossy().to_ascii_lowercase();
-    if !crate::own_launcher::is_launcher_name(&name) {
-        return None;
-    }
-    let mut found: Vec<PathBuf> = std::fs::read_dir(exe.parent()?)
-        .ok()?
+fn runtimes_in(dir: &Path, except: &Path) -> Vec<PathBuf> {
+    let mut found: Vec<PathBuf> = std::fs::read_dir(dir)
+        .into_iter()
+        .flatten()
         .flatten()
         .map(|entry| entry.path())
-        .filter(|path| path.as_path() != exe && path.is_file())
+        .filter(|path| path.as_path() != except && path.is_file())
         .filter(|path| crate::dvr_mod_install::Family::of(path).is_some())
         .collect();
     found.sort();
-    found.into_iter().next()
+    found
+}
+
+pub(crate) fn runtime_beside(exe: &Path) -> Option<PathBuf> {
+    if crate::dvr_mod_install::Family::of(exe).is_some() {
+        return None;
+    }
+    let dir = exe.parent()?;
+    let name = exe.file_stem()?.to_string_lossy().to_ascii_lowercase();
+    if crate::own_launcher::is_launcher_name(&name) {
+        if let Some(found) = runtimes_in(dir, exe).into_iter().next() {
+            return Some(found);
+        }
+    }
+    match runtimes_in(&dir.join("bin"), exe).as_slice() {
+        [only] => Some(only.clone()),
+        _ => None,
+    }
 }
 
 fn runtime_not_front_end(exe: PathBuf) -> PathBuf {
@@ -7310,6 +7324,24 @@ fn play_starts_the_runtime_beside_a_ports_own_launcher() {
         runtime_not_front_end(dir.join("vodka.exe")),
         dir.join("vodka.exe")
     );
+    let whiskey = dir.join("whiskey");
+    std::fs::create_dir_all(whiskey.join("bin")).unwrap();
+    std::fs::write(whiskey.join("Whiskey.exe"), b"MZ").unwrap();
+    assert_eq!(
+        runtime_not_front_end(whiskey.join("Whiskey.exe")),
+        whiskey.join("Whiskey.exe")
+    );
+    std::fs::write(whiskey.join("bin").join("larp.exe"), b"MZ").unwrap();
+    assert_eq!(
+        runtime_not_front_end(whiskey.join("Whiskey.exe")),
+        whiskey.join("bin").join("larp.exe")
+    );
+    std::fs::write(whiskey.join("bin").join("vodka.exe"), b"MZ").unwrap();
+    assert_eq!(
+        runtime_not_front_end(whiskey.join("Whiskey.exe")),
+        whiskey.join("Whiskey.exe"),
+        "two runtimes: no guess"
+    );
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -7318,7 +7350,7 @@ fn project_exe(p: &Project) -> Result<PathBuf, String> {
         .archive_program()
         .or_else(|| p.local_exe.as_ref().map(PathBuf::from))
         .map(runtime_not_front_end)
-        .unwrap_or_else(|| installed_exe(&p.repo));
+        .unwrap_or_else(|| runtime_not_front_end(installed_exe(&p.repo)));
     if crate::platform::is_program(&exe) {
         Ok(exe)
     } else {
@@ -7808,6 +7840,12 @@ fn help_known(exe: &Path, subcommand: &'static str, ctx: &Ctx) -> Option<Help> {
 }
 
 fn victory_help_uncached(exe: &Path, subcommand: &str) -> Result<Help, String> {
+    if crate::platform::is_gui_program(exe) {
+        return Err(format!(
+            "{} opens a window, so DVR does not ask it for `{subcommand} --help`.",
+            exe.display()
+        ));
+    }
     let mut command = Command::new(exe);
     command.args([subcommand, "--help"]);
     crate::runner::adapt(&mut command);
@@ -8417,16 +8455,39 @@ fn profile_play_command(
     };
     let _ = std::fs::create_dir_all(cache);
     let _ = std::fs::create_dir_all(data);
-    profile.command(
+    let whiskey = crate::port_settings::own(exe).map(|own| {
+        own.seed(l.series_s, l.graphics.runtime.skip_intro);
+        own.launch(&l.game_dir)
+    });
+    let mut options = l.graphics.runtime;
+    let mut series_s = l.series_s;
+    let mut args = l.args.clone();
+    if let Some(w) = &whiskey {
+        series_s = w.series_s;
+        options.skip_intro = w.skip_intro;
+        options.stream_budget = false;
+        let mut own_args = w.args.clone();
+        if let Some(mb) = w.stream_budget {
+            own_args.splice(0..0, [profile.stream_budget.to_owned(), mb.to_string()]);
+        }
+        args.splice(0..0, own_args);
+    }
+    let mut command = profile.command(
         exe,
         &l.game_dir.join(EXE_NAME),
-        l.series_s,
+        series_s,
         l.vram_gb,
-        l.graphics.runtime,
+        options,
         &folders,
         &l.extra,
-        &l.args,
-    )
+        &args,
+    );
+    if let Some(w) = whiskey {
+        for (name, value) in w.env {
+            command.env(name, value);
+        }
+    }
+    command
 }
 
 fn apply_controls_preset(
@@ -9547,7 +9608,8 @@ fn fix_build(
     let mut c = Command::new(&exe);
     c.arg("--version");
     hide_window(&mut c);
-    let answers = c.output().is_ok_and(|out| out.status.success());
+    let answers =
+        !crate::platform::is_gui_program(&exe) && c.output().is_ok_and(|out| out.status.success());
     if !answers {
         return Err(format!(
             "{} was rebuilt but did not answer --version.",

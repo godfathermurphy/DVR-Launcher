@@ -99,6 +99,18 @@ export interface AutoTuneView {
   hdr?: boolean | null
   fits?: GraphicsFit[]
   look?: "sharp" | "vivid" | null
+  own_settings?: string | null
+}
+export interface PortSettingField {
+  key: string
+  group: string
+  kind: "switch" | "choice"
+  choices: string[]
+  value: string
+}
+export interface PortSettingsView {
+  launcher: string
+  fields: PortSettingField[]
 }
 export interface GraphicsFit {
   id: "reshade" | "mfgUnlocker" | "hdrLarp"
@@ -973,6 +985,8 @@ export type Action =
   | { type: "dvr_mod_run"; id: string; repo: string; remove?: boolean }
   | { type: "dvr_mod_open"; id: string; repo: string }
   | { type: "dvr_arabic"; step: "install" | "menus_arabic" | "menus_english" | "remove"; repo: string }
+  | { type: "port_settings"; repo: string }
+  | { type: "set_port_setting"; repo: string; key: string; value: string }
   | { type: "install_runtime"; id: string }
   | { type: "open_dev_tool_page"; id: string }
   | { type: "install_agent_skill" }

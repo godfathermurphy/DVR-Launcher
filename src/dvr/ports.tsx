@@ -96,7 +96,7 @@ function scroller() {
   return document.querySelector<HTMLElement>("[data-dvr-scroll]")
 }
 
-function PortPage({ p, onBack, onScreen }: { p: Project; onBack: () => void; onScreen: (s: DvrScreen) => void }) {
+function PortPage({ p, onBack, onScreen, onOpen }: { p: Project; onBack: () => void; onScreen: (s: DvrScreen) => void; onOpen: (repo: string) => void }) {
   const t = useT()
   const selected = useStore((s) => s.snap?.selected === p.repo)
   useEffect(() => {
@@ -113,7 +113,7 @@ function PortPage({ p, onBack, onScreen }: { p: Project; onBack: () => void; onS
   )
   return (
     <motion.div key={p.repo} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.25 }} className="-mt-11 flex min-h-full flex-col">
-      <Hero onScreen={onScreen} port={p} top={top} />
+      <Hero onScreen={onScreen} port={p} top={top} onOpen={onOpen} />
       <Details port={p} before={p.installed ? null : <div className="rounded-2xl bg-white/[0.035] p-5"><Needs p={p} /></div>} />
     </motion.div>
   )
@@ -162,7 +162,7 @@ export function DvrPorts({ onScreen }: { onScreen: (s: DvrScreen) => void }) {
     setOpen(null)
     requestAnimationFrame(() => scroller()?.scrollTo({ top: back.current }))
   }
-  if (detail) return <PortPage p={detail} onBack={leave} onScreen={onScreen} />
+  if (detail) return <PortPage p={detail} onBack={leave} onScreen={onScreen} onOpen={setOpen} />
   const chip = (on: boolean) => cn("h-9 rounded-lg px-3 text-[13px] transition", on ? "bg-white/[0.12] text-fg" : "text-fg-3 hover:text-fg")
   return (
     <div className="p-8 pt-4">

@@ -179,6 +179,14 @@ pub(crate) enum Action {
         step: crate::dvr_mod_install::ArabicStep,
         repo: String,
     },
+    PortSettings {
+        repo: String,
+    },
+    SetPortSetting {
+        repo: String,
+        key: String,
+        value: String,
+    },
     InstallRuntime {
         id: String,
     },
@@ -630,6 +638,7 @@ struct TuneInputs {
     path: Option<std::path::PathBuf>,
     larp: bool,
     version: Option<(u32, u32, u32)>,
+    own: Option<crate::port_settings::Own>,
 }
 
 impl App {
@@ -1144,6 +1153,23 @@ impl App {
                 }
                 crate::dvr_mod_install::open_tool(&id, &port)?;
                 Value::Null
+            }
+            Action::PortSettings { repo } => match self.port_own(&repo)? {
+                Some(own) => {
+                    let g = self.saved.graphics_for(&repo);
+                    own.seed(g.series_s, g.runtime.skip_intro);
+                    json!(own.view())
+                }
+                None => Value::Null,
+            },
+            Action::SetPortSetting { repo, key, value } => {
+                let own = self.port_own(&repo)?.ok_or_else(|| {
+                    "This port has no launcher settings for DVR to change.".to_string()
+                })?;
+                let g = self.saved.graphics_for(&repo);
+                own.seed(g.series_s, g.runtime.skip_intro);
+                own.save(&key, &value)?;
+                json!(own.view())
             }
             Action::DvrArabic { step, repo } => {
                 let port = self
@@ -2695,6 +2721,13 @@ impl App {
         }
     }
 
+    fn port_own(&self, repo: &str) -> Result<Option<crate::port_settings::Own>, String> {
+        let p = self.project(repo)?;
+        Ok(dev_program(&p)
+            .as_deref()
+            .and_then(crate::port_settings::own))
+    }
+
     fn tune_inputs(&self, repo: &str) -> Result<TuneInputs, String> {
         let p = self.project(repo)?;
         let mut facts = self.tune_facts();
@@ -2736,12 +2769,14 @@ impl App {
         let defs = self
             .larp_schema(repo)
             .unwrap_or_else(crate::larp_settings::static_defs);
+        let own = exe.as_deref().and_then(crate::port_settings::own);
         Ok(TuneInputs {
             facts,
             defs,
             path: self.larp_settings_file(repo).ok(),
             larp,
             version,
+            own,
         })
     }
 
@@ -2752,12 +2787,17 @@ impl App {
             path,
             larp,
             version,
+            own,
         } = self.tune_inputs(repo)?;
         let text = path
             .as_deref()
             .and_then(|path| std::fs::read_to_string(path).ok())
             .unwrap_or_default();
-        let now = |key: &str| crate::larp_settings::current(&text, key);
+        let now = |key: &str| {
+            own.as_ref()
+                .and_then(|own| own.tune_value(key))
+                .unwrap_or_else(|| crate::larp_settings::current(&text, key))
+        };
         let measured = crate::auto_tune::read_measured(&crate::auto_tune::measured_path(
             &workspace(),
             &slug(repo),
@@ -2786,7 +2826,14 @@ impl App {
         let undo = path.as_deref().is_some_and(|path| {
             crate::auto_tune::has_backup(path)
                 || Self::budget_mark(Some(path)).is_some_and(|mark| mark.is_file())
-        });
+        }) || own
+            .as_ref()
+            .is_some_and(crate::port_settings::Own::has_backup);
+        let series_s = match &own {
+            Some(own) => crate::auto_tune::series_s(&facts).filter(|s| own.series_s() != Some(*s)),
+            None if console_auto => crate::auto_tune::series_s(&facts),
+            None => None,
+        };
         Ok(json!({
             "on": !self.saved.auto_tune_off,
             "applies": larp,
@@ -2795,7 +2842,8 @@ impl App {
             "ram_gb": facts.ram_gb,
             "threads": facts.threads,
             "display": facts.display,
-            "series_s": if console_auto { crate::auto_tune::series_s(&facts) } else { None },
+            "series_s": series_s,
+            "own_settings": own.as_ref().map(crate::port_settings::Own::launcher),
             "changes": changes,
             "advice": crate::auto_tune::advice(&facts, version, measured.as_ref(), &now),
             "measured": measured,
@@ -2843,6 +2891,7 @@ impl App {
             defs,
             path,
             larp,
+            own,
             ..
         } = self.tune_inputs(repo)?;
         let path = path
@@ -2854,7 +2903,11 @@ impl App {
             Err(error) => return Err(format!("Could not read {}: {error}", path.display())),
         };
         let text = existing.clone().unwrap_or_default();
-        let now = |key: &str| crate::larp_settings::current(&text, key);
+        let now = |key: &str| {
+            own.as_ref()
+                .and_then(|own| own.tune_value(key))
+                .unwrap_or_else(|| crate::larp_settings::current(&text, key))
+        };
         let measured_path = crate::auto_tune::measured_path(&workspace(), &slug(repo));
         let measured = crate::auto_tune::read_measured(&measured_path);
         let wanted = if beauty {
@@ -2868,10 +2921,31 @@ impl App {
         } else {
             crate::auto_tune::tuned(&facts, &defs, measured.as_ref(), &now)
         };
-        let picks: Vec<crate::auto_tune::Pick> = crate::auto_tune::changes(&wanted, &now)
+        let mut picks: Vec<crate::auto_tune::Pick> = crate::auto_tune::changes(&wanted, &now)
             .into_iter()
             .map(|(pick, _)| pick)
             .collect();
+        if let Some(own) = own.as_ref() {
+            let mut changes: Vec<(&str, String)> = Vec::new();
+            picks.retain(|pick| match own.tuned_to(&pick.key, &pick.value) {
+                Some(change) => {
+                    changes.push(change);
+                    false
+                }
+                None => !own.owns(&pick.key),
+            });
+            if let Some(change) =
+                crate::auto_tune::series_s(&facts).and_then(|series_s| own.console_change(series_s))
+            {
+                changes.push(change);
+            }
+            if !changes.is_empty() {
+                own.keep_backup().map_err(|e| e.to_string())?;
+                for (key, value) in changes {
+                    own.save(key, &value)?;
+                }
+            }
+        }
         let mut graphics = self.saved.graphics_for(repo);
         if graphics.runtime.stream_budget {
             graphics.runtime.stream_budget = false;
@@ -2919,6 +2993,11 @@ impl App {
             let _ = std::fs::remove_file(mark);
         }
         let restored = crate::auto_tune::restore_backup(&path).map_err(|e| e.to_string())?;
+        let own = match self.tune_inputs(repo)?.own {
+            Some(own) => own.restore_backup().map_err(|e| e.to_string())?,
+            None => false,
+        };
+        let restored = restored || own;
         if !restored && mark.is_none() {
             return Err(msg!(
                 "There is nothing to undo: DVR has not changed these settings."

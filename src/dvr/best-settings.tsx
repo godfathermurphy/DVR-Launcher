@@ -8,6 +8,7 @@ import { run } from "@/lib/store"
 import type { AutoTuneView, Project } from "@/lib/types"
 import { cn } from "@/lib/utils"
 import { isExtra, isPicture, isUntested, PRODUCTS, WORDS } from "@/features/library/larp-game-settings"
+import { refreshPortSettings } from "@/features/library/port-settings"
 
 type WhyKey = keyof typeof dvrMessages.tune.why
 type AlsoKey = keyof typeof dvrMessages.tune.also
@@ -126,6 +127,7 @@ function BestSettingsDialog({ p, onClose, onChanged, beauty = false }: { p: Proj
     if (!next) return
     setView(next)
     setPhase("done")
+    void refreshPortSettings(p.repo)
     onChanged?.()
   }
   const undo = async () => {
@@ -133,6 +135,7 @@ function BestSettingsDialog({ p, onClose, onChanged, beauty = false }: { p: Proj
     const next = await run<AutoTuneView>({ type: "undo_auto_tune", repo: p.repo }, t("dvr.tune.undone"))
     setBusy(false)
     if (!next) return
+    void refreshPortSettings(p.repo)
     onChanged?.()
     onClose()
   }

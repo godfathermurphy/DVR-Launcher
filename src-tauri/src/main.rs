@@ -57,6 +57,7 @@ mod patches;
 mod pc_checks;
 mod platform;
 mod play_stats;
+mod port_settings;
 mod portwatch;
 mod previous;
 mod progress;
@@ -98,7 +99,9 @@ mod versions;
 mod vice_mods;
 mod vicemods_bridge;
 mod vicemods_status;
+mod vodka_settings;
 mod webview_guard;
+mod whiskey;
 
 pub(crate) use launcher::{default_workspace, hide_window};
 use launcher::{Action, App};

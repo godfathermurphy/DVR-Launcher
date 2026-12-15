@@ -289,6 +289,14 @@ pub(crate) fn main_program(executables: &[PathBuf], names: &[&str]) -> Option<Pa
     if let [only] = programs.as_slice() {
         return Some((*only).clone());
     }
+    let runtimes: Vec<&PathBuf> = programs
+        .iter()
+        .copied()
+        .filter(|path| crate::dvr_mod_install::Family::of(path).is_some())
+        .collect();
+    if let [only] = runtimes.as_slice() {
+        return Some((*only).clone());
+    }
     let squashed = |path: &PathBuf| -> String {
         stem(path)
             .chars()
@@ -640,6 +648,13 @@ mod tests {
         assert_eq!(
             main_program(&paths(&["FooLauncher.exe", "Foo-gui.exe"]), &["Foo"]),
             None
+        );
+        assert_eq!(
+            main_program(
+                &paths(&["Whiskey.exe", "bin/larp.exe"]),
+                &["whiskey", "Whiskey"]
+            ),
+            Some(PathBuf::from("bin/larp.exe"))
         );
         assert_eq!(
             main_program(&paths(&["vodka-launcher.exe", "vodka.exe"]), &["vodka"]),
