@@ -22,12 +22,14 @@ pub struct Info {
     stopping: bool,
     hotkey: bool,
     collapse: bool,
+    steps: bool,
 }
 
 struct Showing {
     generation: u64,
     info: Option<Info>,
     hidden: bool,
+    warned: bool,
 }
 
 impl Showing {
@@ -36,12 +38,14 @@ impl Showing {
             generation: 0,
             info: None,
             hidden: false,
+            warned: false,
         }
     }
 
     fn begin(&mut self, info: Info) -> u64 {
         if self.info.is_none() {
             self.hidden = false;
+            self.warned = false;
         }
         self.generation += 1;
         self.info = Some(info);
@@ -58,6 +62,7 @@ impl Showing {
         }
         self.info = None;
         self.hidden = false;
+        self.warned = false;
         true
     }
 }
@@ -89,14 +94,18 @@ pub fn info() -> Option<Info> {
     SHOWN.lock().unwrap().info.clone()
 }
 
-pub fn set_collapse(on: bool) {
+pub fn set_collapse(on: bool, steps: bool) {
     let mut shown = SHOWN.lock().unwrap();
-    let was = shown.info.as_ref().is_some_and(|info| info.collapse);
-    if on && !was {
+    if shown.info.is_none() {
+        return;
+    }
+    if on && !shown.warned {
         shown.hidden = false;
+        shown.warned = true;
     }
     if let Some(info) = shown.info.as_mut() {
         info.collapse = on;
+        info.steps = on && steps;
     }
 }
 
@@ -134,6 +143,7 @@ pub fn follow(
         stopping: false,
         hotkey: false,
         collapse: false,
+        steps: false,
     });
     std::thread::spawn(move || watch(&app, pid, showing, &running));
 }
@@ -324,6 +334,7 @@ fn a_restart_keeps_the_bar_and_its_choice() {
         stopping: false,
         hotkey: false,
         collapse: false,
+        steps: false,
     };
     let mut shown = Showing::new();
     let first = shown.begin(info("a"));
@@ -344,30 +355,47 @@ fn a_restart_keeps_the_bar_and_its_choice() {
 }
 
 #[test]
-fn a_collapse_brings_a_hidden_bar_back_once() {
-    let mut info = Info {
+fn a_collapse_brings_a_hidden_bar_back_once_a_session() {
+    let info = Info {
         name: "a".into(),
         build: None,
         started_at: 1,
         stopping: false,
         hotkey: true,
         collapse: false,
+        steps: false,
     };
     let mut shown = Showing::new();
     shown.begin(info.clone());
     shown.hidden = true;
     *SHOWN.lock().unwrap() = shown;
-    set_collapse(true);
+    set_collapse(true, true);
     assert!(!SHOWN.lock().unwrap().hidden);
-    assert!(SHOWN.lock().unwrap().info.as_ref().unwrap().collapse);
+    let now = SHOWN.lock().unwrap().info.clone().unwrap();
+    assert!(now.collapse && now.steps);
     SHOWN.lock().unwrap().hidden = true;
-    set_collapse(true);
+    set_collapse(true, true);
     assert!(
         SHOWN.lock().unwrap().hidden,
         "hidden again by the player, it stays hidden"
     );
-    set_collapse(false);
-    info.collapse = false;
+    set_collapse(false, true);
     assert_eq!(SHOWN.lock().unwrap().info.as_ref(), Some(&info));
+    set_collapse(true, false);
+    assert!(
+        SHOWN.lock().unwrap().hidden,
+        "a second fall in the same session does not bring it back"
+    );
+    let now = SHOWN.lock().unwrap().info.clone().unwrap();
+    assert!(now.collapse && !now.steps);
+    let showing = SHOWN.lock().unwrap().generation;
+    assert!(SHOWN.lock().unwrap().end(showing));
+    SHOWN.lock().unwrap().begin(info.clone());
+    SHOWN.lock().unwrap().hidden = true;
+    set_collapse(true, false);
+    assert!(
+        !SHOWN.lock().unwrap().hidden,
+        "the next session's first fall does"
+    );
     *SHOWN.lock().unwrap() = Showing::new();
 }

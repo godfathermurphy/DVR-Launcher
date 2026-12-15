@@ -864,6 +864,7 @@ pub(crate) struct Job {
     progress: crate::progress::Tracker,
     in_game_prep: bool,
     live: crate::live_stats::Live,
+    collapse_steps: bool,
     hold: crate::start_hold::Signals,
     log: Vec<String>,
     omitted_log_lines: usize,
@@ -7966,7 +7967,7 @@ fn nvidia_files(job: &Arc<Mutex<Job>>, ctx: &Ctx, l: &Launch, exe: &Path) -> Res
     Ok(!failed)
 }
 
-fn guard_dlss_before_play(job: &Arc<Mutex<Job>>, p: &Project, l: &mut Launch) {
+fn guard_settings_before_play(job: &Arc<Mutex<Job>>, p: &Project, l: &mut Launch) {
     let Some(guard) = l.dlss_guard.take() else {
         return;
     };
@@ -7980,6 +7981,151 @@ fn guard_dlss_before_play(job: &Arc<Mutex<Job>>, p: &Project, l: &mut Launch) {
             .log
             .push(format!("Could not check the game's DLSS settings: {error}")),
     }
+    let measured_at = crate::auto_tune::measured_path(&workspace(), &slug(&p.repo));
+    step_down_after_collapse(job, &measured_at, &guard);
+    let steps = crate::auto_tune::lowers_after_collapse(&guard);
+    job.lock().unwrap().collapse_steps = steps;
+}
+
+fn step_down_after_collapse(
+    job: &Arc<Mutex<Job>>,
+    measured_at: &Path,
+    guard: &crate::auto_tune::Guard,
+) {
+    if !guard.path.is_file() {
+        return;
+    }
+    let Some(mut measured) = crate::auto_tune::read_measured(measured_at)
+        .filter(|m| m.collapsed.is_some() && !m.stepped)
+    else {
+        return;
+    };
+    match crate::auto_tune::guard_collapse(guard, &measured) {
+        Ok(note) => {
+            if let Some(note) = note {
+                job.lock().unwrap().log.push(note);
+            }
+            measured.stepped = true;
+            crate::auto_tune::write_measured(measured_at, &measured);
+        }
+        Err(error) => job.lock().unwrap().log.push(format!(
+            "Could not lower the game's settings after the frame-rate collapse: {error}"
+        )),
+    }
+}
+
+fn keep_measured(measured_at: &Path, mut measured: crate::auto_tune::Measured) -> String {
+    let fell = measured.collapsed;
+    crate::auto_tune::carry_collapse(
+        &mut measured,
+        crate::auto_tune::read_measured(measured_at).as_ref(),
+    );
+    crate::auto_tune::write_measured(measured_at, &measured);
+    let collapse = match (fell, measured.collapsed) {
+        (Some(minute), _) => format!(", the frame rate collapsed at minute {minute:.0}"),
+        (None, Some(minute)) => format!(
+            ", the collapse at minute {minute:.0} of an earlier session is kept until a session plays clean for {:.0} min",
+            crate::auto_tune::clean_minutes(minute)
+        ),
+        (None, None) => String::new(),
+    };
+    format!(
+        "Measured for the next start: {:.1} fps (1% low {}), card memory peak {}, card load {}, over {:.0} min{collapse}.",
+        measured.fps,
+        measured.low.map_or("-".into(), |l| format!("{l:.1}")),
+        measured.vram.map_or("-".into(), |v| format!("{:.0}%", v * 100.0)),
+        measured.busy.map_or("-".into(), |b| format!("{b:.0}%")),
+        measured.minutes,
+    )
+}
+
+#[test]
+fn a_collapse_lowers_the_next_start_once_and_is_kept_until_a_clean_hour() {
+    let dir = std::env::temp_dir().join(format!("dvr-collapse-play-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let settings = dir.join("settings.ini");
+    let ini =
+        "[picture]\r\nframe_generation = 2x\r\nframe_generator = fsr\r\ntexture_detail = full\r\n";
+    std::fs::write(&settings, ini).unwrap();
+    let guard = crate::auto_tune::Guard {
+        facts: crate::auto_tune::Facts {
+            vendor: Some(crate::system::Vendor::Nvidia),
+            gpu: "NVIDIA GeForce RTX 3070".into(),
+            vram_gb: 8.0,
+            threads: 20,
+            hags_on: Some(true),
+            ..Default::default()
+        },
+        defs: crate::larp_settings::static_defs(),
+        path: settings.clone(),
+    };
+    let measured_at = dir.join("bench").join("measured.json");
+    let job = Arc::new(Mutex::new(Job::default()));
+    let session = |minutes: f64, collapsed: Option<f64>| crate::auto_tune::Measured {
+        fps: 30.0,
+        low: Some(22.0),
+        vram: Some(0.99),
+        busy: Some(90.0),
+        minutes,
+        collapsed,
+        stepped: false,
+    };
+    let said = keep_measured(&measured_at, session(25.0, Some(18.0)));
+    assert!(
+        said.ends_with("over 25 min, the frame rate collapsed at minute 18."),
+        "{said}"
+    );
+    assert!(crate::auto_tune::lowers_after_collapse(&guard));
+    step_down_after_collapse(&job, &measured_at, &guard);
+    let now = std::fs::read_to_string(&settings).unwrap();
+    assert_eq!(
+        crate::larp_settings::current(&now, "frame_generation"),
+        "off"
+    );
+    assert_eq!(
+        crate::larp_settings::current(&now, "texture_detail"),
+        "2 levels down"
+    );
+    let log = job.lock().unwrap().log.clone();
+    assert!(
+        log.iter()
+            .any(|line| line.contains("collapsed at minute 18")
+                && line.contains("frame_generation 2x -> off")),
+        "{log:?}"
+    );
+    assert!(
+        crate::auto_tune::read_measured(&measured_at)
+            .unwrap()
+            .stepped
+    );
+    assert!(!crate::auto_tune::lowers_after_collapse(&guard));
+    std::fs::write(&settings, ini).unwrap();
+    step_down_after_collapse(&job, &measured_at, &guard);
+    assert_eq!(
+        std::fs::read_to_string(&settings).unwrap(),
+        ini,
+        "one step for one collapse"
+    );
+    let said = keep_measured(&measured_at, session(12.0, None));
+    assert!(
+        said.ends_with("the collapse at minute 18 of an earlier session is kept until a session plays clean for 60 min."),
+        "{said}"
+    );
+    let kept = crate::auto_tune::read_measured(&measured_at).unwrap();
+    assert_eq!(
+        (kept.collapsed, kept.stepped, kept.minutes),
+        (Some(18.0), true, 12.0)
+    );
+    let said = keep_measured(&measured_at, session(64.0, None));
+    assert!(said.ends_with("over 64 min."), "{said}");
+    assert_eq!(
+        crate::auto_tune::read_measured(&measured_at)
+            .unwrap()
+            .collapsed,
+        None
+    );
+    std::fs::remove_dir_all(&dir).ok();
 }
 
 fn note_dlss_outcome(job: &Arc<Mutex<Job>>, p: &Project, ran: bool) {
@@ -9808,7 +9954,7 @@ fn fix_graphics_device(
     job: &Arc<Mutex<Job>>,
     p: &Project,
     l: &mut Launch,
-    larp: bool,
+    larp: Option<&crate::launch_profile::Profile>,
 ) -> Result<String, String> {
     let done = fix_graphics(job, p, l, false)?;
     if !larp_stream_budget_helps(larp, l.vram_gb) || l.graphics.runtime.stream_budget {
@@ -9823,30 +9969,44 @@ fn fix_graphics_device(
     ))
 }
 
-fn larp_stream_budget_helps(larp: bool, vram_gb: Option<f64>) -> bool {
-    larp && vram_gb.is_some_and(|gb| gb > 0.0 && gb < crate::launch_profile::SMALL_CARD_GB)
+fn larp_stream_budget_helps(
+    larp: Option<&crate::launch_profile::Profile>,
+    vram_gb: Option<f64>,
+) -> bool {
+    larp.and_then(|profile| profile.stream_budget_mb(vram_gb))
+        .is_some()
 }
 
 #[test]
-fn the_device_fix_lowers_larps_stream_budget_on_a_small_card() {
-    assert!(larp_stream_budget_helps(true, Some(8.0)));
-    assert!(larp_stream_budget_helps(true, Some(6.0)));
-    assert!(!larp_stream_budget_helps(true, Some(12.0)));
-    assert!(!larp_stream_budget_helps(true, None));
-    assert!(!larp_stream_budget_helps(false, Some(8.0)));
+fn the_device_fix_lowers_larps_stream_budget_only_where_it_stays_above_the_ports_floor() {
+    let larp = crate::launch_profile::PROFILES
+        .iter()
+        .find(|profile| profile.id == "larp");
+    assert!(larp_stream_budget_helps(larp, Some(9.5)));
+    assert!(!larp_stream_budget_helps(larp, Some(8.0)));
+    assert!(!larp_stream_budget_helps(larp, Some(6.0)));
+    assert!(!larp_stream_budget_helps(larp, Some(12.0)));
+    assert!(!larp_stream_budget_helps(larp, None));
+    assert!(!larp_stream_budget_helps(None, Some(9.5)));
     let job = Arc::new(Mutex::new(Job::default()));
     let mut launch = test_launch(std::env::temp_dir());
-    launch.vram_gb = Some(8.0);
+    launch.vram_gb = Some(9.5);
     launch.graphics.runtime.stream_budget = false;
-    let done = fix_graphics_device(&job, &test_project(), &mut launch, true).unwrap();
+    let done = fix_graphics_device(&job, &test_project(), &mut launch, larp).unwrap();
     assert!(done.contains("stream budget"), "{done}");
     assert!(launch.graphics.runtime.stream_budget && launch.graphics.series_s);
     let (_, saved) = job.lock().unwrap().adjusted_graphics.clone().unwrap();
     assert!(saved.runtime.stream_budget);
+    let mut eight = test_launch(std::env::temp_dir());
+    eight.vram_gb = Some(8.0);
+    eight.graphics.runtime.stream_budget = false;
+    let done = fix_graphics_device(&job, &test_project(), &mut eight, larp).unwrap();
+    assert!(!done.contains("stream budget"), "{done}");
+    assert!(!eight.graphics.runtime.stream_budget);
     let mut other = test_launch(std::env::temp_dir());
-    other.vram_gb = Some(8.0);
+    other.vram_gb = Some(9.5);
     other.graphics.runtime.stream_budget = false;
-    fix_graphics_device(&job, &test_project(), &mut other, false).unwrap();
+    fix_graphics_device(&job, &test_project(), &mut other, None).unwrap();
     assert!(!other.graphics.runtime.stream_budget);
 }
 
@@ -9955,7 +10115,7 @@ fn apply_finding(
         diagnose::FIX_GRAPHICS_MEMORY => fix_graphics(job, p, l, true),
         diagnose::FIX_COMMIT_MEMORY => fix_commit(job, p, l),
         diagnose::FIX_GRAPHICS_DEVICE => {
-            let larp = crate::launch_profile::for_program(exe).is_some_and(|pr| pr.id == "larp");
+            let larp = crate::launch_profile::for_program(exe).filter(|pr| pr.id == "larp");
             fix_graphics_device(job, p, l, larp)
         }
         diagnose::FIX_DRIVER_PAGE => open_driver_page(l.gpu_vendor),
@@ -11059,7 +11219,7 @@ fn play(
         if job.lock().unwrap().stopped {
             return Err("stopped".into());
         }
-        guard_dlss_before_play(job, p, l);
+        guard_settings_before_play(job, p, l);
     }
     stage(job, ctx, msg_str!("Playing"));
     let root = repo_dir(&p.repo);
@@ -12085,13 +12245,17 @@ fn run_with_output(
                     let was = j.live.collapse.is_some();
                     j.live.observe(&line);
                     if j.live.collapse.is_some() != was {
+                        let steps = j.collapse_steps;
+                        if let Some(fell) = j.live.collapse.as_mut() {
+                            fell.steps = steps;
+                        }
                         collapse = Some(j.live.collapse);
                     }
                     j.hold.observe(&line);
                 }
                 j.log.push(line);
-                if let Some(change) = collapse {
-                    j.log.push(crate::live_stats::note(change.as_ref()));
+                if collapse.is_some() {
+                    j.log.push(j.live.note());
                 }
                 if j.log.len() > 4000 {
                     j.log.drain(..1000);
@@ -12099,7 +12263,10 @@ fn run_with_output(
                 }
                 drop(guard);
                 if let Some(change) = collapse {
-                    crate::ingame_bar::set_collapse(change.is_some());
+                    crate::ingame_bar::set_collapse(
+                        change.is_some(),
+                        change.is_some_and(|fell| fell.steps),
+                    );
                 }
                 ctx.request_repaint();
             }
@@ -12163,21 +12330,11 @@ fn run_with_output(
         j.log.push(summary);
     }
     if let (Some(repo), Some(measured)) = (j.repo.clone(), j.live.measured()) {
-        crate::auto_tune::write_measured(
+        let said = keep_measured(
             &crate::auto_tune::measured_path(&workspace(), &slug(&repo)),
-            &measured,
+            measured,
         );
-        j.log.push(format!(
-            "Measured for the next start: {:.1} fps (1% low {}), card memory peak {}, card load {}, over {:.0} min{}.",
-            measured.fps,
-            measured.low.map_or("-".into(), |l| format!("{l:.1}")),
-            measured.vram.map_or("-".into(), |v| format!("{:.0}%", v * 100.0)),
-            measured.busy.map_or("-".into(), |b| format!("{b:.0}%")),
-            measured.minutes,
-            measured.collapsed.map_or(String::new(), |minute| format!(
-                ", the frame rate collapsed at minute {minute:.0}"
-            ))
-        ));
+        j.log.push(said);
     }
     drop(j);
     let status = status?;

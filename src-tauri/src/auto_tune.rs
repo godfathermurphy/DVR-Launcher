@@ -45,6 +45,28 @@ pub(crate) struct Measured {
     pub minutes: f64,
     #[serde(default)]
     pub collapsed: Option<f64>,
+    #[serde(default)]
+    pub stepped: bool,
+}
+
+const CLEAN_MINUTES: f64 = 60.0;
+
+pub(crate) fn clean_minutes(collapsed_at: f64) -> f64 {
+    collapsed_at.max(CLEAN_MINUTES)
+}
+
+pub(crate) fn carry_collapse(m: &mut Measured, before: Option<&Measured>) {
+    if m.collapsed.is_some() {
+        return;
+    }
+    if let Some(before) = before.filter(|before| {
+        before
+            .collapsed
+            .is_some_and(|at| m.minutes < clean_minutes(at))
+    }) {
+        m.collapsed = before.collapsed;
+        m.stepped = before.stepped;
+    }
 }
 
 pub(crate) fn measured_path(workspace: &Path, slug: &str) -> PathBuf {
@@ -222,12 +244,6 @@ fn generation_by_measure(
     defs: &[Def],
     now: &dyn Fn(&str) -> String,
 ) {
-    if generation_most(f) < 2 {
-        return;
-    }
-    let Some(room) = room(f, m) else {
-        return;
-    };
     let offered = |key: &str, value: &str| {
         defs.iter()
             .any(|d| d.key == key && !d.launch_only && d.choices.iter().any(|c| c == value))
@@ -251,15 +267,22 @@ fn generation_by_measure(
             out.retain(|p| p.key != "frame_generation");
         }
     };
-    match (room, fitting(f, m)) {
-        (Room::Full, _) if on => {
-            let why = if m.collapsed.is_some() {
-                "fgCollapse"
-            } else {
-                "fgFull"
-            };
-            set(out, "off", why);
+    if m.collapsed.is_some() {
+        if on {
+            set(out, "off", "fgCollapse");
+        } else {
+            keep(out);
         }
+        return;
+    }
+    if generation_most(f) < 2 {
+        return;
+    }
+    let Some(room) = room(f, m) else {
+        return;
+    };
+    match (room, fitting(f, m)) {
+        (Room::Full, _) if on => set(out, "off", "fgFull"),
         (Room::Free, Some(times)) => {
             let why = match times {
                 4 => "mfg4x",
@@ -285,8 +308,26 @@ fn generation_by_measure(
     }
 }
 
+fn texture_level(value: &str) -> Option<usize> {
+    let value = if value == crate::larp_settings::DEFAULT {
+        "full"
+    } else {
+        value
+    };
+    TEXTURES.iter().position(|t| *t == value)
+}
+
+fn keep_texture_down(out: &mut Vec<Pick>, now: &dyn Fn(&str) -> String) {
+    let current = texture_level(&now("texture_detail"));
+    out.retain(|p| p.key != "texture_detail" || texture_level(&p.value) >= current);
+}
+
 fn adjust(out: &mut Vec<Pick>, m: &Measured, defs: &[Def], now: &dyn Fn(&str) -> String) {
-    if !(m.collapsed.is_some() || m.vram.is_some_and(|v| v >= 0.92)) {
+    let collapse = m.collapsed.is_some() && !m.stepped;
+    if !(collapse || m.vram.is_some_and(|v| v >= 0.92)) {
+        if m.collapsed.is_some() {
+            keep_texture_down(out, now);
+        }
         return;
     }
     let texture = out
@@ -309,7 +350,7 @@ fn adjust(out: &mut Vec<Pick>, m: &Measured, defs: &[Def], now: &dyn Fn(&str) ->
         out.push(Pick {
             key: "texture_detail".to_owned(),
             value: next.to_owned(),
-            why: if m.collapsed.is_some() {
+            why: if collapse {
                 "texCollapse"
             } else {
                 "measuredVram"
@@ -615,6 +656,61 @@ fn guard_note(f: &Facts, done: &[Pick], failed: bool) -> String {
             keys.join(" and ")
         )
     }
+}
+
+fn collapse_picks(
+    f: &Facts,
+    defs: &[Def],
+    m: &Measured,
+    now: &dyn Fn(&str) -> String,
+) -> Vec<(Pick, String)> {
+    changes(&tuned(f, defs, Some(m), now), now)
+        .into_iter()
+        .filter(|(pick, _)| matches!(pick.why, "fgCollapse" | "texCollapse"))
+        .collect()
+}
+
+pub(crate) fn guard_collapse(guard: &Guard, m: &Measured) -> std::io::Result<Option<String>> {
+    let Some(minute) = m.collapsed.filter(|_| !m.stepped) else {
+        return Ok(None);
+    };
+    let text = match std::fs::read_to_string(&guard.path) {
+        Ok(text) => text,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(error) => return Err(error),
+    };
+    let now = |key: &str| crate::larp_settings::current(&text, key);
+    let lower = collapse_picks(&guard.facts, &guard.defs, m, &now);
+    let picks: Vec<Pick> = lower.iter().map(|(pick, _)| pick.clone()).collect();
+    let mut record = read_record(&guard.path);
+    let (changed, done) = apply_all(&text, &picks, &mut record, &guard.defs);
+    if done.is_empty() {
+        return Ok(None);
+    }
+    keep_backup(&guard.path, Some(&text))?;
+    crate::larp_settings::write(&guard.path, &changed)?;
+    write_record(&guard.path, &record)?;
+    let said: Vec<String> = lower
+        .iter()
+        .filter(|(pick, _)| done.iter().any(|d| d.key == pick.key))
+        .map(|(pick, from)| format!("{} {from} -> {}", pick.key, pick.value))
+        .collect();
+    Ok(Some(format!(
+        "The frame rate collapsed at minute {minute:.0} of a recent session when the card's memory filled, so DVR lowered the game's settings for this start: {}. Choose the best settings for me has Undo to put them back.",
+        said.join(", ")
+    )))
+}
+
+pub(crate) fn lowers_after_collapse(guard: &Guard) -> bool {
+    let Ok(text) = std::fs::read_to_string(&guard.path) else {
+        return false;
+    };
+    let now = |key: &str| crate::larp_settings::current(&text, key);
+    let fell = Measured {
+        collapsed: Some(1.0),
+        ..Measured::default()
+    };
+    !collapse_picks(&guard.facts, &guard.defs, &fell, &now).is_empty()
 }
 
 pub(crate) fn apply_all(
@@ -1046,6 +1142,7 @@ mod tests {
                     busy: Some(99.0),
                     minutes: 30.0,
                     collapsed: None,
+                    stepped: false,
                 }),
                 &fresh,
             );
@@ -1066,6 +1163,7 @@ mod tests {
             busy: Some(90.0),
             minutes: 20.0,
             collapsed: None,
+            stepped: false,
         };
         let p = tuned(&f, &larp(), Some(&full), &fresh);
         assert_eq!(get(&p, "texture_detail"), Some("2 levels down"));
@@ -1090,6 +1188,7 @@ mod tests {
             busy: Some(70.0),
             minutes: 40.0,
             collapsed: Some(18.0),
+            stepped: false,
         };
         let with = |key: &str| match key {
             "frame_generation" => "2x".to_owned(),
@@ -1120,6 +1219,204 @@ mod tests {
         assert!(!advice(&rtx40, None, Some(&steady), &fresh)
             .iter()
             .any(|a| a.key == "collapse"));
+    }
+
+    fn collapsed_at(minute: f64) -> Measured {
+        Measured {
+            fps: 30.0,
+            low: Some(22.0),
+            vram: Some(0.9),
+            busy: Some(80.0),
+            minutes: 25.0,
+            collapsed: Some(minute),
+            stepped: false,
+        }
+    }
+
+    #[test]
+    fn a_collapse_turns_frame_generation_off_on_cards_without_their_own() {
+        let rtx30 = card("NVIDIA GeForce RTX 3070", Vendor::Nvidia, 8.0);
+        assert!(generation_most(&rtx30) < 2);
+        let fsr = |key: &str| match key {
+            "frame_generation" => "2x".to_owned(),
+            "frame_generator" => "fsr".to_owned(),
+            _ => "default".to_owned(),
+        };
+        let p = tuned(&rtx30, &larp(), Some(&collapsed_at(20.0)), &fsr);
+        assert!(
+            p.iter()
+                .any(|x| x.key == "frame_generation" && x.value == "off" && x.why == "fgCollapse"),
+            "{p:?}"
+        );
+        let big = card("NVIDIA GeForce RTX 4070", Vendor::Nvidia, 12.0);
+        assert_eq!(
+            get(&picks(&big, &larp(), &fresh), "frame_generation"),
+            Some("2x")
+        );
+        assert_eq!(
+            get(
+                &tuned(&big, &larp(), Some(&collapsed_at(20.0)), &fresh),
+                "frame_generation"
+            ),
+            None,
+            "no frame generation is proposed while a collapse is remembered"
+        );
+    }
+
+    #[test]
+    fn a_step_taken_for_a_collapse_is_neither_taken_again_nor_undone() {
+        let rtx40 = card("NVIDIA GeForce RTX 4060", Vendor::Nvidia, 8.0);
+        let stepped = Measured {
+            vram: Some(0.85),
+            minutes: 12.0,
+            stepped: true,
+            ..collapsed_at(18.0)
+        };
+        let lowered = |key: &str| match key {
+            "frame_generation" => "off".to_owned(),
+            "texture_detail" => "2 levels down".to_owned(),
+            _ => "default".to_owned(),
+        };
+        let p = tuned(&rtx40, &larp(), Some(&stepped), &lowered);
+        assert!(
+            changes(&p, &lowered)
+                .iter()
+                .all(|(pick, _)| pick.key != "texture_detail" && pick.key != "frame_generation"),
+            "{p:?}"
+        );
+        let big = card("NVIDIA GeForce RTX 4070", Vendor::Nvidia, 12.0);
+        let once = |key: &str| match key {
+            "texture_detail" => "1 level down".to_owned(),
+            _ => "default".to_owned(),
+        };
+        assert_eq!(
+            get(
+                &tuned(&big, &larp(), Some(&stepped), &once),
+                "texture_detail"
+            ),
+            None,
+            "one step for one collapse"
+        );
+        let new_fall = Measured {
+            stepped: false,
+            ..stepped
+        };
+        assert_eq!(
+            get(
+                &tuned(&big, &larp(), Some(&new_fall), &once),
+                "texture_detail"
+            ),
+            Some("2 levels down")
+        );
+    }
+
+    #[test]
+    fn the_next_start_after_a_collapse_lowers_only_the_collapse_picks() {
+        let dir = std::env::temp_dir().join(format!("dvr-collapse-step-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("settings.ini");
+        let ini = "[picture]\r\nupscaler = fsr\r\nupscaler_mode = performance\r\nframe_generation = 2x\r\nframe_generator = fsr\r\ntexture_detail = full\r\n";
+        std::fs::write(&path, ini).unwrap();
+        let guard = Guard {
+            facts: card("NVIDIA GeForce RTX 3070", Vendor::Nvidia, 8.0),
+            defs: larp(),
+            path: path.clone(),
+        };
+        assert!(lowers_after_collapse(&guard));
+        let fell = collapsed_at(20.0);
+        let note = guard_collapse(&guard, &fell).unwrap().unwrap();
+        assert!(note.contains("minute 20"), "{note}");
+        assert!(note.contains("frame_generation 2x -> off"), "{note}");
+        assert!(
+            note.contains("texture_detail full -> 2 levels down"),
+            "{note}"
+        );
+        let now = std::fs::read_to_string(&path).unwrap();
+        let value = |key: &str| crate::larp_settings::current(&now, key);
+        assert_eq!(value("frame_generation"), "off");
+        assert_eq!(value("texture_detail"), "2 levels down");
+        assert_eq!(value("upscaler"), "fsr", "only the collapse picks change");
+        assert_eq!(value("upscaler_mode"), "performance");
+        assert_eq!(std::fs::read_to_string(backup_path(&path)).unwrap(), ini);
+        assert_eq!(
+            read_record(&path)
+                .set
+                .get("frame_generation")
+                .map(String::as_str),
+            Some("off")
+        );
+        assert!(!lowers_after_collapse(&guard), "nothing is left to lower");
+        let stepped = Measured {
+            stepped: true,
+            ..fell
+        };
+        std::fs::write(&path, ini).unwrap();
+        assert_eq!(guard_collapse(&guard, &stepped).unwrap(), None);
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), ini);
+        assert!(restore_backup(&path).unwrap());
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), ini);
+        std::fs::remove_file(&path).unwrap();
+        assert!(!lowers_after_collapse(&guard));
+        assert_eq!(guard_collapse(&guard, &fell).unwrap(), None);
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn a_collapse_is_kept_until_a_session_plays_clean_past_it() {
+        let before = Measured {
+            stepped: true,
+            ..collapsed_at(18.0)
+        };
+        let short = Measured {
+            minutes: 12.0,
+            collapsed: None,
+            ..before
+        };
+        let mut next = Measured {
+            stepped: false,
+            ..short
+        };
+        carry_collapse(&mut next, Some(&before));
+        assert_eq!((next.collapsed, next.stepped), (Some(18.0), true));
+        let mut long = Measured {
+            minutes: 61.0,
+            stepped: false,
+            ..short
+        };
+        carry_collapse(&mut long, Some(&before));
+        assert_eq!((long.collapsed, long.stepped), (None, false));
+        let late = Measured {
+            collapsed: Some(80.0),
+            ..before
+        };
+        let mut hour = Measured {
+            minutes: 70.0,
+            stepped: false,
+            ..short
+        };
+        carry_collapse(&mut hour, Some(&late));
+        assert_eq!(hour.collapsed, Some(80.0), "not yet past minute 80");
+        let mut again = Measured {
+            collapsed: Some(25.0),
+            stepped: false,
+            ..short
+        };
+        carry_collapse(&mut again, Some(&before));
+        assert_eq!(
+            (again.collapsed, again.stepped),
+            (Some(25.0), false),
+            "a new fall is stepped down again"
+        );
+        let mut first = short;
+        carry_collapse(&mut first, None);
+        assert_eq!(first.collapsed, None);
+        assert_eq!((clean_minutes(18.0), clean_minutes(80.0)), (60.0, 80.0));
+        let read: Measured = serde_json::from_str(
+            r#"{"fps":30.0,"low":null,"vram":0.9,"busy":80.0,"minutes":25.0,"collapsed":18.0}"#,
+        )
+        .unwrap();
+        assert!(!read.stepped, "files from before keep working");
     }
 
     #[test]
@@ -1157,6 +1454,7 @@ mod tests {
             busy: Some(60.0),
             minutes: 20.0,
             collapsed: None,
+            stepped: false,
         };
         let p = tuned(&rtx50, &larp(), Some(&room), &fresh);
         assert_eq!(get(&p, "frame_generation"), Some("3x"));
@@ -1322,6 +1620,7 @@ mod tests {
             busy: Some(88.0),
             minutes: 20.0,
             collapsed: None,
+            stepped: false,
         };
         assert!(!keys(advice(&rtx30, None, Some(&busy), &fresh)).contains(&"unlockFg"));
         let mut unlocked = rtx30.clone();
@@ -1370,6 +1669,7 @@ mod tests {
             busy: Some(55.0),
             minutes: 15.0,
             collapsed: None,
+            stepped: false,
         };
         assert!(!keys(advice(&rtx50, None, Some(&played), &fresh)).contains(&"mfgMeasure"));
         let rtx40 = card("NVIDIA GeForce RTX 4080", Vendor::Nvidia, 16.0);

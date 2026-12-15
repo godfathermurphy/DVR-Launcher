@@ -13,7 +13,8 @@ export default {
     hint: "Ctrl+Mayús+H oculta o muestra esta barra.",
     hintNoKey: "Otro programa usa Ctrl+Mayús+H, así que ahora no se puede ocultar la barra con ese atajo.",
     collapse: "Memoria de la tarjeta llena: reinicia el juego",
-    collapseHint: "Los fps bajaron porque la memoria propia de la tarjeta se llenó y Windows movió parte de la memoria del juego a la del PC. Cambiar ajustes en el juego no lo arregla; reiniciar el juego sí. DVR baja los ajustes para el próximo inicio.",
+    collapseHint: "Los fps bajaron porque la memoria propia de la tarjeta se llenó y Windows movió parte de la memoria del juego a la del PC. Cambiar ajustes en el juego no lo arregla; reiniciar el juego sí.",
+    collapseStep: "DVR baja los ajustes para el próximo inicio.",
   },
   settings: {
     label: "Barra en el juego",

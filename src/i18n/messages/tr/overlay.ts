@@ -13,7 +13,8 @@ export default {
     hint: "Ctrl+Shift+H bu çubuğu gizler veya gösterir.",
     hintNoKey: "Ctrl+Shift+H başka bir program tarafından kullanılıyor, bu yüzden çubuk şu an bununla gizlenemiyor.",
     collapse: "Kart belleği doldu: oyunu yeniden başlat",
-    collapseHint: "Kartın kendi belleği dolduğu ve Windows oyunun belleğinin bir kısmını bilgisayarın belleğine taşıdığı için fps düştü. Oyun içinden ayar değiştirmek geri getirmez; oyunu yeniden başlatmak getirir. DVR bir sonraki başlatma için ayarları düşürür.",
+    collapseHint: "Kartın kendi belleği dolduğu ve Windows oyunun belleğinin bir kısmını bilgisayarın belleğine taşıdığı için fps düştü. Oyun içinden ayar değiştirmek geri getirmez; oyunu yeniden başlatmak getirir.",
+    collapseStep: "DVR bir sonraki başlatma için ayarları düşürür.",
   },
   settings: {
     label: "Oyun içi çubuk",

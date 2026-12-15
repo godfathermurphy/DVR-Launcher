@@ -347,7 +347,7 @@ export default {
     frameRateHint: "Os quadros por segundo que o jogo busca. Tem prioridade sobre o limite do menu F10 da compilação.",
     frameRateDefault: "Padrão ({fps})",
     streamBudget: "Orçamento de streaming menor",
-    streamBudgetHint: "Desligado (recomendado): o port escolhe o orçamento sozinho, um terço da memória livre da placa abaixo de 10 GB. Ligado: o DVR pede cerca de 10% a menos, em placas com menos de 10 GB, e não mexe em placas de 10 GB ou mais.",
+    streamBudgetHint: "Desligado (recomendado): o port escolhe o orçamento sozinho, um terço da memória livre da placa abaixo de 10 GB. Ligado: o DVR pede 27% da memória da placa, um pouco menos que a escolha do port, mas só quando isso dá 2400 MB ou mais: em placas de cerca de 8,7 GB até 10 GB. Em placas menores e maiores o DVR não pede nada e o port mantém o próprio orçamento.",
     skipIntro: "Pular vídeos de introdução",
     skipIntroHint: "Começa na primeira tela utilizável do jogo.",
     controls: "Controles",
