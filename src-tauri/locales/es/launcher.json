@@ -503,5 +503,15 @@
   "The translation's installer is gone: get it again.": "El instalador de la traducción ya no está: descárgalo de nuevo.",
   "Choose the game folder first: the translation is made in the game's own files.": "Primero elige la carpeta del juego: la traducción se aplica en los propios archivos del juego.",
   "Close the game, the port's own launcher and the translation's installer window first, then try again.": "Cierra primero el juego, el lanzador propio del port y la ventana del instalador de la traducción, y vuelve a intentarlo.",
-  "Downloading your graphics card's files": "Descargando los archivos de tu tarjeta gráfica"
+  "Downloading your graphics card's files": "Descargando los archivos de tu tarjeta gráfica",
+  "ReShade's list of effect packages is not loaded yet. Check your connection and try again.": "La lista de paquetes de efectos de ReShade aún no se ha cargado. Revisa tu conexión y vuelve a intentarlo.",
+  "Setting NVIDIA's shader cache size": "Ajustando el tamaño de la caché de shaders de NVIDIA",
+  "NVIDIA shader cache size: Unlimited": "Tamaño de la caché de shaders de NVIDIA: ilimitado",
+  "Setting the NVIDIA shader cache size failed (see the log)": "No se pudo ajustar el tamaño de la caché de shaders de NVIDIA (mira el registro)",
+  "This PC has no NVIDIA graphics card, so there is no NVIDIA shader cache to set.": "Este PC no tiene tarjeta NVIDIA, así que no hay caché de shaders de NVIDIA que ajustar.",
+  "The port's program name has characters DVR does not pass to NVIDIA's driver, so the NVIDIA shader cache size was not set.": "El nombre del programa del port tiene caracteres que DVR no pasa al driver de NVIDIA, así que no se ajustó el tamaño de la caché.",
+  "DVR's driver settings helper did not run, so the NVIDIA shader cache size was not set. The log has the reason.": "El asistente de ajustes del driver de DVR no se ejecutó, así que no se ajustó el tamaño de la caché. El motivo está en el registro.",
+  "Windows asks for administrator rights once, to set NVIDIA's shader cache size to Unlimited for {programs}": "Windows pide permisos de administrador una vez para poner la caché de shaders de NVIDIA en ilimitado para {programs}",
+  "Setting NVIDIA's shader cache size needs administrator rights, and Windows' prompt was answered No, so nothing was changed.": "Ajustar la caché de shaders de NVIDIA necesita permisos de administrador y se respondió No en Windows, así que no se cambió nada.",
+  "NVIDIA's driver did not take the shader cache size. The log has the reason.": "El driver de NVIDIA no aceptó el tamaño de la caché de shaders. El motivo está en el registro."
 }

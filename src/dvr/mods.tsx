@@ -3,6 +3,7 @@ import { create } from "zustand"
 import { AnimatePresence, motion } from "motion/react"
 import { BookOpen, Check, CircleAlert, CirclePause, Download, ExternalLink, Gamepad2, Globe, Languages, LayoutGrid, Loader2, Palette, Play, Puzzle, RefreshCw, ShieldCheck, Sparkles, Star, Trash2, Wrench } from "lucide-react"
 import { ModsView } from "@/features/library/mods-view"
+import { ReshadeTuning } from "@/features/library/reshade-tuning"
 import { useShallow } from "zustand/react/shallow"
 import { useLocale, useT } from "@/i18n"
 import { act, inTauri, openLink } from "@/lib/api"
@@ -600,7 +601,7 @@ function ManagedElsewhere({ groups }: { groups: DvrManaged[] }) {
   )
 }
 
-const LOOKS: ReshadeLook[] = ["none", "sharp", "vivid", "cinematic", "own"]
+const LOOKS: ReshadeLook[] = ["none", "sharp", "vivid", "cinematic", "custom", "own"]
 
 const useFits = create<{ fits: GraphicsFit[] }>(() => ({ fits: [] }))
 const RESHADE_NAME = "ReShade"
@@ -726,6 +727,11 @@ function Reshade() {
               {t(`dvr.modsHub.reshade.looks.${look}`)}
             </button>
           ))}
+        </div>
+      )}
+      {p && r?.installed && (
+        <div className="mt-4 border-t border-white/[0.07] pt-4">
+          <ReshadeTuning p={p} r={r} />
         </div>
       )}
     </section>

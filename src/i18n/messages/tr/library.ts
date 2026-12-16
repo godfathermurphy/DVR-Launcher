@@ -421,6 +421,7 @@ export default {
         "sharp": "Daha keskin",
         "vivid": "Canlı",
         "cinematic": "Sinematik",
+        "custom": "Özel",
         "own": "Benimki",
       },
       "lookHints": {
@@ -428,6 +429,7 @@ export default {
         "sharp": "Contrast Adaptive Sharpening: daha net kenarlar ve dokular. SweetFX kullanır.",
         "vivid": "Daha zengin renkler, biraz daha kontrast ve hafif keskinlik. SweetFX kullanır.",
         "cinematic": "Film gibi renkler, yumuşak bir vinyet ve ince film greni. SweetFX kullanır.",
+        "custom": "Aşağıdaki kaydırıcılarla kendi karışımınız. SweetFX kullanır.",
         "own": "ReShade'in kendi ön ayarı: oyunda menüsünden açtığınız efektler.",
       },
       "lookCredit": "Ön ayarlar Ignition başlatıcısından.",

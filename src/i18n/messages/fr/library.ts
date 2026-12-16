@@ -419,6 +419,7 @@ export default {
         sharp: "Plus net",
         vivid: "Vif",
         cinematic: "Cinéma",
+        custom: "Personnalisé",
         own: "Le mien",
       },
       lookHints: {
@@ -426,6 +427,7 @@ export default {
         sharp: "Contrast Adaptive Sharpening : contours et textures plus nets. Utilise SweetFX.",
         vivid: "Couleurs plus riches, un peu plus de contraste et une légère netteté. Utilise SweetFX.",
         cinematic: "Couleurs de film, un vignettage doux et un grain fin. Utilise SweetFX.",
+        custom: "Votre propre mélange avec les curseurs ci-dessous. Utilise SweetFX.",
         own: "Le preset de ReShade lui-même : les effets que vous activez dans son menu en jeu.",
       },
       lookCredit: "Presets du launcher Ignition.",

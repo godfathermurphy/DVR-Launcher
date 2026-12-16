@@ -503,5 +503,15 @@
   "The translation's installer is gone: get it again.": "Установщика перевода больше нет: скачайте его заново.",
   "Choose the game folder first: the translation is made in the game's own files.": "Сначала выберите папку игры: перевод записывается в собственные файлы игры.",
   "Close the game, the port's own launcher and the translation's installer window first, then try again.": "Сначала закройте игру, собственный лаунчер порта и окно установщика перевода, затем попробуйте снова.",
-  "Downloading your graphics card's files": "Загрузка файлов для вашей видеокарты"
+  "Downloading your graphics card's files": "Загрузка файлов для вашей видеокарты",
+  "ReShade's list of effect packages is not loaded yet. Check your connection and try again.": "Список пакетов эффектов ReShade ещё не загружен. Проверьте подключение и попробуйте снова.",
+  "Setting NVIDIA's shader cache size": "Настройка размера кэша шейдеров NVIDIA",
+  "NVIDIA shader cache size: Unlimited": "Размер кэша шейдеров NVIDIA: без ограничений",
+  "Setting the NVIDIA shader cache size failed (see the log)": "Не удалось задать размер кэша шейдеров NVIDIA (см. журнал)",
+  "This PC has no NVIDIA graphics card, so there is no NVIDIA shader cache to set.": "В этом компьютере нет видеокарты NVIDIA, поэтому настраивать нечего.",
+  "The port's program name has characters DVR does not pass to NVIDIA's driver, so the NVIDIA shader cache size was not set.": "В имени программы порта есть символы, которые DVR не передаёт драйверу NVIDIA, поэтому размер кэша не задан.",
+  "DVR's driver settings helper did not run, so the NVIDIA shader cache size was not set. The log has the reason.": "Помощник настроек драйвера DVR не запустился, поэтому размер кэша не задан. Причина в журнале.",
+  "Windows asks for administrator rights once, to set NVIDIA's shader cache size to Unlimited for {programs}": "Windows один раз запросит права администратора, чтобы снять ограничение кэша шейдеров NVIDIA для {programs}",
+  "Setting NVIDIA's shader cache size needs administrator rights, and Windows' prompt was answered No, so nothing was changed.": "Для настройки кэша шейдеров NVIDIA нужны права администратора, а на запрос Windows ответили «Нет», поэтому ничего не изменено.",
+  "NVIDIA's driver did not take the shader cache size. The log has the reason.": "Драйвер NVIDIA не принял размер кэша шейдеров. Причина в журнале."
 }

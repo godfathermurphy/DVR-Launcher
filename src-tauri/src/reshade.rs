@@ -387,7 +387,7 @@ pub(crate) fn configured(text: &str) -> String {
             ".\\reshade-shaders\\Textures\\**",
         ),
         ("GENERAL", "PresetPath", ".\\ReShadePreset.ini"),
-        ("GENERAL", "PerformanceMode", "0"),
+        ("GENERAL", "PerformanceMode", "1"),
         ("GENERAL", "SkipLoadingDisabledEffects", "1"),
         ("INPUT", "KeyOverlay", "36,0,0,0"),
         ("INPUT", "KeyEffects", "145,0,0,0"),
@@ -406,10 +406,231 @@ pub(crate) fn configured(text: &str) -> String {
     text
 }
 
-pub(crate) const LOOKS: &[&str] = &["none", "sharp", "vivid", "cinematic", "own"];
+pub(crate) const LOOKS: &[&str] = &["none", "sharp", "vivid", "cinematic", "custom", "own"];
 
 pub(crate) fn look_needs_sweetfx(id: &str) -> bool {
-    matches!(id, "sharp" | "vivid" | "cinematic")
+    matches!(id, "sharp" | "vivid" | "cinematic" | "custom")
+}
+
+pub(crate) struct Adjust {
+    pub id: &'static str,
+    file: &'static str,
+    technique: &'static str,
+    key: &'static str,
+    pub min: f64,
+    pub max: f64,
+    pub step: f64,
+    sign: f64,
+}
+
+const fn adjust(
+    id: &'static str,
+    file: &'static str,
+    technique: &'static str,
+    key: &'static str,
+    range: (f64, f64),
+    sign: f64,
+) -> Adjust {
+    Adjust {
+        id,
+        file,
+        technique,
+        key,
+        min: range.0,
+        max: range.1,
+        step: 0.05,
+        sign,
+    }
+}
+
+pub(crate) const ADJUSTS: &[Adjust] = &[
+    adjust(
+        "sharpness",
+        "CAS.fx",
+        "ContrastAdaptiveSharpen@CAS.fx",
+        "Sharpening",
+        (0.0, 1.0),
+        1.0,
+    ),
+    adjust(
+        "vibrance",
+        "Vibrance.fx",
+        "Vibrance@Vibrance.fx",
+        "Vibrance",
+        (0.0, 1.0),
+        1.0,
+    ),
+    adjust(
+        "contrast",
+        "Curves.fx",
+        "Curves@Curves.fx",
+        "Contrast",
+        (0.0, 0.6),
+        1.0,
+    ),
+    adjust(
+        "brightness",
+        "Tonemap.fx",
+        "Tonemap@Tonemap.fx",
+        "Exposure",
+        (-0.5, 0.5),
+        1.0,
+    ),
+    adjust(
+        "saturation",
+        "Tonemap.fx",
+        "Tonemap@Tonemap.fx",
+        "Saturation",
+        (-0.5, 0.5),
+        1.0,
+    ),
+    adjust(
+        "vignette",
+        "Vignette.fx",
+        "Vignette@Vignette.fx",
+        "Amount",
+        (0.0, 1.0),
+        -1.0,
+    ),
+    adjust(
+        "grain",
+        "FilmGrain.fx",
+        "FilmGrain@FilmGrain.fx",
+        "Intensity",
+        (0.0, 0.5),
+        1.0,
+    ),
+];
+
+fn snapped(adjust: &Adjust, value: f64) -> f64 {
+    let value = value.clamp(adjust.min, adjust.max);
+    ((value / adjust.step).round() * adjust.step * 100.0).round() / 100.0
+}
+
+pub(crate) fn tune_values(preset: &str) -> Vec<(&'static str, f64)> {
+    let techniques = ini_get(preset, "", "Techniques").unwrap_or_default();
+    let on = |technique: &str| {
+        techniques
+            .split(',')
+            .any(|t| t.trim().eq_ignore_ascii_case(technique))
+    };
+    ADJUSTS
+        .iter()
+        .map(|a| {
+            let value = if on(a.technique) {
+                ini_get(preset, a.file, a.key)
+                    .and_then(|v| v.parse::<f64>().ok())
+                    .filter(|v| v.is_finite())
+                    .map_or(0.0, |v| snapped(a, v * a.sign))
+            } else {
+                0.0
+            };
+            (a.id, value)
+        })
+        .collect()
+}
+
+pub(crate) fn custom_text(values: &[(&str, f64)]) -> String {
+    let v = |id: &str| {
+        values
+            .iter()
+            .find(|(k, _)| *k == id)
+            .map_or(0.0, |(_, x)| *x)
+    };
+    let mut techniques: Vec<&str> = Vec::new();
+    let mut sections = String::new();
+    let (exposure, saturation) = (v("brightness"), v("saturation"));
+    if exposure != 0.0 || saturation != 0.0 {
+        techniques.push("Tonemap@Tonemap.fx");
+        sections.push_str(&format!(
+            "[Tonemap.fx]\r\nBleach=0.000000\r\nDefog=0.000000\r\nExposure={exposure:.6}\r\nFogColor=0.000000,0.000000,1.000000\r\nGamma=1.000000\r\nSaturation={saturation:.6}\r\n\r\n"
+        ));
+    }
+    if v("vibrance") != 0.0 {
+        techniques.push("Vibrance@Vibrance.fx");
+        sections.push_str(&format!(
+            "[Vibrance.fx]\r\nVibrance={:.6}\r\nVibranceRGBBalance=1.000000,1.000000,1.000000\r\nVibrance_Luma=0\r\n\r\n",
+            v("vibrance")
+        ));
+    }
+    if v("contrast") != 0.0 {
+        techniques.push("Curves@Curves.fx");
+        sections.push_str(&format!(
+            "[Curves.fx]\r\nContrast={:.6}\r\nFormula=4\r\nMode=0\r\n\r\n",
+            v("contrast")
+        ));
+    }
+    if v("sharpness") != 0.0 {
+        techniques.push("ContrastAdaptiveSharpen@CAS.fx");
+        sections.push_str(&format!(
+            "[CAS.fx]\r\nContrast=0.000000\r\nSharpening={:.6}\r\n\r\n",
+            v("sharpness")
+        ));
+    }
+    if v("vignette") != 0.0 {
+        techniques.push("Vignette@Vignette.fx");
+        sections.push_str(&format!(
+            "[Vignette.fx]\r\nAmount={:.6}\r\nCenter=0.500000,0.500000\r\nRadius=1.600000\r\nRatio=1.000000\r\nSlope=2\r\nType=0\r\n\r\n",
+            -v("vignette")
+        ));
+    }
+    if v("grain") != 0.0 {
+        techniques.push("FilmGrain@FilmGrain.fx");
+        sections.push_str(&format!(
+            "[FilmGrain.fx]\r\nIntensity={:.6}\r\nMean=0.500000\r\nSignalToNoiseRatio=6\r\nVariance=0.400000\r\n\r\n",
+            v("grain")
+        ));
+    }
+    let list = techniques.join(",");
+    format!("Techniques={list}\r\nTechniqueSorting={list}\r\n\r\n{sections}")
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub(crate) struct Tune {
+    pub id: &'static str,
+    pub value: f64,
+    pub min: f64,
+    pub max: f64,
+    pub step: f64,
+}
+
+fn tune_view(values: Vec<(&'static str, f64)>) -> Vec<Tune> {
+    values
+        .into_iter()
+        .filter_map(|(id, value)| {
+            let a = ADJUSTS.iter().find(|a| a.id == id)?;
+            Some(Tune {
+                id,
+                value,
+                min: a.min,
+                max: a.max,
+                step: a.step,
+            })
+        })
+        .collect()
+}
+
+pub(crate) fn has_standard(dir: &Path) -> bool {
+    under(dir, &format!("{SHADERS}/Shaders/ReShade.fxh")).is_file()
+}
+
+pub(crate) fn failed_effects(dir: &Path) -> Vec<String> {
+    let Ok(bytes) = fs::read(dir.join("ReShade.log")) else {
+        return Vec::new();
+    };
+    let text = String::from_utf8_lossy(&bytes[..bytes.len().min(8 << 20)]);
+    let mut found: Vec<String> = Vec::new();
+    for line in text.lines() {
+        let Some((_, rest)) = line.split_once("Failed to compile '") else {
+            continue;
+        };
+        let path = rest.split('\'').next().unwrap_or_default();
+        let name = path.rsplit(['\\', '/']).next().unwrap_or(path).trim();
+        if !name.is_empty() && !found.iter().any(|f| f == name) {
+            found.push(name.to_owned());
+        }
+    }
+    found
 }
 
 fn look_file(id: &str) -> String {
@@ -433,6 +654,9 @@ pub(crate) fn look_of(ini: &str) -> &'static str {
 }
 
 fn look_text(id: &str) -> &'static str {
+    if id == "custom" {
+        return "Techniques=\r\nTechniqueSorting=\r\n";
+    }
     match id {
         "sharp" => concat!(
             "Techniques=ContrastAdaptiveSharpen@CAS.fx\r\n",
@@ -532,6 +756,10 @@ fn looks_ours(path: &Path, record: &Record) -> bool {
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub(crate) struct State {
+    pub performance: bool,
+    pub repair: bool,
+    pub failed_effects: Vec<String>,
+    pub tune: Option<Vec<Tune>>,
     pub installed: bool,
     pub on: bool,
     pub version: Option<String>,
@@ -558,7 +786,22 @@ pub(crate) fn state(dir: &Path, store: &Path) -> State {
     let on = looks_ours(&dll, &record);
     let off = looks_ours(&dir.join(DLL_OFF), &record);
     let ini = fs::read_to_string(dir.join(INI)).unwrap_or_default();
+    let look = look_of(&ini);
+    let tune = (look != "own").then(|| {
+        let preset = if look == "none" {
+            String::new()
+        } else {
+            fs::read_to_string(under(dir, &look_file(look))).unwrap_or_default()
+        };
+        tune_view(tune_values(&preset))
+    });
+    let failed = failed_effects(dir);
     State {
+        performance: ini_get(&ini, "GENERAL", "PerformanceMode").as_deref() != Some("0"),
+        repair: !has_standard(dir)
+            && (look_needs_sweetfx(look) || !record.packages.is_empty() || !failed.is_empty()),
+        failed_effects: failed,
+        tune,
         installed: true,
         on,
         version: Some(record.version.clone()).filter(|version| !version.is_empty()),
@@ -566,9 +809,51 @@ pub(crate) fn state(dir: &Path, store: &Path) -> State {
         other: false,
         adopted: record.adopted,
         missing: !on && !off,
-        look: look_of(&ini),
+        look,
         packages: record.packages.keys().cloned().collect(),
     }
+}
+
+pub(crate) fn set_tune(dir: &Path, store: &Path, id: &str, value: f64) -> Result<(), String> {
+    let mut record = read_record(store).ok_or_else(need_install)?;
+    let adjust = ADJUSTS
+        .iter()
+        .find(|a| a.id == id)
+        .ok_or_else(|| "unknown adjustment".to_owned())?;
+    if !value.is_finite() {
+        return Err("unknown value".into());
+    }
+    let ini = fs::read_to_string(dir.join(INI)).unwrap_or_default();
+    let look = look_of(&ini);
+    let preset = match look {
+        "own" | "none" => String::new(),
+        look => fs::read_to_string(under(dir, &look_file(look))).unwrap_or_default(),
+    };
+    let mut values = tune_values(&preset);
+    for (name, now) in &mut values {
+        if *name == adjust.id {
+            *now = snapped(adjust, value);
+        }
+    }
+    let file = look_file("custom");
+    place(dir, store, &file, custom_text(&values).as_bytes())?;
+    if !record.looks.contains(&file) {
+        record.looks.push(file);
+        write_record(store, &record)?;
+    }
+    set_look(dir, store, "custom")
+}
+
+pub(crate) fn set_performance(dir: &Path, store: &Path, on: bool) -> Result<(), String> {
+    read_record(store).ok_or_else(need_install)?;
+    let ini = fs::read_to_string(dir.join(INI)).unwrap_or_default();
+    let ini = ini_set(
+        &configured(&ini),
+        "GENERAL",
+        "PerformanceMode",
+        if on { "1" } else { "0" },
+    );
+    place(dir, store, INI, ini.as_bytes())
 }
 
 pub(crate) fn adopt(dir: &Path, store: &Path) -> Result<(), String> {
@@ -1312,6 +1597,58 @@ mod tests {
     }
 
     #[test]
+    fn sliders_read_each_look_and_build_a_custom_one() {
+        let value = |values: &[(&str, f64)], id: &str| {
+            values
+                .iter()
+                .find(|(k, _)| *k == id)
+                .map(|(_, v)| *v)
+                .unwrap()
+        };
+        let vivid = tune_values(look_text("vivid"));
+        assert_eq!(value(&vivid, "sharpness"), 0.4);
+        assert_eq!(value(&vivid, "vibrance"), 0.25);
+        assert_eq!(value(&vivid, "contrast"), 0.15);
+        assert_eq!(value(&vivid, "vignette"), 0.0);
+        let cinematic = tune_values(look_text("cinematic"));
+        assert_eq!(value(&cinematic, "vignette"), 0.5);
+        assert_eq!(value(&cinematic, "grain"), 0.15);
+        assert_eq!(value(&cinematic, "saturation"), -0.1);
+        assert_eq!(value(&cinematic, "sharpness"), 0.0);
+        assert!(tune_values("").iter().all(|(_, v)| *v == 0.0));
+        let built = custom_text(&cinematic);
+        assert!(built.starts_with(
+            "Techniques=Tonemap@Tonemap.fx,Curves@Curves.fx,Vignette@Vignette.fx,FilmGrain@FilmGrain.fx\r\n"
+        ));
+        assert_eq!(tune_values(&built), cinematic);
+        assert_eq!(
+            custom_text(&tune_values("")),
+            "Techniques=\r\nTechniqueSorting=\r\n\r\n"
+        );
+        let sharpness = &ADJUSTS[0];
+        assert_eq!(snapped(sharpness, 0.73), 0.75);
+        assert_eq!(snapped(sharpness, 7.0), 1.0);
+        assert_eq!(snapped(sharpness, -1.0), 0.0);
+    }
+
+    #[test]
+    fn the_effects_reshade_could_not_compile_are_read_from_its_log() {
+        let dir = temp("failed-effects");
+        assert!(failed_effects(&dir).is_empty());
+        fs::write(
+            dir.join("ReShade.log"),
+            "09:18:19:420 [41512] | ERROR | Failed to compile 'C:\\Game\\reshade-shaders\\Shaders\\SweetFX\\Tonemap.fx':\r\nC:\\Game\\Tonemap.fx(6, 1): preprocessor error: could not open included file 'ReShadeUI.fxh'\r\n09:18:19:421 [1] | ERROR | Failed to compile 'C:\\Game\\reshade-shaders\\Shaders\\SweetFX\\Curves.fx':\r\n09:18:19:422 [1] | ERROR | Failed to compile 'C:\\Game\\reshade-shaders\\Shaders\\SweetFX\\Tonemap.fx':\r\n09:18:19:430 [1] | INFO | fine\r\n",
+        )
+        .unwrap();
+        assert_eq!(failed_effects(&dir), ["Tonemap.fx", "Curves.fx"]);
+        assert!(!has_standard(&dir));
+        fs::create_dir_all(dir.join(SHADERS).join("Shaders")).unwrap();
+        fs::write(dir.join(SHADERS).join("Shaders").join("ReShade.fxh"), b"x").unwrap();
+        assert!(has_standard(&dir));
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
     fn on_and_off_rename_only_the_launchers_dll() {
         let dir = temp("toggle");
         let (program, store) = (dir.join("bin"), dir.join("store"));
@@ -1505,6 +1842,28 @@ mod tests {
         set_look(&program, &store, "sharp").unwrap();
         assert_eq!(state(&program, &store).look, "sharp");
         assert_eq!(state(&program, &store).packages, [SWEETFX]);
+        assert!(
+            state(&program, &store).repair,
+            "SweetFX without ReShade.fxh"
+        );
+        assert!(state(&program, &store).performance);
+        set_tune(&program, &store, "vignette", 0.42).unwrap();
+        let tuned = state(&program, &store);
+        assert_eq!(tuned.look, "custom");
+        let tune = tuned.tune.unwrap();
+        let get = |id: &str| tune.iter().find(|t| t.id == id).unwrap().value;
+        assert_eq!(get("vignette"), 0.4);
+        assert_eq!(get("sharpness"), 0.6, "started from the sharp look");
+        assert!(
+            fs::read_to_string(program.join(PRESETS).join("DVR Launcher-custom.ini"))
+                .unwrap()
+                .contains("Amount=-0.400000")
+        );
+        set_performance(&program, &store, false).unwrap();
+        assert!(!state(&program, &store).performance);
+        set_look(&program, &store, "own").unwrap();
+        assert!(state(&program, &store).tune.is_none());
+        set_look(&program, &store, "sharp").unwrap();
 
         fs::remove_dir_all(&program).unwrap();
         fs::create_dir_all(&program).unwrap();

@@ -503,5 +503,15 @@
   "The translation's installer is gone: get it again.": "مثبّت التعريب انحذف: نزّله من جديد.",
   "Choose the game folder first: the translation is made in the game's own files.": "اختر مجلد اللعبة أول: التعريب يتركّب في ملفات اللعبة نفسها.",
   "Close the game, the port's own launcher and the translation's installer window first, then try again.": "قفّل اللعبة ومشغّل البورت ونافذة مثبّت التعريب أول، وبعدها جرّب مرة ثانية.",
-  "Downloading your graphics card's files": "يحمّل ملفات كرت الشاشة"
+  "Downloading your graphics card's files": "يحمّل ملفات كرت الشاشة",
+  "ReShade's list of effect packages is not loaded yet. Check your connection and try again.": "قائمة حزم تأثيرات الريشيد ما تحمّلت للحين. تأكد من اتصالك وجرّب مرة ثانية.",
+  "Setting NVIDIA's shader cache size": "يضبط حجم كاش شيدرات NVIDIA",
+  "NVIDIA shader cache size: Unlimited": "حجم كاش شيدرات NVIDIA: بلا حد",
+  "Setting the NVIDIA shader cache size failed (see the log)": "ضبط حجم كاش شيدرات NVIDIA ما نجح (شوف السجل)",
+  "This PC has no NVIDIA graphics card, so there is no NVIDIA shader cache to set.": "هالجهاز ما فيه كرت NVIDIA، فما فيه كاش شيدرات NVIDIA ينضبط.",
+  "The port's program name has characters DVR does not pass to NVIDIA's driver, so the NVIDIA shader cache size was not set.": "اسم برنامج البورت فيه حروف DVR ما يمررها لتعريف NVIDIA، فما انضبط حجم كاش الشيدرات.",
+  "DVR's driver settings helper did not run, so the NVIDIA shader cache size was not set. The log has the reason.": "مساعد إعدادات التعريف في DVR ما اشتغل، فما انضبط حجم كاش الشيدرات. السبب في السجل.",
+  "Windows asks for administrator rights once, to set NVIDIA's shader cache size to Unlimited for {programs}": "الويندوز يطلب صلاحية المدير مرة وحدة، عشان يضبط حجم كاش شيدرات NVIDIA على بلا حد لـ {programs}",
+  "Setting NVIDIA's shader cache size needs administrator rights, and Windows' prompt was answered No, so nothing was changed.": "ضبط حجم كاش شيدرات NVIDIA يحتاج صلاحية المدير، وانضغط «لا» في رسالة الويندوز، فما تغيّر شي.",
+  "NVIDIA's driver did not take the shader cache size. The log has the reason.": "تعريف NVIDIA ما قبل حجم كاش الشيدرات. السبب في السجل."
 }

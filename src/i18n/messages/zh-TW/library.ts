@@ -418,6 +418,7 @@ export default {
         sharp: "更銳利",
         vivid: "鮮豔",
         cinematic: "電影感",
+        custom: "自訂",
         own: "我自己的",
       },
       lookHints: {
@@ -425,6 +426,7 @@ export default {
         sharp: "Contrast Adaptive Sharpening：邊緣和紋理更清晰。使用 SweetFX。",
         vivid: "色彩更豐富，對比度稍高，並輕微銳化。使用 SweetFX。",
         cinematic: "電影色調、柔和的暗角和細膩的底片顆粒。使用 SweetFX。",
+        custom: "用下面的滑桿調出你自己的效果。使用 SweetFX。",
         own: "ReShade 自己的預設：你在遊戲中透過它的選單開啟的效果。",
       },
       lookCredit: "預設來自 Ignition 啟動器。",

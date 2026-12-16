@@ -565,6 +565,18 @@ pub(crate) enum Action {
         repo: String,
         look: String,
     },
+    ReshadeTune {
+        repo: String,
+        id: String,
+        value: f64,
+    },
+    ReshadePerformance {
+        repo: String,
+        on: bool,
+    },
+    ReshadeRepair {
+        repo: String,
+    },
     ViceMods {
         #[serde(default)]
         refresh: bool,
@@ -1743,6 +1755,10 @@ impl App {
             Action::ApplyAutoTune { repo, beauty } => {
                 self.apply_auto_tune(&repo, beauty)?;
                 self.get_card_files(&ctx);
+                if self.nv_cache_offered(&repo) {
+                    let p = self.project(&repo)?;
+                    self.start(&ctx, p, Kind::NvCache);
+                }
                 self.auto_tune_view(&repo, beauty)?
             }
             Action::UndoAutoTune { repo } => self.undo_auto_tune(&repo)?,
@@ -2268,6 +2284,18 @@ impl App {
             }
             Action::ReshadeLook { repo, look } => {
                 self.reshade_set_look(&repo, &look)?;
+                Value::Null
+            }
+            Action::ReshadeTune { repo, id, value } => {
+                self.reshade_tune(&repo, &id, value)?;
+                Value::Null
+            }
+            Action::ReshadePerformance { repo, on } => {
+                self.reshade_performance(&repo, on)?;
+                Value::Null
+            }
+            Action::ReshadeRepair { repo } => {
+                self.reshade_repair(&repo)?;
                 Value::Null
             }
             Action::ViceMods { refresh } => {
@@ -2892,7 +2920,19 @@ impl App {
             "fits": crate::auto_tune::fits(&facts, hdr),
             "look": look,
             "files": self.card_files_view(),
+            "nvidia_cache": self.nv_cache_offered(repo),
         }))
+    }
+
+    fn nv_cache_offered(&self, repo: &str) -> bool {
+        let hardware = self.hardware();
+        hardware.windows
+            && hardware
+                .gpus
+                .iter()
+                .any(|(vendor, _)| *vendor == Some("nvidia"))
+            && crate::nv_heap::driver_present()
+            && self.tune_inputs(repo).is_ok_and(|inputs| inputs.larp)
     }
 
     fn runtime_ports(&self) -> Vec<std::path::PathBuf> {

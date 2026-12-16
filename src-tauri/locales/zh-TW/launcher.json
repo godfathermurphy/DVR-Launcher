@@ -503,5 +503,15 @@
   "The translation's installer is gone: get it again.": "翻譯安裝程式不見了：請重新取得。",
   "Choose the game folder first: the translation is made in the game's own files.": "請先選擇遊戲資料夾：翻譯會寫入遊戲本身的檔案。",
   "Close the game, the port's own launcher and the translation's installer window first, then try again.": "請先關閉遊戲、移植版自帶的啟動器和翻譯安裝程式視窗，然後再試一次。",
-  "Downloading your graphics card's files": "正在下載你的顯示卡所需的檔案"
+  "Downloading your graphics card's files": "正在下載你的顯示卡所需的檔案",
+  "ReShade's list of effect packages is not loaded yet. Check your connection and try again.": "ReShade 的效果包清單還沒有載入。請檢查網路連線後再試。",
+  "Setting NVIDIA's shader cache size": "正在設定 NVIDIA 著色器快取大小",
+  "NVIDIA shader cache size: Unlimited": "NVIDIA 著色器快取大小：無限制",
+  "Setting the NVIDIA shader cache size failed (see the log)": "設定 NVIDIA 著色器快取大小失敗（查看紀錄）",
+  "This PC has no NVIDIA graphics card, so there is no NVIDIA shader cache to set.": "這台電腦沒有 NVIDIA 顯示卡，所以沒有 NVIDIA 著色器快取可設定。",
+  "The port's program name has characters DVR does not pass to NVIDIA's driver, so the NVIDIA shader cache size was not set.": "移植版的程式名稱包含 DVR 不會傳給 NVIDIA 驅動程式的字元，所以沒有設定快取大小。",
+  "DVR's driver settings helper did not run, so the NVIDIA shader cache size was not set. The log has the reason.": "DVR 的驅動程式設定助手沒有執行，所以沒有設定快取大小。原因在紀錄裡。",
+  "Windows asks for administrator rights once, to set NVIDIA's shader cache size to Unlimited for {programs}": "Windows 會要求一次系統管理員權限，為 {programs} 把 NVIDIA 著色器快取設為無限制",
+  "Setting NVIDIA's shader cache size needs administrator rights, and Windows' prompt was answered No, so nothing was changed.": "設定 NVIDIA 著色器快取大小需要系統管理員權限，而 Windows 的提示選了「否」，所以沒有變更。",
+  "NVIDIA's driver did not take the shader cache size. The log has the reason.": "NVIDIA 驅動程式沒有接受著色器快取大小。原因在紀錄裡。"
 }

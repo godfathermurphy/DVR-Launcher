@@ -503,5 +503,15 @@
   "The translation's installer is gone: get it again.": "Çeviri yükleyicisi silinmiş: yeniden indirin.",
   "Choose the game folder first: the translation is made in the game's own files.": "Önce oyun klasörünü seçin: çeviri oyunun kendi dosyalarına yazılır.",
   "Close the game, the port's own launcher and the translation's installer window first, then try again.": "Önce oyunu, portun kendi başlatıcısını ve çeviri yükleyicisinin penceresini kapatın, sonra yeniden deneyin.",
-  "Downloading your graphics card's files": "Ekran kartınızın dosyaları indiriliyor"
+  "Downloading your graphics card's files": "Ekran kartınızın dosyaları indiriliyor",
+  "ReShade's list of effect packages is not loaded yet. Check your connection and try again.": "ReShade'in efekt paketi listesi henüz yüklenmedi. Bağlantınızı kontrol edip tekrar deneyin.",
+  "Setting NVIDIA's shader cache size": "NVIDIA gölgelendirici önbellek boyutu ayarlanıyor",
+  "NVIDIA shader cache size: Unlimited": "NVIDIA gölgelendirici önbellek boyutu: sınırsız",
+  "Setting the NVIDIA shader cache size failed (see the log)": "NVIDIA gölgelendirici önbellek boyutu ayarlanamadı (günlüğe bakın)",
+  "This PC has no NVIDIA graphics card, so there is no NVIDIA shader cache to set.": "Bu bilgisayarda NVIDIA ekran kartı yok, bu yüzden ayarlanacak bir NVIDIA gölgelendirici önbelleği yok.",
+  "The port's program name has characters DVR does not pass to NVIDIA's driver, so the NVIDIA shader cache size was not set.": "Portun program adında DVR'ın NVIDIA sürücüsüne iletmediği karakterler var, bu yüzden önbellek boyutu ayarlanmadı.",
+  "DVR's driver settings helper did not run, so the NVIDIA shader cache size was not set. The log has the reason.": "DVR'ın sürücü ayarları yardımcısı çalışmadı, bu yüzden önbellek boyutu ayarlanmadı. Nedeni günlükte.",
+  "Windows asks for administrator rights once, to set NVIDIA's shader cache size to Unlimited for {programs}": "Windows, {programs} için NVIDIA gölgelendirici önbelleğini sınırsız yapmak üzere bir kez yönetici izni ister",
+  "Setting NVIDIA's shader cache size needs administrator rights, and Windows' prompt was answered No, so nothing was changed.": "NVIDIA gölgelendirici önbelleğini ayarlamak yönetici izni ister ve Windows sorusuna Hayır dendi, bu yüzden hiçbir şey değişmedi.",
+  "NVIDIA's driver did not take the shader cache size. The log has the reason.": "NVIDIA sürücüsü gölgelendirici önbellek boyutunu kabul etmedi. Nedeni günlükte."
 }

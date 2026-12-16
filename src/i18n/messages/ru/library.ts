@@ -418,6 +418,7 @@ export default {
         sharp: "Чётче",
         vivid: "Ярко",
         cinematic: "Кино",
+        custom: "Свой",
         own: "Мой",
       },
       lookHints: {
@@ -425,6 +426,7 @@ export default {
         sharp: "Contrast Adaptive Sharpening: более чёткие края и текстуры. Использует SweetFX.",
         vivid: "Насыщеннее цвета, чуть больше контраста и лёгкая резкость. Использует SweetFX.",
         cinematic: "Киношные цвета, мягкая виньетка и мелкое зерно. Использует SweetFX.",
+        custom: "Ваша смесь из ползунков ниже. Использует SweetFX.",
         own: "Собственный пресет ReShade: эффекты, которые вы включаете в его меню в игре.",
       },
       lookCredit: "Пресеты из лаунчера Ignition.",

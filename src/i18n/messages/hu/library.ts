@@ -419,6 +419,7 @@ export default {
         sharp: "Élesebb",
         vivid: "Élénk",
         cinematic: "Filmes",
+        custom: "Egyéni",
         own: "Saját",
       },
       lookHints: {
@@ -426,6 +427,7 @@ export default {
         sharp: "Contrast Adaptive Sharpening: élesebb szélek és textúrák. SweetFX-et használ.",
         vivid: "Gazdagabb színek, kicsit több kontraszt és enyhe élesítés. SweetFX-et használ.",
         cinematic: "Filmes színek, lágy vignetta és finom filmszemcse. SweetFX-et használ.",
+        custom: "Saját keverék a lenti csúszkákkal. SweetFX-et használ.",
         own: "A ReShade saját presetje: az effektek, amelyeket a játékban a menüjében kapcsolsz be.",
       },
       lookCredit: "Presetek az Ignition launcherből.",

@@ -93,6 +93,12 @@ impl App {
         let (p, dir) = self.reshade_ready(repo)?;
         let store = reshade_store(&p.repo);
         let latest = reshade::lock(&self.reshade).latest.clone();
+        let required: Vec<Package> = reshade::lock(&self.reshade)
+            .packages
+            .iter()
+            .filter(|package| package.required)
+            .cloned()
+            .collect();
         let work = self.reshade.clone();
         self.reshade_background(
             repo,
@@ -107,7 +113,15 @@ impl App {
                     }
                 };
                 let progress = |bytes: u64| say(downloading("ReShade", bytes));
-                reshade::download_and_install(&dir, &store, &latest, &progress)
+                reshade::download_and_install(&dir, &store, &latest, &progress)?;
+                if reshade::has_standard(&dir) {
+                    return Ok(());
+                }
+                for package in &required {
+                    let progress = |bytes: u64| say(downloading(&package.name, bytes));
+                    reshade::download_package(&dir, &store, package, &progress)?;
+                }
+                Ok(())
             },
         );
         Ok(())
@@ -126,6 +140,79 @@ impl App {
     pub(super) fn reshade_adopt(&mut self, repo: &str) -> Result<(), String> {
         let (p, dir) = self.reshade_ready(repo)?;
         reshade::adopt(&dir, &reshade_store(&p.repo))
+    }
+
+    fn reshade_required(&self, dir: &std::path::Path, store: &std::path::Path) -> Vec<Package> {
+        let have = reshade::state(dir, store);
+        let standard = reshade::has_standard(dir);
+        reshade::lock(&self.reshade)
+            .packages
+            .iter()
+            .filter(|package| {
+                package.required && (!standard || !have.packages.contains(&package.name))
+            })
+            .cloned()
+            .collect()
+    }
+
+    fn reshade_with_required(
+        &self,
+        repo: &str,
+        dir: PathBuf,
+        store: PathBuf,
+        wanted: Vec<Package>,
+        then: impl FnOnce(&std::path::Path, &std::path::Path) -> Result<(), String> + Send + 'static,
+    ) -> Result<(), String> {
+        let mut all = self.reshade_required(&dir, &store);
+        if all.is_empty() && !reshade::has_standard(&dir) && !wanted.is_empty() {
+            return Err(msg_str!(
+                "ReShade's list of effect packages is not loaded yet. Check your connection and try again."
+            )
+            .to_owned());
+        }
+        for package in wanted {
+            if !all.iter().any(|a| a.name == package.name) {
+                all.push(package);
+            }
+        }
+        let first = all.first().map_or_else(String::new, |p| p.name.clone());
+        self.reshade_background(repo, downloading(&first, 0), move |say| {
+            for package in &all {
+                let progress = |bytes: u64| say(downloading(&package.name, bytes));
+                reshade::download_package(&dir, &store, package, &progress)?;
+            }
+            then(&dir, &store)
+        });
+        Ok(())
+    }
+
+    pub(super) fn reshade_tune(&mut self, repo: &str, id: &str, value: f64) -> Result<(), String> {
+        let (p, dir) = self.reshade_ready(repo)?;
+        let store = reshade_store(&p.repo);
+        if reshade::has_standard(&dir)
+            && reshade::state(&dir, &store)
+                .packages
+                .iter()
+                .any(|n| n == reshade::SWEETFX)
+        {
+            return reshade::set_tune(&dir, &store, id, value);
+        }
+        let sweetfx = self.reshade_package(reshade::SWEETFX)?;
+        let id = id.to_owned();
+        self.reshade_with_required(repo, dir, store, vec![sweetfx], move |dir, store| {
+            reshade::set_tune(dir, store, &id, value)
+        })
+    }
+
+    pub(super) fn reshade_performance(&mut self, repo: &str, on: bool) -> Result<(), String> {
+        let (p, dir) = self.reshade_ready(repo)?;
+        reshade::set_performance(&dir, &reshade_store(&p.repo), on)
+    }
+
+    pub(super) fn reshade_repair(&mut self, repo: &str) -> Result<(), String> {
+        let (p, dir) = self.reshade_ready(repo)?;
+        let store = reshade_store(&p.repo);
+        self.reshade_with_required(repo, dir, store, Vec::new(), |_, _| Ok(()))
     }
 
     fn reshade_package(&self, name: &str) -> Result<Package, String> {
@@ -149,29 +236,26 @@ impl App {
             return reshade::remove_package(&dir, &store, name);
         }
         let package = self.reshade_package(name)?;
-        self.reshade_background(repo, downloading(&package.name, 0), move |say| {
-            let progress = |bytes: u64| say(downloading(&package.name, bytes));
-            reshade::download_package(&dir, &store, &package, &progress)
-        });
-        Ok(())
+        self.reshade_with_required(repo, dir, store, vec![package], |_, _| Ok(()))
     }
 
     pub(super) fn reshade_set_look(&mut self, repo: &str, look: &str) -> Result<(), String> {
         let (p, dir) = self.reshade_ready(repo)?;
         let store = reshade_store(&p.repo);
         let have = reshade::state(&dir, &store);
-        if !reshade::look_needs_sweetfx(look) || have.packages.iter().any(|n| n == reshade::SWEETFX)
-        {
+        let sweetfx = have.packages.iter().any(|n| n == reshade::SWEETFX);
+        if !reshade::look_needs_sweetfx(look) || (sweetfx && reshade::has_standard(&dir)) {
             return reshade::set_look(&dir, &store, look);
         }
-        let package = self.reshade_package(reshade::SWEETFX)?;
+        let wanted = if sweetfx {
+            Vec::new()
+        } else {
+            vec![self.reshade_package(reshade::SWEETFX)?]
+        };
         let look = look.to_owned();
-        self.reshade_background(repo, downloading(&package.name, 0), move |say| {
-            let progress = |bytes: u64| say(downloading(&package.name, bytes));
-            reshade::download_package(&dir, &store, &package, &progress)?;
-            reshade::set_look(&dir, &store, &look)
-        });
-        Ok(())
+        self.reshade_with_required(repo, dir, store, wanted, move |dir, store| {
+            reshade::set_look(dir, store, &look)
+        })
     }
 }
 

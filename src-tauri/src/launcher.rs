@@ -1297,6 +1297,7 @@ pub(crate) enum Kind {
     Harness(Box<crate::harness::Scenario>),
     OwnLauncher,
     ShaderHeap,
+    NvCache,
     TakeCache {
         from: PathBuf,
         program: PathBuf,
@@ -3993,6 +3994,7 @@ impl App {
                 Kind::Harness(scenario) => harness_run(&job, &ctx, &p, &mut launch, scenario),
                 Kind::OwnLauncher => open_own_launcher(&job, &ctx, &p),
                 Kind::ShaderHeap => shader_heap_job(&job, &ctx, &p, &launch),
+                Kind::NvCache => nv_cache_job(&job, &ctx, &p, &launch),
                 Kind::TakeCache { from, program, how } => {
                     start_fixes::take_cache_job(&job, &ctx, &p, &launch, from, program, *how)
                 }
@@ -4052,6 +4054,7 @@ impl App {
                                 msg_str!("The project's own launcher is open").into()
                             }
                             Kind::ShaderHeap => msg_str!("NVIDIA shader heap set").into(),
+                            Kind::NvCache => msg_str!("NVIDIA shader cache size: Unlimited").into(),
                             Kind::TakeCache {
                                 how: start_fixes::How::Move,
                                 ..
@@ -4087,6 +4090,10 @@ impl App {
                                 msg_str!("Setting the NVIDIA shader heap failed (see the log)")
                                     .into()
                             }
+                            Kind::NvCache => msg_str!(
+                                "Setting the NVIDIA shader cache size failed (see the log)"
+                            )
+                            .into(),
                             Kind::TakeCache { .. } => e.clone(),
                             _ => msg_str!("Failed").into(),
                         };
@@ -10116,6 +10123,100 @@ fn heap_wanted(want: crate::nv_heap::Want) -> String {
             "at least {mb} MB; a program without a profile goes into \"{}\"",
             crate::nv_heap::SIZED_PROFILE
         ),
+        crate::nv_heap::Want::Cache => format!(
+            "unlimited, {:#010X}; a program without a profile goes into \"{}\"",
+            crate::nv_heap::CACHE_UNLIMITED,
+            crate::nv_heap::PROFILE
+        ),
+    }
+}
+
+fn nv_cache_job(job: &Arc<Mutex<Job>>, ctx: &Ctx, p: &Project, l: &Launch) -> Result<(), String> {
+    stage(job, ctx, msg_str!("Setting NVIDIA's shader cache size"));
+    if !cfg!(windows) || !has_nvidia(l) || !crate::nv_heap::driver_present() {
+        return Err(msg!(
+            "This PC has no NVIDIA graphics card, so there is no NVIDIA shader cache to set."
+        ));
+    }
+    let exe = project_exe(p)?;
+    let core = match crate::arabic::prepare(&exe, &l.game_dir)? {
+        crate::arabic::Arabic::Plain => None,
+        crate::arabic::Arabic::Core(core) | crate::arabic::Arabic::Made { core, .. } => Some(core),
+    };
+    let say = |line: String| job.lock().unwrap().log.push(line);
+    let names =
+        crate::nv_heap::checked_names(&heap_programs(&exe, core.as_deref(), HeapAsk::Player))
+            .map_err(|error| {
+                say(format!(
+                    "DVR does not pass this program name to NVIDIA's driver: {error}"
+                ));
+                msg!("The port's program name has characters DVR does not pass to NVIDIA's driver, so the NVIDIA shader cache size was not set.")
+            })?;
+    let shown = names.join(" and ");
+    let want = crate::nv_heap::Want::Cache;
+    let args = crate::nv_heap::command_args(want, &names);
+    say(format!(
+        "Setting NVIDIA's shader cache size for {shown} in its own driver profile, not for other games (setting {:#010X}, {}).",
+        want.setting(),
+        heap_wanted(want)
+    ));
+    let (first, ended) = heap_helper(&args).map_err(|error| {
+        say(format!("DVR's driver settings helper did not run: {error}"));
+        msg!("DVR's driver settings helper did not run, so the NVIDIA shader cache size was not set. The log has the reason.")
+    })?;
+    let outcome = if crate::nv_heap::needs_administrator(&first) {
+        say(format!(
+            "NVIDIA's driver needs administrator rights to change {shown}'s profile, so DVR asks Windows once."
+        ));
+        let programs = names.join(", ");
+        stage(
+            job,
+            ctx,
+            &msg!("Windows asks for administrator rights once, to set NVIDIA's shader cache size to Unlimited for {programs}"),
+        );
+        let me = std::env::current_exe().map_err(|error| error.to_string())?;
+        let mut c = Command::new(&me);
+        c.args(&args);
+        match crate::platform::run_elevated(&c, |_| {}) {
+            Ok(status) => crate::nv_heap::outcome(status.code()),
+            Err(crate::elevation::NotRun::Refused) => {
+                return Err(msg!("Setting NVIDIA's shader cache size needs administrator rights, and Windows' prompt was answered No, so nothing was changed."));
+            }
+            Err(not) => {
+                say(format!(
+                    "Windows did not start {} as administrator: {not:?}",
+                    me.display()
+                ));
+                return Err(not.say(&shown_name(&me)));
+            }
+        }
+    } else {
+        first
+    };
+    match outcome {
+        crate::nv_heap::Outcome::Set => {
+            say(format!(
+                "NVIDIA's shader cache size for {shown} is now Unlimited."
+            ));
+            Ok(())
+        }
+        crate::nv_heap::Outcome::AlreadyOn => {
+            say(format!(
+                "NVIDIA's shader cache size for {shown} was already Unlimited."
+            ));
+            Ok(())
+        }
+        crate::nv_heap::Outcome::NotNvidia => Err(msg!(
+            "This PC has no NVIDIA graphics card, so there is no NVIDIA shader cache to set."
+        )),
+        other => {
+            say(format!(
+                "DVR's driver settings helper ended with {ended} ({other:?})."
+            ));
+            Err(msg!(
+                "NVIDIA's driver did not take the shader cache size. The log has the reason."
+            ))
+        }
     }
 }
 
@@ -10165,7 +10266,7 @@ fn set_shader_heap(
             "{} sets the NVIDIA shader heap with `{subcommand} --mb`. DVR writes the same driver setting, {mb} MB, with its own code, so the build never runs as administrator.",
             exe.display()
         ),
-        (true, crate::nv_heap::Want::Bit) => format!(
+        (true, crate::nv_heap::Want::Bit | crate::nv_heap::Want::Cache) => format!(
             "{} turns on the NVIDIA driver's larger shader heap with `{subcommand}`. DVR writes the same driver setting with its own code, so the build never runs as administrator.",
             exe.display()
         ),
@@ -10210,7 +10311,7 @@ fn heap_through_dvr(
     let say = |line: String| job.lock().unwrap().log.push(line);
     say(format!(
         "Reading NVIDIA's driver settings for {shown} first, without administrator rights (setting {:#010X}, {}).",
-        crate::nv_heap::SETTING,
+        want.setting(),
         heap_wanted(want)
     ));
     let (first, ended) = heap_helper(&args).map_err(|error| {

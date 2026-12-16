@@ -419,6 +419,7 @@ export default {
         sharp: "واضح‌تر",
         vivid: "پررنگ",
         cinematic: "سینمایی",
+        custom: "سفارشی",
         own: "مال خودم",
       },
       lookHints: {
@@ -426,6 +427,7 @@ export default {
         sharp: "Contrast Adaptive Sharpening: لبه‌ها و بافت‌های واضح‌تر. از SweetFX استفاده می‌کند.",
         vivid: "رنگ‌های غنی‌تر، کمی کنتراست بیشتر و وضوح ملایم. از SweetFX استفاده می‌کند.",
         cinematic: "رنگ‌های فیلم‌گونه، یک وینیت نرم و دانه‌های ریز فیلم. از SweetFX استفاده می‌کند.",
+        custom: "ترکیب خودتان با لغزنده‌های پایین. از SweetFX استفاده می‌کند.",
         own: "پریست خود ReShade: افکت‌هایی که در منوی آن داخل بازی روشن می‌کنید.",
       },
       lookCredit: "پریست‌ها از لانچر Ignition.",

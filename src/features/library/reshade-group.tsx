@@ -8,8 +8,9 @@ import { Switch } from "@/components/ui/switch"
 import { useT } from "@/i18n"
 import { run } from "@/lib/store"
 import type { Project, ReshadeLook, ReshadeView } from "@/lib/types"
+import { ReshadeTuning } from "./reshade-tuning"
 
-const LOOKS: ReshadeLook[] = ["none", "sharp", "vivid", "cinematic", "own"]
+const LOOKS: ReshadeLook[] = ["none", "sharp", "vivid", "cinematic", "custom", "own"]
 
 export function ReshadeGroup({ project: p, openPackages }: { project: Project; openPackages(): void }) {
   const t = useT()
@@ -148,6 +149,11 @@ export function ReshadeGroup({ project: p, openPackages }: { project: Project; o
           </>
         )}
       </Group>
+      {r.installed && (
+        <div className="rounded-xl bg-white/[0.035] p-4">
+          <ReshadeTuning p={p} r={r} />
+        </div>
+      )}
       {status}
     </div>
   )

@@ -252,6 +252,7 @@ function BestSettingsDialog({ p, onClose, onChanged, beauty = false }: { p: Proj
                   <Line label={t("dvr.tune.console")} to={view.series_s ? "Series S" : "Series X"} why={t(`dvr.tune.why.${view.series_s ? "seriesS" : "seriesX"}`)} />
                 )}
                 {view.budget_forced && phase === "review" && <Line label={t("dvr.tune.budget")} to={t("dvr.tune.budgetAuto")} why={t("dvr.tune.why.budgetAuto")} />}
+                {view.nvidia_cache && phase === "review" && <Line label={t("dvr.tune.nvCache")} to={t("dvr.tune.nvCacheTo")} why={t("dvr.tune.nvCacheWhy")} />}
                 {phase === "review" && changes.length === 0 && !view.budget_forced && !lookTo && <p className="text-[13px] text-fg-2">{t("dvr.tune.nothing")}</p>}
                 {phase === "review" && lookTo && <Line label={t("dvr.tune.look")} to={t(`dvr.modsHub.reshade.looks.${lookTo}`)} why={t(`dvr.tune.lookWhy.${lookTo}`)} />}
                 {phase === "review" && changes.length > 0 && (

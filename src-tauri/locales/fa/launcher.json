@@ -503,5 +503,15 @@
   "The translation's installer is gone: get it again.": "نصب‌کنندهٔ ترجمه دیگر نیست: دوباره دریافتش کنید.",
   "Choose the game folder first: the translation is made in the game's own files.": "اول پوشهٔ بازی را انتخاب کنید: ترجمه در خود فایل‌های بازی اعمال می‌شود.",
   "Close the game, the port's own launcher and the translation's installer window first, then try again.": "اول بازی، لانچر خود پورت و پنجرهٔ نصب‌کنندهٔ ترجمه را ببندید و دوباره امتحان کنید.",
-  "Downloading your graphics card's files": "در حال دانلود فایل‌های کارت گرافیک شما"
+  "Downloading your graphics card's files": "در حال دانلود فایل‌های کارت گرافیک شما",
+  "ReShade's list of effect packages is not loaded yet. Check your connection and try again.": "فهرست بسته‌های جلوهٔ ReShade هنوز بارگذاری نشده است. اتصال خود را بررسی کنید و دوباره تلاش کنید.",
+  "Setting NVIDIA's shader cache size": "در حال تنظیم اندازهٔ کش شیدر NVIDIA",
+  "NVIDIA shader cache size: Unlimited": "اندازهٔ کش شیدر NVIDIA: نامحدود",
+  "Setting the NVIDIA shader cache size failed (see the log)": "تنظیم اندازهٔ کش شیدر NVIDIA انجام نشد (گزارش را ببینید)",
+  "This PC has no NVIDIA graphics card, so there is no NVIDIA shader cache to set.": "این سیستم کارت گرافیک NVIDIA ندارد، پس کش شیدر NVIDIA برای تنظیم نیست.",
+  "The port's program name has characters DVR does not pass to NVIDIA's driver, so the NVIDIA shader cache size was not set.": "نام برنامهٔ پورت نویسه‌هایی دارد که DVR به درایور NVIDIA نمی‌دهد، پس اندازهٔ کش تنظیم نشد.",
+  "DVR's driver settings helper did not run, so the NVIDIA shader cache size was not set. The log has the reason.": "دستیار تنظیمات درایور DVR اجرا نشد، پس اندازهٔ کش تنظیم نشد. دلیل در گزارش است.",
+  "Windows asks for administrator rights once, to set NVIDIA's shader cache size to Unlimited for {programs}": "ویندوز یک بار دسترسی مدیر می‌خواهد تا اندازهٔ کش شیدر NVIDIA برای {programs} نامحدود شود",
+  "Setting NVIDIA's shader cache size needs administrator rights, and Windows' prompt was answered No, so nothing was changed.": "تنظیم اندازهٔ کش شیدر NVIDIA دسترسی مدیر می‌خواهد و به پرسش ویندوز «خیر» پاسخ داده شد، پس چیزی تغییر نکرد.",
+  "NVIDIA's driver did not take the shader cache size. The log has the reason.": "درایور NVIDIA اندازهٔ کش شیدر را نپذیرفت. دلیل در گزارش است."
 }

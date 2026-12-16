@@ -101,6 +101,7 @@ export interface AutoTuneView {
   look?: "sharp" | "vivid" | null
   own_settings?: string | null
   files?: CardFile[]
+  nvidia_cache?: boolean
 }
 export type ProblemGroup = "agility" | "driver" | "device" | "memory" | "game_files" | "cache" | "permissions" | "heap" | "own_launcher" | "macos" | "crash" | "unknown"
 export interface JobProblem {
@@ -1112,6 +1113,9 @@ export type Action =
   | { type: "reshade_adopt"; repo: string }
   | { type: "reshade_package"; repo: string; name: string; on: boolean }
   | { type: "reshade_look"; repo: string; look: ReshadeLook }
+  | { type: "reshade_tune"; repo: string; id: string; value: number }
+  | { type: "reshade_performance"; repo: string; on: boolean }
+  | { type: "reshade_repair"; repo: string }
   | { type: "get_nvidia_files" }
   | { type: "set_fsr_dll"; path: string | null }
   | { type: "set_mac_runner"; runner: MacRunnerChoice }
@@ -1187,7 +1191,14 @@ export interface CommunityView {
   classes: { gpu: string; rows: BenchBucket[] }[]
 }
 
-export type ReshadeLook = "none" | "sharp" | "vivid" | "cinematic" | "own"
+export type ReshadeLook = "none" | "sharp" | "vivid" | "cinematic" | "custom" | "own"
+export interface ReshadeTune {
+  id: string
+  value: number
+  min: number
+  max: number
+  step: number
+}
 
 export interface ReshadePackage {
   name: string
@@ -1208,6 +1219,10 @@ export interface ReshadeView {
   missing: boolean
   look: ReshadeLook
   packages: string[]
+  performance?: boolean
+  repair?: boolean
+  failed_effects?: string[]
+  tune?: ReshadeTune[] | null
   latest: string | null
   update: boolean
   checked: boolean

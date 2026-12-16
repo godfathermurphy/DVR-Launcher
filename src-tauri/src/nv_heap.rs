@@ -2,6 +2,9 @@ pub(crate) const FLAG: &str = "--nv-shader-heap";
 pub(crate) const SIZE_FLAG: &str = "--mb";
 pub(crate) const SIZES_MB: [u32; 2] = [1024, 2048];
 pub(crate) const SETTING: u32 = 0x001A_BC0F;
+pub(crate) const CACHE_FLAG: &str = "--cache-unlimited";
+pub(crate) const CACHE_SETTING: u32 = 0x00AC_8497;
+pub(crate) const CACHE_UNLIMITED: u32 = 0xFFFF_FFFF;
 pub(crate) const HEAP_BIT: u32 = 0x4000_0000;
 pub(crate) const PROFILE: &str = "larp";
 pub(crate) const SIZED_PROFILE: &str = "Larp (shader heap)";
@@ -36,13 +39,21 @@ pub(crate) enum Outcome {
 pub(crate) enum Want {
     Bit,
     Size(u32),
+    Cache,
 }
 
 impl Want {
+    pub(crate) fn setting(self) -> u32 {
+        match self {
+            Want::Bit | Want::Size(_) => SETTING,
+            Want::Cache => CACHE_SETTING,
+        }
+    }
+
     #[cfg(any(windows, test))]
     fn profile(self) -> &'static str {
         match self {
-            Want::Bit => PROFILE,
+            Want::Bit | Want::Cache => PROFILE,
             Want::Size(_) => SIZED_PROFILE,
         }
     }
@@ -58,14 +69,17 @@ impl Want {
                     _ => (bytes, true),
                 }
             }
+            Want::Cache => (CACHE_UNLIMITED, current != Some(CACHE_UNLIMITED)),
         }
     }
 }
 
 pub(crate) fn command_args(want: Want, names: &[String]) -> Vec<String> {
     let mut args = vec![FLAG.to_owned()];
-    if let Want::Size(mb) = want {
-        args.extend([SIZE_FLAG.to_owned(), mb.to_string()]);
+    match want {
+        Want::Size(mb) => args.extend([SIZE_FLAG.to_owned(), mb.to_string()]),
+        Want::Cache => args.push(CACHE_FLAG.to_owned()),
+        Want::Bit => {}
     }
     args.extend(names.iter().cloned());
     args
@@ -84,6 +98,7 @@ pub(crate) fn run_if_asked(args: &[String]) -> Option<i32> {
 pub(crate) fn asked(args: &[String]) -> Result<(Want, Vec<String>), String> {
     let (want, names) = match args {
         [flag, mb, names @ ..] if flag == SIZE_FLAG => (Want::Size(size(mb)?), names),
+        [flag, names @ ..] if flag == CACHE_FLAG => (Want::Cache, names),
         names => (Want::Bit, names),
     };
     Ok((want, checked_names(names)?))
@@ -431,7 +446,7 @@ mod drs {
             let set: SetSetting = self.function(SET_SETTING)?;
             let mut now = zeroed::<Setting>();
             now.version = SETTING_VERSION;
-            let current = match get(session, profile, super::SETTING, &mut *now) {
+            let current = match get(session, profile, want.setting(), &mut *now) {
                 OK if now.kind == DWORD_TYPE => Some(now.current[0]),
                 OK => return Err(DATATYPE_MISMATCH),
                 SETTING_NOT_FOUND => None,
@@ -443,7 +458,7 @@ mod drs {
             }
             let mut wanted = zeroed::<Setting>();
             wanted.version = SETTING_VERSION;
-            wanted.id = super::SETTING;
+            wanted.id = want.setting();
             wanted.kind = DWORD_TYPE;
             wanted.current[0] = value;
             check(set(session, profile, &mut *wanted))?;
@@ -542,7 +557,13 @@ mod tests {
         ] {
             assert!(asked(&names(bad)).is_err(), "{bad:?}");
         }
-        for want in [Want::Bit, Want::Size(1024), Want::Size(2048)] {
+        assert_eq!(
+            asked(&names(&["--cache-unlimited", "vodka.exe"])),
+            Ok((Want::Cache, names(&["vodka.exe"])))
+        );
+        assert!(asked(&names(&["--cache-unlimited"])).is_err());
+        assert!(asked(&names(&["--cache-unlimited", "C:\\x\\vodka.exe"])).is_err());
+        for want in [Want::Bit, Want::Size(1024), Want::Size(2048), Want::Cache] {
             let line = command_args(want, &both);
             assert_eq!(line[0], FLAG);
             assert_eq!(asked(&line[1..]), Ok((want, both.clone())));
@@ -574,6 +595,18 @@ mod tests {
         assert_eq!(Want::Bit.value(Some(0x4000_0000)), (0x4000_0000, false));
         assert_eq!(Want::Bit.profile(), PROFILE);
         assert_eq!(Want::Size(2048).profile(), "Larp (shader heap)");
+    }
+
+    #[test]
+    fn the_shader_cache_is_set_to_unlimited_in_the_ports_own_profile() {
+        assert_eq!(CACHE_SETTING, 0x00AC_8497);
+        assert_eq!(Want::Cache.setting(), CACHE_SETTING);
+        assert_eq!(Want::Bit.setting(), SETTING);
+        assert_eq!(Want::Size(1024).setting(), SETTING);
+        assert_eq!(Want::Cache.profile(), PROFILE);
+        assert_eq!(Want::Cache.value(None), (0xFFFF_FFFF, true));
+        assert_eq!(Want::Cache.value(Some(0x4000)), (0xFFFF_FFFF, true));
+        assert_eq!(Want::Cache.value(Some(0xFFFF_FFFF)), (0xFFFF_FFFF, false));
     }
 
     #[test]

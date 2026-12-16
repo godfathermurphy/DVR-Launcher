@@ -421,6 +421,7 @@ export default {
         "sharp": "Schärfer",
         "vivid": "Lebendig",
         "cinematic": "Filmisch",
+        "custom": "Eigene",
         "own": "Mein eigener",
       },
       "lookHints": {
@@ -428,6 +429,7 @@ export default {
         "sharp": "Contrast Adaptive Sharpening: schärfere Kanten und Texturen. Nutzt SweetFX.",
         "vivid": "Kräftigere Farben, etwas mehr Kontrast und leichte Schärfe. Nutzt SweetFX.",
         "cinematic": "Filmische Farben, eine sanfte Vignette und feines Filmkorn. Nutzt SweetFX.",
+        "custom": "Deine eigene Mischung aus den Reglern unten. Nutzt SweetFX.",
         "own": "ReShades eigenes Preset: die Effekte, die du im Spiel in seinem Menü einschaltest.",
       },
       "lookCredit": "Presets aus dem Ignition-Launcher.",
