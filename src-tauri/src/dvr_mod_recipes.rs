@@ -395,6 +395,24 @@ pub(crate) fn pick_index(
     skip: &[String],
     family: Option<Family>,
 ) -> Option<usize> {
+    pick_all(names, patterns, skip, family, None)
+        .first()
+        .copied()
+}
+
+fn named_after(name: &str, repo: &str) -> bool {
+    let words = tokens(name).concat();
+    let wanted: Vec<String> = tokens(repo).into_iter().filter(|t| t.len() >= 3).collect();
+    !wanted.is_empty() && wanted.iter().all(|w| words.contains(w.as_str()))
+}
+
+pub(crate) fn pick_all(
+    names: &[&str],
+    patterns: &[String],
+    skip: &[String],
+    family: Option<Family>,
+    repo: Option<&str>,
+) -> Vec<usize> {
     let mut ranked: Vec<(usize, usize)> = Vec::new();
     for (at, name) in names.iter().enumerate() {
         if skipped(name, skip) {
@@ -425,8 +443,12 @@ pub(crate) fn pick_index(
             }
         }
     }
+    let mut ranked: Vec<(bool, usize, usize)> = ranked
+        .into_iter()
+        .map(|(rank, at)| (repo.is_some_and(|r| !named_after(names[at], r)), rank, at))
+        .collect();
     ranked.sort();
-    ranked.first().map(|(_, at)| *at)
+    ranked.into_iter().map(|(_, _, at)| at).collect()
 }
 
 pub(crate) fn version_key(tag: &str) -> Vec<u64> {
@@ -811,6 +833,45 @@ mod tests {
         );
         let mixed = ["Mod-source.zip", "Mod.asi", "Mod-v2.zip", "Mod-debug.zip"];
         assert_eq!(at(&mixed, Family::Larp).as_deref(), Some("Mod-v2.zip"));
+        let store = [
+            "control_lab.zip",
+            "home_panel.zip",
+            "iFruit-Devkit.zip",
+            "ifruit_store.dll",
+            "SHA256SUMS.txt",
+        ];
+        let order = pick_all(
+            &store,
+            &generic,
+            &[],
+            Some(Family::Larp),
+            Some("iFruit-Store"),
+        );
+        assert_eq!(
+            store[order[0]], "ifruit_store.dll",
+            "the file named after the mod comes first"
+        );
+        assert_eq!(order.len(), 4);
+        let ghst = [
+            "ghst-previews.zip",
+            "ghst-trainer-v0.5.9.zip",
+            "ghst-trainer.dll",
+        ];
+        let order = pick_all(
+            &ghst,
+            &generic,
+            &[],
+            Some(Family::Vodka),
+            Some("ghst-trainer"),
+        );
+        assert_eq!(
+            order.iter().map(|i| ghst[*i]).collect::<Vec<_>>(),
+            [
+                "ghst-trainer-v0.5.9.zip",
+                "ghst-trainer.dll",
+                "ghst-previews.zip"
+            ]
+        );
         let only_mac = ["Mod-macos-arm64.zip"];
         assert_eq!(at(&only_mac, Family::Larp), None);
         assert!(names_family("worldsmith-larp2.zip", Family::Larp));

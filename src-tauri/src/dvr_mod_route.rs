@@ -37,7 +37,36 @@ const CONFIG: &[&str] = &[
     "ini", "json", "cfg", "toml", "yaml", "yml", "txt", "xml", "dat", "bin",
 ];
 const DOCS: &[&str] = &[
-    "md", "pdf", "html", "htm", "url", "lnk", "pdb", "lib", "h", "hpp", "sha256", "sig",
+    "md", "pdf", "html", "htm", "url", "lnk", "pdb", "lib", "h", "hpp", "sha256", "sig", "c", "cc",
+    "cpp", "cs", "rs", "csproj", "sln", "vcxproj",
+];
+const RUNTIME_DLLS: &[&str] = &[
+    "python3",
+    "libcrypto",
+    "libssl",
+    "libffi",
+    "d3d12core",
+    "d3d12sdklayers",
+    "vcruntime",
+    "msvcp",
+    "qt5",
+    "qt6",
+    "sdl2",
+    "sdl3",
+    "nvngx_",
+    "dxcompiler",
+    "dxil",
+    "libgcc",
+    "libstdc++",
+];
+const VISE_OWN: &[&str] = &[
+    "vise-luau.asi",
+    "vise-menu.asi",
+    "vise-mnk.asi",
+    "vise-vfs.asi",
+    "vise_core.dll",
+    "xinput1_4.dll",
+    "vise-bundle.json",
 ];
 const JUNK: &[&str] = &[
     "__macosx",
@@ -91,6 +120,34 @@ fn is_doc(name: &str) -> bool {
 
 fn is_image(name: &str) -> bool {
     ["png", "jpg", "jpeg", "gif", "webp", "bmp", "ico", "svg"].contains(&ext(name).as_str())
+}
+
+fn runtime_dll(name: &str) -> bool {
+    let lower = leaf(name).to_ascii_lowercase();
+    ext(name) == "dll" && RUNTIME_DLLS.iter().any(|w| lower.starts_with(w))
+}
+
+const HELPERS: &[&str] = &[
+    "python",
+    "pythonw",
+    "ffmpeg",
+    "ffprobe",
+    "node",
+    "java",
+    "javaw",
+    "unins000",
+    "crashpad_handler",
+    "updater",
+    "update",
+    "7z",
+    "curl",
+    "vc_redist.x64",
+];
+
+fn app_name(name: &str) -> bool {
+    let lower = leaf(name).to_ascii_lowercase();
+    let stem = lower.strip_suffix(".exe").unwrap_or(&lower);
+    ext(name) == "exe" && !installer_name(name) && !HELPERS.contains(&stem)
 }
 
 fn installer_name(name: &str) -> bool {
@@ -334,7 +391,7 @@ pub(crate) fn zip(entries: &[Entry], family: Family) -> Result<Route, String> {
             match head.to_ascii_lowercase().as_str() {
                 "mods" | "mod"
                     if !SCRIPTS.contains(&ext(rest).as_str())
-                        && !(first_dir(rest).is_none() && is_doc(rest)) =>
+                        && !(first_dir(rest).is_none() && (is_doc(rest) || ext(rest) == "exe")) =>
                 {
                     put(&mut places, orig, Dest::Mods, rest.to_owned())
                 }
@@ -365,9 +422,15 @@ pub(crate) fn zip(entries: &[Entry], family: Family) -> Result<Route, String> {
                     "luau" => put(&mut places, orig, Dest::Vise, format!("scripts/{rel}")),
                     _ => dropped.push(rel.clone()),
                 }
-            } else if ["docs", "src", "tests", "examples", "sdk"]
-                .iter()
-                .any(|d| top_is(rel, d))
+            } else if [
+                "docs", "src", "tests", "examples", "sdk", "licenses", "license",
+            ]
+            .iter()
+            .any(|d| top_is(rel, d))
+                || VISE_OWN
+                    .iter()
+                    .any(|own| leaf(rel).eq_ignore_ascii_case(own))
+                || is_doc(rel)
             {
                 dropped.push(rel.clone());
             } else {
@@ -375,6 +438,25 @@ pub(crate) fn zip(entries: &[Entry], family: Family) -> Result<Route, String> {
             }
         }
         needs.push(need("vise"));
+    } else if code_anywhere
+        && !rels.iter().any(|(_, r)| ext(r) == "asi")
+        && rels.iter().any(|(_, r)| {
+            app_name(r) && (first_dir(r).is_none() || rels.iter().any(|(_, d)| runtime_dll(d)))
+        })
+    {
+        let app = rels
+            .iter()
+            .filter(|(_, r)| app_name(r))
+            .min_by_key(|(_, r)| (r.matches('/').count(), r.len()));
+        if let Some((orig, _)) = app {
+            kind = Kind::Tool;
+            run = Some(orig.clone());
+        }
+    } else if code_anywhere
+        && rels.iter().any(|(_, r)| runtime_dll(r))
+        && !rels.iter().any(|(_, r)| ext(r) == "asi")
+    {
+        return Err("nothing".into());
     } else if code_anywhere {
         let mut base: Option<String> = None;
         for (_, rel) in rels
@@ -450,7 +532,7 @@ pub(crate) fn zip(entries: &[Entry], family: Family) -> Result<Route, String> {
             .or_else(|| {
                 programs
                     .iter()
-                    .filter(|(_, r)| ext(r) == "exe")
+                    .filter(|(_, r)| app_name(r))
                     .min_by_key(|(_, r)| r.matches('/').count())
             });
         let Some((orig, rel)) = chosen else {
@@ -490,18 +572,17 @@ fn shared_dir(a: &str, b: &str) -> String {
 }
 
 fn hand_vicehook_to_its_own_recipe(route: &mut Route) {
-    let bundled = route
-        .places
-        .iter()
-        .any(|p| p.to == Dest::Mods && leaf(&p.rel).eq_ignore_ascii_case("ViceHook.dll"));
+    let bundled = route.places.iter().any(|p| {
+        matches!(p.to, Dest::Mods | Dest::Exe | Dest::Root)
+            && leaf(&p.rel).eq_ignore_ascii_case("ViceHook.dll")
+    });
     if !bundled {
         return;
     }
     let drop = |p: &Placed| {
         let name = leaf(&p.rel);
-        (p.to == Dest::Mods
-            && (name.eq_ignore_ascii_case("ViceHook.dll")
-                || name.eq_ignore_ascii_case("ViceMenu.asi")))
+        name.eq_ignore_ascii_case("ViceHook.dll")
+            || name.eq_ignore_ascii_case("ViceMenu.asi")
             || (p.to == Dest::Exe && name.eq_ignore_ascii_case("xinput1_4.dll"))
     };
     let (gone, kept): (Vec<Placed>, Vec<Placed>) = route.places.drain(..).partition(|p| drop(p));
@@ -892,6 +973,92 @@ mod tests {
                 .places
                 .len(),
             1
+        );
+    }
+
+    #[test]
+    fn an_app_with_its_own_runtime_never_lands_in_the_mods_folder() {
+        let r = zip(
+            &list(&[
+                "SaveGarage/SaveGarage.exe",
+                "SaveGarage/python3.dll",
+                "SaveGarage/libcrypto-3.dll",
+            ]),
+            Family::Larp,
+        )
+        .unwrap();
+        assert_eq!(
+            (r.kind, r.run.as_deref()),
+            (Kind::Tool, Some("SaveGarage/SaveGarage.exe"))
+        );
+        assert!(r.places.is_empty());
+        let r = zip(
+            &list(&[
+                "Pocket.exe",
+                "bin/D3D12/D3D12Core.dll",
+                "bin/dlss/nvngx_dlss.dll",
+            ]),
+            Family::Vodka,
+        )
+        .unwrap();
+        assert_eq!(r.kind, Kind::Tool);
+        assert_eq!(
+            zip(
+                &list(&["runtime/python3.dll", "runtime/x.dll"]),
+                Family::Larp
+            )
+            .unwrap_err(),
+            "nothing"
+        );
+        let r = zip(
+            &list(&["Pack/Mod.asi", "Pack/Configurator.exe"]),
+            Family::Larp,
+        )
+        .unwrap();
+        assert_eq!(
+            placed(&r),
+            [(Dest::Mods, "Mod.asi".into())],
+            "an .asi mod with a helper program is still a mod"
+        );
+        let r = zip(
+            &list(&["Riptide/bin/ViceHook.dll", "Riptide/mods/Riptide.asi"]),
+            Family::Larp,
+        )
+        .unwrap();
+        assert_eq!(placed(&r), [(Dest::Mods, "Riptide.asi".into())]);
+        assert!(r.needs.iter().any(|n| n.id == "vicehook"));
+        let r = zip(
+            &list(&[
+                "plugins/Police.asi",
+                "plugins/vise-luau.asi",
+                "licenses/VISE.txt",
+                "scripts/police.luau",
+            ]),
+            Family::Vodka,
+        )
+        .unwrap();
+        assert_eq!(
+            placed(&r),
+            [
+                (Dest::Vise, "plugins/Police.asi".into()),
+                (Dest::Vise, "scripts/police.luau".into())
+            ]
+        );
+        let r = zip(
+            &list(&[
+                "Pack/Mod.dll",
+                "Pack/setup/Setup.cs",
+                "Pack/assets/logo.png",
+            ]),
+            Family::Larp,
+        )
+        .unwrap();
+        assert_eq!(
+            placed(&r),
+            [
+                (Dest::Mods, "Mod.dll".into()),
+                (Dest::Mods, "assets/logo.png".into())
+            ]
         );
     }
 

@@ -676,6 +676,7 @@ fn is_adult(words: &str) -> bool {
 fn unlocks_paid_content(words: &str) -> bool {
     let words = words.to_lowercase();
     PAID_UNLOCKS.iter().any(|w| words.contains(w))
+        || (words.contains("unlock") && has_word(&words, &["ued", "vvc"]))
 }
 
 const MAC_ONLY: &[&str] = &["macos", "apple silicon", "metal", " mac "];
@@ -1339,6 +1340,7 @@ fn portwatch_mods_join_the_library_without_launchers_or_unlockers() {
         {"id":"speedo","name":"Speedometer","repo":"larbob1/Lards-Speedometer-","category":"other","works":[{"build":"vodka","name":"vodka","yes":3,"n":4},{"build":"cnf","name":"LarpCity","yes":0,"n":1}],"gh":{"lead":"A customizable speedometer for vehicles.","licence":"MIT","pushedAt":"2026-12-11T19:38:03Z","release":{"tag":"v0.8.0"}}},
         {"id":"lnch","name":"Some Launcher","repo":"a/b","category":"launchers","gh":{}},
         {"id":"paid","name":"Ultimate Edition unlocker","repo":"c/d","category":"fun","gh":{}},
+        {"id":"ued","name":"VI Larp UED VVC Unlocker","repo":"q/u","category":"other","gh":{"description":"Windows installer with backup and restore."}},
         {"id":"evil","name":"Evil","repo":"x/../../y","category":"fun","gh":{}},
         {"id":"gl","name":"Trainer","repo":"g/h","repoUrl":"https://gitlab.com/g/h","category":"menus","gh":{"description":"Trainer"}},
         {"id":"hid","name":"Hidden","repo":"e/f","category":"fun","hidden":true,"gh":{}},

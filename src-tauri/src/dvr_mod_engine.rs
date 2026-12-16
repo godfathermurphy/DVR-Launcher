@@ -359,6 +359,7 @@ fn prepare(target: &Target, port: &Port) -> Result<Prepared, String> {
         Err(error) => return Err(error),
     };
     let names: Vec<&str> = release.assets.iter().map(|a| a.name.as_str()).collect();
+    let mut listed: Option<(Option<Vec<Entry>>, Kind)> = None;
     let (at, kind, extra_names, needs) = match recipe {
         Some(r) => {
             let plan = r.plan_for(family).ok_or("family")?;
@@ -369,8 +370,29 @@ fn prepare(target: &Target, port: &Port) -> Result<Prepared, String> {
         }
         None => {
             let patterns: Vec<String> = GENERIC.iter().map(|s| (*s).to_owned()).collect();
-            let at = book::pick_index(&names, &patterns, &[], Some(family))
-                .ok_or_else(|| format!("noasset:{}", release.tag_name))?;
+            let repo_name = target.source().trim_end_matches('/').rsplit('/').next();
+            let mut last = format!("noasset:{}", release.tag_name);
+            let mut chosen = None;
+            for at in book::pick_all(&names, &patterns, &[], Some(family), repo_name) {
+                let a = &release.assets[at];
+                if !inst::plain_file_name(&a.name) {
+                    continue;
+                }
+                let remote = if is_zip(&a.name) && a.size > 0 {
+                    route::list_remote(&inst::sources(&host, a), a.size)
+                } else {
+                    None
+                };
+                match generic_route(&a.name, remote.as_deref(), family) {
+                    Ok(found) => {
+                        listed = Some((remote, found.map_or(Kind::Files, |r| r.kind)));
+                        chosen = Some(at);
+                        break;
+                    }
+                    Err(error) => last = error,
+                }
+            }
+            let at = chosen.ok_or(last)?;
             let needs = match target {
                 Target::Library { needs, .. } => needs.clone(),
                 Target::Recipe(_) => Vec::new(),
@@ -405,18 +427,7 @@ fn prepare(target: &Target, port: &Port) -> Result<Prepared, String> {
             }
         }
     }
-    let remote = if is_zip(&main.name) {
-        main.size
-            .and_then(|size| route::list_remote(&main.urls, size))
-    } else {
-        None
-    };
-    let mut kind = kind;
-    if recipe.is_none() {
-        if let Some(r) = generic_route(&main.name, remote.as_deref(), family)? {
-            kind = r.kind;
-        }
-    }
+    let (remote, kind) = listed.unwrap_or((None, kind));
     Ok(Prepared {
         target: target.clone(),
         port: port.clone(),
@@ -2680,5 +2691,163 @@ mod apply_tests {
             Some("keroseneMulti")
         );
         let _ = fs::remove_dir_all(&root);
+    }
+}
+
+#[cfg(test)]
+mod survey {
+    use super::*;
+
+    #[test]
+    #[ignore]
+    fn the_whole_library_routes() {
+        let Ok(path) = std::env::var("DVR_LISTINGS") else {
+            return;
+        };
+        let data: serde_json::Value =
+            serde_json::from_str(&fs::read_to_string(path).unwrap()).unwrap();
+        let mut tally: BTreeMap<String, usize> = BTreeMap::new();
+        let patterns: Vec<String> = GENERIC.iter().map(|s| (*s).to_owned()).collect();
+        for (key, info) in data.as_object().unwrap() {
+            let source = format!("https://{key}");
+            let outcome = |family: Family| -> String {
+                if let Some(r) = book::recipe_for(&source) {
+                    return if r.plan_for(family).is_some() {
+                        "recipe".into()
+                    } else {
+                        "recipe-other-port".into()
+                    };
+                }
+                if let Some(why) = book::blocked(&source) {
+                    return format!("blocked:{why}");
+                }
+                let names: Vec<String> = info["assets"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .map(|a| a.as_str().unwrap().to_owned())
+                    .collect();
+                let refs: Vec<&str> = names.iter().map(String::as_str).collect();
+                let repo_name = key.rsplit('/').next();
+                let order = book::pick_all(&refs, &patterns, &[], Some(family), repo_name);
+                if order.is_empty() {
+                    return "noasset".into();
+                }
+                let mut tried = String::new();
+                for at in order {
+                    let name = refs[at];
+                    let route = if is_zip(name) {
+                        match &info["zips"][name] {
+                            serde_json::Value::Array(list) => {
+                                let entries: Vec<Entry> = list
+                                    .iter()
+                                    .map(|e| Entry {
+                                        name: e[0].as_str().unwrap().to_owned(),
+                                        size: e[1].as_u64().unwrap_or(0),
+                                    })
+                                    .collect();
+                                route::zip(&entries, family)
+                            }
+                            _ => {
+                                tried = format!("unlisted [{name}]");
+                                continue;
+                            }
+                        }
+                    } else {
+                        route::raw(name, family)
+                    };
+                    match route {
+                        Ok(r) => {
+                            let shown: Vec<String> = r
+                                .places
+                                .iter()
+                                .take(5)
+                                .map(|p| format!("{:?}/{}", p.to, p.rel))
+                                .collect();
+                            return format!(
+                                "{} [{name}] {} needs={:?} run={:?}",
+                                format!("{:?}", r.kind).to_lowercase(),
+                                shown.join(" "),
+                                r.needs.iter().map(|n| n.id.as_str()).collect::<Vec<_>>(),
+                                r.run
+                            );
+                        }
+                        Err(e) => {
+                            tried = format!("err:{e} [{name}]");
+                            continue;
+                        }
+                    };
+                }
+                tried
+            };
+            let larp = outcome(Family::Larp);
+            let vodka = outcome(Family::Vodka);
+            println!("{key}: larp={larp} vodka={vodka}");
+            let kind = |o: &str| o.split([' ', '[']).next().unwrap_or("").to_owned();
+            *tally.entry(format!("larp {}", kind(&larp))).or_default() += 1;
+            *tally.entry(format!("vodka {}", kind(&vodka))).or_default() += 1;
+        }
+        for (k, v) in tally {
+            println!("TALLY {k}: {v}");
+        }
+    }
+}
+
+#[cfg(test)]
+mod live {
+    use super::*;
+
+    #[test]
+    #[ignore]
+    fn real_releases_resolve_to_a_plan_before_anything_is_downloaded() {
+        let dir = std::env::temp_dir().join(format!("dvr-live-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        let exe = dir.join("Vodka").join("vodka.exe");
+        fs::create_dir_all(exe.parent().unwrap()).unwrap();
+        fs::write(&exe, b"MZ").unwrap();
+        let mut vodka = Port::from_program(exe).unwrap();
+        vodka.game = Some(dir.join("Game"));
+        let sources = [
+            "https://github.com/letilav0/VISE",
+            "https://github.com/0x000NULL/vicehook",
+            "https://github.com/skicarver522/VI-Emotes",
+            "https://git.gtahub.st/WorldSmith/WorldSmithTrainerVI",
+            "https://github.com/FiveNine/truekeys",
+            "https://github.com/sebastttt/NoVignette",
+            "https://github.com/Alexr03/x3Vice",
+            "https://github.com/ghstace/ghst-trainer",
+        ];
+        for source in sources {
+            let target = target_for(source, None, None).unwrap();
+            match prepare(&target, &vodka) {
+                Ok(mut p) => {
+                    if p.remote.is_none() && is_zip(&p.main.name) {
+                        p.remote = p
+                            .main
+                            .size
+                            .and_then(|size| route::list_remote(&p.main.urls, size));
+                    }
+                    let shown = preview(&p).map(|v| {
+                        format!(
+                            "{:?} files={:?} more={} deps={:?} run={:?}",
+                            v.kind,
+                            v.files.iter().take(4).collect::<Vec<_>>(),
+                            v.more,
+                            v.deps,
+                            v.run
+                        )
+                    });
+                    println!(
+                        "LIVE {source}: {} {} sha={} listed={} {shown:?}",
+                        p.tag,
+                        p.main.name,
+                        p.main.sha.is_some(),
+                        p.remote.as_ref().map_or(0, Vec::len)
+                    );
+                }
+                Err(e) => println!("LIVE {source}: error {e}"),
+            }
+        }
+        let _ = fs::remove_dir_all(&dir);
     }
 }
