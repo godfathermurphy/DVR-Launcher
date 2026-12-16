@@ -865,6 +865,13 @@ fn project_launch_overrides_are_independent_and_can_be_empty() {
         .contains("VICTORY_TEXTURE_DROP_MIPS"));
 }
 
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub(crate) struct Problem {
+    pub group: &'static str,
+    pub fix: Option<&'static str>,
+    pub during: &'static str,
+}
+
 #[derive(Default)]
 pub(crate) struct Job {
     running: bool,
@@ -899,6 +906,7 @@ pub(crate) struct Job {
     native_menu: Option<String>,
     through_runner: bool,
     last_log: Vec<String>,
+    problem: Option<Problem>,
     fixed_game_dir: Option<String>,
     adjusted_graphics: Option<(String, GraphicsSettings)>,
     adjusted_switches: Option<(String, Vec<(String, String)>)>,
@@ -4003,6 +4011,9 @@ impl App {
             if matches!(kind, Kind::Play(_) | Kind::DevRun | Kind::Harness(_)) {
                 crate::discord::stopped_playing();
             }
+            let agility_in_place = r.is_err()
+                && project_exe(&p)
+                    .is_ok_and(|exe| diagnose::agility_ready(&exe, &repo_dir(&p.repo)));
             {
                 let mut j = job
                     .lock()
@@ -4080,6 +4091,16 @@ impl App {
                             _ => msg_str!("Failed").into(),
                         };
                         j.log.push(format!("ERROR: {e}"));
+                        let during = match kind {
+                            Kind::Warm => Some("warm"),
+                            Kind::Play(_) => Some("play"),
+                            Kind::Install => Some("install"),
+                            _ => None,
+                        };
+                        j.problem = during.map(|during| {
+                            let (group, fix) = diagnose::problem_of(&j.log, agility_in_place);
+                            Problem { group, fix, during }
+                        });
                     }
                 }
             }
@@ -8724,6 +8745,32 @@ fn a_failed_warm_up_is_logged_with_one_full_stop() {
     }
 }
 
+fn agility_before_warm(job: &Arc<Mutex<Job>>, ctx: &Ctx, p: &Project, exe: &Path) {
+    if !cfg!(windows)
+        || !diagnose::exe_names_agility(exe)
+        || diagnose::agility_ready(exe, &repo_dir(&p.repo))
+    {
+        return;
+    }
+    stage(job, ctx, msg_str!("Checking known problems"));
+    let logger = |line: String| {
+        job.lock().unwrap().log.push(line);
+        ctx.request_repaint();
+    };
+    match diagnose::fix_logging(
+        diagnose::FIX_AGILITY,
+        exe,
+        &repo_dir(&p.repo),
+        &workspace().join("cache").join("agility"),
+        &logger,
+    ) {
+        Ok(done) => logger(format!("Fixed and checked before the warm-up: {done}")),
+        Err(error) => logger(format!(
+            "Could not place the D3D12 files before the warm-up: {error}"
+        )),
+    }
+}
+
 fn warm(job: &Arc<Mutex<Job>>, ctx: &Ctx, p: &Project, l: &Launch) -> Result<(), String> {
     place_build_outputs(job, p);
     if let Some((exe, profile)) = project_exe(p).ok().and_then(|exe| {
@@ -8731,6 +8778,7 @@ fn warm(job: &Arc<Mutex<Job>>, ctx: &Ctx, p: &Project, l: &Launch) -> Result<(),
         Some((exe, profile))
     }) {
         let (exe, _) = crate::platform::program_for(&runnable(exe)?);
+        agility_before_warm(job, ctx, p, &exe);
         let translates = victory_help(&exe, "prepare-shaders").is_some();
         let preloads = profile.id == "larp" && preloads_pipelines(&exe);
         if !translates && !preloads {

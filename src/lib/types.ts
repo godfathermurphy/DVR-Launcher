@@ -102,6 +102,12 @@ export interface AutoTuneView {
   own_settings?: string | null
   files?: CardFile[]
 }
+export type ProblemGroup = "agility" | "driver" | "device" | "memory" | "game_files" | "cache" | "permissions" | "heap" | "own_launcher" | "macos" | "crash" | "unknown"
+export interface JobProblem {
+  group: ProblemGroup
+  fix: string | null
+  during: "warm" | "play" | "install"
+}
 export interface CardFile {
   id: string
   name: string
@@ -547,6 +553,7 @@ export interface Snapshot {
     log_lines: number
     import_error: string | null
     story_blocked?: { change: string; reason: string } | null
+    problem?: JobProblem | null
   }
   active_builds: number
   bulk: {

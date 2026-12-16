@@ -75,6 +75,33 @@ export default {
     skipHint: "Egyenesen a főmenübe indul.",
     hint: "A következő indítástól érvényes.",
   },
+  problem: {
+    during: {
+      warm: "A shaderek előmelegítése nem fejeződött be",
+      play: "{name} egy hiba miatt leállt",
+      install: "A telepítés nem fejeződött be",
+    },
+    groups: {
+      agility: "Hiányoznak a Microsoft D3D12 fájljai, amelyek ennek a portnak kellenek. Nyomd meg a gombot: a DVR letölti őket a Microsofttól, ellenőrzi és a helyükre teszi őket.",
+      driver: "A videokártya-illesztőd vagy a Windows régebbi, mint amit ez a port igényel. A gomb megnyitja a kártyagyártó illesztőprogram-oldalát: telepítsd a legújabbat, majd futtasd a Windows Update-et.",
+      device: "A videokártya leállt játék közben (az illesztő újraindult). A DVR ellenőrzi az ezt okozó beállításokat és fájlokat, és kijavítja, amit tud.",
+      memory: "Elfogyott a gép memóriája. Zárd be a nehéz programokat; a DVR a lapozófájlt és a játék memóriabeállításait is ellenőrzi.",
+      game_files: "Hiányoznak a játék fájljai, vagy rossz a játék mappája. A DVR ellenőrzi a játék mappáját, és kijavítja, amit tud.",
+      cache: "A mentett shaderek sérültek. A DVR törli a hibás részt, a játék pedig újra felépíti.",
+      permissions: "A DVR vagy a játék nem tudott írni egy mappába. A DVR kijavítja a mappa jogosultságait.",
+      heap: "Hiányzik a játékhoz az NVIDIA shadermemória-beállítása. A DVR beállítja.",
+      own_launcher: "Ez a port csak a saját indítójából indul. A DVR ellenőrzi, amit tud.",
+      macos: "A macOS letiltotta a portot. A DVR engedi futni.",
+      crash: "Maga a port omlott össze: a port hibája, nem a gépedé. A DVR ellenőrzi, amit javítani tud; ha ismétlődik, jelezd a port készítőjének.",
+      unknown: "A DVR nem ismerte fel ezt a hibát. A Javítás és ellenőrzés minden ismert hibát megvizsgál.",
+    },
+    actions: {
+      install: "A hiányzó fájlok telepítése",
+      driver: "Illesztőprogram-oldal megnyitása",
+      fix: "Javítás",
+    },
+    dismiss: "Elrejtés",
+  },
   family: {
     title: "{family} család: a legjobb a gépedhez",
     current: "Ez a port",

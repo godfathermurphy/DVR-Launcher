@@ -458,6 +458,7 @@ struct JobView {
     log_lines: usize,
     import_error: Option<String>,
     story_blocked: Option<StoryBlocked>,
+    problem: Option<super::Problem>,
 }
 
 #[derive(Serialize)]
@@ -521,6 +522,10 @@ impl From<&Job> for JobView {
                     reason: localize(reason),
                 },
             ),
+            problem: job
+                .problem
+                .clone()
+                .filter(|_| job.failed && !job.running && !job.stopped),
         }
     }
 }

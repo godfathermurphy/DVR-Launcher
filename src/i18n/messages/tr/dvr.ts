@@ -75,6 +75,33 @@ export default {
     skipHint: "Doğrudan ana menüye açılır.",
     hint: "Bir sonraki açılıştan itibaren geçerli.",
   },
+  problem: {
+    during: {
+      warm: "Gölgelendirici ısıtma bitmedi",
+      play: "{name} bir sorun yüzünden durdu",
+      install: "Kurulum bitmedi",
+    },
+    groups: {
+      agility: "Bu portun ihtiyaç duyduğu Microsoft D3D12 dosyaları eksik. Düğmeye basın: DVR onları Microsoft'tan indirir, kontrol eder ve yerine koyar.",
+      driver: "Ekran kartı sürücünüz veya Windows bu portun ihtiyacından eski. Düğme kart üreticinizin sürücü sayfasını açar: en yeni sürücüyü kurun, sonra Windows Update çalıştırın.",
+      device: "Ekran kartı oyun sırasında durdu (sürücü sıfırlandı). DVR buna yol açan ayarları ve dosyaları kontrol eder, düzeltebildiğini düzeltir.",
+      memory: "Bilgisayarın belleği bitti. Ağır programları kapatın; DVR sayfa dosyasını ve oyunun bellek ayarlarını da kontrol eder.",
+      game_files: "Oyunun dosyaları eksik veya oyun klasörü yanlış. DVR oyun klasörünü kontrol eder, düzeltebildiğini düzeltir.",
+      cache: "Kaydedilmiş gölgelendiriciler bozuk. DVR bozuk kısmı siler, oyun onu yeniden oluşturur.",
+      permissions: "DVR veya oyun bir klasöre yazamadı. DVR klasörün izinlerini düzeltir.",
+      heap: "Oyun için NVIDIA gölgelendirici bellek ayarı eksik. DVR ayarlar.",
+      own_launcher: "Bu port yalnızca kendi başlatıcısından açılır. DVR yapabildiğini kontrol eder.",
+      macos: "macOS portu engelledi. DVR çalışmasına izin verir.",
+      crash: "Portun kendisi çöktü: hata portta, bilgisayarınızda değil. DVR düzeltebildiğini kontrol eder; tekrar ederse portun yapımcısına bildirin.",
+      unknown: "DVR bu hatayı tanımadı. Onar ve doğrula bilinen her sorunu kontrol eder.",
+    },
+    actions: {
+      install: "Eksik dosyaları kur",
+      driver: "Sürücü sayfasını aç",
+      fix: "Düzelt",
+    },
+    dismiss: "Gizle",
+  },
   family: {
     title: "{family} ailesi: bilgisayarın için en iyisi",
     current: "Bu port",

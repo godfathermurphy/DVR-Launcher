@@ -75,6 +75,33 @@ export default {
     skipHint: "Entra directo al menú principal.",
     hint: "Se aplica desde el próximo inicio.",
   },
+  problem: {
+    during: {
+      warm: "El calentamiento de shaders no terminó",
+      play: "{name} se cerró por un problema",
+      install: "La instalación no terminó",
+    },
+    groups: {
+      agility: "Faltan los archivos D3D12 de Microsoft que necesita este port. Pulsa el botón: DVR los descarga de Microsoft, los comprueba y los coloca en su sitio.",
+      driver: "Tu driver gráfico o Windows es más antiguo de lo que necesita este port. El botón abre la página de drivers del fabricante de tu tarjeta: instala el driver más nuevo y luego ejecuta Windows Update.",
+      device: "La tarjeta gráfica se detuvo durante el juego (el driver se reinició). DVR revisa los ajustes y archivos que lo causan y arregla lo que puede.",
+      memory: "El PC se quedó sin memoria. Cierra programas pesados; DVR también revisa el archivo de paginación y los ajustes de memoria del juego.",
+      game_files: "Faltan archivos del juego o la carpeta del juego es incorrecta. DVR revisa la carpeta del juego y arregla lo que puede.",
+      cache: "Los shaders guardados están dañados. DVR borra la parte rota y el juego la vuelve a crear.",
+      permissions: "DVR o el juego no pudo escribir en una carpeta. DVR arregla los permisos de la carpeta.",
+      heap: "Falta el ajuste de memoria de shaders de NVIDIA para el juego. DVR lo pone.",
+      own_launcher: "Este port solo arranca desde su propio launcher. DVR revisa lo que puede.",
+      macos: "macOS bloqueó el port. DVR deja que se ejecute.",
+      crash: "El port se cerró por sí solo: un fallo del port, no de tu PC. DVR revisa lo que puede arreglar; si se repite, avisa al creador del port.",
+      unknown: "DVR no reconoce este error. Reparar y verificar comprueba todos los problemas conocidos.",
+    },
+    actions: {
+      install: "Instalar los archivos que faltan",
+      driver: "Abrir la página del driver",
+      fix: "Arreglarlo",
+    },
+    dismiss: "Ocultar",
+  },
   family: {
     title: "Familia {family}: lo mejor para tu PC",
     current: "Este port",

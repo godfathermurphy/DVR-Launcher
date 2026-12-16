@@ -75,6 +75,33 @@ export default {
     skipHint: "Démarre directement au menu principal.",
     hint: "S’applique au prochain démarrage.",
   },
+  problem: {
+    during: {
+      warm: "Le préchauffage des shaders n’a pas abouti",
+      play: "{name} s’est arrêté à cause d’un problème",
+      install: "L’installation n’a pas abouti",
+    },
+    groups: {
+      agility: "Les fichiers D3D12 de Microsoft dont ce port a besoin manquent. Appuyez sur le bouton : DVR les télécharge chez Microsoft, les vérifie et les met en place.",
+      driver: "Votre pilote graphique ou Windows est plus ancien que ce dont ce port a besoin. Le bouton ouvre la page des pilotes du fabricant de votre carte : installez le pilote le plus récent, puis lancez Windows Update.",
+      device: "La carte graphique s’est arrêtée pendant le jeu (le pilote a redémarré). DVR vérifie les réglages et les fichiers en cause et corrige ce qu’il peut.",
+      memory: "Le PC a manqué de mémoire. Fermez les programmes lourds ; DVR vérifie aussi le fichier d’échange et les réglages mémoire du jeu.",
+      game_files: "Des fichiers du jeu manquent ou le dossier du jeu est mauvais. DVR vérifie le dossier du jeu et corrige ce qu’il peut.",
+      cache: "Les shaders enregistrés sont abîmés. DVR efface la partie cassée et le jeu la reconstruit.",
+      permissions: "DVR ou le jeu n’a pas pu écrire dans un dossier. DVR répare les droits du dossier.",
+      heap: "Le réglage de mémoire des shaders NVIDIA pour le jeu manque. DVR le règle.",
+      own_launcher: "Ce port ne démarre que depuis son propre lanceur. DVR vérifie ce qu’il peut.",
+      macos: "macOS a bloqué le port. DVR le laisse s’exécuter.",
+      crash: "Le port lui-même a planté : un bug du port, pas de votre PC. DVR vérifie ce qu’il peut corriger ; si cela se répète, signalez-le au créateur du port.",
+      unknown: "DVR n’a pas reconnu cette erreur. Corriger et vérifier contrôle chaque problème connu.",
+    },
+    actions: {
+      install: "Installer les fichiers manquants",
+      driver: "Ouvrir la page du pilote",
+      fix: "Réparer",
+    },
+    dismiss: "Masquer",
+  },
   family: {
     title: "Famille {family} : le meilleur pour ton PC",
     current: "Ce port",

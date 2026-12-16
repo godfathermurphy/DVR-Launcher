@@ -75,6 +75,33 @@ export default {
     skipHint: "Uruchamia od razu menu główne.",
     hint: "Działa od następnego uruchomienia.",
   },
+  problem: {
+    during: {
+      warm: "Rozgrzewanie shaderów się nie skończyło",
+      play: "{name} zatrzymał się przez problem",
+      install: "Instalacja się nie skończyła",
+    },
+    groups: {
+      agility: "Brakuje plików D3D12 od Microsoftu, których potrzebuje ten port. Naciśnij przycisk: DVR pobierze je od Microsoftu, sprawdzi i umieści na miejscu.",
+      driver: "Sterownik karty graficznej albo Windows jest starszy, niż potrzebuje ten port. Przycisk otworzy stronę sterowników producenta karty: zainstaluj najnowszy sterownik, a potem uruchom Windows Update.",
+      device: "Karta graficzna zatrzymała się w trakcie gry (sterownik się zresetował). DVR sprawdza ustawienia i pliki, które to powodują, i naprawia, co może.",
+      memory: "Komputerowi zabrakło pamięci. Zamknij ciężkie programy; DVR sprawdza też plik stronicowania i ustawienia pamięci gry.",
+      game_files: "Brakuje plików gry albo folder gry jest zły. DVR sprawdza folder gry i naprawia, co może.",
+      cache: "Zapisane shadery są uszkodzone. DVR usuwa zepsutą część, a gra buduje ją od nowa.",
+      permissions: "DVR albo gra nie mogła zapisać w folderze. DVR naprawia uprawnienia folderu.",
+      heap: "Brakuje ustawienia pamięci shaderów NVIDIA dla gry. DVR je ustawia.",
+      own_launcher: "Ten port uruchamia się tylko z własnego launchera. DVR sprawdza, co może.",
+      macos: "macOS zablokował port. DVR pozwala mu działać.",
+      crash: "Sam port się wysypał: to błąd portu, nie twojego komputera. DVR sprawdza, co może naprawić; jeśli to się powtarza, zgłoś to twórcy portu.",
+      unknown: "DVR nie rozpoznał tego błędu. Napraw i sprawdź sprawdza każdy znany problem.",
+    },
+    actions: {
+      install: "Zainstaluj brakujące pliki",
+      driver: "Otwórz stronę sterownika",
+      fix: "Napraw",
+    },
+    dismiss: "Ukryj",
+  },
   family: {
     title: "Rodzina {family}: najlepsze dla twojego PC",
     current: "Ten port",

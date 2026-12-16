@@ -1364,6 +1364,46 @@ pub(crate) fn from_log_in<S: AsRef<str>>(lines: &[S], context: LogContext) -> Ve
         .collect()
 }
 
+pub(crate) fn problem_of<S: AsRef<str>>(
+    lines: &[S],
+    agility_in_place: bool,
+) -> (&'static str, Option<&'static str>) {
+    let context = LogContext {
+        agility_in_place,
+        ..LogContext::default()
+    };
+    match from_log_ids_in(lines, context).into_iter().next() {
+        Some((id, finding)) => (problem_group(id, finding.fix), finding.fix),
+        None => ("unknown", None),
+    }
+}
+
+fn problem_group(id: &str, fix: Option<&str>) -> &'static str {
+    match fix {
+        Some(FIX_AGILITY) => return "agility",
+        Some(FIX_DRIVER_PAGE) => return "driver",
+        Some(FIX_GAME_FILES) => return "game_files",
+        Some(FIX_CACHE | FIX_IMAGE_CACHE | FIX_CLEAR_SHADER_CACHE) => return "cache",
+        Some(FIX_PERMISSIONS) => return "permissions",
+        Some(FIX_SHADER_HEAP) => return "heap",
+        Some(FIX_QUARANTINE) => return "macos",
+        Some(FIX_COMMIT_MEMORY | FIX_GRAPHICS_MEMORY) => return "memory",
+        Some(FIX_GRAPHICS_DEVICE) => return "device",
+        _ => {}
+    }
+    match id {
+        LOG_SHADER_MODEL | LOG_AMD_COMPILER => "driver",
+        LOG_DEVICE_REMOVED => "device",
+        LOG_OUT_OF_MEMORY | LOG_COMMIT_MEMORY | LOG_XMEM_RESERVE => "memory",
+        LOG_GAME_PROGRAM_NOT_FOUND | LOG_TITLE_DLLS => "game_files",
+        LOG_CACHE_REJECTED | LOG_IMAGE_LOAD => "cache",
+        LOG_PERMISSIONS => "permissions",
+        LOG_OWN_LAUNCHER => "own_launcher",
+        LOG_MACOS_BLOCKED => "macos",
+        _ => "crash",
+    }
+}
+
 pub(crate) fn from_log_ids<S: AsRef<str>>(lines: &[S]) -> Vec<(&'static str, Finding)> {
     from_log_ids_in(lines, LogContext::default())
 }
@@ -2328,6 +2368,29 @@ mod tests {
         if cfg!(windows) {
             assert_eq!(found[0].fix, Some(FIX_AGILITY));
         }
+    }
+
+    #[test]
+    fn a_failed_run_names_its_problem_for_the_game_page() {
+        let lines = vec![
+            "host device: D3D12CreateDevice failed error=The D3D12 SDK version configuration of the host exe is invalid. (0x887E0003)".to_string(),
+            "Error: The D3D12 SDK version configuration of the host exe is invalid. (0x887E0003)".to_string(),
+        ];
+        if cfg!(windows) {
+            assert_eq!(problem_of(&lines, false), ("agility", Some(FIX_AGILITY)));
+            assert_eq!(problem_of(&lines, true), ("driver", Some(FIX_DRIVER_PAGE)));
+        } else {
+            assert_eq!(problem_of(&lines, false), ("unknown", None));
+        }
+        assert_eq!(
+            problem_of(&["the program ended with exit code: 1".to_string()], false),
+            ("unknown", None)
+        );
+        assert_eq!(problem_group(LOG_DEVICE_REMOVED, None), "device");
+        assert_eq!(problem_group(LOG_OUT_OF_MEMORY, None), "memory");
+        assert_eq!(problem_group(LOG_UNHANDLED_EXCEPTION, None), "crash");
+        assert_eq!(problem_group(LOG_CACHE_REJECTED, Some(FIX_CACHE)), "cache");
+        assert_eq!(problem_group(LOG_TITLE_DLLS, None), "game_files");
     }
 
     #[test]

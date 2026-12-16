@@ -4,7 +4,7 @@ import { FAMILY_NAMES, familyOf } from "./port-family"
 import { welcomePicks } from "./welcome-picks"
 import { motion } from "motion/react"
 import { useCallback, useId, useMemo, useState } from "react"
-import { Check, Flame, History, Layers, PanelRightOpen, Puzzle, RefreshCw, SlidersHorizontal, Sparkles, Star, Trophy } from "lucide-react"
+import { Check, Flame, History, Layers, PanelRightOpen, Puzzle, RefreshCw, SlidersHorizontal, Sparkles, Star, TriangleAlert, Trophy, X } from "lucide-react"
 import { Drawer } from "@/components/ui/drawer"
 import { Dialog } from "@/components/ui/dialog"
 import { VersionsList, foundPort, hasVersions } from "@/features/library/versions-list"
@@ -123,6 +123,7 @@ export function Hero({ onScreen, port, top, onOpen }: { onScreen: (s: DvrScreen)
           <UpdateTools p={p} />
           <Kebab project={p} />
         </div>
+        <ProblemCard p={p} />
         {p.installed && p.launch_profile === "larp" && <ConsolePicker p={p} />}
         {p.installed && p.launch_profile === "larp" && <BestSettingsButton p={p} quiet className="mt-3 w-[320px]" />}
         {p.installed && (p.cache_from?.length ? <CacheCard p={p} className="mt-3" /> : p.shaders_ready === false && <WarmButton p={p} />)}
@@ -343,6 +344,32 @@ function PortOptions({ p }: { p: Project }) {
         )}
       </Drawer>
     </>
+  )
+}
+
+function ProblemCard({ p }: { p: Project }) {
+  const t = useT()
+  const job = useStore((s) => s.snap?.job)
+  const [hidden, setHidden] = useState<number | null>(null)
+  const problem = job && job.repo === p.repo && !job.running ? job.problem : null
+  if (!job || !problem || hidden === job.generation) return null
+  const action = problem.group === "agility" || problem.group === "game_files" ? "install" : problem.group === "driver" ? "driver" : "fix"
+  return (
+    <div role="alert" className="mt-3 w-[320px] rounded-[14px] border border-[#ff7a7a]/30 bg-[#ff7a7a]/[0.07] p-4">
+      <div className="flex items-start gap-3">
+        <TriangleAlert className="mt-0.5 size-5 shrink-0 text-[#ff9b9b]" />
+        <div className="min-w-0 flex-1">
+          <p className="text-[14px] font-semibold text-fg">{t(`dvr.problem.during.${problem.during}`, { name: p.name })}</p>
+          <p className="mt-1 text-[12.5px] leading-relaxed text-fg-2">{t(`dvr.problem.groups.${problem.group}`)}</p>
+          <button type="button" onClick={() => void run({ type: "fix", repo: p.repo })} className="mt-3 rounded-[10px] bg-white/[0.12] px-3.5 py-2 text-[13px] font-semibold text-fg transition hover:bg-white/[0.18]">
+            {t(`dvr.problem.actions.${action}`)}
+          </button>
+        </div>
+        <button type="button" onClick={() => setHidden(job.generation)} aria-label={t("dvr.problem.dismiss")} title={t("dvr.problem.dismiss")} className="grid size-7 shrink-0 place-items-center rounded-md text-fg-3 transition hover:bg-white/[0.08] hover:text-fg">
+          <X className="size-4" />
+        </button>
+      </div>
+    </div>
   )
 }
 

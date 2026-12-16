@@ -75,6 +75,33 @@ export default {
     skipHint: "Startet direkt im Hauptmenü.",
     hint: "Gilt ab dem nächsten Start.",
   },
+  problem: {
+    during: {
+      warm: "Das Shader-Aufwärmen wurde nicht fertig",
+      play: "{name} wurde wegen eines Problems beendet",
+      install: "Die Installation wurde nicht fertig",
+    },
+    groups: {
+      agility: "Microsofts D3D12-Dateien, die dieser Port braucht, fehlen. Drück den Knopf: DVR lädt sie von Microsoft, prüft sie und legt sie an ihren Platz.",
+      driver: "Dein Grafiktreiber oder Windows ist älter, als dieser Port braucht. Der Knopf öffnet die Treiberseite deines Kartenherstellers: Installiere den neuesten Treiber und führe dann Windows Update aus.",
+      device: "Die Grafikkarte hat im Spiel aufgehört (der Treiber wurde zurückgesetzt). DVR prüft die Einstellungen und Dateien, die das auslösen, und behebt, was es kann.",
+      memory: "Dem PC ist der Speicher ausgegangen. Schließe schwere Programme; DVR prüft auch die Auslagerungsdatei und die Speichereinstellungen des Spiels.",
+      game_files: "Dateien des Spiels fehlen oder der Spielordner ist falsch. DVR prüft den Spielordner und behebt, was es kann.",
+      cache: "Die gespeicherten Shader sind beschädigt. DVR löscht den kaputten Teil und das Spiel baut ihn neu.",
+      permissions: "DVR oder das Spiel konnte nicht in einen Ordner schreiben. DVR repariert die Rechte des Ordners.",
+      heap: "NVIDIAs Shader-Speichereinstellung für das Spiel fehlt. DVR setzt sie.",
+      own_launcher: "Dieser Port startet nur über seinen eigenen Launcher. DVR prüft, was es kann.",
+      macos: "macOS hat den Port blockiert. DVR lässt ihn laufen.",
+      crash: "Der Port selbst ist abgestürzt: ein Fehler im Port, nicht in deinem PC. DVR prüft, was es beheben kann; passiert es wieder, melde es dem Macher des Ports.",
+      unknown: "DVR kennt diesen Fehler nicht. „Reparieren und überprüfen“ prüft jedes bekannte Problem.",
+    },
+    actions: {
+      install: "Fehlende Dateien installieren",
+      driver: "Treiberseite öffnen",
+      fix: "Beheben",
+    },
+    dismiss: "Ausblenden",
+  },
   family: {
     title: "{family}-Familie: am besten für deinen PC",
     current: "Dieser Port",

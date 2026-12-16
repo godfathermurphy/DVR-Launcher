@@ -75,6 +75,33 @@ export default {
     skipHint: "Vai direto para o menu principal.",
     hint: "Vale a partir do próximo início.",
   },
+  problem: {
+    during: {
+      warm: "O aquecimento de shaders não terminou",
+      play: "{name} parou por causa de um problema",
+      install: "A instalação não terminou",
+    },
+    groups: {
+      agility: "Faltam os arquivos D3D12 da Microsoft que este port precisa. Aperte o botão: o DVR baixa da Microsoft, confere e coloca no lugar.",
+      driver: "O driver de vídeo ou o Windows é mais antigo do que este port precisa. O botão abre a página de drivers do fabricante da sua placa: instale o driver mais novo e depois rode o Windows Update.",
+      device: "A placa de vídeo parou durante o jogo (o driver reiniciou). O DVR confere as configurações e os arquivos que causam isso e corrige o que puder.",
+      memory: "O PC ficou sem memória. Feche programas pesados; o DVR também confere o arquivo de paginação e as configurações de memória do jogo.",
+      game_files: "Faltam arquivos do jogo ou a pasta do jogo está errada. O DVR confere a pasta do jogo e corrige o que puder.",
+      cache: "Os shaders salvos estão danificados. O DVR apaga a parte quebrada e o jogo cria de novo.",
+      permissions: "O DVR ou o jogo não conseguiu gravar numa pasta. O DVR corrige as permissões da pasta.",
+      heap: "Falta a configuração de memória de shaders da NVIDIA para o jogo. O DVR ajusta.",
+      own_launcher: "Este port só abre pelo próprio launcher. O DVR confere o que puder.",
+      macos: "O macOS bloqueou o port. O DVR deixa ele rodar.",
+      crash: "O próprio port travou: um erro do port, não do seu PC. O DVR confere o que dá para corrigir; se continuar, avise o criador do port.",
+      unknown: "O DVR não reconheceu este erro. Corrigir e verificar confere todos os problemas conhecidos.",
+    },
+    actions: {
+      install: "Instalar os arquivos que faltam",
+      driver: "Abrir a página do driver",
+      fix: "Corrigir",
+    },
+    dismiss: "Ocultar",
+  },
   family: {
     title: "Família {family}: o melhor para o seu PC",
     current: "Este port",

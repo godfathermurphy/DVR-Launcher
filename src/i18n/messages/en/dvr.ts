@@ -75,6 +75,33 @@ export default {
     skipHint: "Starts straight at the main menu.",
     hint: "Applies from the next start.",
   },
+  problem: {
+    during: {
+      warm: "The shader warm-up did not finish",
+      play: "{name} stopped with a problem",
+      install: "The install did not finish",
+    },
+    groups: {
+      agility: "Microsoft's D3D12 files that this port needs are missing. Press the button: DVR downloads them from Microsoft, checks them and puts them in place.",
+      driver: "Your graphics driver or Windows is older than what this port needs. The button opens your card maker's driver page: install the newest driver, then run Windows Update.",
+      device: "The graphics card stopped during the game (the driver reset). DVR checks the settings and files that cause it and fixes what it can.",
+      memory: "The PC ran out of memory. Close heavy programs; DVR also checks the page file and the game's memory settings.",
+      game_files: "The game's files are missing or the game folder is wrong. DVR checks the game folder and fixes what it can.",
+      cache: "The saved shaders are damaged. DVR clears the broken part and the game builds it again.",
+      permissions: "DVR or the game could not write to a folder. DVR fixes the folder's permissions.",
+      heap: "NVIDIA's shader memory setting for the game is missing. DVR sets it.",
+      own_launcher: "This port starts only from its own launcher. DVR checks what it can.",
+      macos: "macOS blocked the port. DVR lets it run.",
+      crash: "The port itself crashed: a bug in the port, not in your PC. DVR checks what it can fix; if it keeps happening, report it to the port's maker.",
+      unknown: "DVR did not recognise this error. Fix and verify checks every known problem.",
+    },
+    actions: {
+      install: "Install the missing files",
+      driver: "Open the driver page",
+      fix: "Fix it",
+    },
+    dismiss: "Hide",
+  },
   family: {
     title: "{family} family: best for your PC",
     current: "This port",
