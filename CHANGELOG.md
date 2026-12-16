@@ -1,5 +1,39 @@
 # Changelog
 
+## 0.1.18
+
+### Settings each port actually reads
+- Best settings for my PC and the game's settings page offer only the settings the port's own program reads, under their new or their old names, so no option does nothing on a port that does not have it.
+- Vodka's newer picture options are shown for every port whose program reads them: DLSS 5 Neural Rendering and its resolution, Reflex 2 Frame Warp and its reach, Ray Reconstruction, the DLSS sharpener, first-person field of view, the aim vignette, dark screen edges, heat haze, sync interval, the performance overlay's size, HDR brightness, peak and black level, the rain fix and performance alerts.
+- A port installed from its release beside an older copy of its source still gets every setting its installed program reads.
+
+### Shaders
+- The shader warm-up works on every larp build that holds its first screen until the pipelines are made, not only on Vodka.
+- The warm-up places a port's D3D12 Agility SDK files before it starts, as Play already did. Without them Vodka 0.7.5's warm-up stopped with 0x887E0003.
+
+### Problems explained on the game page
+- When a warm-up, a game or an install fails, the game page says what went wrong in plain words, with one button: install the missing files, open the driver page, or fix it. It covers missing D3D12 files, an old driver, the graphics card resetting, memory running out, missing game files, a damaged shader cache, folder permissions, NVIDIA's shader heap and the port's own crashes.
+
+### Play mode (Windows)
+- While a game runs, other programs step back: their memory goes to the game first, and background programs also run at lower priority and in efficiency mode. Voice and chat apps keep their priority. Audio, streaming, Steam, Xbox and controller services and tools are left alone. Everything is put back when the game closes, and a switch in Settings turns it off.
+
+### From Americas Launcher's update
+- Fix road loading in Port options (six DirectStorage loaders, LARP_DSTORAGE_WORKERS=6), for every port that reads it, also beside a port's own launcher settings.
+- NVIDIA Reflex 2 Frame Warp 310.7 in Runtime, from Vodka's own runtimes, checked by its SHA-256 and passed to the port.
+- Best settings for my PC also gets the files your card needs: DLSS, Ray Reconstruction, Frame Warp, FSR and XeSS on RTX cards (and the INT8 accelerator on RTX 20 and 30), FSR and XeSS on other cards. Play gets the small ones a port lacks by itself: Frame Warp on RTX cards, FSR on other cards.
+
+### ReShade
+- ReShade's looks work. DVR installs ReShade's Standard effects with every look and effect package: before, the Sharp, Vivid and Cinematic looks failed to compile because SweetFX needs ReShade.fxh.
+- Repair ReShade appears when ReShade's basic files are missing or effects failed in the last game, and names them.
+- Seven sliders (sharpness, vibrance, contrast, brightness, saturation, dark corners, film grain) make a Custom look from the one you have, on the Mods page and on the Graphics tab.
+- Performance mode is on for new installs and has its own switch, and the in-game keys are explained.
+
+### NVIDIA
+- Best settings for my PC sets NVIDIA's shader cache size to Unlimited in the port's own driver profile, not for your other games.
+
+### Look
+- Port pictures fill their small tiles without the inner frame.
+
 ## 0.1.17
 
 ### Best settings on Whiskey
