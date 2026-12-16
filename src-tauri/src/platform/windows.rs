@@ -147,6 +147,7 @@ struct Eased {
 fn ease(
     keep: &std::collections::HashSet<u32>,
     seen: &mut std::collections::HashSet<u32>,
+    heard: &std::collections::HashSet<String>,
 ) -> Vec<Eased> {
     use windows_sys::Win32::Foundation::CloseHandle;
     use windows_sys::Win32::System::ProcessStatus::K32EnumProcesses;
@@ -191,7 +192,9 @@ fn ease(
                 .file_stem()
                 .map(|n| n.to_string_lossy().into_owned())
                 .unwrap_or_default();
-            if super::play_kind(&name, &file_description(&image)) == super::PlayKind::Leave {
+            if heard.contains(&name.to_ascii_lowercase())
+                || super::play_kind(&name, &file_description(&image)) == super::PlayKind::Leave
+            {
                 CloseHandle(handle);
                 continue;
             }
@@ -300,21 +303,122 @@ fn foreground_pid() -> Option<u32> {
     }
 }
 
-fn set_class(pid: u32, class: u32) {
+fn step_back(pids: &std::collections::HashSet<u32>, done: &[Eased]) -> Vec<Eased> {
     use windows_sys::Win32::Foundation::CloseHandle;
     use windows_sys::Win32::System::Threading::{
-        OpenProcess, SetPriorityClass, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SET_INFORMATION,
+        GetPriorityClass, OpenProcess, SetPriorityClass, BELOW_NORMAL_PRIORITY_CLASS,
+        NORMAL_PRIORITY_CLASS, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SET_INFORMATION,
     };
-    unsafe {
-        let handle = OpenProcess(
-            PROCESS_SET_INFORMATION | PROCESS_QUERY_LIMITED_INFORMATION,
-            0,
-            pid,
-        );
-        if !handle.is_null() {
-            SetPriorityClass(handle, class);
+    let mut stepped = Vec::new();
+    for &pid in pids {
+        if done.iter().any(|e| e.pid == pid) {
+            continue;
+        }
+        unsafe {
+            let handle = OpenProcess(
+                PROCESS_SET_INFORMATION | PROCESS_QUERY_LIMITED_INFORMATION,
+                0,
+                pid,
+            );
+            if handle.is_null() {
+                continue;
+            }
+            if let Some(image) = image_of(handle) {
+                if GetPriorityClass(handle) == NORMAL_PRIORITY_CLASS
+                    && SetPriorityClass(handle, BELOW_NORMAL_PRIORITY_CLASS) != 0
+                {
+                    let name = image
+                        .file_stem()
+                        .map(|n| n.to_string_lossy().into_owned())
+                        .unwrap_or_default();
+                    stepped.push(Eased {
+                        pid,
+                        image,
+                        name,
+                        class: Some(NORMAL_PRIORITY_CLASS),
+                        memory: None,
+                    });
+                }
+            }
             CloseHandle(handle);
         }
+    }
+    stepped
+}
+
+fn sounding_pids() -> windows::core::Result<Vec<u32>> {
+    use windows::core::Interface;
+    use windows::Win32::Media::Audio::{
+        eAll, AudioSessionStateActive, IAudioSessionControl2, IAudioSessionManager2,
+        IMMDeviceEnumerator, MMDeviceEnumerator, DEVICE_STATE_ACTIVE,
+    };
+    use windows::Win32::System::Com::{CoCreateInstance, CLSCTX_ALL};
+    let mut pids = Vec::new();
+    unsafe {
+        let enumerator: IMMDeviceEnumerator =
+            CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL)?;
+        let devices = enumerator.EnumAudioEndpoints(eAll, DEVICE_STATE_ACTIVE)?;
+        for i in 0..devices.GetCount()? {
+            let Ok(manager) = devices
+                .Item(i)
+                .and_then(|d| d.Activate::<IAudioSessionManager2>(CLSCTX_ALL, None))
+            else {
+                continue;
+            };
+            let Ok(sessions) = manager.GetSessionEnumerator() else {
+                continue;
+            };
+            for j in 0..sessions.GetCount().unwrap_or(0) {
+                let Ok(control) = sessions
+                    .GetSession(j)
+                    .and_then(|c| c.cast::<IAudioSessionControl2>())
+                else {
+                    continue;
+                };
+                if control.GetState().ok() != Some(AudioSessionStateActive) {
+                    continue;
+                }
+                if let Ok(pid) = control.GetProcessId() {
+                    if pid > 4 {
+                        pids.push(pid);
+                    }
+                }
+            }
+        }
+    }
+    Ok(pids)
+}
+
+fn sounding() -> std::collections::HashSet<String> {
+    use windows_sys::Win32::Foundation::CloseHandle;
+    use windows_sys::Win32::System::Threading::{OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION};
+    let mut names = std::collections::HashSet::new();
+    for pid in sounding_pids().unwrap_or_default() {
+        unsafe {
+            let handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
+            if handle.is_null() {
+                continue;
+            }
+            if let Some(name) = image_of(handle)
+                .as_deref()
+                .and_then(Path::file_stem)
+                .map(|n| n.to_string_lossy().to_ascii_lowercase())
+            {
+                names.insert(name);
+            }
+            CloseHandle(handle);
+        }
+    }
+    names
+}
+
+fn listed(names: &std::collections::HashSet<String>) -> String {
+    let mut names: Vec<&str> = names.iter().map(String::as_str).collect();
+    names.sort_unstable();
+    if names.is_empty() {
+        "none right now".to_owned()
+    } else {
+        names.join(", ")
     }
 }
 
@@ -323,10 +427,9 @@ pub(super) fn play_mode(
     alive: impl Fn() -> bool + Send + 'static,
     log: impl Fn(String) + Send + 'static,
 ) {
-    use windows_sys::Win32::System::Threading::{
-        ABOVE_NORMAL_PRIORITY_CLASS, NORMAL_PRIORITY_CLASS,
-    };
     std::thread::spawn(move || {
+        use windows::Win32::System::Com::{CoInitializeEx, CoUninitialize, COINIT_MULTITHREADED};
+        let com = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) }.is_ok();
         let tree_of = |game: u32| {
             let tree = parents();
             let mut keep = super::family_of(std::process::id(), &tree);
@@ -336,7 +439,9 @@ pub(super) fn play_mode(
         };
         let (mut family, mut keep) = tree_of(game);
         let mut eased: Vec<Eased> = Vec::new();
+        let mut stepped: Vec<Eased> = Vec::new();
         let mut seen = std::collections::HashSet::new();
+        let mut heard = sounding();
         let mut front = false;
         let mut said = false;
         let mut away = 0u32;
@@ -345,32 +450,57 @@ pub(super) fn play_mode(
             tick += 1;
             if tick % 5 == 0 {
                 (family, keep) = tree_of(game);
+                if front {
+                    let more = step_back(&family, &stepped);
+                    stepped.extend(more);
+                }
+                let new: Vec<String> = sounding().difference(&heard).cloned().collect();
+                if !new.is_empty() {
+                    heard.extend(new);
+                    let (back, stay): (Vec<Eased>, Vec<Eased>) = eased
+                        .into_iter()
+                        .partition(|e| heard.contains(&e.name.to_ascii_lowercase()));
+                    eased = stay;
+                    if !back.is_empty() {
+                        restore(&back);
+                        log(format!(
+                            "Play mode: {} started playing sound, so it is back to normal until the game closes.",
+                            names_of(&back)
+                        ));
+                    }
+                }
             }
             let now = foreground_pid().is_some_and(|pid| family.contains(&pid));
             if now && !front {
-                set_class(game, ABOVE_NORMAL_PRIORITY_CLASS);
-                eased.extend(ease(&keep, &mut seen));
+                stepped = step_back(&family, &[]);
+                eased.extend(ease(&keep, &mut seen, &heard));
                 if !said {
                     said = true;
                     log(format!(
-                        "Play mode: while the game is in front, {} programs give it room ({}). Audio, voice chat, streaming, music, controller and system programs are never touched. The moment you switch to another program everything is back to normal, and play mode comes back with the game.",
+                        "Play mode: while the game is in front, {} programs give it room ({}). The game itself runs one step below normal while it is in front: it still gets the whole processor whenever nothing else needs it, and sound, voice chat and every other program get their small share the moment they ask, so nothing crackles. Programs playing sound ({}) and audio, voice chat, streaming, music, controller and system programs are never touched. The moment you switch to another program everything is back to normal, and play mode comes back with the game.",
                         eased.len(),
-                        names_of(&eased)
+                        names_of(&eased),
+                        listed(&heard)
                     ));
                 }
             } else if !now && front {
+                restore(&stepped);
+                stepped.clear();
                 restore(&eased);
                 eased.clear();
                 seen.clear();
-                set_class(game, NORMAL_PRIORITY_CLASS);
                 away += 1;
             } else if now && tick % 30 == 0 {
-                eased.extend(ease(&keep, &mut seen));
+                eased.extend(ease(&keep, &mut seen, &heard));
             }
             front = now;
             std::thread::sleep(std::time::Duration::from_secs(1));
         }
+        restore(&stepped);
         let back = restore(&eased);
+        if com {
+            unsafe { CoUninitialize() };
+        }
         log(format!(
             "Play mode: the game closed and every program is as it was ({back} put back now; you switched away from the game {away} times, and each time everything went back at once)."
         ));
@@ -1473,6 +1603,27 @@ mod tests {
             r#""C:\Games\My Game\\" "" "say \"hi\"""#
         );
         assert_eq!(command_line(&args(&[r"a\\b"])), r"a\\b");
+    }
+
+    #[test]
+    fn programs_playing_sound_are_named_in_lowercase() {
+        use windows::Win32::System::Com::{CoInitializeEx, CoUninitialize, COINIT_MULTITHREADED};
+        let com = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) }.is_ok();
+        let names = super::sounding();
+        assert!(names
+            .iter()
+            .all(|n| !n.is_empty() && *n == n.to_ascii_lowercase()));
+        assert_eq!(
+            super::listed(&std::collections::HashSet::new()),
+            "none right now"
+        );
+        let two = ["fl64".to_owned(), "brave".to_owned()]
+            .into_iter()
+            .collect();
+        assert_eq!(super::listed(&two), "brave, fl64");
+        if com {
+            unsafe { CoUninitialize() };
+        }
     }
 }
 

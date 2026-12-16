@@ -853,7 +853,7 @@ export default {
     startHold: "Attendre les pipelines",
     startHoldHint: "Quand un port crée encore des pipelines au démarrage du jeu, DVR couvre le jeu avec le compteur et le temps restant, et le clavier et la souris attendent la fin. Échap ou « Jouer maintenant » passe l'attente.",
     playMode: "Mode jeu",
-    playModeHint: "Tant que le jeu est au premier plan, les autres programmes lui laissent la place : priorité et mémoire un peu plus basses. Dès que vous passez à un autre programme, tout redevient normal, et le mode jeu revient avec le jeu. L’audio, le chat vocal comme Discord, le streaming, la musique, les manettes et les programmes système ne sont jamais touchés.",
+    playModeHint: "Tant que le jeu est au premier plan, les autres programmes lui laissent la place : priorité et mémoire un peu plus basses. Dès que vous passez à un autre programme, tout redevient normal, et le mode jeu revient avec le jeu. L’audio, le chat vocal comme Discord, le streaming, la musique, les manettes et les programmes système ne sont jamais touchés. Les programmes qui jouent du son, comme la musique dans votre navigateur, ne sont pas touchés non plus, et le jeu lui-même passe un cran sous la normale quand il est au premier plan : il garde tout le processeur quand rien d'autre n'en a besoin, et les programmes de son et de voix obtiennent leur petite part immédiatement.",
     keepInTray: "Rester dans la zone de notification à la fermeture",
     keepInTrayHint: "Fermer cache DVR près de l'horloge. Clic droit sur son icône pour jouer, ouvrir un écran ou quitter.",
     autoUpdate: "Installer les mises à jour de DVR toutes seules",
