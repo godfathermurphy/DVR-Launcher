@@ -2414,7 +2414,13 @@ impl App {
     }
 
     fn larp_schema(&self, repo: &str) -> Option<Vec<crate::larp_schema::Def>> {
-        crate::larp_schema::for_repo(&repo_dir(repo))
+        let defs = crate::larp_schema::for_repo(&repo_dir(repo))?;
+        Some(
+            match self.project(repo).ok().as_ref().and_then(dev_program) {
+                Some(exe) => crate::larp_settings::with_read_by(&exe, defs),
+                None => defs,
+            },
+        )
     }
 
     fn larp_settings(&self, repo: &str) -> Result<crate::larp_settings::View, String> {

@@ -367,6 +367,24 @@ pub(crate) fn read_by(
     defs.into_iter().filter(|d| kept.contains(&d.key)).collect()
 }
 
+pub(crate) fn with_read_by(
+    exe: &Path,
+    mut defs: Vec<crate::larp_schema::Def>,
+) -> Vec<crate::larp_schema::Def> {
+    let extra: Vec<crate::larp_schema::Def> = {
+        let have = |key: &str| {
+            defs.iter()
+                .any(|d| d.key == key || current_key(&d.key) == key)
+        };
+        read_by(exe, static_defs())
+            .into_iter()
+            .filter(|d| !have(&d.key) && old_name(&d.key).is_none_or(|old| !have(old)))
+            .collect()
+    };
+    defs.extend(extra);
+    defs
+}
+
 pub(crate) fn reads_old_names(exe: &Path) -> bool {
     type Seen =
         std::collections::HashMap<std::path::PathBuf, (u64, Option<std::time::SystemTime>, bool)>;
@@ -876,6 +894,47 @@ keep_graphics_pipelines = default\r\n";
         let unreadable = view_for(Some(text), false, Some(&dir.join("missing.exe")));
         assert_eq!(unreadable.options.len(), all.options.len());
         assert_eq!(view_for(None, false, None).options.len(), all.options.len());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn an_older_source_gets_the_settings_its_newer_program_reads() {
+        let dir = std::env::temp_dir().join(format!("vil-with-read-by-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let exe = dir.join("vodka.exe");
+        std::fs::write(
+            &exe,
+            b"MZ..frame_warpframe_warp_reachneural_rendering_scaletex_lod_scale_globalupscaler..",
+        )
+        .unwrap();
+        let source = |key: &str| crate::larp_schema::Def {
+            key: key.to_owned(),
+            untested: false,
+            label: "From source".to_owned(),
+            about: String::new(),
+            choices: vec!["off".to_owned(), "on".to_owned()],
+            env: None,
+            launch_only: false,
+        };
+        let defs = with_read_by(
+            &exe,
+            vec![source("frame_warp"), source("tex_lod_scale_global")],
+        );
+        let keys: Vec<&str> = defs.iter().map(|d| d.key.as_str()).collect();
+        assert_eq!(&keys[..2], ["frame_warp", "tex_lod_scale_global"]);
+        for key in [
+            "frame_warp_reach",
+            "neural_rendering",
+            "neural_rendering_scale",
+            "upscaler",
+        ] {
+            assert!(keys.contains(&key), "{key}");
+        }
+        assert_eq!(keys.iter().filter(|k| **k == "frame_warp").count(), 1);
+        assert!(!keys.contains(&"texture_distance_all"));
+        assert!(!keys.contains(&"heat_haze"));
+        assert_eq!(defs[0].label, "From source");
         let _ = std::fs::remove_dir_all(&dir);
     }
 
