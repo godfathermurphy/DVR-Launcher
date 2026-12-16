@@ -3880,6 +3880,12 @@ impl App {
         let dlss_guard = matches!(kind, Kind::Play(_))
             .then(|| self.dlss_guard_for(&p.repo))
             .flatten();
+        if let Some(note) = matches!(kind, Kind::Play(_))
+            .then(|| self.frame_rate_once(&p.repo))
+            .flatten()
+        {
+            job.lock().unwrap().log.push(note);
+        }
         let settings = self.saved.project_launch.get(&project_key(&p.repo));
         let (args, extra) = self.saved.launch_overrides(&p.repo);
         let graphics = self.saved.graphics_for(&p.repo);
@@ -8167,8 +8173,13 @@ fn auto_tune_larp(job: &Arc<Mutex<Job>>, l: &mut Launch, facts: crate::auto_tune
     }
     if let Some(series_s) = crate::auto_tune::series_s(&facts) {
         l.series_s = series_s;
+        let why = if crate::auto_tune::console_why(&facts) == Some("seriesSRadeon") {
+            "Radeon: the ports' own default; Series X hung RX 9000 cards that ran on Series S"
+        } else {
+            "LarpCity's table: Series S up to 12 GB"
+        };
         job.lock().unwrap().log.push(format!(
-            "Console for this PC's card memory: {} (LarpCity's table: Series S up to 12 GB).",
+            "Console for this PC's card: {} ({why}).",
             if series_s { "Series S" } else { "Series X" }
         ));
     }

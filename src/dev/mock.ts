@@ -711,6 +711,7 @@ function autoTuneView(repo: string): AutoTuneView {
     threads: 20,
     display: [2560, 1440],
     series_s: true,
+    series_s_why: "seriesS",
     changes: applied
       ? []
       : [

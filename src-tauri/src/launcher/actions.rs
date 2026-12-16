@@ -2908,6 +2908,7 @@ impl App {
             "threads": facts.threads,
             "display": facts.display,
             "series_s": series_s,
+            "series_s_why": series_s.and(crate::auto_tune::console_why(&facts)),
             "own_settings": own.as_ref().map(crate::port_settings::Own::launcher),
             "changes": changes,
             "advice": crate::auto_tune::advice(&facts, version, measured.as_ref(), &now),
@@ -3039,6 +3040,25 @@ impl App {
             defs,
             path: path.filter(|_| larp)?,
         })
+    }
+
+    pub(crate) fn frame_rate_once(&self, repo: &str) -> Option<String> {
+        if self.saved.graphics_for(repo).runtime.frame_rate.is_some()
+            || self.larp_game_running(repo)
+        {
+            return None;
+        }
+        let TuneInputs {
+            defs, path, larp, ..
+        } = self.tune_inputs(repo).ok()?;
+        let path = path.filter(|_| larp)?;
+        let text = std::fs::read_to_string(&path).unwrap_or_default();
+        let changed = crate::larp_settings::sixty_when_unset(&text, &defs)?;
+        if let Some(dir) = path.parent() {
+            std::fs::create_dir_all(dir).ok()?;
+        }
+        crate::larp_settings::write(&path, &changed).ok()?;
+        Some("Frame rate: the game's own settings had no frame-rate cap, so DVR set 60 there once. The game's F10 menu changes it, and DVR keeps what you choose.".to_owned())
     }
 
     fn budget_mark(path: Option<&std::path::Path>) -> Option<std::path::PathBuf> {
@@ -3640,7 +3660,7 @@ fn machine(facts: &crate::auto_tune::Facts) -> crate::whiskey::Machine {
     crate::whiskey::Machine {
         vram_gb: facts.vram_gb,
         ram_gb: facts.ram_gb,
-        amd: crate::release::amd_card(),
+        amd: facts.vendor == Some(crate::system::Vendor::Amd) || crate::release::amd_card(),
         nvidia: facts.vendor == Some(crate::system::Vendor::Nvidia),
     }
 }

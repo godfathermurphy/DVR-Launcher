@@ -89,6 +89,7 @@ export interface AutoTuneView {
   threads: number
   display: [number, number] | null
   series_s: boolean | null
+  series_s_why?: string | null
   changes: AutoTuneChange[]
   advice: AutoTuneAdvice[]
   undo: boolean

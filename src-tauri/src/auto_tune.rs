@@ -188,8 +188,21 @@ pub(crate) fn generation_most(f: &Facts) -> u32 {
         Family::Rtx(g) if g >= 40 && dlss && f.mfg_unlocker => 4,
         Family::Rtx(g) if g >= 40 => 2,
         Family::Rtx(_) if dlss && f.mfg_unlocker => 2,
-        Family::Radeon(_) => 2,
         _ => 0,
+    }
+}
+
+const RADEON_1440_GB: f64 = 15.0;
+
+fn radeon(f: &Facts) -> bool {
+    f.vendor == Some(Vendor::Amd)
+}
+
+fn res1440(f: &Facts, tier: Tier) -> Option<&'static str> {
+    match f.vendor {
+        Some(Vendor::Nvidia) if tier >= Tier::Gb12 => Some("res1440"),
+        Some(Vendor::Amd) if f.vram_gb >= RADEON_1440_GB => Some("res1440Radeon"),
+        _ => None,
     }
 }
 
@@ -369,7 +382,18 @@ fn rtx_generation(gpu: &str) -> Option<u32> {
 }
 
 pub(crate) fn series_s(f: &Facts) -> Option<bool> {
-    tier(f.vram_gb).map(|t| t <= Tier::Gb12)
+    tier(f.vram_gb).map(|t| radeon(f) || t <= Tier::Gb12)
+}
+
+pub(crate) fn console_why(f: &Facts) -> Option<&'static str> {
+    let series_s = series_s(f)?;
+    Some(if radeon(f) {
+        "seriesSRadeon"
+    } else if series_s {
+        "seriesS"
+    } else {
+        "seriesX"
+    })
 }
 
 pub(crate) fn picks(f: &Facts, defs: &[Def], now: &dyn Fn(&str) -> String) -> Vec<Pick> {
@@ -437,11 +461,10 @@ pub(crate) fn picks(f: &Facts, defs: &[Def], now: &dyn Fn(&str) -> String) -> Ve
         if is("resolution", "3840x2160") {
             want("resolution", "1920x1080", "res1080");
         }
-    } else if wide {
-        want("resolution", "2560x1440", "res1440");
+    } else if let Some(why) = res1440(f, tier).filter(|_| wide) {
+        want("resolution", "2560x1440", why);
     }
-    let own_frame_generation =
-        matches!(family, Family::Rtx(g) if g >= 40) || matches!(family, Family::Radeon(_));
+    let own_frame_generation = matches!(family, Family::Rtx(g) if g >= 40);
     let unlocked = matches!(family, Family::Rtx(_)) && generation_most(f) >= 2;
     if tier >= Tier::Gb12 && is("frame_generation", crate::larp_settings::DEFAULT) {
         if own_frame_generation {
@@ -511,10 +534,11 @@ pub(crate) fn beauty(
     }
     let sixteen_nine = |(w, h): (u32, u32)| w * 9 == h * 16;
     let mut output = now("resolution").to_ascii_lowercase();
-    let wanted = match f.display {
-        Some((3840, 2160)) if tier == Tier::Gb16 => Some(("3840x2160", "res4k")),
-        Some(screen) if tier >= Tier::Gb12 && screen.1 >= 1440 && sixteen_nine(screen) => {
-            Some(("2560x1440", "res1440"))
+    let nvidia = f.vendor == Some(Vendor::Nvidia);
+    let wanted = match (f.display, res1440(f, tier)) {
+        (Some((3840, 2160)), _) if tier == Tier::Gb16 && nvidia => Some(("3840x2160", "res4k")),
+        (Some(screen), Some(why)) if screen.1 >= 1440 && sixteen_nine(screen) => {
+            Some(("2560x1440", why))
         }
         _ if tier <= Tier::Gb8 && is("resolution", "3840x2160") => Some(("1920x1080", "res1080")),
         _ => None,
@@ -528,6 +552,7 @@ pub(crate) fn beauty(
     let mode = match tier {
         Tier::Gb8 => Some(("balanced", "modeBalanced")),
         Tier::Gb12 => Some(("quality", "modeQuality")),
+        Tier::Gb16 if radeon(f) => Some(("quality", "modeRadeon")),
         Tier::Gb16 if four_k && top => Some(("ultra quality", "modeUltraQuality")),
         Tier::Gb16 if four_k => Some(("quality", "mode4k")),
         Tier::Gb16 if top => Some(("native", "modeNative")),
@@ -573,8 +598,7 @@ pub(crate) fn beauty(
             "sharpen",
         );
     }
-    let own_frame_generation =
-        matches!(family, Family::Rtx(g) if g >= 40) || matches!(family, Family::Radeon(_));
+    let own_frame_generation = matches!(family, Family::Rtx(g) if g >= 40);
     let unlocked = matches!(family, Family::Rtx(_)) && generation_most(f) >= 2;
     if tier >= Tier::Gb12 && is("frame_generation", crate::larp_settings::DEFAULT) {
         if own_frame_generation {
@@ -1090,6 +1114,14 @@ pub(crate) fn advice(
     if measured.is_none() && generation_most(f) >= 3 {
         say("mfgMeasure", None);
     }
+    let generating = now("frame_generation");
+    if radeon(f)
+        && !(generating.is_empty()
+            || generating.eq_ignore_ascii_case("off")
+            || generating.eq_ignore_ascii_case(crate::larp_settings::DEFAULT))
+    {
+        say("radeonFg", None);
+    }
     if f.ram_gb > 0.0 && f.ram_gb <= 16.5 {
         say("ram16", None);
     }
@@ -1289,8 +1321,8 @@ mod tests {
         let rx = card("AMD Radeon RX 7800 XT", Vendor::Amd, 16.0);
         let p = beauty(&rx, &defs, None, &fresh);
         assert_eq!(get(&p, "upscaler"), Some("fsr"));
-        assert_eq!(get(&p, "upscaler_mode"), Some("ultra quality"));
-        assert_eq!(get(&p, "frame_generation"), Some("2x"));
+        assert_eq!(get(&p, "upscaler_mode"), Some("quality"));
+        assert_eq!(get(&p, "frame_generation"), None);
         let six = card("NVIDIA GeForce RTX 2060", Vendor::Nvidia, 6.0);
         assert_eq!(
             get(
@@ -1518,6 +1550,395 @@ mod tests {
         assert_eq!(s(8.0), Some(true));
         assert_eq!(s(12.0), Some(true));
         assert_eq!(s(16.0), Some(false));
+        for gb in [8.0, 12.0, 16.0, 20.0, 24.0] {
+            let rx = card("AMD Radeon RX 7900 XTX", Vendor::Amd, gb);
+            assert_eq!(series_s(&rx), Some(true), "{gb}");
+            assert_eq!(console_why(&rx), Some("seriesSRadeon"));
+        }
+        assert_eq!(
+            series_s(&card("AMD Radeon RX 9070 XT", Vendor::Amd, 0.0)),
+            None
+        );
+    }
+
+    fn ported() -> Vec<Def> {
+        let mut defs = beautiful();
+        defs.retain(|d| d.key != "upscaler");
+        defs.push(def("upscaler", &["off", "dlss", "fsr", "xess"]));
+        defs
+    }
+
+    fn all(p: &[Pick]) -> Vec<(&str, &str, &str)> {
+        let mut out: Vec<(&str, &str, &str)> = p
+            .iter()
+            .map(|p| (p.key.as_str(), p.value.as_str(), p.why))
+            .collect();
+        out.sort();
+        out
+    }
+
+    #[test]
+    fn an_nvidia_8_gb_card_gets_exactly_the_8_gb_table() {
+        let f = card("NVIDIA GeForce RTX 4060", Vendor::Nvidia, 8.0);
+        assert_eq!(
+            all(&picks(&f, &ported(), &fresh)),
+            [
+                ("texture_detail", "1 level down", "tex1"),
+                ("upscaler", "dlss", "rtx"),
+                ("upscaler_mode", "balanced", "modeBalanced"),
+            ]
+        );
+        assert_eq!(
+            all(&beauty(&f, &ported(), None, &fresh)),
+            [
+                ("texture_detail", "1 level down", "tex1"),
+                ("upscaler", "dlss", "rtx"),
+                ("upscaler_mode", "balanced", "modeBalanced"),
+                ("upscaler_sharpening", "0.3", "sharpen"),
+            ]
+        );
+        assert_eq!(
+            (series_s(&f), console_why(&f)),
+            (Some(true), Some("seriesS"))
+        );
+        assert_eq!(generation_most(&f), 2);
+    }
+
+    #[test]
+    fn a_16_gb_rdna3_radeon_gets_fsr_quality_1440p_series_s_and_no_frame_generation() {
+        let mut f = card("AMD Radeon RX 7800 XT", Vendor::Amd, 16.0);
+        assert_eq!(family(&f), Family::Radeon(3));
+        f.hz = Some(144);
+        let want = [
+            ("resolution", "2560x1440", "res1440Radeon"),
+            ("upscaler", "fsr", "fsrAny"),
+            ("upscaler_mode", "quality", "modeQuality"),
+        ];
+        assert_eq!(all(&picks(&f, &ported(), &fresh)), want);
+        let room = Measured {
+            fps: 34.0,
+            low: Some(27.0),
+            vram: Some(0.6),
+            busy: Some(60.0),
+            minutes: 30.0,
+            collapsed: None,
+            stepped: false,
+        };
+        assert_eq!(all(&tuned(&f, &ported(), Some(&room), &fresh)), want);
+        f.display = Some((3840, 2160));
+        assert_eq!(
+            all(&beauty(&f, &ported(), None, &fresh)),
+            [
+                ("resolution", "2560x1440", "res1440Radeon"),
+                ("upscaler", "fsr", "fsrAny"),
+                ("upscaler_mode", "quality", "modeRadeon"),
+                ("upscaler_sharpening", "0.3", "sharpen"),
+            ]
+        );
+        assert_eq!(
+            (series_s(&f), console_why(&f)),
+            (Some(true), Some("seriesSRadeon"))
+        );
+        assert_eq!(generation_most(&f), 0);
+        let top = card("AMD Radeon RX 7900 XTX", Vendor::Amd, 24.0);
+        assert_eq!(
+            get(&beauty(&top, &ported(), None, &fresh), "upscaler_mode"),
+            Some("quality"),
+            "no native or ultra quality on Radeon"
+        );
+    }
+
+    #[test]
+    fn a_16_gb_rdna4_radeon_keeps_frame_generation_as_the_player_set_it() {
+        let f = card("AMD Radeon RX 9070 XT", Vendor::Amd, 16.0);
+        assert_eq!(family(&f), Family::Radeon(4));
+        assert_eq!(
+            all(&picks(&f, &ported(), &fresh)),
+            [
+                ("resolution", "2560x1440", "res1440Radeon"),
+                ("upscaler", "fsr", "fsrAny"),
+                ("upscaler_mode", "quality", "modeQuality"),
+            ]
+        );
+        let on = only("frame_generation", "2x");
+        for p in [
+            picks(&f, &ported(), &on),
+            beauty(&f, &ported(), None, &on),
+            tuned(&f, &ported(), Some(&collapsed_at(20.0)), &on),
+        ] {
+            assert!(p.iter().all(|x| x.key != "frame_generation"), "{p:?}");
+        }
+        let keys = |a: Vec<Advice>| a.into_iter().map(|a| a.key).collect::<Vec<_>>();
+        assert!(keys(advice(&f, None, None, &on)).contains(&"radeonFg"));
+        assert!(!keys(advice(&f, None, None, &fresh)).contains(&"radeonFg"));
+        assert!(
+            !keys(advice(&f, None, None, &only("frame_generation", "off"))).contains(&"radeonFg")
+        );
+        let rtx = card("NVIDIA GeForce RTX 4080", Vendor::Nvidia, 16.0);
+        assert!(!keys(advice(&rtx, None, None, &on)).contains(&"radeonFg"));
+        let mut small = f.clone();
+        small.vram_gb = 12.0;
+        assert_eq!(
+            get(&picks(&small, &ported(), &fresh), "resolution"),
+            None,
+            "Whiskey's AMD table keeps 1080p under 15 GB"
+        );
+        assert_eq!(console_why(&small), Some("seriesSRadeon"));
+    }
+
+    #[test]
+    fn an_8_gb_rdna2_radeon_gets_the_8_gb_table_with_fsr() {
+        let f = card("AMD Radeon RX 6600 XT", Vendor::Amd, 8.0);
+        assert_eq!(family(&f), Family::Radeon(2));
+        assert_eq!(
+            all(&picks(&f, &ported(), &fresh)),
+            [
+                ("texture_detail", "1 level down", "tex1"),
+                ("upscaler", "fsr", "fsrAny"),
+                ("upscaler_mode", "balanced", "modeBalanced"),
+            ]
+        );
+        assert_eq!(
+            get(
+                &picks(&f, &ported(), &only("resolution", "3840x2160")),
+                "resolution"
+            ),
+            Some("1920x1080")
+        );
+        assert_eq!(
+            (series_s(&f), console_why(&f)),
+            (Some(true), Some("seriesSRadeon"))
+        );
+        assert!(dlss_guard(&f, &only("upscaler", "dlss"), false)
+            .iter()
+            .any(|p| p.key == "upscaler" && p.value == "fsr"));
+    }
+
+    #[test]
+    fn an_intel_arc_card_gets_xess_and_nothing_without_a_source() {
+        let f = card("Intel(R) Arc(TM) B580 Graphics", Vendor::Intel, 12.0);
+        assert_eq!(family(&f), Family::ArcB);
+        assert_eq!(
+            all(&picks(&f, &ported(), &fresh)),
+            [
+                ("upscaler", "xess", "arc"),
+                ("upscaler_mode", "quality", "modeQuality"),
+            ]
+        );
+        assert_eq!(
+            all(&beauty(&f, &ported(), None, &fresh)),
+            [
+                ("upscaler", "xess", "arc"),
+                ("upscaler_mode", "quality", "modeQuality"),
+                ("upscaler_sharpening", "0.3", "sharpen"),
+            ]
+        );
+        assert_eq!(
+            (series_s(&f), console_why(&f)),
+            (Some(true), Some("seriesS"))
+        );
+        assert_eq!(generation_most(&f), 0);
+        assert_eq!(
+            get(&picks(&f, &larp(), &fresh), "upscaler"),
+            Some("fsr"),
+            "a build without XeSS gets FSR"
+        );
+    }
+
+    const SOURCES: &[(&str, &str)] = &[
+        (
+            "rtx",
+            "DLSS on RTX: vodka README, Native DLSS Frame Generation",
+        ),
+        (
+            "arc",
+            "XeSS on Arc: vodka settings.rs upscaler choices; larpcity B580 XeSS +15%",
+        ),
+        (
+            "fsrAny",
+            "FSR on Radeon: vodka v0.7.0, v0.7.5, v0.7.6 notes, start with FSR",
+        ),
+        (
+            "noDlss",
+            "DLSS needs an RTX card: vodka settings.rs frame_generator about",
+        ),
+        (
+            "modeBalanced",
+            "8 GB: larpcity table; whiskey app.js 0.58 at 9 GB or less",
+        ),
+        (
+            "modeQuality",
+            "10 GB+: larpcity table; whiskey app.js 0.667; vodka Series S Auto is Quality",
+        ),
+        (
+            "modeRadeon",
+            "Radeon 16 GB+: whiskey app.js 0.667; vodka#255 FSR Quality; vodka#1509, #2238",
+        ),
+        (
+            "modeUltraQuality",
+            "NVIDIA 16 GB+: larpcity safe-size table",
+        ),
+        ("modeNative", "NVIDIA 20 GB+: vodka README DLAA on Series X"),
+        ("mode4k", "4K on 16 GB: larpcity safe-size table"),
+        (
+            "modeCap",
+            "picture over 2560x1440: larpcity safe-size table",
+        ),
+        (
+            "noUltraPerf",
+            "ultra performance shoreline artifacts: larpcity reports",
+        ),
+        ("tex1", "8 GB: larpcity table, 1 level down"),
+        ("tex2", "under 8 GB: larpcity table, 2 levels down"),
+        ("texFull", "10 GB+: larpcity table, full"),
+        ("res1080", "4K on 8 GB: larpcity reports 2 to 12 fps"),
+        ("res1440", "NVIDIA 10 GB+: larpcity 7 reports"),
+        (
+            "res1440Radeon",
+            "Radeon 15 GB+: whiskey app.js 2560x1440 at 15 GB",
+        ),
+        (
+            "res4k",
+            "NVIDIA 16 GB and a 4K screen: larpcity safe-size table",
+        ),
+        (
+            "fg2x",
+            "RTX 40/50 10 GB+: larpcity 6 reports; vodka graphics-presets.ts 2x",
+        ),
+        (
+            "fgUnlocker",
+            "MFG Unlocker: vodka graphics-presets.ts useMfgUnlocker with DLSS FG 2x",
+        ),
+        ("fgMeasured", "measured room: DVR session measurement"),
+        (
+            "mfg3x",
+            "measured room: DVR session measurement, RTX 50 or MFG Unlocker",
+        ),
+        (
+            "mfg4x",
+            "measured room: DVR session measurement, RTX 50 or MFG Unlocker",
+        ),
+        (
+            "mfgDlss",
+            "3x and 4x: vodka settings.rs frame_generation about",
+        ),
+        (
+            "measuredVram",
+            "measured card memory: DVR session measurement",
+        ),
+        ("texCollapse", "measured collapse: DVR session measurement"),
+        (
+            "sharpen",
+            "0.3: whiskey app.js sharpening; tequila RECOMMENDED_CONFIG 0.2 native",
+        ),
+        ("hdr", "Windows HDR on: vodka README HDR"),
+        ("hdrOff", "Windows HDR off: vodka README HDR"),
+        ("ssro", "1 sample blocky sun shadows: larpcity reports"),
+        (
+            "cpuLight",
+            "8 threads or fewer: vodka graphics-presets.ts Performance draw 80%",
+        ),
+        ("seriesS", "12 GB or less: larpcity table"),
+        (
+            "seriesX",
+            "NVIDIA 16 GB+: larpcity table; tequila RECOMMENDED_CONFIG Series X",
+        ),
+        (
+            "seriesSRadeon",
+            "Radeon: vodka config.rs default, diagnose.rs Series S; vodka#2479, #2775, #3494",
+        ),
+    ];
+
+    #[test]
+    fn no_pick_is_made_without_a_source() {
+        let source = |why: &str| SOURCES.iter().any(|(key, _)| *key == why);
+        let cards = [
+            ("NVIDIA GeForce GTX 1660 SUPER", Vendor::Nvidia, 6.0),
+            ("NVIDIA GeForce RTX 2060", Vendor::Nvidia, 6.0),
+            ("NVIDIA GeForce RTX 3070", Vendor::Nvidia, 8.0),
+            ("NVIDIA GeForce RTX 4060", Vendor::Nvidia, 8.0),
+            ("NVIDIA GeForce RTX 3080", Vendor::Nvidia, 10.0),
+            ("NVIDIA GeForce RTX 4070", Vendor::Nvidia, 12.0),
+            ("NVIDIA GeForce RTX 5070", Vendor::Nvidia, 12.0),
+            ("NVIDIA GeForce RTX 4080", Vendor::Nvidia, 16.0),
+            ("NVIDIA GeForce RTX 5090", Vendor::Nvidia, 32.0),
+            ("AMD Radeon RX 6600", Vendor::Amd, 8.0),
+            ("AMD Radeon RX 6700 XT", Vendor::Amd, 12.0),
+            ("AMD Radeon RX 6800 XT", Vendor::Amd, 16.0),
+            ("AMD Radeon RX 7600", Vendor::Amd, 8.0),
+            ("AMD Radeon RX 7800 XT", Vendor::Amd, 16.0),
+            ("AMD Radeon RX 7900 XT", Vendor::Amd, 20.0),
+            ("AMD Radeon RX 7900 XTX", Vendor::Amd, 24.0),
+            ("AMD Radeon RX 9060 XT", Vendor::Amd, 16.0),
+            ("AMD Radeon RX 9070 GRE", Vendor::Amd, 12.0),
+            ("AMD Radeon RX 9070 XT", Vendor::Amd, 16.0),
+            ("Intel(R) Arc(TM) B570 Graphics", Vendor::Intel, 10.0),
+            ("Intel(R) Arc(TM) B580 Graphics", Vendor::Intel, 12.0),
+        ];
+        let sessions = [
+            None,
+            Some(Measured {
+                fps: 34.0,
+                low: Some(27.0),
+                vram: Some(0.6),
+                busy: Some(60.0),
+                minutes: 30.0,
+                collapsed: None,
+                stepped: false,
+            }),
+            Some(Measured {
+                fps: 20.0,
+                low: Some(12.0),
+                vram: Some(0.97),
+                busy: Some(99.0),
+                minutes: 30.0,
+                collapsed: None,
+                stepped: false,
+            }),
+            Some(collapsed_at(20.0)),
+        ];
+        let states: [&dyn Fn(&str) -> String; 4] = [
+            &fresh,
+            &only("resolution", "3840x2160"),
+            &only("upscaler_mode", "ultra performance"),
+            &only("ssro_sample_count", "1"),
+        ];
+        for (gpu, vendor, gb) in cards {
+            for display in [(1920, 1080), (2560, 1440), (3440, 1440), (3840, 2160)] {
+                for threads in [8, 20] {
+                    let mut f = card(gpu, vendor, gb);
+                    f.display = Some(display);
+                    f.threads = threads;
+                    f.hz = Some(144);
+                    for m in &sessions {
+                        for now in states {
+                            for hdr in [None, Some(true), Some(false)] {
+                                for p in tuned(&f, &ported(), m.as_ref(), now)
+                                    .into_iter()
+                                    .chain(beauty_tuned(&f, &ported(), hdr, m.as_ref(), now))
+                                    .chain(dlss_guard(&f, &only("upscaler", "dlss"), false))
+                                {
+                                    assert!(source(p.why), "{gpu} {gb}: {p:?}");
+                                    if vendor == Vendor::Amd {
+                                        assert_ne!(p.key, "frame_generation", "{gpu}: {p:?}");
+                                        assert!(
+                                            !matches!(
+                                                p.value.as_str(),
+                                                "native" | "ultra quality" | "3840x2160" | "dlss"
+                                            ),
+                                            "{gpu}: {p:?}"
+                                        );
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    if let Some(why) = console_why(&f) {
+                        assert!(source(why), "{gpu}: {why}");
+                    }
+                }
+            }
+        }
     }
 
     #[test]
@@ -2019,7 +2440,7 @@ mod tests {
         let mut radeon = card("AMD Radeon RX 7800 XT", Vendor::Amd, 16.0);
         radeon.hz = Some(144);
         let p = tuned(&radeon, &larp(), Some(&room), &fresh);
-        assert_eq!(get(&p, "frame_generation"), Some("2x"));
+        assert_eq!(get(&p, "frame_generation"), None);
         assert_eq!(get(&p, "frame_generator"), None);
         let mut small = card("NVIDIA GeForce RTX 5060", Vendor::Nvidia, 8.0);
         small.hz = Some(144);

@@ -715,15 +715,10 @@ impl Profile {
         command.env("VICEMODS_PLAY_MODE", "clean");
         command
             .env(self.cache_var, folders.cache)
-            .env(self.data_var, folders.data)
-            .env(
-                self.frame_rate_var,
-                options
-                    .frame_rate
-                    .filter(|fps| FRAME_RATES.contains(fps))
-                    .unwrap_or(self.default_frame_rate)
-                    .to_string(),
-            );
+            .env(self.data_var, folders.data);
+        if let Some(fps) = options.frame_rate.filter(|fps| FRAME_RATES.contains(fps)) {
+            command.env(self.frame_rate_var, fps.to_string());
+        }
         if let Some(model) = options.dlss_model {
             command.env(self.dlss_model_var, model.letter());
         }
@@ -756,7 +751,7 @@ impl Profile {
         if let (Some(var), Some(streamline)) = (self.streamline_var, folders.streamline) {
             command.env(var, streamline);
         }
-        if let Some(var) = self.mfg_var {
+        if let Some(var) = self.mfg_var.filter(|_| folders.streamline.is_some()) {
             let unlocker = dir.join("mfg").join("MFGUnlocker.dll");
             if unlocker.is_file() {
                 command.env(var, unlocker);
@@ -1043,7 +1038,11 @@ mod tests {
             env(&command, "VICEMODS_PLAY_MODE"),
             Some(Some("clean".into()))
         );
-        assert_eq!(env(&command, "LARP_FRAME_RATE"), Some(Some("60".into())));
+        assert_eq!(
+            env(&command, "LARP_FRAME_RATE"),
+            None,
+            "the game's own F10 frame-rate cap stays free"
+        );
         assert_eq!(env(&command, "LARP_LOG"), Some(Some("info".into())));
         assert!(env(&command, "VICTORY_X").is_none());
         assert!(env(&command, "LARP_DLSS_PATH").is_some());
@@ -1095,7 +1094,7 @@ mod tests {
             ..options
         };
         let command = larp().command(&exe, game, true, None, odd, &folders, "", &[]);
-        assert_eq!(env(&command, "LARP_FRAME_RATE"), Some(Some("60".into())));
+        assert_eq!(env(&command, "LARP_FRAME_RATE"), None);
         let stray = ["-skipToIIS".to_owned(), "--fast".to_owned()];
         for skip_intro in [true, false] {
             let options = Options {
@@ -1370,15 +1369,30 @@ mod tests {
         let unlocker = root.join("mfg").join("MFGUnlocker.dll");
         std::fs::create_dir_all(unlocker.parent().unwrap()).unwrap();
         std::fs::write(&unlocker, b"MZ").unwrap();
-        assert_eq!(env(&start(&gone, ""), "LARP_MFG_UNLOCKER"), path(&unlocker));
         assert_eq!(
-            env(&start(&gone, "LARP_MFG_UNLOCKER=1"), "LARP_MFG_UNLOCKER"),
+            env(&start(&gone, ""), "LARP_MFG_UNLOCKER"),
+            None,
+            "without NVIDIA Streamline there is no DLSS frame generation to unlock"
+        );
+        let streamline = Folders {
+            streamline: Some(&root),
+            ..gone
+        };
+        assert_eq!(
+            env(&start(&streamline, ""), "LARP_MFG_UNLOCKER"),
+            path(&unlocker)
+        );
+        assert_eq!(
+            env(
+                &start(&streamline, "LARP_MFG_UNLOCKER=1"),
+                "LARP_MFG_UNLOCKER"
+            ),
             Some(Some("1".into()))
         );
         assert_eq!(
             env(
                 &start(
-                    &gone,
+                    &streamline,
                     "LARP_MFG_UNLOCKER=\\\\203.0.113.5\\s\\MFGUnlocker.dll"
                 ),
                 "LARP_MFG_UNLOCKER"

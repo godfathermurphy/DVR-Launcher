@@ -249,7 +249,7 @@ function BestSettingsDialog({ p, onClose, onChanged, beauty = false }: { p: Proj
                 {phase === "done" && <p className="rounded-lg bg-[var(--dvr-accent)]/15 px-3 py-2.5 text-[13px] font-semibold text-fg">{t("dvr.tune.applied")}</p>}
                 <CardFiles files={view.files ?? []} done={phase === "done"} />
                 {view.series_s !== null && (
-                  <Line label={t("dvr.tune.console")} to={view.series_s ? "Series S" : "Series X"} why={t(`dvr.tune.why.${view.series_s ? "seriesS" : "seriesX"}`)} />
+                  <Line label={t("dvr.tune.console")} to={view.series_s ? "Series S" : "Series X"} why={why(view.series_s_why ?? (view.series_s ? "seriesS" : "seriesX"))} />
                 )}
                 {view.budget_forced && phase === "review" && <Line label={t("dvr.tune.budget")} to={t("dvr.tune.budgetAuto")} why={t("dvr.tune.why.budgetAuto")} />}
                 {view.nvidia_cache && phase === "review" && <Line label={t("dvr.tune.nvCache")} to={t("dvr.tune.nvCacheTo")} why={t("dvr.tune.nvCacheWhy")} />}
