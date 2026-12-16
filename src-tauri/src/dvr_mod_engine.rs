@@ -1544,7 +1544,7 @@ fn apply_program(
     )
 }
 
-#[cfg(any(windows, test))]
+#[cfg(windows)]
 pub(crate) fn wrapper_script(program: &Path, args: &[String]) -> Result<String, String> {
     let bad = |text: &str| text.contains(['"', '%', '\r', '\n']);
     let shown = program.display().to_string();
@@ -2174,6 +2174,7 @@ mod tests {
         );
     }
 
+    #[cfg(windows)]
     #[test]
     fn the_installer_window_runs_the_mods_own_command() {
         let script = wrapper_script(
