@@ -3042,6 +3042,25 @@ impl App {
         })
     }
 
+    pub(crate) fn frame_rate_once(&self, repo: &str) -> Option<String> {
+        if self.saved.graphics_for(repo).runtime.frame_rate.is_some()
+            || self.larp_game_running(repo)
+        {
+            return None;
+        }
+        let TuneInputs {
+            defs, path, larp, ..
+        } = self.tune_inputs(repo).ok()?;
+        let path = path.filter(|_| larp)?;
+        let text = std::fs::read_to_string(&path).unwrap_or_default();
+        let changed = crate::larp_settings::sixty_when_unset(&text, &defs)?;
+        if let Some(dir) = path.parent() {
+            std::fs::create_dir_all(dir).ok()?;
+        }
+        crate::larp_settings::write(&path, &changed).ok()?;
+        Some("Frame rate: the game's own settings had no frame-rate cap, so DVR set 60 there once. The game's F10 menu changes it, and DVR keeps what you choose.".to_owned())
+    }
+
     fn budget_mark(path: Option<&std::path::Path>) -> Option<std::path::PathBuf> {
         Some(path?.with_file_name("dvr-budget-was-on.txt"))
     }

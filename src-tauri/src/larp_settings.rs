@@ -678,6 +678,16 @@ pub(crate) fn change(text: &str, key: &str, value: &str) -> Result<String, Refus
     Ok(set(text, key, value, s.section))
 }
 
+pub(crate) fn sixty_when_unset(text: &str, defs: &[crate::larp_schema::Def]) -> Option<String> {
+    let offered = defs
+        .iter()
+        .any(|d| d.key == "frame_rate" && !d.launch_only && d.choices.iter().any(|c| c == "60"));
+    if !offered || current(text, "frame_rate") != DEFAULT {
+        return None;
+    }
+    change_from(text, "frame_rate", "60", defs).ok()
+}
+
 pub(crate) fn write(path: &Path, text: &str) -> std::io::Result<()> {
     let part = path.with_extension("ini.part");
     std::fs::write(&part, text)?;
@@ -766,6 +776,30 @@ keep_graphics_pipelines = default\r\n";
     fn a_byte_order_mark_stays() {
         let changed = change("\u{FEFF}taa = 1\r\n", "taa", "2").unwrap();
         assert_eq!(changed, "\u{FEFF}taa = 2\r\n");
+    }
+
+    #[test]
+    fn sixty_is_written_once_where_the_game_has_no_frame_rate_and_a_players_choice_stays() {
+        let def = |key: &str, choices: &[&str]| crate::larp_schema::Def {
+            key: key.into(),
+            untested: false,
+            label: String::new(),
+            about: String::new(),
+            choices: choices.iter().map(|c| (*c).to_string()).collect(),
+            env: Some("LARP_FRAME_RATE".into()),
+            launch_only: false,
+        };
+        let defs = vec![def("frame_rate", &["30", "40", "60"])];
+        let fresh = sixty_when_unset("", &defs).unwrap();
+        assert_eq!(current(&fresh, "frame_rate"), "60");
+        let kept = "[picture]\r\nupscaler = dlss\r\n";
+        let added = sixty_when_unset(kept, &defs).unwrap();
+        assert_eq!(current(&added, "frame_rate"), "60");
+        assert_eq!(current(&added, "upscaler"), "dlss");
+        assert!(sixty_when_unset(&added, &defs).is_none());
+        assert!(sixty_when_unset("frame_rate = 30\n", &defs).is_none());
+        assert!(sixty_when_unset("", &[def("frame_rate", &["30", "40"])]).is_none());
+        assert!(sixty_when_unset("", &[def("upscaler", &["dlss"])]).is_none());
     }
 
     #[test]

@@ -3880,6 +3880,12 @@ impl App {
         let dlss_guard = matches!(kind, Kind::Play(_))
             .then(|| self.dlss_guard_for(&p.repo))
             .flatten();
+        if let Some(note) = matches!(kind, Kind::Play(_))
+            .then(|| self.frame_rate_once(&p.repo))
+            .flatten()
+        {
+            job.lock().unwrap().log.push(note);
+        }
         let settings = self.saved.project_launch.get(&project_key(&p.repo));
         let (args, extra) = self.saved.launch_overrides(&p.repo);
         let graphics = self.saved.graphics_for(&p.repo);
