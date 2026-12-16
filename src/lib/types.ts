@@ -167,6 +167,7 @@ export interface ViceModsView {
   download_page: string
   state: ViceModsStep
   builds: ViceModsBuild[]
+  sign_in_store_error: number | null
 }
 
 export type ViceModsStep = "missing" | "signed_out" | "not_linked" | "ready" | "unknown"
@@ -888,6 +889,14 @@ export interface DvrLibView {
   reshade: boolean
   game: boolean
   mods: DvrLibMod[]
+  menus: DvrMenuKey[]
+}
+
+export interface DvrMenuKey {
+  name: string
+  key: string
+  moved_from: string | null
+  clash: string | null
 }
 
 export interface DvrDirect {
@@ -896,7 +905,7 @@ export interface DvrDirect {
   file: string
 }
 
-export type DvrLibStep = "install" | "confirm" | "cancel" | "remove" | "rollback" | "on" | "off" | "open"
+export type DvrLibStep = "install" | "replace" | "confirm" | "cancel" | "remove" | "rollback" | "on" | "off" | "open"
 
 export interface DvrManaged {
   tool: string
@@ -1067,7 +1076,7 @@ export type Action =
   | { type: "dvr_mod_run"; id: string; repo: string; remove?: boolean }
   | { type: "dvr_mod_open"; id: string; repo: string }
   | { type: "dvr_library"; repo: string | null }
-  | { type: "dvr_lib_run"; repo: string; source: string; step: DvrLibStep; direct?: DvrDirect | null; needs?: string | null }
+  | { type: "dvr_lib_run"; repo: string; source: string; step: DvrLibStep; direct?: DvrDirect | null; needs?: string | null; deps?: string[] }
   | { type: "dvr_mod_updates"; repo: string; force?: boolean }
   | { type: "dvr_arabic"; step: "install" | "menus_arabic" | "menus_english" | "remove"; repo: string }
   | { type: "port_settings"; repo: string }
@@ -1173,6 +1182,7 @@ export type Action =
   | { type: "vice_mods"; refresh?: boolean }
   | { type: "vice_mods_install" }
   | { type: "vice_mods_open" }
+  | { type: "vice_mods_install_mod"; owner: string; slug: string }
   | { type: "vice_mods_send"; link: ViceModsLink }
   | { type: "vice_mods_preset"; repo: string; preset: string | null }
   | { type: "vice_mods_folder"; repo: string }

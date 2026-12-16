@@ -50,6 +50,8 @@ mod launch_profile;
 mod launcher;
 mod leaderboard;
 mod live_stats;
+mod menu_keys;
+mod mod_details;
 mod mods;
 mod net;
 mod notify;
@@ -101,6 +103,7 @@ mod updater;
 mod versions;
 mod vice_mods;
 mod vicemods_bridge;
+mod vicemods_feed;
 mod vicemods_status;
 mod vodka_settings;
 mod webview_guard;
@@ -333,6 +336,20 @@ async fn dvr_mods_catalog() -> Result<Vec<dvr_mods::CatalogMod>, String> {
     tauri::async_runtime::spawn_blocking(dvr_mods::catalog)
         .await
         .map_err(|_| "unavailable".to_string())
+}
+
+#[tauri::command]
+async fn dvr_mod_details(
+    source: String,
+    owner: Option<String>,
+    slug: Option<String>,
+) -> Result<mod_details::Details, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let vm6 = owner.as_deref().zip(slug.as_deref());
+        mod_details::details(&source, vm6)
+    })
+    .await
+    .map_err(|_| "unavailable".to_string())
 }
 
 #[tauri::command]
@@ -640,6 +657,7 @@ fn main() {
             dvr_launcher_releases,
             dvr_port_images,
             dvr_mod_images,
+            dvr_mod_details,
             build_activity_feed,
             probe_link,
             window_look,

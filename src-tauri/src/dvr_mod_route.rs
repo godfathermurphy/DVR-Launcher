@@ -545,6 +545,12 @@ pub(crate) fn zip(entries: &[Entry], family: Family) -> Result<Route, String> {
         };
         run = Some(orig.clone());
     }
+    let kerosene_addon = rels
+        .iter()
+        .any(|(_, r)| format!("/{}", r.to_ascii_lowercase()).contains("/kerosene/addons/"));
+    if kerosene_addon && !needs.iter().any(|n| n.id == "kerosene") {
+        needs.push(need("kerosene"));
+    }
     let mut route = Route {
         kind,
         places,
@@ -762,6 +768,40 @@ mod tests {
             route.places.iter().map(|p| (p.to, p.rel.clone())).collect();
         out.sort();
         out
+    }
+
+    #[test]
+    fn a_kerosene_addon_in_the_download_needs_kerosene_first() {
+        let heavy = zip(
+            &list(&[
+                "HeavyWeight.asi",
+                "Kerosene/addons/heavy-weight/addon.json",
+                "Kerosene/addons/heavy-weight/presets.json",
+                "README.md",
+            ]),
+            Family::Vodka,
+        )
+        .unwrap();
+        assert_eq!(
+            placed(&heavy),
+            [
+                (Dest::Mods, "HeavyWeight.asi".to_owned()),
+                (
+                    Dest::Mods,
+                    "Kerosene/addons/heavy-weight/addon.json".to_owned()
+                ),
+                (
+                    Dest::Mods,
+                    "Kerosene/addons/heavy-weight/presets.json".to_owned()
+                ),
+            ]
+        );
+        let ids: Vec<&str> = heavy.needs.iter().map(|n| n.id.as_str()).collect();
+        assert_eq!(ids, ["kerosene"]);
+        let plain = zip(&list(&["Other.asi", "Other/settings.json"]), Family::Vodka).unwrap();
+        assert!(plain.needs.is_empty());
+        let named = zip(&list(&["KeroseneAddons.asi"]), Family::Vodka).unwrap();
+        assert!(named.needs.is_empty());
     }
 
     #[test]

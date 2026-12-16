@@ -66,6 +66,8 @@ pub(crate) struct Place {
     pub only: Option<String>,
     #[serde(default)]
     pub optional: bool,
+    #[serde(default)]
+    pub starts_vicehook: bool,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -559,8 +561,44 @@ pub(crate) fn install_order(
     Ok(out)
 }
 
+const KEROSENE_ADDON: &[&str] = &[
+    "addon for kerosene",
+    "add-on for kerosene",
+    "plugin for kerosene",
+    "extension for kerosene",
+    "requires kerosene",
+    "require kerosene",
+    "needs kerosene",
+    "kerosene is required",
+    "kerosene required",
+    "kerosene addon",
+    "kerosene add-on",
+];
+
+pub(crate) fn kerosene_addon(text: &str) -> bool {
+    let lower = text
+        .to_lowercase()
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
+    KEROSENE_ADDON.iter().any(|phrase| {
+        lower.match_indices(phrase).any(|(at, _)| {
+            let before = &lower[..at];
+            !["not ", "n't ", "no ", "without "]
+                .iter()
+                .any(|n| before.ends_with(n))
+        })
+    })
+}
+
 pub(crate) fn needs_in_text(text: &str) -> Vec<Need> {
     let mut out: Vec<Need> = Vec::new();
+    if kerosene_addon(text) {
+        out.push(Need {
+            id: "kerosene".to_owned(),
+            min: None,
+        });
+    }
     for clause in text.split([';', '\n']).flat_map(|part| part.split(". ")) {
         let lower = clause.trim().to_ascii_lowercase();
         if lower.starts_with("nothing")

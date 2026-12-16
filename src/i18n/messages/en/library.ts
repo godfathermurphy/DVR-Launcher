@@ -78,6 +78,8 @@ export default {
     subtitle: "Mods: {preset} · {count}",
     signInTitle: "Sign in to play with mods",
     signInBody: "{build} plays with the {preset} preset. Sign in to Vice Mods VI, then press Play again.",
+    signInHelp: "Sign in inside Vice Mods VI and finish in the browser tab it opens; that tab hands the sign-in back to the app on this PC. If the browser asks “Open Vice Mods VI?”, choose Open: that is how a mod from the website or from DVR reaches the app.",
+    signInStore: "Vice Mods VI could not save your sign-in: Windows refused to store it in Credential Manager (error {code}), so the app stays on its sign-in screen. This happens inside Vice Mods VI, not in DVR. Close the app, open it again and sign in once more; if it keeps happening, report it to the Vice Mods VI team.",
     alwaysAllow: "Vice Mods VI asks before it starts a build from VILauncher. To skip that, turn on Always allow from VILauncher in Vice Mods VI › Settings › Game installs.",
     ownSavesOneDrive: "Modded play keeps its own saves because DVR Launcher's folder is in OneDrive.",
     ownSavesLink: "Modded play keeps its own saves because DVR Launcher's folder goes through a folder link.",

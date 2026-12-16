@@ -1356,14 +1356,6 @@ pub(crate) fn save(key: &str, installed: Installed) -> Result<(), String> {
     fs::write(path, text).map_err(|e| e.to_string())
 }
 
-pub(crate) fn ours_elsewhere(port_key: &str, except: &str) -> Vec<PathBuf> {
-    manifests(port_key)
-        .into_iter()
-        .filter(|m| m.id != except)
-        .flat_map(|m| m.files)
-        .collect()
-}
-
 pub(crate) fn safe_rel(name: &str) -> Option<PathBuf> {
     let path = PathBuf::from(name.replace('\\', "/"));
     let mut out = PathBuf::new();

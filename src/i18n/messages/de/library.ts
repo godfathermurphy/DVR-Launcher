@@ -81,6 +81,8 @@ export default {
     subtitle: "Mods: {preset} · {count}",
     signInTitle: "Melde dich an, um mit Mods zu spielen",
     signInBody: "{build} startet mit dem Preset {preset}. Melde dich bei Vice Mods VI an und drücke dann erneut auf Spielen.",
+    signInHelp: "Melde dich in Vice Mods VI an und schließ die Anmeldung im Browser-Tab ab, den es öffnet; dieser Tab gibt die Anmeldung an die App auf diesem PC zurück. Fragt der Browser „Vice Mods VI öffnen?“, wähle Öffnen: So kommt ein Mod von der Website oder aus DVR in die App.",
+    signInStore: "Vice Mods VI konnte deine Anmeldung nicht speichern: Windows hat das Speichern in der Anmeldeinformationsverwaltung abgelehnt (Fehler {code}), deshalb bleibt die App beim Anmeldebildschirm. Das passiert in Vice Mods VI, nicht in DVR. Schließ die App, öffne sie wieder und melde dich erneut an; passiert es weiter, melde es dem Vice-Mods-VI-Team.",
     alwaysAllow: "Vice Mods VI fragt nach, bevor es einen Build aus VILauncher startet. Um das zu überspringen, schalte in Vice Mods VI › Einstellungen › Spielinstallationen „Immer von VILauncher erlauben“ ein.",
     ownSavesOneDrive: "Modded-Spiele behalten eigene Spielstände, weil der DVR Launcher-Ordner in OneDrive liegt.",
     ownSavesLink: "Modded-Spiele behalten eigene Spielstände, weil der DVR Launcher-Ordner über eine Ordnerverknüpfung erreicht wird.",

@@ -78,6 +78,8 @@ export default {
     subtitle: "Mody: {preset} · {count}",
     signInTitle: "Zaloguj się, aby grać z modami",
     signInBody: "{build} uruchamia się z zestawem {preset}. Zaloguj się w Vice Mods VI i ponownie naciśnij Graj.",
+    signInHelp: "Zaloguj się w Vice Mods VI i dokończ w karcie przeglądarki, którą otworzy; ta karta przekazuje logowanie z powrotem do aplikacji na tym komputerze. Jeśli przeglądarka zapyta „Otworzyć Vice Mods VI?”, wybierz Otwórz: tak mod ze strony lub z DVR trafia do aplikacji.",
+    signInStore: "Vice Mods VI nie zapisał logowania: Windows odmówił zapisania go w Menedżerze poświadczeń (błąd {code}), więc aplikacja zostaje na ekranie logowania. Dzieje się to w Vice Mods VI, nie w DVR. Zamknij aplikację, otwórz ją ponownie i zaloguj się jeszcze raz; jeśli to się powtarza, zgłoś to zespołowi Vice Mods VI.",
     alwaysAllow: "Vice Mods VI pyta, zanim uruchomi build z VILaunchera. Aby to pominąć, włącz Zawsze zezwalaj z VILaunchera w Vice Mods VI › Ustawienia › Instalacje gry.",
     ownSavesOneDrive: "Gra z modami ma własne zapisy, bo folder DVR Launchera jest w OneDrive.",
     ownSavesLink: "Gra z modami ma własne zapisy, bo folder DVR Launchera prowadzi przez dowiązanie folderu.",

@@ -81,6 +81,8 @@ export default {
     subtitle: "Modok: {preset} · {count}",
     signInTitle: "Jelentkezz be a modokkal való játékhoz",
     signInBody: "A(z) {build} a(z) {preset} készlettel indul. Jelentkezz be a Vice Mods VI-ba, majd nyomd meg újra a Játék gombot.",
+    signInHelp: "Jelentkezz be a Vice Mods VI-ban, és fejezd be a böngészőlapon, amit megnyit; ez a lap adja vissza a bejelentkezést az alkalmazásnak ezen a gépen. Ha a böngésző megkérdezi: „Megnyitod a Vice Mods VI-t?”, válaszd a Megnyitást: így jut el egy mod a weboldalról vagy a DVR-ből az alkalmazásba.",
+    signInStore: "A Vice Mods VI nem tudta elmenteni a bejelentkezésedet: a Windows nem engedte eltárolni a Hitelesítőadat-kezelőben ({code}. hiba), ezért az alkalmazás a bejelentkezési képernyőn marad. Ez a Vice Mods VI-on belül történik, nem a DVR-ben. Zárd be az alkalmazást, nyisd meg újra, és jelentkezz be még egyszer; ha továbbra is így van, jelezd a Vice Mods VI csapatának.",
     alwaysAllow: "A Vice Mods VI rákérdez, mielőtt elindít egy buildet a VILauncherből. Ennek kihagyásához kapcsold be a Mindig engedélyezés a VILauncherből opciót: Vice Mods VI › Beállítások › Játéktelepítések.",
     ownSavesOneDrive: "A modolt játék saját mentéseket használ, mert a DVR Launcher mappája a OneDrive-ban van.",
     ownSavesLink: "A modolt játék saját mentéseket használ, mert a DVR Launcher mappája mappahivatkozáson keresztül érhető el.",

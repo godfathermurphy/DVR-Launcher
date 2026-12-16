@@ -1233,7 +1233,7 @@ async function act(a: Action): Promise<unknown> {
     case "dvr_mod_open":
       break
     case "dvr_library":
-      return { family: "larp", reshade: false, game: true, mods: [] }
+      return { family: "larp", reshade: false, game: true, mods: [], menus: [{ name: "ViceMenu", key: "F3", moved_from: "F4", clash: null }, { name: "Kerosene", key: "F4", moved_from: null, clash: null }] }
     case "dvr_lib_run":
       break
     case "dvr_mod_updates":
@@ -1314,6 +1314,8 @@ async function act(a: Action): Promise<unknown> {
     case "vice_mods_open":
     case "vice_mods_send":
       break
+    case "vice_mods_install_mod":
+      return "sent"
     case "reshade_check":
       break
     case "reshade_install": {
@@ -1674,8 +1676,25 @@ function mockSwitchGuide(): SwitchGuide {
 }
 
 export const mockCatalog = [
+  { id: "vm6-vicemods-heavy-weight", keys: ["vm6-vicemods-heavy-weight", "github.com/sweetbellly/heavy-weight-kerosene"], name: "Heavy Weight", summary: "Body-shape and physique addon for Kerosene, with presets you can save.", category: "fun", kind: "mod", version: "1.0.1", license: "GPL-3.0-or-later", repo: "https://github.com/sweetbellly/heavy-weight-kerosene", trust: "B", checked: false, updated: "2026-12-11T04:17:34.343Z", needs: null, deps: ["kerosene"], install: { id: "lib-github-com-sweetbellly-heavy-weight-kerosene", recipe: false, blocked: null, gone: false, host: true }, vm6: { owner: "vicemods", slug: "heavy-weight", page: "https://vicemods6.com/mods/opensource/heavy-weight", author: "OpenSource", handle: "opensource", verified: false, thumb: "https://api.vicemods6.com/media/media/01M94BH22AJE1SKXHVDNT4ACKX/01M94DQD8PC1D472ZGJWGQN1ZP.png?w=640", size: 1375181, downloads: 1806, followers: 3, rating: 4.5, ratings: 2, categories: ["gameplay", "characters"], tags: ["kerosene", "physique"], code: true, builds: ["1.0.2.1"], published: "2026-12-11T00:19:47.025Z", kind: "plugin" } },
+  { id: "vm6-sineqz-nacht-ohne-gesetz", keys: ["vm6-sineqz-nacht-ohne-gesetz"], name: "The Purge Heist", summary: "The Purge over Vice City: sirens at 0:00 and 7:00, everyone against everyone.", category: "maps", kind: "mod", version: "2.0", license: "Custom", repo: "https://vicemods6.com/mods/sineqz/nacht-ohne-gesetz", trust: "C", checked: false, updated: "2026-12-12T00:00:00.000Z", needs: null, deps: ["vise"], install: { id: "lib-vicemods6-com-mods-sineqz-nacht-ohne-gesetz", recipe: false, blocked: null, gone: false, host: false }, vm6: { owner: "sineqz", slug: "nacht-ohne-gesetz", page: "https://vicemods6.com/mods/sineqz/nacht-ohne-gesetz", author: "Sineqz", handle: "sineqz", verified: false, thumb: null, size: 210000, downloads: 52, followers: 1, rating: null, ratings: 0, categories: ["world"], tags: ["purge"], code: true, builds: ["1.0.2.1"], published: "2026-12-12T00:00:00.000Z", kind: "plugin" } },
   { id: "mod-nothgm-save-garage", keys: ["mod-nothgm-save-garage", "github.com/nothgm/save-garage"], name: "save-garage", summary: "Free, open-source save editor for GTA VI story mode.", category: "tools", kind: "tool", version: "v1.4.0", license: "MIT", repo: "https://github.com/NotHGM/save-garage", trust: "A", checked: true, needs: null },
   { id: "mod-noamb15-gta6-ps5-to-victory", keys: ["mod-noamb15-gta6-ps5-to-victory", "github.com/noamb15/gta6-ps5-to-victory"], name: "gta6-ps5-to-victory", summary: "Transfer your PS5 save to PC.", category: "scripts", kind: "utility", version: "v0.3.1", license: "MIT", repo: "https://github.com/Noamb15/gta6-ps5-to-victory", trust: "A", checked: false, needs: null },
   { id: "mod-0x000null-vicehook", keys: ["mod-0x000null-vicehook", "github.com/0x000null/vicehook"], name: "vicehook", summary: "Script hook, .asi plugin loader and trainer.", category: "tools", kind: "framework", version: null, license: "GPL-3.0", repo: "https://github.com/0x000NULL/vicehook", trust: "B", checked: true, needs: null },
   { id: "viper-weather-fix", keys: ["viper-weather-fix", "github.com/viper-mods/mod-weather-fix"], name: "Weather Fix (Story Seasons)", summary: "Lets GTA VI's own weather system run on 1.0.2.1.", category: "scripts", kind: "mod", version: "0.2.1", license: "GPL-3.0-or-later", repo: "https://github.com/viper-mods/mod-weather-fix", trust: "B", checked: true, needs: "VIper" },
 ]
+
+export const mockModDetails = {
+  vm6: {
+    description: "<p><strong>GitHub:</strong> <a href=\"https://github.com/sweetbellly/heavy-weight-kerosene\">github.com/sweetbellly/heavy-weight-kerosene</a></p><h3>Heavy Weight</h3><p>Body-shape and physique customization addon for <strong>Kerosene</strong> with presets.</p><ul><li>Save your own presets</li><li>Works on Jason and Lucia</li></ul><script>alert(1)</script>",
+    media: [{ url: "https://api.vicemods6.com/media/media/01M94BH22AJE1SKXHVDNT4ACKX/01M94DQD8PC1D472ZGJWGQN1ZP.png", thumb: "https://api.vicemods6.com/media/media/01M94BH22AJE1SKXHVDNT4ACKX/01M94DQD8PC1D472ZGJWGQN1ZP.png?w=640" }],
+    changelog: "<ul><li>Presets load faster.</li></ul>",
+    license: "GPL-3.0-or-later",
+    builds: ["1.0.2.1"],
+    versions: 2,
+    creator: { name: "OpenSource", handle: "opensource", bio: null, projects: 96, followers: 40, joined: "2026-12-01T00:00:00.000Z", verified: false },
+    needs: ["Kerosene"],
+    warned: false,
+  },
+  repo: null,
+}

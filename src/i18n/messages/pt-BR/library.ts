@@ -81,6 +81,8 @@ export default {
     subtitle: "Mods: {preset} · {count}",
     signInTitle: "Entre para jogar com mods",
     signInBody: "{build} roda com a predefinição {preset}. Entre no Vice Mods VI e clique em Jogar de novo.",
+    signInHelp: "Entre pelo próprio Vice Mods VI e termine na aba do navegador que ele abre; essa aba devolve o login ao app neste PC. Se o navegador perguntar “Abrir o Vice Mods VI?”, escolha Abrir: é assim que um mod do site ou do DVR chega ao app.",
+    signInStore: "O Vice Mods VI não conseguiu salvar seu login: o Windows recusou guardá-lo no Gerenciador de Credenciais (erro {code}), por isso o app fica na tela de login. Isso acontece dentro do Vice Mods VI, não no DVR. Feche o app, abra de novo e entre mais uma vez; se continuar, avise a equipe do Vice Mods VI.",
     alwaysAllow: "O Vice Mods VI pergunta antes de iniciar uma build pelo VILauncher. Para pular isso, ative Sempre permitir do VILauncher em Vice Mods VI › Configurações › Instalações do jogo.",
     ownSavesOneDrive: "O jogo com mods mantém os próprios saves porque a pasta do DVR Launcher está no OneDrive.",
     ownSavesLink: "O jogo com mods mantém os próprios saves porque a pasta do DVR Launcher passa por um link de pasta.",

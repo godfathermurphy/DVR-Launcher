@@ -131,6 +131,7 @@ function StepRow({ n, step: s, next, view: v, vice }: { n: number; step: Step; n
       break
     case "signin":
       label = t(s.done ? "library.mods.setup.signedIn" : "library.mods.setup.signIn")
+      if (!s.done) note = t("library.mods.signInHelp")
       button = <StepButton step="signed_out" vice={vice} variant="primary" />
       break
     case "update": {
@@ -171,7 +172,12 @@ function StepRow({ n, step: s, next, view: v, vice }: { n: number; step: Step; n
       label = t("library.mods.setup.pick")
       break
   }
-  const failed = (s.id === "app" || s.id === "update") && next && v.install.state === "failed" ? v.install.error : null
+  const failed =
+    (s.id === "app" || s.id === "update") && next && v.install.state === "failed"
+      ? v.install.error
+      : s.id === "signin" && !s.done && v.sign_in_store_error != null
+        ? t("library.mods.signInStore", { code: String(v.sign_in_store_error) })
+        : null
   return (
     <li className="flex min-h-14 items-center gap-4 py-3">
       <span

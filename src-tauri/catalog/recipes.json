@@ -45,12 +45,13 @@
       "id": "kerosene",
       "repo": "https://github.com/ACDevkit/Kerosene",
       "sums": "-SHA256SUMS.txt",
+      "needs": [{ "id": "vicehook" }],
       "plans": [
         {
           "families": ["larp", "vodka"],
           "asset": "-larp.zip",
           "places": [
-            { "file": "bin/xinput1_4.dll", "to": "exe" },
+            { "file": "bin/xinput1_4.dll", "to": "exe", "starts_vicehook": true },
             { "folder": "mods/", "to": "mods" }
           ]
         },

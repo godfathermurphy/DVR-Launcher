@@ -26,7 +26,7 @@
       }
     ],
     "security": {
-      "csp": "default-src 'self'; img-src 'self' asset: http://asset.localhost https://github.com https://avatars.githubusercontent.com https://raw.githubusercontent.com https://repository-images.githubusercontent.com https://user-images.githubusercontent.com data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; connect-src ipc: http://ipc.localhost",
+      "csp": "default-src 'self'; img-src 'self' asset: http://asset.localhost https://github.com https://avatars.githubusercontent.com https://raw.githubusercontent.com https://repository-images.githubusercontent.com https://user-images.githubusercontent.com https://private-user-images.githubusercontent.com https://api.vicemods6.com https://git.gtahub.st https://git.larpcity.xyz https://codeberg.org https://codefloe.com https://clearfieldswimming.com data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; connect-src ipc: http://ipc.localhost",
       "assetProtocol": {
         "enable": true,
         "scope": [

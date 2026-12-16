@@ -412,12 +412,17 @@ fn start(program: &Path) -> Result<(), String> {
         .file_name()
         .map(|name| name.to_string_lossy().into_owned())
         .unwrap_or_default();
-    match std::process::Command::new(program).spawn() {
+    let command = || {
+        let mut command = std::process::Command::new(program);
+        if let Some(dir) = program.parent().filter(|d| d.is_dir()) {
+            command.current_dir(dir);
+        }
+        command
+    };
+    match command().spawn() {
         Ok(_) => Ok(()),
         Err(error) if crate::platform::needs_elevation(&error) => {
-            crate::elevation::start_detached(std::process::Command::new(program), move |not| {
-                not.say(&name)
-            })
+            crate::elevation::start_detached(command(), move |not| not.say(&name))
         }
         Err(error) => {
             let program = program.display();
@@ -434,6 +439,97 @@ pub(crate) fn open_app() -> Result<(), String> {
     }
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum ModHandoff {
+    Sent,
+    Installing,
+    Missing,
+}
+
+static WAITING_LINK: Mutex<Option<String>> = Mutex::new(None);
+
+fn send_when_installed() {
+    std::thread::spawn(|| {
+        for _ in 0..(20 * 60 / 3) {
+            std::thread::sleep(Duration::from_secs(3));
+            if matches!(*install_state().lock().unwrap(), Install::Failed { .. }) {
+                break;
+            }
+            if detect().scheme {
+                std::thread::sleep(Duration::from_secs(2));
+                if let Some(link) = WAITING_LINK.lock().unwrap().take() {
+                    let _ = crate::platform::open_url(&link);
+                }
+                return;
+            }
+        }
+        WAITING_LINK.lock().unwrap().take();
+    });
+}
+
+pub(crate) fn install_mod(
+    owner: &str,
+    slug: &str,
+    dir: &Path,
+    changed: impl Fn() + Send + 'static,
+) -> Result<ModHandoff, String> {
+    let link = crate::vicemods_feed::install_link(owner, slug).ok_or("vm6:link")?;
+    if !cfg!(windows) {
+        return Err("windows".into());
+    }
+    if detect().scheme {
+        crate::platform::open_url(&link)?;
+        return Ok(ModHandoff::Sent);
+    }
+    if offer_store().lock().unwrap().offer.is_none() {
+        return Ok(ModHandoff::Missing);
+    }
+    let first = WAITING_LINK.lock().unwrap().replace(link).is_none();
+    install(dir, changed)?;
+    if first {
+        send_when_installed();
+    }
+    Ok(ModHandoff::Installing)
+}
+
+pub(crate) fn store_failure(log: &str) -> Option<u32> {
+    let line = log
+        .lines()
+        .rev()
+        .find(|l| l.contains("sign-in failed") || l.contains("signed in"))?;
+    if !line.contains("sign-in failed") || !line.contains("credential store") {
+        return None;
+    }
+    let code = line
+        .split("error code")
+        .nth(1)
+        .and_then(|rest| {
+            rest.trim_start()
+                .split(|c: char| !c.is_ascii_digit())
+                .next()
+                .and_then(|n| n.parse::<u32>().ok())
+        })
+        .unwrap_or(0);
+    Some(code)
+}
+
+fn sign_in_failure() -> Option<u32> {
+    if cfg!(test) {
+        return None;
+    }
+    let path = crate::vicemods_status::data_dir()?
+        .join("logs")
+        .join("vice-mods.log");
+    let mut file = std::fs::File::open(path).ok()?;
+    let size = file.metadata().ok()?.len();
+    let from = size.saturating_sub(128 << 10);
+    std::io::Seek::seek(&mut file, std::io::SeekFrom::Start(from)).ok()?;
+    let mut bytes = Vec::new();
+    file.take(128 << 10).read_to_end(&mut bytes).ok()?;
+    store_failure(&String::from_utf8_lossy(&bytes))
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub(crate) struct View {
     pub available: bool,
@@ -444,6 +540,7 @@ pub(crate) struct View {
     pub download_page: &'static str,
     pub state: crate::vicemods_bridge::Step,
     pub builds: Vec<crate::vicemods_bridge::BuildView>,
+    pub sign_in_store_error: Option<u32>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -478,6 +575,7 @@ pub(crate) fn view(
         }),
         install,
         download_page: DOWNLOAD_PAGE,
+        sign_in_store_error: (state == Step::SignedOut).then(sign_in_failure).flatten(),
         state,
         builds,
     }
@@ -586,6 +684,42 @@ mod tests {
         assert!(installer_url("https://dl.vicemods6.com/app/x.exe"));
         assert_eq!(setup_name("0.2.10"), "Vice-Mods-VI-0.2.10-setup.exe");
         assert_eq!(setup_name(r"..\..\x"), "Vice-Mods-VI-....x-setup.exe");
+    }
+
+    #[test]
+    fn a_sign_in_that_windows_would_not_store_is_found_in_the_app_log() {
+        let log = "[2026-12-16][21:43:41][vm_app][INFO] starting Vice Mods VI version=0.3.4\n\
+            [2026-12-16][21:44:28][vm_app::backend::real][WARN] sign-in failed: Internal error: credential store: Platform failure: Windows error code 8\n\
+            [2026-12-16][21:48:26][vm_app::deeplink][INFO] deep link received kind=Discriminant(2)\n";
+        assert_eq!(store_failure(log), Some(8));
+        let other = "[x][vm_app::backend::real][WARN] sign-in failed: sign-in was denied\n";
+        assert_eq!(store_failure(other), None);
+        let later = format!("{log}[y][vm_app::backend::real][INFO] signed in\n");
+        assert_eq!(store_failure(&later), None);
+        assert_eq!(store_failure("nothing here"), None);
+        let no_code = "[z][WARN] sign-in failed: Internal error: credential store: locked\n";
+        assert_eq!(store_failure(no_code), Some(0));
+    }
+
+    #[test]
+    fn a_mod_goes_to_the_app_only_through_its_own_install_link() {
+        assert_eq!(
+            crate::vicemods_feed::install_link("vicemods", "heavy-weight").as_deref(),
+            Some("vicemods://install/vicemods/heavy-weight")
+        );
+        assert_eq!(crate::vicemods_feed::install_link("a/b", "c"), None);
+        assert_eq!(crate::vicemods_feed::install_link("a", "c?x=1"), None);
+        assert_eq!(crate::vicemods_feed::install_link("", "c"), None);
+        let answer = install_mod("vicemods", "heavy-weight", Path::new("unused"), || {});
+        if cfg!(windows) {
+            assert_eq!(answer, Ok(ModHandoff::Missing));
+        } else {
+            assert_eq!(answer, Err("windows".to_owned()));
+        }
+        assert_eq!(
+            install_mod("../x", "y", Path::new("unused"), || {}),
+            Err("vm6:link".to_owned())
+        );
     }
 
     #[test]

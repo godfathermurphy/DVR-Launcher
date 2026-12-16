@@ -186,6 +186,8 @@ pub(crate) enum Action {
         direct: Option<crate::dvr_mod_engine::Direct>,
         #[serde(default)]
         needs: Option<String>,
+        #[serde(default)]
+        deps: Vec<String>,
     },
     DvrModUpdates {
         repo: String,
@@ -600,6 +602,10 @@ pub(crate) enum Action {
     },
     ViceModsInstall,
     ViceModsOpen,
+    ViceModsInstallMod {
+        owner: String,
+        slug: String,
+    },
     ViceModsSend {
         link: crate::vicemods_bridge::Link,
     },
@@ -1185,11 +1191,13 @@ impl App {
                 step,
                 direct,
                 needs,
+                deps,
             } => {
                 let port = self.dvr_port(&repo)?.ok_or_else(|| {
                     "This port does not load mods the launcher knows how to install.".to_string()
                 })?;
-                let target = crate::dvr_mod_engine::target_for(&source, direct, needs.as_deref())?;
+                let target =
+                    crate::dvr_mod_engine::target_with(&source, direct, needs.as_deref(), &deps)?;
                 crate::dvr_mod_engine::run(target, port, step, &ctx)?;
                 Value::Null
             }
@@ -2363,6 +2371,15 @@ impl App {
             Action::ViceModsOpen => {
                 crate::vice_mods::open_app()?;
                 Value::Null
+            }
+            Action::ViceModsInstallMod { owner, slug } => {
+                let ctx = self.ctx.clone();
+                json!(crate::vice_mods::install_mod(
+                    &owner,
+                    &slug,
+                    &workspace().join("downloads").join("vice-mods"),
+                    move || ctx.request_repaint(),
+                )?)
             }
             Action::ViceModsSend { link } => {
                 self.send_vicemods_link(&link)?;

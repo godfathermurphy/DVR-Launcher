@@ -81,6 +81,8 @@ export default {
     subtitle: "模组：{preset} · {count}",
     signInTitle: "登录后即可带模组游玩",
     signInBody: "{build} 使用“{preset}”预设运行。请登录 Vice Mods VI，然后再次点击“开始游戏”。",
+    signInHelp: "请在 Vice Mods VI 里登录，并在它打开的浏览器标签页中完成；那个标签页会把登录交还给这台电脑上的应用。如果浏览器询问“要打开 Vice Mods VI 吗？”，请选择打开：网站或 DVR 中的模组就是这样传到应用里的。",
+    signInStore: "Vice Mods VI 无法保存你的登录：Windows 拒绝将其存入凭据管理器（错误 {code}），所以应用一直停在登录界面。这发生在 Vice Mods VI 内部，而不是 DVR。请关闭应用，重新打开并再登录一次；如果仍然这样，请告诉 Vice Mods VI 团队。",
     alwaysAllow: "Vice Mods VI 在启动来自 VILauncher 的版本前会先询问。若要跳过，请在 Vice Mods VI › 设置 › 游戏安装中开启“始终允许来自 VILauncher”。",
     ownSavesOneDrive: "带模组游玩会使用单独的存档，因为 DVR Launcher 的文件夹位于 OneDrive 中。",
     ownSavesLink: "带模组游玩会使用单独的存档，因为 DVR Launcher 的文件夹经过了文件夹链接。",

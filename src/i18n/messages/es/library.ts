@@ -87,6 +87,8 @@ export default {
     subtitle: "Mods: {preset} · {count}",
     signInTitle: "Inicia sesión para jugar con mods",
     signInBody: "{build} se juega con el preajuste {preset}. Inicia sesión en Vice Mods VI y vuelve a pulsar Jugar.",
+    signInHelp: "Inicia sesión dentro de Vice Mods VI y termina en la pestaña del navegador que abre; esa pestaña devuelve el inicio de sesión a la app en este PC. Si el navegador pregunta «¿Abrir Vice Mods VI?», elige Abrir: así llega a la app un mod de la web o de DVR.",
+    signInStore: "Vice Mods VI no pudo guardar tu inicio de sesión: Windows se negó a guardarlo en el Administrador de credenciales (error {code}), así que la app se queda en su pantalla de inicio de sesión. Esto pasa dentro de Vice Mods VI, no en DVR. Cierra la app, ábrela de nuevo e inicia sesión otra vez; si sigue pasando, avisa al equipo de Vice Mods VI.",
     alwaysAllow: "Vice Mods VI pregunta antes de iniciar una build desde VILauncher. Para omitirlo, activa Permitir siempre desde VILauncher en Vice Mods VI › Ajustes › Instalaciones del juego.",
     ownSavesOneDrive: "El juego con mods guarda sus propias partidas porque la carpeta de DVR Launcher está en OneDrive.",
     ownSavesLink: "El juego con mods guarda sus propias partidas porque la carpeta de DVR Launcher pasa por un enlace de carpeta.",
