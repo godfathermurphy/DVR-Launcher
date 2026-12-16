@@ -446,12 +446,11 @@ pub(crate) fn recommended(m: &Machine) -> Vec<(&'static str, &'static str)> {
     let store = if low_ram { "4" } else { "6" };
     let inflate = if low_ram { "128" } else { "192" };
     let mut out = vec![
-        ("console", pick(big, "series-x", "series-s")),
+        ("console", pick(big && !m.amd, "series-x", "series-s")),
         (
             "resolution",
             pick(big && m.vram_gb >= 15.0, "2560x1440", "1920x1080"),
         ),
-        ("fps_cap", pick(small, "30", pick(mid, "40", "60"))),
         ("upscaler", pick(nvidia, "dlss", "fsr")),
         ("upscaler_scale", pick(big, "0.667", "0.58")),
         ("dlss_preset", "K"),
@@ -484,8 +483,8 @@ pub(crate) fn recommended(m: &Machine) -> Vec<(&'static str, &'static str)> {
         ("async_heap_reap", "on"),
         ("dstorage_burst", "on"),
         ("inflate_cache_mb", pick(big, "192", inflate)),
-        ("kept_mips_mb", pick(small, "192", "256")),
-        ("stream_budget", pick(small && nvidia, "2150", "Auto")),
+        ("kept_mips_mb", pick(small, "128", "256")),
+        ("stream_budget", "Auto"),
         ("dstorage_cache_gb", pick(big, "6", store)),
         ("pipeline_workers", pick(low_ram, "4", "Auto")),
         ("controls_mode", "auto"),
@@ -1242,7 +1241,8 @@ mod tests {
         assert_eq!(get(&small, "pipeline_workers"), Some("4"));
         assert_eq!(get(&small, "optimize_6gb_vram"), Some("on"));
         assert_eq!(get(&small, "shader_rt_profile"), Some("extreme"));
-        assert_eq!(get(&small, "stream_budget"), Some("2150"));
+        assert_eq!(get(&small, "stream_budget"), Some("Auto"));
+        assert_eq!(get(&small, "kept_mips_mb"), Some("128"));
         let big = Machine {
             vram_gb: 16.0,
             ram_gb: 32.0,
@@ -1261,7 +1261,6 @@ mod tests {
         for (key, want) in [
             ("console", "series-s"),
             ("resolution", "1920x1080"),
-            ("fps_cap", "40"),
             ("upscaler", "dlss"),
             ("upscaler_scale", "0.58"),
             ("dlss_preset", "K"),
@@ -1276,9 +1275,19 @@ mod tests {
             assert_eq!(full(&this_pc, key), Some(want), "{key}");
         }
         assert_eq!(full(&small, "texture_detail"), Some("1 level down"));
-        assert_eq!(full(&small, "fps_cap"), Some("30"));
-        assert_eq!(full(&big, "console"), Some("series-x"));
+        for m in [&this_pc, &small, &big] {
+            assert_eq!(full(m, "fps_cap"), None, "the frame cap stays the player's");
+        }
+        assert_eq!(full(&big, "console"), Some("series-s"), "Radeon");
+        let rtx = Machine {
+            amd: false,
+            nvidia: true,
+            ..big
+        };
+        assert_eq!(full(&rtx, "console"), Some("series-x"));
         assert_eq!(full(&big, "resolution"), Some("2560x1440"));
+        assert_eq!(full(&big, "upscaler_scale"), Some("0.667"));
+        assert_eq!(full(&big, "reflex"), Some("off"));
         assert_eq!(full(&big, "upscaler"), Some("fsr"));
         assert_eq!(
             full(&big, "frame_gen"),
@@ -1309,7 +1318,7 @@ mod tests {
         assert!(changes.contains(&("whiskey_low_ram_12gb", "on".to_owned(), "off".to_owned())));
         assert!(changes.iter().all(|(k, _, _)| *k != "fps_cap"));
         let every = recommended_changes(&path, &this_pc);
-        assert!(every.contains(&("fps_cap", "Uncap".to_owned(), "40".to_owned())));
+        assert!(every.iter().all(|(k, _, _)| *k != "fps_cap"));
         assert!(every.contains(&("fg_backend", "ngx".to_owned(), "streamline".to_owned())));
         assert!(changes.contains(&("pipeline_workers", "4".to_owned(), "Auto".to_owned())));
         let fixed = Config {

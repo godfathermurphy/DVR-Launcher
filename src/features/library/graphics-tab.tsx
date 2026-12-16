@@ -103,8 +103,6 @@ function ProfileGraphics({ project: p }: { project: Project }) {
 
 const FRAME_RATES = [30, 40, 60] as const
 
-const DEFAULT_FRAME_RATE = 60
-
 const CONTROLS: RuntimeControls[] = ["auto", "keyboard", "xbox", "playstation"]
 
 function shaderHeapMb(vram: number | null): number {
@@ -126,7 +124,7 @@ export function RuntimeGroup({ graphics: g, onChange, console = false, owned = n
     playstation: t("library.graphics.controlsPlayStation"),
   }
   const rates = [
-    { value: "default", label: t("library.graphics.frameRateDefault", { fps: DEFAULT_FRAME_RATE }) },
+    { value: "default", label: t("library.graphics.frameRateDefault") },
     ...FRAME_RATES.map((fps) => ({ value: String(fps), label: String(fps) })),
   ]
   return (

@@ -2908,6 +2908,7 @@ impl App {
             "threads": facts.threads,
             "display": facts.display,
             "series_s": series_s,
+            "series_s_why": series_s.and(crate::auto_tune::console_why(&facts)),
             "own_settings": own.as_ref().map(crate::port_settings::Own::launcher),
             "changes": changes,
             "advice": crate::auto_tune::advice(&facts, version, measured.as_ref(), &now),
@@ -3640,7 +3641,7 @@ fn machine(facts: &crate::auto_tune::Facts) -> crate::whiskey::Machine {
     crate::whiskey::Machine {
         vram_gb: facts.vram_gb,
         ram_gb: facts.ram_gb,
-        amd: crate::release::amd_card(),
+        amd: facts.vendor == Some(crate::system::Vendor::Amd) || crate::release::amd_card(),
         nvidia: facts.vendor == Some(crate::system::Vendor::Nvidia),
     }
 }
