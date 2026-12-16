@@ -618,6 +618,7 @@ pub(crate) struct SettingsPatch {
     warm_pipelines: Option<bool>,
     ingame_bar: Option<bool>,
     start_hold: Option<bool>,
+    play_mode: Option<bool>,
     quit_on_close: Option<bool>,
     manual_updates: Option<bool>,
     quit_hotkey: Option<String>,
@@ -1657,6 +1658,9 @@ impl App {
                 }
                 if let Some(v) = patch.start_hold {
                     self.saved.start_hold_off = !v;
+                }
+                if let Some(v) = patch.play_mode {
+                    self.saved.play_mode_off = !v;
                 }
                 if let Some(v) = patch.quit_on_close {
                     self.saved.quit_on_close = v;
@@ -2775,6 +2779,10 @@ impl App {
         let defs = self
             .larp_schema(repo)
             .unwrap_or_else(crate::larp_settings::static_defs);
+        let defs = match exe.as_deref().filter(|_| larp) {
+            Some(exe) => crate::larp_settings::read_by(exe, defs),
+            None => defs,
+        };
         let own = exe.as_deref().and_then(crate::port_settings::own);
         Ok(TuneInputs {
             facts,

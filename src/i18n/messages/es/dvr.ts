@@ -802,6 +802,8 @@ export default {
     ingameBarHint: "FPS y Detener sobre el juego.",
     startHold: "Esperar a los pipelines",
     startHoldHint: "Si un port aún crea pipelines al iniciar el juego, DVR cubre el juego con el contador y el tiempo restante, y el teclado y el ratón esperan hasta que termine. Esc o «Jugar ya» lo salta.",
+    playMode: "Modo juego",
+    playModeHint: "Mientras un juego está abierto, los demás programas pasan a segundo plano: menos prioridad, los núcleos de eficiencia y menos memoria, para que el juego reciba primero el procesador y la memoria. Las apps de voz y chat solo devuelven la memoria que no usan, los programas de audio no se tocan y todo vuelve a como estaba al cerrar el juego.",
     keepInTray: "Seguir en la bandeja al cerrar",
     keepInTrayHint: "Cerrar oculta DVR en la bandeja junto al reloj. Haz clic derecho en su icono para jugar, abrir una pantalla o salir.",
     autoUpdate: "Instalar las actualizaciones de DVR solas",

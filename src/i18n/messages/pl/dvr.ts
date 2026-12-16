@@ -802,6 +802,8 @@ export default {
     ingameBarHint: "FPS i Stop nad grą.",
     startHold: "Czekaj na pipeline'y",
     startHoldHint: "Gdy port przy starcie gry wciąż buduje pipeline'y, DVR zakrywa grę licznikiem i pozostałym czasem, a klawiatura i mysz czekają, aż skończy. Esc lub „Graj teraz” to pomija.",
+    playMode: "Tryb gry",
+    playModeHint: "Gdy gra działa, inne programy przechodzą w tło: niższy priorytet, rdzenie energooszczędne i mniej pamięci, aby gra pierwsza dostawała procesor i pamięć. Aplikacje głosowe i czaty oddają tylko nieużywaną pamięć, programy audio pozostają nietknięte, a po zamknięciu gry wszystko wraca do poprzedniego stanu.",
     keepInTray: "Po zamknięciu działaj w zasobniku",
     keepInTrayHint: "Zamknięcie chowa DVR w zasobniku obok zegara. Kliknij ikonę prawym przyciskiem, aby grać, otworzyć ekran lub wyjść.",
     autoUpdate: "Instaluj aktualizacje DVR samodzielnie",

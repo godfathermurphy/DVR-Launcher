@@ -150,6 +150,7 @@ const state = {
   discordShow: "full" as "full" | "port" | "game" | "launcher",
   ingameBar: false,
   startHold: true,
+  playMode: true,
   quitHotkey: "Alt+F4",
   controllerKeysOn: false,
   psPadsOn: false,
@@ -400,6 +401,7 @@ function snapshot(): Snapshot {
       play_on_open: state.playOnOpen,
       ingame_bar: state.ingameBar,
       start_hold: state.startHold,
+      play_mode: state.playMode,
       quit_hotkey: state.quitHotkey,
       warm_pipelines: false,
       launch_args: "",
@@ -1105,6 +1107,7 @@ async function act(a: Action): Promise<unknown> {
       if (a.patch.play_on_open != null) state.playOnOpen = a.patch.play_on_open
       if (a.patch.ingame_bar != null) state.ingameBar = a.patch.ingame_bar
       if (a.patch.start_hold != null) state.startHold = a.patch.start_hold
+      if (a.patch.play_mode != null) state.playMode = a.patch.play_mode
       if (a.patch.quit_hotkey != null) state.quitHotkey = a.patch.quit_hotkey
       if (a.patch.proxy_url != null) state.proxyUrl = a.patch.proxy_url
       break

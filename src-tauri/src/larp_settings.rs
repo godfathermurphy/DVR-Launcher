@@ -318,6 +318,32 @@ pub(crate) fn old_spelling(text: &str) -> String {
     out
 }
 
+pub(crate) fn read_by(
+    exe: &Path,
+    defs: Vec<crate::larp_schema::Def>,
+) -> Vec<crate::larp_schema::Def> {
+    let names: Vec<&str> = defs
+        .iter()
+        .flat_map(|d| [Some(d.key.as_str()), old_name(&d.key)])
+        .flatten()
+        .collect();
+    let Some(found) = crate::launch_profile::program_says(exe, &names) else {
+        return defs;
+    };
+    let knows = |key: &str| {
+        names
+            .iter()
+            .zip(&found)
+            .any(|(name, seen)| *seen && *name == key)
+    };
+    let kept: Vec<String> = defs
+        .iter()
+        .filter(|d| knows(&d.key) || old_name(&d.key).is_some_and(knows))
+        .map(|d| d.key.clone())
+        .collect();
+    defs.into_iter().filter(|d| kept.contains(&d.key)).collect()
+}
+
 pub(crate) fn reads_old_names(exe: &Path) -> bool {
     type Seen =
         std::collections::HashMap<std::path::PathBuf, (u64, Option<std::time::SystemTime>, bool)>;
@@ -772,6 +798,44 @@ keep_graphics_pipelines = default\r\n";
         assert!(!reads_old_names(&both));
         assert!(!reads_old_names(&neither));
         assert!(!reads_old_names(&dir.join("missing.exe")));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn only_the_settings_a_ports_program_reads_are_offered() {
+        let dir = std::env::temp_dir().join(format!("vil-read-by-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let exe = dir.join("larp.exe");
+        std::fs::write(
+            &exe,
+            b"MZ..upscalerupscaler_modetexture_detailframe_generationtex_lod_scale_global..",
+        )
+        .unwrap();
+        let kept: Vec<String> = read_by(&exe, static_defs())
+            .into_iter()
+            .map(|d| d.key)
+            .collect();
+        for key in [
+            "upscaler",
+            "upscaler_mode",
+            "texture_detail",
+            "frame_generation",
+            "texture_distance_all",
+        ] {
+            assert!(kept.iter().any(|k| k == key), "{key}");
+        }
+        for key in [
+            "ssro_sample_count",
+            "texture_level_bias",
+            "upscaler_sharpening",
+        ] {
+            assert!(!kept.iter().any(|k| k == key), "{key}");
+        }
+        assert_eq!(
+            read_by(&dir.join("missing.exe"), static_defs()).len(),
+            static_defs().len()
+        );
         let _ = std::fs::remove_dir_all(&dir);
     }
 

@@ -802,6 +802,8 @@ export default {
     ingameBarHint: "在遊戲上方顯示 FPS 與停止。",
     startHold: "等待管線完成",
     startHoldHint: "如果連接埠在遊戲啟動時仍在建置管線，DVR 會用計數和剩餘時間遮住遊戲，鍵盤和滑鼠會等到完成為止。按 Esc 或「立即遊玩」可略過。",
+    playMode: "遊戲模式",
+    playModeHint: "遊戲執行時，其他程式轉到背景：更低的優先順序、節能核心和更少的記憶體，讓遊戲優先取得處理器和記憶體。語音和聊天應用只交出未使用的記憶體，音訊程式不受影響，遊戲關閉後一切恢復原狀。",
     keepInTray: "關閉時保留在系統匣",
     keepInTrayHint: "關閉按鈕會把 DVR 隱藏到時鐘旁的系統匣。右鍵點擊圖示可遊玩、開啟頁面或結束。",
     autoUpdate: "自動安裝 DVR 更新",

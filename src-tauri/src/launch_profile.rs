@@ -187,6 +187,44 @@ pub(crate) fn frame_rate_of(value: &str) -> Option<u32> {
         .filter(|fps| FRAME_RATES.contains(fps))
 }
 
+type Said = std::collections::HashMap<
+    (PathBuf, u64, Option<std::time::SystemTime>),
+    std::collections::HashMap<String, bool>,
+>;
+
+pub(crate) fn program_says(exe: &Path, words: &[&str]) -> Option<Vec<bool>> {
+    static SAID: std::sync::Mutex<Option<Said>> = std::sync::Mutex::new(None);
+    let meta = std::fs::metadata(exe).ok()?;
+    let stamp = (exe.to_path_buf(), meta.len(), meta.modified().ok());
+    let known = |said: &std::collections::HashMap<String, bool>| -> Option<Vec<bool>> {
+        words.iter().map(|w| said.get(*w).copied()).collect()
+    };
+    if let Some(found) = SAID
+        .lock()
+        .unwrap()
+        .get_or_insert_with(Default::default)
+        .get(&stamp)
+        .and_then(known)
+    {
+        return Some(found);
+    }
+    let bytes = std::fs::read(exe).ok()?;
+    let finder = aho_corasick::AhoCorasick::new(words).ok()?;
+    let mut seen = vec![false; words.len()];
+    for hit in finder.find_overlapping_iter(&bytes) {
+        seen[hit.pattern().as_usize()] = true;
+    }
+    let mut cache = SAID.lock().unwrap();
+    let said = cache
+        .get_or_insert_with(Default::default)
+        .entry(stamp)
+        .or_default();
+    for (word, found) in words.iter().zip(&seen) {
+        said.insert((*word).to_owned(), *found);
+    }
+    Some(seen)
+}
+
 pub(crate) fn safe_switch(name: &str, value: &str) -> bool {
     let name = name.trim().to_ascii_uppercase();
     let value = bare_value(value);

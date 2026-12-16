@@ -83,6 +83,296 @@ pub(super) fn commit_charge() -> Option<super::CommitCharge> {
     super::commit_from_pages(info.CommitLimit, info.CommitTotal, info.PageSize)
 }
 
+fn image_of(handle: windows_sys::Win32::Foundation::HANDLE) -> Option<std::path::PathBuf> {
+    use windows_sys::Win32::System::Threading::{QueryFullProcessImageNameW, PROCESS_NAME_WIN32};
+    let mut buf = vec![0u16; 1024];
+    let mut len = buf.len() as u32;
+    let ok = unsafe {
+        QueryFullProcessImageNameW(handle, PROCESS_NAME_WIN32, buf.as_mut_ptr(), &mut len)
+    };
+    (ok != 0).then(|| std::path::PathBuf::from(String::from_utf16_lossy(&buf[..len as usize])))
+}
+
+fn file_description(path: &Path) -> String {
+    use std::os::windows::ffi::OsStrExt;
+    use windows_sys::Win32::Storage::FileSystem::{
+        GetFileVersionInfoSizeW, GetFileVersionInfoW, VerQueryValueW,
+    };
+    let wide: Vec<u16> = path.as_os_str().encode_wide().chain(Some(0)).collect();
+    let size = unsafe { GetFileVersionInfoSizeW(wide.as_ptr(), std::ptr::null_mut()) };
+    if size == 0 {
+        return String::new();
+    }
+    let mut data = vec![0u8; size as usize];
+    if unsafe { GetFileVersionInfoW(wide.as_ptr(), 0, size, data.as_mut_ptr().cast()) } == 0 {
+        return String::new();
+    }
+    let query = |what: &str| -> Option<(*const u8, u32)> {
+        let key: Vec<u16> = what.encode_utf16().chain(Some(0)).collect();
+        let mut ptr: *mut core::ffi::c_void = std::ptr::null_mut();
+        let mut len = 0u32;
+        let ok = unsafe { VerQueryValueW(data.as_ptr().cast(), key.as_ptr(), &mut ptr, &mut len) };
+        (ok != 0 && !ptr.is_null() && len > 0).then_some((ptr as *const u8, len))
+    };
+    let Some((ptr, len)) = query("\\VarFileInfo\\Translation") else {
+        return String::new();
+    };
+    if len < 4 {
+        return String::new();
+    }
+    let pair = unsafe { std::slice::from_raw_parts(ptr as *const u16, 2) };
+    let key = format!(
+        "\\StringFileInfo\\{:04x}{:04x}\\FileDescription",
+        pair[0], pair[1]
+    );
+    match query(&key) {
+        Some((ptr, len)) => {
+            let text = unsafe { std::slice::from_raw_parts(ptr as *const u16, len as usize) };
+            String::from_utf16_lossy(text)
+                .trim_end_matches('\0')
+                .to_owned()
+        }
+        None => String::new(),
+    }
+}
+
+struct Eased {
+    pid: u32,
+    image: std::path::PathBuf,
+    name: String,
+    kind: super::PlayKind,
+    class: Option<u32>,
+    memory: Option<u32>,
+    throttle: Option<windows_sys::Win32::System::Threading::PROCESS_POWER_THROTTLING_STATE>,
+}
+
+fn ease_new(
+    keep: &std::collections::HashSet<u32>,
+    seen: &mut std::collections::HashSet<u32>,
+) -> Vec<Eased> {
+    use windows_sys::Win32::Foundation::CloseHandle;
+    use windows_sys::Win32::System::ProcessStatus::{K32EmptyWorkingSet, K32EnumProcesses};
+    use windows_sys::Win32::System::Threading::{
+        GetPriorityClass, GetProcessInformation, OpenProcess, ProcessMemoryPriority,
+        ProcessPowerThrottling, SetPriorityClass, SetProcessInformation,
+        BELOW_NORMAL_PRIORITY_CLASS, MEMORY_PRIORITY_INFORMATION, MEMORY_PRIORITY_LOW,
+        NORMAL_PRIORITY_CLASS, PROCESS_POWER_THROTTLING_EXECUTION_SPEED,
+        PROCESS_POWER_THROTTLING_STATE, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SET_INFORMATION,
+        PROCESS_SET_QUOTA,
+    };
+    let mut pids = vec![0u32; 8192];
+    let mut bytes = 0u32;
+    let listed = unsafe {
+        K32EnumProcesses(
+            pids.as_mut_ptr(),
+            (pids.len() * std::mem::size_of::<u32>()) as u32,
+            &mut bytes,
+        )
+    };
+    if listed == 0 {
+        return Vec::new();
+    }
+    let count = (bytes as usize / std::mem::size_of::<u32>()).min(pids.len());
+    let mut eased = Vec::new();
+    for &pid in &pids[..count] {
+        if pid <= 4 || keep.contains(&pid) || !seen.insert(pid) {
+            continue;
+        }
+        unsafe {
+            let handle = OpenProcess(
+                PROCESS_SET_INFORMATION | PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_SET_QUOTA,
+                0,
+                pid,
+            );
+            if handle.is_null() {
+                continue;
+            }
+            let Some(image) = image_of(handle) else {
+                CloseHandle(handle);
+                continue;
+            };
+            let name = image
+                .file_stem()
+                .map(|n| n.to_string_lossy().into_owned())
+                .unwrap_or_default();
+            let about = file_description(&image);
+            let kind = super::play_kind(&name, &about);
+            if kind == super::PlayKind::Leave {
+                CloseHandle(handle);
+                continue;
+            }
+            let mut memory = MEMORY_PRIORITY_INFORMATION { MemoryPriority: 0 };
+            let had_memory = GetProcessInformation(
+                handle,
+                ProcessMemoryPriority,
+                (&mut memory as *mut MEMORY_PRIORITY_INFORMATION).cast(),
+                std::mem::size_of::<MEMORY_PRIORITY_INFORMATION>() as u32,
+            ) != 0;
+            let low = MEMORY_PRIORITY_INFORMATION {
+                MemoryPriority: MEMORY_PRIORITY_LOW,
+            };
+            SetProcessInformation(
+                handle,
+                ProcessMemoryPriority,
+                (&low as *const MEMORY_PRIORITY_INFORMATION).cast(),
+                std::mem::size_of::<MEMORY_PRIORITY_INFORMATION>() as u32,
+            );
+            let mut class = None;
+            let mut throttle = None;
+            if kind == super::PlayKind::Background {
+                let was = GetPriorityClass(handle);
+                if was == NORMAL_PRIORITY_CLASS
+                    && SetPriorityClass(handle, BELOW_NORMAL_PRIORITY_CLASS) != 0
+                {
+                    class = Some(was);
+                }
+                let mut state = PROCESS_POWER_THROTTLING_STATE {
+                    Version: 1,
+                    ControlMask: 0,
+                    StateMask: 0,
+                };
+                let known = GetProcessInformation(
+                    handle,
+                    ProcessPowerThrottling,
+                    (&mut state as *mut PROCESS_POWER_THROTTLING_STATE).cast(),
+                    std::mem::size_of::<PROCESS_POWER_THROTTLING_STATE>() as u32,
+                ) != 0;
+                let eco = PROCESS_POWER_THROTTLING_STATE {
+                    Version: 1,
+                    ControlMask: PROCESS_POWER_THROTTLING_EXECUTION_SPEED,
+                    StateMask: PROCESS_POWER_THROTTLING_EXECUTION_SPEED,
+                };
+                if SetProcessInformation(
+                    handle,
+                    ProcessPowerThrottling,
+                    (&eco as *const PROCESS_POWER_THROTTLING_STATE).cast(),
+                    std::mem::size_of::<PROCESS_POWER_THROTTLING_STATE>() as u32,
+                ) != 0
+                {
+                    throttle = Some(if known {
+                        state
+                    } else {
+                        PROCESS_POWER_THROTTLING_STATE {
+                            Version: 1,
+                            ControlMask: 0,
+                            StateMask: 0,
+                        }
+                    });
+                }
+            }
+            K32EmptyWorkingSet(handle);
+            CloseHandle(handle);
+            eased.push(Eased {
+                pid,
+                image,
+                name,
+                kind,
+                class,
+                memory: had_memory.then_some(memory.MemoryPriority),
+                throttle,
+            });
+        }
+    }
+    eased
+}
+
+fn restore(eased: &[Eased]) -> usize {
+    use windows_sys::Win32::Foundation::CloseHandle;
+    use windows_sys::Win32::System::Threading::{
+        OpenProcess, ProcessMemoryPriority, ProcessPowerThrottling, SetPriorityClass,
+        SetProcessInformation, MEMORY_PRIORITY_INFORMATION, MEMORY_PRIORITY_NORMAL,
+        PROCESS_POWER_THROTTLING_STATE, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SET_INFORMATION,
+    };
+    let mut back = 0;
+    for e in eased {
+        unsafe {
+            let handle = OpenProcess(
+                PROCESS_SET_INFORMATION | PROCESS_QUERY_LIMITED_INFORMATION,
+                0,
+                e.pid,
+            );
+            if handle.is_null() {
+                continue;
+            }
+            if image_of(handle).as_deref() != Some(e.image.as_path()) {
+                CloseHandle(handle);
+                continue;
+            }
+            let memory = MEMORY_PRIORITY_INFORMATION {
+                MemoryPriority: e.memory.unwrap_or(MEMORY_PRIORITY_NORMAL),
+            };
+            SetProcessInformation(
+                handle,
+                ProcessMemoryPriority,
+                (&memory as *const MEMORY_PRIORITY_INFORMATION).cast(),
+                std::mem::size_of::<MEMORY_PRIORITY_INFORMATION>() as u32,
+            );
+            if let Some(class) = e.class {
+                SetPriorityClass(handle, class);
+            }
+            if let Some(state) = e.throttle {
+                SetProcessInformation(
+                    handle,
+                    ProcessPowerThrottling,
+                    (&state as *const PROCESS_POWER_THROTTLING_STATE).cast(),
+                    std::mem::size_of::<PROCESS_POWER_THROTTLING_STATE>() as u32,
+                );
+            }
+            CloseHandle(handle);
+            back += 1;
+        }
+    }
+    back
+}
+
+fn names_of(eased: &[Eased], kind: super::PlayKind) -> String {
+    let mut names: Vec<&str> = eased
+        .iter()
+        .filter(|e| e.kind == kind)
+        .map(|e| e.name.as_str())
+        .collect();
+    names.sort_unstable();
+    names.dedup();
+    names.join(", ")
+}
+
+pub(super) fn play_mode(
+    game: u32,
+    alive: impl Fn() -> bool + Send + 'static,
+    log: impl Fn(String) + Send + 'static,
+) {
+    std::thread::spawn(move || {
+        boost_program(game);
+        let mut seen = std::collections::HashSet::new();
+        let keep = |game: u32| {
+            let tree = parents();
+            let mut keep = super::family_of(std::process::id(), &tree);
+            keep.extend(super::family_of(game, &tree));
+            keep
+        };
+        let mut eased = ease_new(&keep(game), &mut seen);
+        log(format!(
+            "Play mode: {} programs moved to the background while the game runs ({}); voice and chat apps only hand back unused memory ({}); audio and system programs are left alone. Everything is put back when the game closes.",
+            eased.iter().filter(|e| e.kind == super::PlayKind::Background).count(),
+            names_of(&eased, super::PlayKind::Background),
+            names_of(&eased, super::PlayKind::Voice),
+        ));
+        let mut waited = 0;
+        while alive() {
+            std::thread::sleep(std::time::Duration::from_secs(2));
+            waited += 2;
+            if waited >= 30 {
+                waited = 0;
+                eased.extend(ease_new(&keep(game), &mut seen));
+            }
+        }
+        let back = restore(&eased);
+        log(format!(
+            "Play mode: the game closed, {back} programs are back as they were."
+        ));
+    });
+}
+
 pub(super) fn boost_program(pid: u32) {
     use windows_sys::Win32::Foundation::CloseHandle;
     use windows_sys::Win32::System::Threading::{

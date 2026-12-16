@@ -312,6 +312,104 @@ pub(crate) fn boost_program(pid: u32) {
     let _ = pid;
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum PlayKind {
+    Leave,
+    Voice,
+    Background,
+}
+
+const LEAVE_NAMES: &[&str] = &[
+    "audiodg",
+    "fl",
+    "fl64",
+    "flstudio",
+    "voicemeeter",
+    "voicemeeterpro",
+    "voicemeeter8",
+    "voicemeeter8x64",
+    "voicemeeterpro_x64",
+    "obs32",
+    "obs64",
+    "streamlabs",
+    "spotify",
+    "wavelink",
+    "goxlr",
+    "explorer",
+    "dwm",
+    "csrss",
+    "winlogon",
+    "fontdrvhost",
+    "sihost",
+    "ctfmon",
+    "textinputhost",
+    "startmenuexperiencehost",
+    "shellexperiencehost",
+    "searchhost",
+    "runtimebroker",
+    "applicationframehost",
+    "systemsettings",
+    "taskmgr",
+    "conhost",
+    "openconsole",
+    "dllhost",
+    "securityhealthsystray",
+    "nvcontainer",
+    "nvdisplay.container",
+    "amdrsserv",
+    "radeonsoftware",
+    "rtss",
+    "msiafterburner",
+    "presentmon",
+    "lockapp",
+];
+const LEAVE_WORDS: &[&str] = &[
+    "fl studio",
+    "voicemeeter",
+    "obs studio",
+    "audio",
+    "asio",
+    "equalizer",
+    "spotify",
+];
+const VOICE_WORDS: &[&str] = &[
+    "discord",
+    "lightcord",
+    "vesktop",
+    "teamspeak",
+    "ts3client",
+    "mumble",
+    "zoom",
+    "teams",
+    "skype",
+    "whatsapp",
+    "telegram",
+];
+
+pub(crate) fn play_kind(name: &str, about: &str) -> PlayKind {
+    let name = name.trim().to_ascii_lowercase();
+    let about = about.trim().to_lowercase();
+    let says = |words: &[&str]| words.iter().any(|w| name.contains(w) || about.contains(w));
+    if LEAVE_NAMES.contains(&name.as_str()) || says(LEAVE_WORDS) {
+        PlayKind::Leave
+    } else if says(VOICE_WORDS) {
+        PlayKind::Voice
+    } else {
+        PlayKind::Background
+    }
+}
+
+pub(crate) fn play_mode(
+    game: u32,
+    alive: impl Fn() -> bool + Send + 'static,
+    log: impl Fn(String) + Send + 'static,
+) {
+    #[cfg(windows)]
+    windows::play_mode(game, alive, log);
+    #[cfg(not(windows))]
+    let _ = (game, alive, log);
+}
+
 pub(crate) struct Awake {
     #[cfg(windows)]
     _held: windows::Awake,
@@ -1138,6 +1236,21 @@ pub(crate) fn is_quarantined(path: &Path) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn play_mode_leaves_audio_eases_chat_and_moves_the_rest_back() {
+        assert_eq!(play_kind("FL64", "FL Studio"), PlayKind::Leave);
+        assert_eq!(play_kind("voicemeeter8x64", ""), PlayKind::Leave);
+        assert_eq!(play_kind("explorer", "Windows Explorer"), PlayKind::Leave);
+        assert_eq!(play_kind("Premium", "Lightcord"), PlayKind::Voice);
+        assert_eq!(play_kind("Discord", "Discord"), PlayKind::Voice);
+        assert_eq!(play_kind("brave", "Brave Browser"), PlayKind::Background);
+        assert_eq!(
+            play_kind("msedgewebview2", "Microsoft Edge WebView2"),
+            PlayKind::Background
+        );
+        assert_eq!(play_kind("Spotify", "Spotify"), PlayKind::Leave);
+    }
 
     #[test]
     fn discord_sockets_are_looked_for_in_the_runtime_and_temporary_folders() {

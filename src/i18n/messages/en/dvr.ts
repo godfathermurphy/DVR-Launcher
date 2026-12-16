@@ -610,6 +610,8 @@ export default {
     ingameBarHint: "FPS and Stop over the game.",
     startHold: "Wait for pipelines",
     startHoldHint: "When a port still makes pipelines as the game starts, DVR covers the game with the count and the time left, and keyboard and mouse wait until it is done. Esc or Play now skips it.",
+    playMode: "Play mode",
+    playModeHint: "While a game runs, other programs move to the background: lower priority, the efficiency cores and less memory, so the game gets the processor and memory first. Voice and chat apps only hand back unused memory, audio programs are left alone, and everything is put back when the game closes.",
     keepInTray: "Keep running in the tray when closed",
     keepInTrayHint: "The close button hides DVR in the tray next to the clock. Right-click its icon to play, open a screen or quit.",
     autoUpdate: "Install DVR updates by themselves",

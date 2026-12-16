@@ -165,6 +165,8 @@ pub(crate) struct Saved {
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub(crate) start_hold_off: bool,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) play_mode_off: bool,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub(crate) share_reports: bool,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub(crate) build_from_source: bool,
@@ -921,6 +923,7 @@ struct Launch {
     pipelines: bool,
     ingame_bar: bool,
     start_hold: bool,
+    play_mode: bool,
     quit_hotkey: crate::quit_hotkey::Setting,
     vicemods_preset: Option<String>,
     args: Vec<String>,
@@ -3899,6 +3902,7 @@ impl App {
             pipelines: self.saved.warm_pipelines,
             ingame_bar: self.saved.ingame_bar,
             start_hold: !self.saved.start_hold_off,
+            play_mode: !self.saved.play_mode_off,
             quit_hotkey: self.saved.quit_hotkey,
             vicemods_preset: matches!(kind, Kind::Play(_))
                 .then(|| self.vicemods_play_preset(&p))
@@ -6979,6 +6983,7 @@ fn test_launch(dir: PathBuf) -> Launch {
         pipelines: false,
         ingame_bar: false,
         start_hold: false,
+        play_mode: false,
         quit_hotkey: crate::quit_hotkey::Setting::default(),
         vicemods_preset: None,
         args: Vec::new(),
@@ -8619,7 +8624,9 @@ fn warm(job: &Arc<Mutex<Job>>, ctx: &Ctx, p: &Project, l: &Launch) -> Result<(),
         Some((exe, profile))
     }) {
         let (exe, _) = crate::platform::program_for(&runnable(exe)?);
-        if victory_help(&exe, "prepare-shaders").is_none() {
+        let translates = victory_help(&exe, "prepare-shaders").is_some();
+        let preloads = profile.id == "larp" && preloads_pipelines(&exe);
+        if !translates && !preloads {
             return Err(format!(
                 "{} makes its shaders and pipelines itself on its first run, so the launcher's warm-up is not used for it",
                 profile.id
@@ -8636,7 +8643,20 @@ fn warm(job: &Arc<Mutex<Job>>, ctx: &Ctx, p: &Project, l: &Launch) -> Result<(),
             &cache,
             &data,
         );
-        return fast_shader_prep(job, ctx, l, &exe, &cache, &play, true);
+        let stamp = prepared_stamp(&exe, &l.game_dir);
+        let translated = stamp.as_deref().is_some_and(|stamp| {
+            std::fs::read_to_string(cache.join(PREPARED_MARK))
+                .unwrap_or_default()
+                .trim()
+                == stamp
+        });
+        if translates && !(preloads && translated) {
+            fast_shader_prep(job, ctx, l, &exe, &cache, &play, true)?;
+        }
+        if preloads {
+            return preload_pipelines(job, ctx, &exe, &cache, stamp, play);
+        }
+        return Ok(());
     }
     let (exe, _) = crate::platform::program_for(&runnable(project_exe(p)?)?);
     let files: Vec<PathBuf> = WARM_FILES
@@ -8738,9 +8758,15 @@ fn cores_while_building(c: &mut Command, building: bool) -> bool {
 
 pub(crate) fn shaders_ready(p: &Project, game_dir: &Path, ctx: &Ctx) -> Option<bool> {
     let exe = project_exe(p).ok()?;
-    crate::launch_profile::for_program(&exe)?;
+    let profile = crate::launch_profile::for_program(&exe)?;
     let (exe, _) = crate::platform::program_for(&runnable(exe).ok()?);
     let stamp = prepared_stamp(&exe, game_dir)?;
+    if profile.id == "larp" && preloads_pipelines(&exe) {
+        return Some(!pipelines_pending(
+            &run_cache(&p.repo, game_dir),
+            Some(&stamp),
+        ));
+    }
     let mark = run_cache(&p.repo, game_dir).join(PREPARED_MARK);
     let have = std::fs::read_to_string(mark).unwrap_or_default();
     if have.trim() == stamp {
@@ -8788,6 +8814,33 @@ fn prepare_command(
         c.arg("--jobs").arg(jobs.to_string());
     }
     c
+}
+
+#[cfg(test)]
+#[test]
+fn every_larp_build_that_preloads_gets_the_warm_up() {
+    let dir = std::env::temp_dir().join(format!("dvr-preloads-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let whiskey = dir.join("larp.exe");
+    std::fs::write(
+        &whiskey,
+        b"MZ LARP_PRELOAD (held until every pipeline is made)",
+    )
+    .unwrap();
+    let vodka = dir.join("vodka.exe");
+    std::fs::write(
+        &vodka,
+        b"MZ LARP_PRELOAD it was held until every queued pipeline was made",
+    )
+    .unwrap();
+    let older = dir.join("cnf.exe");
+    std::fs::write(&older, b"MZ prepare-shaders only").unwrap();
+    assert!(preloads_pipelines(&whiskey));
+    assert!(preloads_pipelines(&vodka));
+    assert!(!preloads_pipelines(&older));
+    assert!(!preloads_pipelines(&dir.join("missing.exe")));
+    let _ = std::fs::remove_dir_all(&dir);
 }
 
 #[cfg(test)]
@@ -8937,6 +8990,109 @@ fn fast_shader_prep(
     stage(job, ctx, msg_str!("Playing"));
     Ok(())
 }
+fn preloads_pipelines(exe: &Path) -> bool {
+    crate::launch_profile::program_says(
+        exe,
+        &[
+            "LARP_PRELOAD",
+            "held until every pipeline is made",
+            "held until every queued pipeline was made",
+        ],
+    )
+    .is_some_and(|found| found[0] && (found[1] || found[2]))
+}
+
+fn preload_pipelines(
+    job: &Arc<Mutex<Job>>,
+    ctx: &Ctx,
+    exe: &Path,
+    cache: &Path,
+    stamp: Option<String>,
+    mut c: Command,
+) -> Result<(), String> {
+    if !pipelines_pending(cache, stamp.as_deref()) {
+        job.lock()
+            .unwrap()
+            .log
+            .push("This build's pipelines are already made.".to_owned());
+        return Ok(());
+    }
+    if !c.get_envs().any(|(key, _)| key == "LARP_PRELOAD") {
+        c.env("LARP_PRELOAD", "1");
+    }
+    cores_while_building(&mut c, true);
+    stage(
+        job,
+        ctx,
+        msg_str!("Preparing the game's shaders with the whole PC before it opens (fast build)"),
+    );
+    {
+        let mut j = job.lock().unwrap();
+        j.hold = crate::start_hold::Signals::default();
+        j.in_game_prep = true;
+        j.stoppable = true;
+        j.log.push(format!(
+            "Making every pipeline of this build before play: {} opens the game held at its first screen, makes them on every processor and closes it when they are made.",
+            exe.display()
+        ));
+    }
+    let made = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let _awake = crate::platform::keep_awake();
+    let began = std::time::Instant::now();
+    let watch = made.clone();
+    let result = run_with(job, ctx, &mut c, |pid| {
+        crate::platform::boost_program(pid);
+        job.lock().unwrap().pid = Some(pid);
+        let job = job.clone();
+        std::thread::spawn(move || {
+            let mut queued = false;
+            loop {
+                std::thread::sleep(std::time::Duration::from_millis(500));
+                let reading = {
+                    let j = job.lock().unwrap();
+                    if j.pid != Some(pid) || j.stopped {
+                        return;
+                    }
+                    j.hold.reading()
+                };
+                queued |= reading.queued.is_some_and(|q| q > 0);
+                if reading.ready || (queued && reading.making == Some(0)) {
+                    watch.store(true, std::sync::atomic::Ordering::Relaxed);
+                    std::thread::sleep(std::time::Duration::from_secs(10));
+                    if job.lock().unwrap().pid == Some(pid) {
+                        crate::platform::stop_program(pid);
+                    }
+                    return;
+                }
+            }
+        });
+    });
+    let stopped = {
+        let mut j = job.lock().unwrap();
+        j.stoppable = false;
+        j.pid = None;
+        j.in_game_prep = false;
+        j.stopped
+    };
+    if stopped {
+        return Err("stopped".into());
+    }
+    let done = made.load(std::sync::atomic::Ordering::Relaxed) || result.is_ok();
+    if done {
+        if let Some(stamp) = stamp {
+            let _ = std::fs::create_dir_all(cache);
+            let _ = std::fs::write(cache.join(PIPELINES_MARK), &stamp);
+            let _ = std::fs::write(cache.join(PREPARED_MARK), &stamp);
+        }
+        job.lock().unwrap().log.push(format!(
+            "Every pipeline of this build is made, in {} s.",
+            began.elapsed().as_secs()
+        ));
+        return Ok(());
+    }
+    result
+}
+
 const PIPELINE_BOOK: &str = "known-pipelines.bin";
 const PIPELINES_WARMED_MARK: &str = "warmed.txt";
 const PRELOADED_MARK: &str = "preloaded.txt";
@@ -11916,12 +12072,13 @@ fn play(
         job.lock().unwrap().last_log.clear();
         let _ = std::fs::remove_file(project_state(&p.repo).join("last-run.txt"));
         let (bar, started) = (l.ingame_bar, crate::ingame_bar::now_ms());
-        let (quit, hold) = (l.quit_hotkey, l.start_hold);
+        let (quit, hold, ease) = (l.quit_hotkey, l.start_hold, l.play_mode);
         let result = run_with(job, ctx, &mut command, |pid| {
             record_play_spawn(job, p, pid);
             follow_with_bar(job, p, bar, pid, started);
             follow_quit_hotkey(job, quit, pid);
             follow_start_hold(job, p, hold, quit, pid);
+            follow_play_mode(job, ease, pid);
             if let Err(error) = build_activity::BuildActivity::record_run(&target_dir(&p.repo)) {
                 job.lock()
                     .unwrap()
@@ -12152,7 +12309,7 @@ fn play(
     let fullscreen = l.fullscreen;
     let game_dir = l.game_dir.clone();
     let (bar, started) = (l.ingame_bar, crate::ingame_bar::now_ms());
-    let (quit, hold) = (l.quit_hotkey, l.start_hold);
+    let (quit, hold, ease) = (l.quit_hotkey, l.start_hold, l.play_mode);
     job.lock().unwrap().stoppable = true;
     job.lock().unwrap().last_log.clear();
     let _ = std::fs::remove_file(project_state(&p.repo).join("last-run.txt"));
@@ -12172,6 +12329,7 @@ fn play(
         follow_with_bar(job, p, bar, pid, started);
         follow_quit_hotkey(job, quit, pid);
         follow_start_hold(job, p, hold, quit, pid);
+        follow_play_mode(job, ease, pid);
         let job = job.clone();
         crate::splash::cover_start(&game_dir, pid, fullscreen, move || {
             job.lock().unwrap().pid == Some(pid)
@@ -12512,6 +12670,21 @@ fn follow_with_bar(job: &Arc<Mutex<Job>>, p: &Project, on: bool, pid: u32, start
     crate::ingame_bar::follow(pid, p.name.clone(), build, started, move || {
         job.lock().unwrap().pid == Some(pid)
     });
+}
+
+fn follow_play_mode(job: &Arc<Mutex<Job>>, on: bool, pid: u32) {
+    if !on {
+        return;
+    }
+    let (alive, log) = (job.clone(), job.clone());
+    crate::platform::play_mode(
+        pid,
+        move || {
+            let j = alive.lock().unwrap();
+            j.pid == Some(pid) && !j.stopped
+        },
+        move |line| log.lock().unwrap().log.push(line),
+    );
 }
 
 fn follow_start_hold(

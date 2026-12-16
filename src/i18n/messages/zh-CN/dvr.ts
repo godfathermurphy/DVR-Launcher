@@ -802,6 +802,8 @@ export default {
     ingameBarHint: "在游戏上方显示帧率和停止。",
     startHold: "等待管线完成",
     startHoldHint: "如果端口在游戏启动时仍在构建管线，DVR 会用计数和剩余时间遮住游戏，键盘和鼠标会等到完成为止。按 Esc 或“立即游玩”可跳过。",
+    playMode: "游戏模式",
+    playModeHint: "游戏运行时，其他程序转到后台：更低的优先级、能效核心和更少的内存，让游戏优先获得处理器和内存。语音和聊天应用只交出未使用的内存，音频程序不受影响，游戏关闭后一切恢复原样。",
     keepInTray: "关闭时保留在托盘",
     keepInTrayHint: "关闭按钮会把 DVR 隐藏到时钟旁的托盘。右键点击图标可游玩、打开页面或退出。",
     autoUpdate: "自动安装 DVR 更新",

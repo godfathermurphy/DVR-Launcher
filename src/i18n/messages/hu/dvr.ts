@@ -802,6 +802,8 @@ export default {
     ingameBarHint: "FPS és Leállítás a játék fölött.",
     startHold: "Várakozás a pipeline-okra",
     startHoldHint: "Ha egy port a játék indulásakor még pipeline-okat épít, a DVR eltakarja a játékot a számlálóval és a hátralévő idővel, a billentyűzet és az egér pedig vár, amíg elkészül. Az Esc vagy a „Játék most” átugorja.",
+    playMode: "Játékmód",
+    playModeHint: "Amíg egy játék fut, a többi program háttérbe kerül: alacsonyabb prioritás, a hatékonysági magok és kevesebb memória, így a játék kapja először a processzort és a memóriát. A hang- és csevegőalkalmazások csak a nem használt memóriát adják vissza, a hangprogramokhoz nem nyúlunk, és a játék bezárásakor minden visszaáll.",
     keepInTray: "Bezáráskor fusson tovább a tálcán",
     keepInTrayHint: "A bezárás az óra melletti tálcára rejti a DVR-t. Jobb kattintás az ikonjára a játékhoz, megnyitáshoz vagy kilépéshez.",
     autoUpdate: "A DVR frissítései települjenek maguktól",
