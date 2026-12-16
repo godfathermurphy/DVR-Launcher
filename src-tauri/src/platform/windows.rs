@@ -439,7 +439,7 @@ pub(super) fn play_mode(
         };
         let (mut family, mut keep) = tree_of(game);
         let mut eased: Vec<Eased> = Vec::new();
-        let mut stepped: Vec<Eased> = Vec::new();
+        let mut stepped = step_back(&family, &[]);
         let mut seen = std::collections::HashSet::new();
         let mut heard = sounding();
         let mut front = false;
@@ -450,10 +450,8 @@ pub(super) fn play_mode(
             tick += 1;
             if tick % 5 == 0 {
                 (family, keep) = tree_of(game);
-                if front {
-                    let more = step_back(&family, &stepped);
-                    stepped.extend(more);
-                }
+                let more = step_back(&family, &stepped);
+                stepped.extend(more);
                 let new: Vec<String> = sounding().difference(&heard).cloned().collect();
                 if !new.is_empty() {
                     heard.extend(new);
@@ -472,20 +470,17 @@ pub(super) fn play_mode(
             }
             let now = foreground_pid().is_some_and(|pid| family.contains(&pid));
             if now && !front {
-                stepped = step_back(&family, &[]);
                 eased.extend(ease(&keep, &mut seen, &heard));
                 if !said {
                     said = true;
                     log(format!(
-                        "Play mode: while the game is in front, {} programs give it room ({}). The game itself runs one step below normal while it is in front: it still gets the whole processor whenever nothing else needs it, and sound, voice chat and every other program get their small share the moment they ask, so nothing crackles. Programs playing sound ({}) and audio, voice chat, streaming, music, controller and system programs are never touched. The moment you switch to another program everything is back to normal, and play mode comes back with the game.",
+                        "Play mode: while the game is in front, {} programs give it room ({}). The game itself runs one step below normal for as long as it runs, in front or not: it still gets the whole processor whenever nothing else needs it, and sound, voice chat and every other program get their small share the moment they ask, so nothing crackles. Programs playing sound ({}) and audio, voice chat, streaming, music, controller and system programs are never touched. The moment you switch to another program everything is back to normal, and play mode comes back with the game.",
                         eased.len(),
                         names_of(&eased),
                         listed(&heard)
                     ));
                 }
             } else if !now && front {
-                restore(&stepped);
-                stepped.clear();
                 restore(&eased);
                 eased.clear();
                 seen.clear();

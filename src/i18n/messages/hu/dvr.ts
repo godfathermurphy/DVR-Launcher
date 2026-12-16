@@ -853,7 +853,7 @@ export default {
     startHold: "Várakozás a pipeline-okra",
     startHoldHint: "Ha egy port a játék indulásakor még pipeline-okat épít, a DVR eltakarja a játékot a számlálóval és a hátralévő idővel, a billentyűzet és az egér pedig vár, amíg elkészül. Az Esc vagy a „Játék most” átugorja.",
     playMode: "Játékmód",
-    playModeHint: "Amíg a játék van elöl, a többi program helyet ad neki: kicsit alacsonyabb prioritás és memória. Amint átváltasz egy másik programra, minden visszaáll, és a játék mód a játékkal együtt visszajön. A hang-, hangcsevegő (például Discord), stream-, zene-, kontroller- és rendszerprogramokhoz soha nem nyúl. A hangot lejátszó programokhoz, például a böngészőben szóló zenéhez, sem nyúl, és maga a játék előtérben egy fokkal a normál alatt fut: továbbra is megkapja az egész processzort, ha másnak nem kell, a hang- és hangcsevegő-programok pedig azonnal megkapják a kis részüket.",
+    playModeHint: "Amíg a játék van elöl, a többi program helyet ad neki: kicsit alacsonyabb prioritás és memória. Amint átváltasz egy másik programra, minden visszaáll, és a játék mód a játékkal együtt visszajön. A hang-, hangcsevegő (például Discord), stream-, zene-, kontroller- és rendszerprogramokhoz soha nem nyúl. A hangot lejátszó programokhoz, például a böngészőben szóló zenéhez, sem nyúl, és maga a játék végig egy fokkal a normál alatt fut: továbbra is megkapja az egész processzort, ha másnak nem kell, a hang- és hangcsevegő-programok pedig azonnal megkapják a kis részüket.",
     keepInTray: "Bezáráskor fusson tovább a tálcán",
     keepInTrayHint: "A bezárás az óra melletti tálcára rejti a DVR-t. Jobb kattintás az ikonjára a játékhoz, megnyitáshoz vagy kilépéshez.",
     autoUpdate: "A DVR frissítései települjenek maguktól",

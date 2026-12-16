@@ -853,7 +853,7 @@ export default {
     startHold: "Czekaj na pipeline'y",
     startHoldHint: "Gdy port przy starcie gry wciąż buduje pipeline'y, DVR zakrywa grę licznikiem i pozostałym czasem, a klawiatura i mysz czekają, aż skończy. Esc lub „Graj teraz” to pomija.",
     playMode: "Tryb gry",
-    playModeHint: "Gdy gra jest na pierwszym planie, inne programy robią jej miejsce: nieco niższy priorytet i pamięć. Gdy tylko przełączysz się na inny program, wszystko wraca do normy, a tryb gry wraca razem z grą. Dźwięk, czat głosowy jak Discord, streaming, muzyka, kontrolery i programy systemowe nigdy nie są ruszane. Programy odtwarzające dźwięk, na przykład muzykę w przeglądarce, również pozostają nietknięte, a sama gra na pierwszym planie działa o stopień poniżej normalnego: nadal dostaje cały procesor, gdy nic innego go nie potrzebuje, a programy dźwiękowe i głosowe od razu dostają swoją małą część.",
+    playModeHint: "Gdy gra jest na pierwszym planie, inne programy robią jej miejsce: nieco niższy priorytet i pamięć. Gdy tylko przełączysz się na inny program, wszystko wraca do normy, a tryb gry wraca razem z grą. Dźwięk, czat głosowy jak Discord, streaming, muzyka, kontrolery i programy systemowe nigdy nie są ruszane. Programy odtwarzające dźwięk, na przykład muzykę w przeglądarce, również pozostają nietknięte, a sama gra przez cały czas działa o stopień poniżej normalnego: nadal dostaje cały procesor, gdy nic innego go nie potrzebuje, a programy dźwiękowe i głosowe od razu dostają swoją małą część.",
     keepInTray: "Po zamknięciu działaj w zasobniku",
     keepInTrayHint: "Zamknięcie chowa DVR w zasobniku obok zegara. Kliknij ikonę prawym przyciskiem, aby grać, otworzyć ekran lub wyjść.",
     autoUpdate: "Instaluj aktualizacje DVR samodzielnie",
