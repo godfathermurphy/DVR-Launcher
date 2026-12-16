@@ -601,6 +601,10 @@ pub(crate) struct CatalogMod {
     pub needs: Option<String>,
     pub direct: Option<crate::dvr_mod_engine::Direct>,
     pub install: Option<InstallHint>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub vm6: Option<Box<crate::vicemods_feed::Vm6>>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub deps: Vec<String>,
 }
 
 #[derive(Clone, Serialize, Debug, PartialEq)]
@@ -664,7 +668,7 @@ fn has_word(words: &str, list: &[&str]) -> bool {
     list.iter().any(|w| padded.contains(&format!(" {w} ")))
 }
 
-fn is_adult(words: &str) -> bool {
+pub(crate) fn is_adult(words: &str) -> bool {
     has_word(
         &words.to_lowercase(),
         &[
@@ -673,7 +677,7 @@ fn is_adult(words: &str) -> bool {
     )
 }
 
-fn unlocks_paid_content(words: &str) -> bool {
+pub(crate) fn unlocks_paid_content(words: &str) -> bool {
     let words = words.to_lowercase();
     PAID_UNLOCKS.iter().any(|w| words.contains(w))
         || (words.contains("unlock") && has_word(&words, &["ued", "vvc"]))
@@ -780,6 +784,8 @@ pub(crate) fn parse_catalog(body: &[u8]) -> Vec<CatalogMod> {
                 needs: None,
                 direct: None,
                 install: None,
+                vm6: None,
+                deps: Vec::new(),
             })
         })
         .collect();
@@ -913,6 +919,8 @@ pub(crate) fn parse_portwatch(body: &[u8]) -> Vec<CatalogMod> {
                 needs: None,
                 direct: None,
                 install: None,
+                vm6: None,
+                deps: Vec::new(),
             })
         })
         .collect()
@@ -1045,6 +1053,8 @@ pub(crate) fn parse_viper(body: &[u8]) -> Vec<CatalogMod> {
                 needs: Some("VIper".to_owned()),
                 direct,
                 install: None,
+                vm6: None,
+                deps: Vec::new(),
                 name,
                 summary,
             })
@@ -1100,6 +1110,8 @@ pub(crate) fn curated() -> Vec<CatalogMod> {
             needs: m.needs,
             direct: None,
             install: None,
+            vm6: None,
+            deps: Vec::new(),
         })
         .collect()
 }
@@ -1148,6 +1160,8 @@ fn from_port_docs() -> Vec<CatalogMod> {
             needs: None,
             direct: None,
             install: None,
+            vm6: None,
+            deps: Vec::new(),
         })
         .collect()
 }
@@ -1212,6 +1226,8 @@ fn unsafe_online_projects_never_reach_the_library() {
         needs: None,
         direct: None,
         install: None,
+        vm6: None,
+        deps: Vec::new(),
     };
     let out = merge_catalogs(vec![vec![
         mod_at("https://github.com/Geckomacabre/conch"),
@@ -1223,11 +1239,28 @@ fn unsafe_online_projects_never_reach_the_library() {
     assert_eq!(names, ["https://github.com/traidy2222/sixm"]);
 }
 
+fn name_key(name: &str) -> String {
+    name.chars()
+        .filter(|c| c.is_alphanumeric())
+        .flat_map(char::to_lowercase)
+        .collect()
+}
+
 pub(crate) fn merge_catalogs(lists: Vec<Vec<CatalogMod>>) -> Vec<CatalogMod> {
     let mut out: Vec<CatalogMod> = Vec::new();
     for m in lists.into_iter().flatten().filter(|m| !hidden(&m.repo)) {
         let key = repo_key(&m.repo);
-        match out.iter_mut().find(|o| repo_key(&o.repo) == key) {
+        let by_name = m.vm6.is_some() && !crate::vicemods_feed::plain_repo(&m.repo);
+        let at = out
+            .iter()
+            .position(|o| repo_key(&o.repo) == key)
+            .or_else(|| {
+                let name = name_key(&m.name);
+                out.iter().position(|o| {
+                    by_name && o.vm6.is_none() && !name.is_empty() && name_key(&o.name) == name
+                })
+            });
+        match at.map(|i| &mut out[i]) {
             Some(o) => {
                 if m.updated > o.updated {
                     o.updated = m.updated.clone();
@@ -1238,9 +1271,23 @@ pub(crate) fn merge_catalogs(lists: Vec<Vec<CatalogMod>>) -> Vec<CatalogMod> {
                 if o.summary.is_empty() {
                     o.summary = m.summary;
                 }
+                if o.version.is_none() {
+                    o.version = m.version;
+                }
+                if o.license.is_none() {
+                    o.license = m.license;
+                }
                 o.adult |= m.adult;
                 if o.direct.is_none() {
                     o.direct = m.direct;
+                }
+                if o.vm6.is_none() {
+                    o.vm6 = m.vm6;
+                }
+                for dep in m.deps {
+                    if !o.deps.contains(&dep) {
+                        o.deps.push(dep);
+                    }
                 }
                 for port in m.works {
                     if !o.works.contains(&port) {
@@ -1321,13 +1368,16 @@ pub(crate) fn catalog() -> Vec<CatalogMod> {
             scope
                 .spawn(|| cached_feed(PORTWATCH_URLS, "mods-portwatch-live.json", parse_portwatch)),
             scope.spawn(|| cached_feed(&[VIPER_URL], "mods-viper.json", parse_viper)),
+            scope.spawn(crate::vicemods_feed::catalog),
         ]
         .into_iter()
         .map(|waiting| waiting.join().unwrap_or_default())
         .collect()
     });
+    let vice_mods = lists.pop().unwrap_or_default();
     lists.push(from_port_docs());
     lists.push(curated());
+    lists.push(vice_mods);
     let mut out = merge_catalogs(lists);
     annotate(&mut out);
     out
@@ -1390,6 +1440,8 @@ fn portwatch_mods_join_the_library_without_launchers_or_unlockers() {
         needs: None,
         direct: None,
         install: None,
+        vm6: None,
+        deps: Vec::new(),
     };
     let merged = merge_catalogs(vec![vec![older], mods]);
     assert_eq!(merged.len(), 5);
@@ -1611,6 +1663,8 @@ fn every_library_card_knows_how_its_mod_installs() {
         needs: None,
         direct: None,
         install: None,
+        vm6: None,
+        deps: Vec::new(),
     };
     let mut list = vec![
         card("https://github.com/letilav0/VISE"),

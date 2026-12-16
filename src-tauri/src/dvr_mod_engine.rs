@@ -84,7 +84,48 @@ fn plain_direct(d: &Direct) -> bool {
         && d.file.to_ascii_lowercase().ends_with(".dll")
 }
 
+#[cfg(test)]
 pub(crate) fn target_for(
+    source: &str,
+    direct: Option<Direct>,
+    needs_text: Option<&str>,
+) -> Result<Target, String> {
+    target_with(source, direct, needs_text, &[])
+}
+
+pub(crate) fn target_with(
+    source: &str,
+    direct: Option<Direct>,
+    needs_text: Option<&str>,
+    deps: &[String],
+) -> Result<Target, String> {
+    let target = target_from_text(source, direct, needs_text)?;
+    Ok(match target {
+        Target::Library {
+            source,
+            direct,
+            mut needs,
+        } => {
+            for id in deps {
+                let known = id == "reshade" || book::recipe(id).is_some();
+                if known && !needs.iter().any(|n| &n.id == id) {
+                    needs.push(Need {
+                        id: id.clone(),
+                        min: None,
+                    });
+                }
+            }
+            Target::Library {
+                source,
+                direct,
+                needs,
+            }
+        }
+        recipe => recipe,
+    })
+}
+
+fn target_from_text(
     source: &str,
     direct: Option<Direct>,
     needs_text: Option<&str>,
@@ -159,6 +200,7 @@ struct Prepared {
     remote: Option<Vec<Entry>>,
     local: Option<(PathBuf, String)>,
     needs: Vec<Need>,
+    replace: bool,
 }
 
 static PROGRESS: Mutex<BTreeMap<String, Progress>> = Mutex::new(BTreeMap::new());
@@ -188,6 +230,7 @@ fn clear_progress(key: &str) {
 #[serde(rename_all = "snake_case")]
 pub(crate) enum Step {
     Install,
+    Replace,
     Confirm,
     Cancel,
     Remove,
@@ -257,7 +300,7 @@ pub(crate) fn run(target: Target, port: Port, step: Step, ctx: &Ctx) -> Result<(
                 Some(p) => finish(p, &key, &painter),
                 None => Err("Nothing is waiting to be installed.".into()),
             },
-            _ => begin(target, port, &key, &painter),
+            _ => begin(target, port, &key, step == Step::Replace, &painter),
         };
         clear_progress(&key);
         let job = match result {
@@ -273,12 +316,19 @@ pub(crate) fn run(target: Target, port: Port, step: Step, ctx: &Ctx) -> Result<(
     Ok(())
 }
 
-fn begin(target: Target, port: Port, key: &str, ctx: &Ctx) -> Result<Option<Preview>, String> {
+fn begin(
+    target: Target,
+    port: Port,
+    key: &str,
+    replace: bool,
+    ctx: &Ctx,
+) -> Result<Option<Preview>, String> {
     if !cfg!(windows) {
         return Err("windows".into());
     }
     set_progress(key, "check", 0, 0, None);
-    let prepared = prepare(&target, &port)?;
+    let mut prepared = prepare(&target, &port)?;
+    prepared.replace = replace;
     let updating = read_manifest(&port.key(), &prepared.id).is_some();
     let ask = !updating
         && match &target {
@@ -332,6 +382,7 @@ fn prepare(target: &Target, port: &Port) -> Result<Prepared, String> {
             remote: None,
             local: None,
             needs: needs.clone(),
+            replace: false,
         });
     }
     let recipe = target.recipe();
@@ -441,6 +492,7 @@ fn prepare(target: &Target, port: &Port) -> Result<Prepared, String> {
         remote,
         local: None,
         needs,
+        replace: false,
     })
 }
 
@@ -556,7 +608,12 @@ fn layout(p: &Prepared, entries: &[Entry]) -> Result<(Writes, Vec<String>, Vec<N
                 .iter()
                 .filter_map(|e| stripped(&e.name, r.strip_top).map(|s| (e.name.clone(), s)))
                 .collect();
+            let native = matches!(port.family, Family::Larp | Family::Vodka);
+            let mut handed = Vec::new();
             for place in &plan.places {
+                if place.starts_vicehook && native {
+                    continue;
+                }
                 let base = dest_dir(port, place.to, place.sub.as_deref())?;
                 if place.raw {
                     let name = place
@@ -603,6 +660,11 @@ fn layout(p: &Prepared, entries: &[Entry]) -> Result<(Writes, Vec<String>, Vec<N
                         };
                         let rel = inst::safe_rel(rel)
                             .ok_or_else(|| format!("unsafe path in the download: {name}"))?;
+                        if r.id != "vicehook" && place.to == Dest::Mods && vicehook_part(&rel) {
+                            handed.push(name.clone());
+                            any = true;
+                            continue;
+                        }
                         out.push((base.join(rel), From::Entry(orig.clone())));
                         any = true;
                     }
@@ -611,7 +673,15 @@ fn layout(p: &Prepared, entries: &[Entry]) -> Result<(Writes, Vec<String>, Vec<N
                     }
                 }
             }
-            Ok((out, Vec::new(), Vec::new()))
+            let needs = if handed.is_empty() {
+                Vec::new()
+            } else {
+                vec![Need {
+                    id: "vicehook".into(),
+                    min: None,
+                }]
+            };
+            Ok((out, Vec::new(), needs))
         }
         Some(_) => Ok((out, Vec::new(), Vec::new())),
         None => {
@@ -635,6 +705,14 @@ fn layout(p: &Prepared, entries: &[Entry]) -> Result<(Writes, Vec<String>, Vec<N
             Ok((out, found.dropped, found.needs))
         }
     }
+}
+
+fn vicehook_part(rel: &Path) -> bool {
+    rel.components().count() == 1
+        && rel.file_name().is_some_and(|n| {
+            let n = n.to_string_lossy();
+            n.eq_ignore_ascii_case("ViceHook.dll") || n.eq_ignore_ascii_case("ViceMenu.asi")
+        })
 }
 
 fn label(port: &Port, path: &Path) -> (Dest, String) {
@@ -816,7 +894,9 @@ fn finish(p: Prepared, key: &str, ctx: &Ctx) -> Result<Option<Preview>, String> 
         }
     }
     ensure_needs(&needs, &p.port, key, ctx)?;
+    let port = p.port.clone();
     install_prepared(p, key, None, ctx)?;
+    crate::menu_keys::settle(&port);
     Ok(None)
 }
 
@@ -1093,7 +1173,7 @@ fn restore_moved(moved: &[(PathBuf, PathBuf)]) {
     }
 }
 
-fn loader_conflict(path: &Path, mine: &[PathBuf], others: &[PathBuf]) -> Option<String> {
+fn loader_conflict(path: &Path, mine: &[PathBuf], others: &[Installed]) -> Option<String> {
     let name = path
         .file_name()
         .unwrap_or_default()
@@ -1110,11 +1190,11 @@ fn loader_conflict(path: &Path, mine: &[PathBuf], others: &[PathBuf]) -> Option<
     if !taken || mine.iter().any(|m| inst::same_path(m, path)) {
         return None;
     }
-    let owner = if others.iter().any(|o| inst::same_path(o, path)) {
-        "another mod installed by DVR"
-    } else {
-        "another mod"
-    };
+    let owner = others
+        .iter()
+        .find(|o| o.files.iter().any(|f| inst::same_path(f, path)))
+        .map(|o| o.id.as_str())
+        .unwrap_or_default();
     Some(format!("conflict:{name}:{owner}"))
 }
 
@@ -1192,10 +1272,15 @@ fn apply_files(
         .as_ref()
         .map(|m| m.files.clone())
         .unwrap_or_default();
-    let others = inst::ours_elsewhere(&port_key, &p.id);
+    let others: Vec<Installed> = inst::manifests(&port_key)
+        .into_iter()
+        .filter(|m| m.id != p.id)
+        .collect();
     for (path, _) in &writes {
         if let Some(conflict) = loader_conflict(path, &mine, &others) {
-            return Err(conflict);
+            if !p.replace {
+                return Err(conflict);
+            }
         }
     }
     let moved = match &previous {
@@ -1479,10 +1564,14 @@ fn apply_program(
             .unwrap_or_default();
         for slot in &spec.slots {
             let path = port.dir(Dest::Exe).unwrap_or_default().join(slot);
-            if let Some(conflict) =
-                loader_conflict(&path, &[], &inst::ours_elsewhere(&port_key, &p.id))
-            {
-                return Err(conflict);
+            let others: Vec<Installed> = inst::manifests(&port_key)
+                .into_iter()
+                .filter(|m| m.id != p.id)
+                .collect();
+            if let Some(conflict) = loader_conflict(&path, &[], &others) {
+                if !p.replace {
+                    return Err(conflict);
+                }
             }
         }
         let mut args: Vec<String> = Vec::new();
@@ -1841,7 +1930,7 @@ pub(crate) fn set_on(id: &str, port: &Port, on: bool) -> Result<(), String> {
         for (live, parked) in &m.parked {
             if live.exists() {
                 return Err(format!(
-                    "conflict:{}:another mod",
+                    "conflict:{}:",
                     live.file_name().unwrap_or_default().to_string_lossy()
                 ));
             }
@@ -2002,6 +2091,7 @@ pub(crate) struct LibView {
     pub reshade: bool,
     pub game: bool,
     pub mods: Vec<LibMod>,
+    pub menus: Vec<crate::menu_keys::MenuKey>,
 }
 
 pub(crate) fn library(port: Option<&Port>) -> LibView {
@@ -2011,6 +2101,7 @@ pub(crate) fn library(port: Option<&Port>) -> LibView {
             reshade: false,
             game: false,
             mods: Vec::new(),
+            menus: Vec::new(),
         };
     };
     let key = port.key();
@@ -2065,6 +2156,7 @@ pub(crate) fn library(port: Option<&Port>) -> LibView {
         reshade: port.reshade_ready,
         game: port.dir(Dest::Game).is_some(),
         mods: out,
+        menus: crate::menu_keys::lines(port),
     }
 }
 
@@ -2086,6 +2178,64 @@ mod tests {
             "{}.json",
             library_id("https://git.gtahub.st/a/b")
         )));
+    }
+
+    #[test]
+    fn needs_listed_by_the_library_card_are_installed_first() {
+        let deps = vec![
+            "kerosene".to_owned(),
+            "vise".to_owned(),
+            "made-up".to_owned(),
+            "kerosene".to_owned(),
+        ];
+        match target_with(
+            "https://github.com/sweetbellly/heavy-weight-kerosene",
+            None,
+            None,
+            &deps,
+        )
+        .unwrap()
+        {
+            Target::Library { needs, .. } => {
+                let ids: Vec<&str> = needs.iter().map(|n| n.id.as_str()).collect();
+                assert_eq!(ids, ["kerosene", "vise"]);
+            }
+            Target::Recipe(_) => panic!("a library mod"),
+        }
+        match target_with(
+            "https://github.com/a/addon",
+            None,
+            Some("A body-shape addon for Kerosene."),
+            &[],
+        )
+        .unwrap()
+        {
+            Target::Library { needs, .. } => {
+                let ids: Vec<&str> = needs.iter().map(|n| n.id.as_str()).collect();
+                assert_eq!(ids, ["kerosene"]);
+            }
+            Target::Recipe(_) => panic!("a library mod"),
+        }
+        assert!(matches!(
+            target_with("https://github.com/letilav0/VISE", None, None, &deps),
+            Ok(Target::Recipe(r)) if r.id == "vise"
+        ));
+        let order = book::install_order(
+            &[
+                Need {
+                    id: "keroseneMulti".into(),
+                    min: None,
+                },
+                Need {
+                    id: "vise".into(),
+                    min: None,
+                },
+            ],
+            &needs_of,
+        )
+        .unwrap();
+        let ids: Vec<&str> = order.iter().map(|n| n.id.as_str()).collect();
+        assert_eq!(ids, ["vicehook", "kerosene", "keroseneMulti", "vise"]);
     }
 
     #[test]
@@ -2273,6 +2423,7 @@ mod apply_tests {
             remote: None,
             local: None,
             needs: Vec::new(),
+            replace: false,
         }
     }
 
@@ -2574,38 +2725,125 @@ mod apply_tests {
     }
 
     #[test]
-    fn a_foreign_loader_is_never_overwritten() {
+    fn a_foreign_loader_is_never_overwritten_unless_the_player_says_replace() {
         let root = scratch("slot");
         let larp = port_at(root.join("Larp").join("bin").join("larp.exe"));
-        put(
-            root.join("Larp").join("bin").join("xinput1_4.dll"),
+        let slot = put(
+            root.join("Larp").join("bin").join("dxgi.dll"),
             b"MZ someone else",
         );
-        let archive = root.join("k.zip");
+        let archive = put(root.join("dxgi.dll"), b"MZ ultrawide");
+        let ultrawide = || {
+            prepared(
+                Target::Recipe(book::recipe("viUltrawide").unwrap()),
+                &larp,
+                "dxgi.dll",
+                "v1",
+            )
+        };
+        let apply = |p: &Prepared| {
+            apply_files(
+                p,
+                &archive,
+                &BTreeMap::new(),
+                "x",
+                "test/k",
+                None,
+                &Ctx::new(|| {}),
+            )
+        };
+        assert_eq!(apply(&ultrawide()).unwrap_err(), "conflict:dxgi.dll:");
+        assert_eq!(fs::read(&slot).unwrap(), b"MZ someone else");
+        let owner: Installed = serde_json::from_value(serde_json::json!({
+            "id": "reshade-like", "tag": "v1", "sha256": "x", "verified": false, "family": "larp",
+            "files": [slot.clone()], "backups": [], "tool": null
+        }))
+        .unwrap();
+        assert_eq!(
+            loader_conflict(&slot, &[], &[owner]).as_deref(),
+            Some("conflict:dxgi.dll:reshade-like")
+        );
+        let mut replace = ultrawide();
+        replace.replace = true;
+        apply(&replace).unwrap();
+        assert_eq!(fs::read(&slot).unwrap(), b"MZ ultrawide");
+        uninstall("viUltrawide", &larp).unwrap();
+        assert_eq!(
+            fs::read(&slot).unwrap(),
+            b"MZ someone else",
+            "the replaced loader comes back from its backup"
+        );
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn kerosene_on_a_port_that_loads_mods_itself_leaves_the_loader_slot_alone() {
+        let root = scratch("kero-vodka");
+        let vodka = port_at(root.join("Vodka").join("vodka.exe"));
+        let vise_loader = put(root.join("Vodka").join("xinput1_4.dll"), b"MZ vise loader");
+        let archive = root.join("Kerosene-0.13.0-larp.zip");
         zip_at(
             &archive,
             &[
-                ("bin/xinput1_4.dll", b"MZ kerosene"),
-                ("mods/Kerosene.asi", b"MZ"),
+                ("install.bat", b"@echo off"),
+                ("INSTALL-larp.txt", b"read me"),
+                ("bin/xinput1_4.dll", b"MZ kerosene loader"),
+                ("mods/ViceHook.dll", b"MZ hook 0.10.1"),
+                ("mods/Kerosene.asi", b"MZ kerosene"),
+                ("mods/Kerosene/lang/en.json", b"{}"),
             ],
         );
-        let p = prepared(recipe("kerosene"), &larp, "Kerosene-larp.zip", "v1");
-        let error = apply_files(
+        let p = prepared(
+            recipe("kerosene"),
+            &vodka,
+            "Kerosene-0.13.0-larp.zip",
+            "v0.13.0",
+        );
+        let entries = route::list_local(&archive).unwrap();
+        let (writes, _, needs) = layout(&p, &entries).unwrap();
+        let names: Vec<String> = writes
+            .iter()
+            .map(|(path, _)| label(&vodka, path).1)
+            .collect();
+        assert_eq!(names, ["Kerosene.asi", "Kerosene/lang/en.json"]);
+        assert_eq!(
+            needs.iter().map(|n| n.id.as_str()).collect::<Vec<_>>(),
+            ["vicehook"]
+        );
+        assert!(book::recipe("kerosene")
+            .unwrap()
+            .needs
+            .iter()
+            .any(|n| n.id == "vicehook"));
+        apply_files(
             &p,
             &archive,
             &BTreeMap::new(),
             "x",
-            "test/k",
+            "test/kv",
             None,
             &Ctx::new(|| {}),
         )
-        .unwrap_err();
-        assert_eq!(error, "conflict:xinput1_4.dll:another mod");
-        assert_eq!(
-            fs::read(root.join("Larp/bin/xinput1_4.dll")).unwrap(),
-            b"MZ someone else"
+        .unwrap();
+        let mods = root.join("Vodka").join("mods");
+        assert_eq!(fs::read(&vise_loader).unwrap(), b"MZ vise loader");
+        assert!(mods.join("Kerosene.asi").is_file());
+        assert!(mods.join("Kerosene").join("lang").join("en.json").is_file());
+        assert!(
+            !mods.join("ViceHook.dll").exists(),
+            "ViceHook comes from its own recipe, newest wins"
         );
-        assert!(!root.join("Larp/mods/Kerosene.asi").exists());
+        let larp = port_at(root.join("Larp").join("bin").join("larp.exe"));
+        let p = prepared(
+            recipe("kerosene"),
+            &larp,
+            "Kerosene-0.13.0-larp.zip",
+            "v0.13.0",
+        );
+        let (writes, _, _) = layout(&p, &entries).unwrap();
+        assert!(writes
+            .iter()
+            .all(|(path, _)| !path.ends_with("xinput1_4.dll")));
         let _ = fs::remove_dir_all(&root);
     }
 
