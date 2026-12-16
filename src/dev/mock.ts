@@ -1232,6 +1232,12 @@ async function act(a: Action): Promise<unknown> {
     }
     case "dvr_mod_open":
       break
+    case "dvr_library":
+      return { family: "larp", reshade: false, game: true, mods: [] }
+    case "dvr_lib_run":
+      break
+    case "dvr_mod_updates":
+      return []
     case "install_runtime": {
       const id = a.id
       state.runtimeInstalls[id] = { state: "running" }

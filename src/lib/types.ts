@@ -835,7 +835,68 @@ export interface DvrModInstalled {
   off: boolean
   by: string | null
   version: string | null
+  kind?: "files" | "tool" | "installer" | null
+  date?: string | null
 }
+
+export type DvrDest = "exe" | "mods" | "root" | "mfg" | "vise" | "reshade" | "viper" | "game"
+
+export interface DvrPreview {
+  tag: string
+  kind: "files" | "tool" | "installer"
+  files: [DvrDest, string][]
+  more: number
+  left_out: number
+  deps: string[]
+  run: string | null
+  size: number | null
+  notes: string
+}
+
+export type DvrJob = { state: "running" } | { state: "ready"; preview: DvrPreview } | { state: "done" } | { state: "failed"; error: string }
+
+export interface DvrProgress {
+  phase: "check" | "download" | "write" | "run" | "dep"
+  done: number
+  total: number
+  dep: string | null
+}
+
+export interface DvrUpdate {
+  id: string
+  key: string
+  tag: string
+  latest: string
+  notes: string
+  date: string | null
+}
+
+export interface DvrLibMod {
+  id: string
+  key: string
+  installed: DvrModInstalled | null
+  job: DvrJob | null
+  progress: DvrProgress | null
+  note: string | null
+  previous: string | null
+  update: DvrUpdate | null
+  switchable: boolean
+}
+
+export interface DvrLibView {
+  family: DvrFamily | null
+  reshade: boolean
+  game: boolean
+  mods: DvrLibMod[]
+}
+
+export interface DvrDirect {
+  url: string
+  sha256: string
+  file: string
+}
+
+export type DvrLibStep = "install" | "confirm" | "cancel" | "remove" | "rollback" | "on" | "off" | "open"
 
 export interface DvrManaged {
   tool: string
@@ -849,10 +910,15 @@ export interface DvrModState {
   nvidia_only: boolean
   needs: string | null
   tool: boolean
+  kind?: "files" | "tool" | "installer"
   fits: boolean
   installed: DvrModInstalled | null
-  job: { state: "running" } | { state: "done" } | { state: "failed"; error: string } | null
+  job: DvrJob | null
   note?: string | null
+  progress?: DvrProgress | null
+  previous?: string | null
+  update?: DvrUpdate | null
+  switchable?: boolean
 }
 
 export interface DvrModsView {
@@ -1000,6 +1066,9 @@ export type Action =
   | { type: "dvr_mods"; repo: string | null; nvidia: boolean }
   | { type: "dvr_mod_run"; id: string; repo: string; remove?: boolean }
   | { type: "dvr_mod_open"; id: string; repo: string }
+  | { type: "dvr_library"; repo: string | null }
+  | { type: "dvr_lib_run"; repo: string; source: string; step: DvrLibStep; direct?: DvrDirect | null; needs?: string | null }
+  | { type: "dvr_mod_updates"; repo: string; force?: boolean }
   | { type: "dvr_arabic"; step: "install" | "menus_arabic" | "menus_english" | "remove"; repo: string }
   | { type: "port_settings"; repo: string }
   | { type: "set_port_setting"; repo: string; key: string; value: string }

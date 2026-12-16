@@ -107,7 +107,7 @@
   "license": "GPL-3.0-or-later",
   "repo": "https://github.com/dazacode/gta6-spotify-radio",
   "adult": false,
-  "needs": "ScriptHook VI 0.4+ (github.com/modpapi/scripthook-vi). Keystone (github.com/dazacode/keystone) is recommended; without i"
+  "needs": "ScriptHook VI 0.4+ (github.com/nanoeray/ScriptHookVI). Keystone (github.com/dazacode/keystone) is recommended; without i"
  },
  {
   "id": "dvr-pwndr-vodka-radio-mod",
@@ -608,16 +608,6 @@
   "repo": "https://github.com/fxceless/bbc-mods",
   "adult": true,
   "needs": "BBC Mod Manager (WebView2); installs xinput1_4.dll and bbc_mods.dll beside larp.exe or vodka.exe"
- },
- {
-  "id": "dvr-modpapi-scripthook-vi",
-  "name": "ScriptHook VI (modpapi)",
-  "summary": "Script hook and C/C++ SDK for story mode: it runs .asi plugins on the game's script thread, draws a D3D12 overlay, ships a sample trainer on F4 and switches itself off if it sees an online session. Use the mods-folder zip for larp, VODKA, VIctory or darner; Chiev VI, Native Settings and other mods need it.",
-  "category": "tools",
-  "license": "GPL-3.0-or-later",
-  "repo": "https://github.com/modpapi/scripthook-vi",
-  "adult": false,
-  "needs": "Nothing; pick the mods-folder, game-folder or runner zip"
  },
  {
   "id": "dvr-ghstace-ghst-trainer",

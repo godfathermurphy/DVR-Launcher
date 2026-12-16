@@ -22,7 +22,10 @@ mod discord;
 mod download;
 mod downloads;
 mod dvr_kits;
+mod dvr_mod_engine;
 mod dvr_mod_install;
+mod dvr_mod_recipes;
+mod dvr_mod_route;
 mod dvr_mods;
 mod dvr_runtimes;
 mod elevation;
@@ -228,6 +231,18 @@ async fn act(action: Action, handle: tauri::AppHandle) -> Result<serde_json::Val
                 .map_err(|error| i18n::localize(&error))?;
             let offer = plan.measure().map_err(|error| i18n::localize(&error))?;
             serde_json::to_value(offer).map_err(|e| e.to_string())
+        })
+        .await;
+    }
+    if let Action::DvrModUpdates { repo, force } = &action {
+        let (repo, force) = (repo.clone(), *force);
+        return off_window(handle, move |state, _| {
+            let port = state
+                .app()
+                .dvr_port(&repo)?
+                .ok_or_else(|| "This port does not load mods.".to_string())?;
+            serde_json::to_value(dvr_mod_engine::check_updates(&port, force))
+                .map_err(|e| e.to_string())
         })
         .await;
     }

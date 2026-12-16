@@ -1,0 +1,953 @@
+use crate::dvr_mod_install::Family;
+use serde::{Deserialize, Deserializer, Serialize};
+use std::collections::{BTreeMap, BTreeSet};
+use std::sync::{Mutex, OnceLock};
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Deserialize, Serialize, Hash, PartialOrd, Ord)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum Dest {
+    Exe,
+    Mods,
+    Root,
+    Mfg,
+    Vise,
+    Reshade,
+    Viper,
+    Game,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Deserialize, Serialize, Default)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum Kind {
+    #[default]
+    Files,
+    Tool,
+    Installer,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Deserialize, Default)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum Role {
+    #[default]
+    Switch,
+    Part,
+    Parked,
+    Extra,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+pub(crate) struct Mark {
+    pub look: Dest,
+    pub name: String,
+    #[serde(default)]
+    pub role: Role,
+    #[serde(default)]
+    pub inside: Option<String>,
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+pub(crate) struct Place {
+    #[serde(default)]
+    pub file: Option<String>,
+    #[serde(default)]
+    pub folder: Option<String>,
+    #[serde(default)]
+    pub asset: Option<String>,
+    #[serde(default)]
+    pub raw: bool,
+    pub to: Dest,
+    #[serde(default)]
+    pub sub: Option<String>,
+    #[serde(default)]
+    pub rename: Option<String>,
+    #[serde(default)]
+    pub keep_prefix: bool,
+    #[serde(default)]
+    pub only: Option<String>,
+    #[serde(default)]
+    pub optional: bool,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+pub(crate) struct Plan {
+    pub families: Vec<Family>,
+    #[serde(deserialize_with = "one_or_many")]
+    pub asset: Vec<String>,
+    #[serde(default)]
+    pub places: Vec<Place>,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+pub(crate) struct Need {
+    pub id: String,
+    #[serde(default)]
+    pub min: Option<String>,
+}
+
+#[derive(Clone, Debug, Deserialize, Default)]
+pub(crate) struct Run {
+    #[serde(default)]
+    pub file: Option<String>,
+    #[serde(default)]
+    pub args: Vec<String>,
+    #[serde(default)]
+    pub family_args: BTreeMap<Family, Vec<String>>,
+    #[serde(default)]
+    pub uninstall: Option<Vec<String>>,
+    #[serde(default)]
+    pub uninstall_file: Option<String>,
+    #[serde(default)]
+    pub slots: Vec<String>,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+pub(crate) struct Spot {
+    pub to: Dest,
+    pub name: String,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+pub(crate) struct IniKey {
+    pub to: Dest,
+    pub file: String,
+    pub section: String,
+    pub key: String,
+    pub value: String,
+    #[serde(default)]
+    pub when: Option<String>,
+}
+
+#[derive(Clone, Debug, Deserialize)]
+pub(crate) struct Recipe {
+    pub id: String,
+    pub repo: String,
+    #[serde(default)]
+    pub sums: Option<String>,
+    #[serde(default)]
+    pub kind: Kind,
+    #[serde(default)]
+    pub nvidia_only: bool,
+    #[serde(default)]
+    pub needs: Vec<Need>,
+    #[serde(default)]
+    pub strip_top: bool,
+    #[serde(default)]
+    pub keep: Vec<String>,
+    #[serde(default)]
+    pub skip: Vec<String>,
+    pub plans: Vec<Plan>,
+    #[serde(default)]
+    pub marks: Vec<Mark>,
+    #[serde(default)]
+    pub whiskey: Option<String>,
+    #[serde(default)]
+    pub online: bool,
+    #[serde(default)]
+    pub newest_only: bool,
+    #[serde(default)]
+    pub retire: Vec<Spot>,
+    #[serde(default)]
+    pub ini: Vec<IniKey>,
+    #[serde(default)]
+    pub run: Option<Run>,
+    #[serde(default)]
+    pub port_min: BTreeMap<Family, String>,
+}
+
+impl Recipe {
+    pub(crate) fn families(&self) -> Vec<Family> {
+        let mut out = Vec::new();
+        for family in self.plans.iter().flat_map(|p| p.families.iter().copied()) {
+            if !out.contains(&family) {
+                out.push(family);
+            }
+        }
+        out
+    }
+
+    pub(crate) fn plan_for(&self, family: Family) -> Option<&Plan> {
+        self.plans.iter().find(|p| p.families.contains(&family))
+    }
+
+    pub(crate) fn key(&self) -> String {
+        crate::dvr_mods::url_key(&self.repo)
+    }
+
+    pub(crate) fn keeps(&self, rel: &str) -> bool {
+        let rel = rel.replace('\\', "/").to_ascii_lowercase();
+        let name = rel.rsplit('/').next().unwrap_or(&rel).to_owned();
+        self.keep.iter().any(|k| {
+            let k = k.replace('\\', "/").to_ascii_lowercase();
+            if k.contains('/') {
+                rel.ends_with(&k)
+            } else {
+                name == k
+            }
+        })
+    }
+}
+
+#[derive(Clone, Debug, Deserialize)]
+struct Blocked {
+    repo: String,
+    why: String,
+}
+
+#[derive(Debug, Deserialize)]
+struct Book {
+    recipes: Vec<Recipe>,
+    #[serde(default)]
+    blocked: Vec<Blocked>,
+    #[serde(default)]
+    gone: Vec<String>,
+}
+
+const BOOK: &str = include_str!("../catalog/recipes.json");
+
+fn book() -> &'static Book {
+    static LOADED: OnceLock<Book> = OnceLock::new();
+    LOADED.get_or_init(|| {
+        serde_json::from_str(BOOK).unwrap_or(Book {
+            recipes: Vec::new(),
+            blocked: Vec::new(),
+            gone: Vec::new(),
+        })
+    })
+}
+
+pub(crate) fn recipes() -> &'static [Recipe] {
+    &book().recipes
+}
+
+pub(crate) fn recipe(id: &str) -> Option<&'static Recipe> {
+    recipes().iter().find(|r| r.id == id)
+}
+
+pub(crate) fn recipe_for(repo: &str) -> Option<&'static Recipe> {
+    let key = crate::dvr_mods::url_key(repo);
+    recipes().iter().find(|r| r.key() == key)
+}
+
+pub(crate) fn blocked(repo: &str) -> Option<&'static str> {
+    let key = crate::dvr_mods::url_key(repo);
+    book()
+        .blocked
+        .iter()
+        .find(|b| crate::dvr_mods::url_key(&b.repo) == key)
+        .map(|b| b.why.as_str())
+}
+
+static GONE: Mutex<BTreeSet<String>> = Mutex::new(BTreeSet::new());
+
+pub(crate) fn gone(repo: &str) -> bool {
+    let key = crate::dvr_mods::url_key(repo);
+    book()
+        .gone
+        .iter()
+        .any(|g| crate::dvr_mods::url_key(g) == key)
+        || GONE.lock().unwrap().contains(&key)
+}
+
+pub(crate) fn mark_gone(repo: &str) {
+    GONE.lock().unwrap().insert(crate::dvr_mods::url_key(repo));
+}
+
+fn one_or_many<'de, D: Deserializer<'de>>(d: D) -> Result<Vec<String>, D::Error> {
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum Either {
+        One(String),
+        Many(Vec<String>),
+    }
+    Ok(match Either::deserialize(d)? {
+        Either::One(one) => vec![one],
+        Either::Many(many) => many,
+    })
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) enum Host {
+    GitHub(String),
+    Gitea(String, String),
+    GitLab(String),
+}
+
+const GITEA: &[&str] = &[
+    "git.gtahub.st",
+    "git.larpcity.xyz",
+    "codeberg.org",
+    "codefloe.com",
+];
+
+fn plain_part(part: &str) -> bool {
+    !part.is_empty()
+        && part.len() <= 100
+        && !part.starts_with('.')
+        && part
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.'))
+}
+
+pub(crate) fn host_of(repo: &str) -> Option<Host> {
+    let rest = repo.trim().strip_prefix("https://")?;
+    let rest = rest.strip_prefix("www.").unwrap_or(rest);
+    let rest = rest.trim_end_matches('/');
+    let rest = rest.strip_suffix(".git").unwrap_or(rest);
+    let mut parts = rest.split('/');
+    let host = parts.next()?.to_ascii_lowercase();
+    let owner = parts.next()?;
+    let name = parts.next()?;
+    if parts.next().is_some() || !plain_part(owner) || !plain_part(name) {
+        return None;
+    }
+    let path = format!("{owner}/{name}");
+    if host == "github.com" {
+        Some(Host::GitHub(path))
+    } else if host == "gitlab.com" {
+        Some(Host::GitLab(path))
+    } else if GITEA.contains(&host.as_str()) {
+        Some(Host::Gitea(format!("https://{host}"), path))
+    } else {
+        None
+    }
+}
+
+pub(crate) const SKIPPED_WORDS: &[&str] = &[
+    "sdk", "source", "src", "symbols", "pdb", "debug", "dbg", "linux", "macos", "mac", "darwin",
+    "osx", "arm64", "aarch64", "server", "headers",
+];
+
+fn tokens(name: &str) -> Vec<String> {
+    name.to_ascii_lowercase()
+        .split(|c: char| !c.is_ascii_alphanumeric())
+        .filter(|t| !t.is_empty())
+        .map(str::to_owned)
+        .collect()
+}
+
+pub(crate) fn skipped(name: &str, extra: &[String]) -> bool {
+    let words = tokens(name);
+    words.iter().any(|w| {
+        SKIPPED_WORDS.contains(&w.as_str()) || extra.iter().any(|e| e.eq_ignore_ascii_case(w))
+    })
+}
+
+pub(crate) fn glob(pattern: &str, name: &str) -> bool {
+    let pattern = pattern.to_ascii_lowercase();
+    let name = name.to_ascii_lowercase();
+    let pattern = if pattern.contains('*') {
+        pattern
+    } else {
+        format!("*{pattern}")
+    };
+    let pieces: Vec<&str> = pattern.split('*').collect();
+    let (first, last) = (pieces[0], pieces[pieces.len() - 1]);
+    if !name.starts_with(first) || name.len() < first.len() + last.len() || !name.ends_with(last) {
+        return false;
+    }
+    let mut rest = &name[first.len()..name.len() - last.len()];
+    for piece in &pieces[1..pieces.len() - 1] {
+        match rest.find(piece) {
+            Some(at) => rest = &rest[at + piece.len()..],
+            None => return false,
+        }
+    }
+    true
+}
+
+pub(crate) fn family_words(family: Family) -> &'static [&'static str] {
+    match family {
+        Family::Larp => &["larp", "cnf", "larpcity", "whiskey"],
+        Family::Vodka => &["vodka", "tequila"],
+        Family::Victory => &["victory", "foxhound", "revictory", "oceandrive"],
+        Family::Darner => &["darner", "justcity"],
+    }
+}
+
+fn kin(family: Family) -> &'static [Family] {
+    match family {
+        Family::Larp => &[Family::Vodka],
+        Family::Vodka => &[Family::Larp],
+        Family::Victory => &[Family::Darner],
+        Family::Darner => &[Family::Victory],
+    }
+}
+
+pub(crate) fn names_family(name: &str, family: Family) -> bool {
+    let words = tokens(name);
+    family_words(family).iter().any(|w| {
+        words.iter().any(|t| {
+            t.strip_prefix(w)
+                .is_some_and(|rest| rest.len() <= 3 && rest.chars().all(|c| c.is_ascii_digit()))
+        })
+    })
+}
+
+pub(crate) fn names_any_family(name: &str) -> bool {
+    [Family::Larp, Family::Vodka, Family::Victory, Family::Darner]
+        .into_iter()
+        .any(|f| names_family(name, f))
+}
+
+pub(crate) fn pick_index(
+    names: &[&str],
+    patterns: &[String],
+    skip: &[String],
+    family: Option<Family>,
+) -> Option<usize> {
+    pick_all(names, patterns, skip, family, None)
+        .first()
+        .copied()
+}
+
+fn named_after(name: &str, repo: &str) -> bool {
+    let words = tokens(name).concat();
+    let wanted: Vec<String> = tokens(repo).into_iter().filter(|t| t.len() >= 3).collect();
+    !wanted.is_empty() && wanted.iter().all(|w| words.contains(w.as_str()))
+}
+
+pub(crate) fn pick_all(
+    names: &[&str],
+    patterns: &[String],
+    skip: &[String],
+    family: Option<Family>,
+    repo: Option<&str>,
+) -> Vec<usize> {
+    let mut ranked: Vec<(usize, usize)> = Vec::new();
+    for (at, name) in names.iter().enumerate() {
+        if skipped(name, skip) {
+            continue;
+        }
+        if let Some(rank) = patterns.iter().position(|p| glob(p, name)) {
+            ranked.push((rank, at));
+        }
+    }
+    if let Some(family) = family {
+        let own: Vec<(usize, usize)> = ranked
+            .iter()
+            .copied()
+            .filter(|(_, at)| names_family(names[*at], family))
+            .collect();
+        if !own.is_empty() {
+            ranked = own;
+        } else {
+            let plain: Vec<(usize, usize)> = ranked
+                .iter()
+                .copied()
+                .filter(|(_, at)| !names_any_family(names[*at]))
+                .collect();
+            if !plain.is_empty() {
+                ranked = plain;
+            } else {
+                ranked.retain(|(_, at)| kin(family).iter().any(|k| names_family(names[*at], *k)));
+            }
+        }
+    }
+    let mut ranked: Vec<(bool, usize, usize)> = ranked
+        .into_iter()
+        .map(|(rank, at)| (repo.is_some_and(|r| !named_after(names[at], r)), rank, at))
+        .collect();
+    ranked.sort();
+    ranked.into_iter().map(|(_, _, at)| at).collect()
+}
+
+pub(crate) fn version_key(tag: &str) -> Vec<u64> {
+    let mut out = Vec::new();
+    let mut digits = String::new();
+    let mut started = false;
+    for c in tag.chars() {
+        if c.is_ascii_digit() {
+            digits.push(c);
+            started = true;
+        } else {
+            if !digits.is_empty() {
+                out.push(digits.parse().unwrap_or(u64::MAX));
+                digits.clear();
+            }
+            if started && c != '.' {
+                break;
+            }
+        }
+    }
+    if !digits.is_empty() {
+        out.push(digits.parse().unwrap_or(u64::MAX));
+    }
+    out
+}
+
+fn compare(a: &[u64], b: &[u64]) -> std::cmp::Ordering {
+    let len = a.len().max(b.len());
+    for i in 0..len {
+        let (x, y) = (
+            a.get(i).copied().unwrap_or(0),
+            b.get(i).copied().unwrap_or(0),
+        );
+        match x.cmp(&y) {
+            std::cmp::Ordering::Equal => continue,
+            other => return other,
+        }
+    }
+    std::cmp::Ordering::Equal
+}
+
+pub(crate) fn newer(latest: &str, installed: &str) -> bool {
+    let (a, b) = (version_key(latest), version_key(installed));
+    if a.is_empty() || b.is_empty() {
+        return !latest.trim().eq_ignore_ascii_case(installed.trim());
+    }
+    match compare(&a, &b) {
+        std::cmp::Ordering::Greater => true,
+        std::cmp::Ordering::Less => false,
+        std::cmp::Ordering::Equal => {
+            let pre = |t: &str| {
+                let lower = t.to_ascii_lowercase();
+                ["alpha", "beta", "rc", "pre", "preview"]
+                    .iter()
+                    .any(|w| lower.contains(w))
+            };
+            pre(installed) && !pre(latest)
+        }
+    }
+}
+
+pub(crate) fn at_least(have: &str, min: &str) -> Option<bool> {
+    let (a, b) = (version_key(have), version_key(min));
+    if a.is_empty() || b.is_empty() {
+        return None;
+    }
+    Some(compare(&a, &b) != std::cmp::Ordering::Less)
+}
+
+pub(crate) fn install_order(
+    root: &[Need],
+    needs_of: &dyn Fn(&str) -> Option<Vec<Need>>,
+) -> Result<Vec<Need>, String> {
+    fn visit(
+        need: &Need,
+        needs_of: &dyn Fn(&str) -> Option<Vec<Need>>,
+        path: &mut Vec<String>,
+        out: &mut Vec<Need>,
+    ) -> Result<(), String> {
+        if path.contains(&need.id) {
+            return Err(format!("cycle:{}", need.id));
+        }
+        let below = needs_of(&need.id).ok_or_else(|| format!("unknown-need:{}", need.id))?;
+        path.push(need.id.clone());
+        for next in &below {
+            visit(next, needs_of, path, out)?;
+        }
+        path.pop();
+        match out.iter_mut().find(|n| n.id == need.id) {
+            Some(known) => {
+                let higher = match (&known.min, &need.min) {
+                    (Some(a), Some(b)) => at_least(b, a) == Some(true),
+                    (None, Some(_)) => true,
+                    _ => false,
+                };
+                if higher {
+                    known.min = need.min.clone();
+                }
+            }
+            None => out.push(need.clone()),
+        }
+        Ok(())
+    }
+    let mut out = Vec::new();
+    for need in root {
+        visit(need, needs_of, &mut Vec::new(), &mut out)?;
+    }
+    Ok(out)
+}
+
+pub(crate) fn needs_in_text(text: &str) -> Vec<Need> {
+    let mut out: Vec<Need> = Vec::new();
+    for clause in text.split([';', '\n']).flat_map(|part| part.split(". ")) {
+        let lower = clause.trim().to_ascii_lowercase();
+        if lower.starts_with("nothing")
+            || lower.starts_with("no ")
+            || lower.starts_with("without")
+            || lower.starts_with("not ")
+        {
+            continue;
+        }
+        for (word, id) in [("ViceHook", "vicehook"), ("VISE", "vise")] {
+            let Some(at) = find_word(clause, word) else {
+                continue;
+            };
+            let after = clause[at + word.len()..].trim_start();
+            if after.starts_with("(included") || after.starts_with("is in the download") {
+                continue;
+            }
+            let before = clause[..at].to_ascii_lowercase();
+            if before.ends_with("no ") || before.ends_with("without ") || before.contains(" or ") {
+                continue;
+            }
+            let version: String = after
+                .chars()
+                .take_while(|c| c.is_ascii_digit() || *c == '.')
+                .collect();
+            let version = version.trim_end_matches('.').to_owned();
+            let min = (version.contains('.')
+                && version.chars().next().is_some_and(|c| c.is_ascii_digit()))
+            .then_some(version);
+            if !out.iter().any(|n| n.id == id) {
+                out.push(Need {
+                    id: id.to_owned(),
+                    min,
+                });
+            }
+        }
+    }
+    out
+}
+
+fn find_word(text: &str, word: &str) -> Option<usize> {
+    let mut from = 0;
+    while let Some(at) = text[from..].find(word) {
+        let at = from + at;
+        let before = text[..at].chars().next_back();
+        let after = text[at + word.len()..].chars().next();
+        let edge = |c: Option<char>| c.is_none_or(|c| !c.is_ascii_alphanumeric() && c != '-');
+        if edge(before) && edge(after) {
+            return Some(at);
+        }
+        from = at + word.len();
+    }
+    None
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_recipe_book_loads_and_every_recipe_is_whole() {
+        let list = recipes();
+        assert!(list.len() >= 20, "{}", list.len());
+        let mut ids = BTreeSet::new();
+        for r in list {
+            assert!(ids.insert(r.id.clone()), "{} twice", r.id);
+            assert!(host_of(&r.repo).is_some(), "{}: {}", r.id, r.repo);
+            assert!(!r.plans.is_empty(), "{}", r.id);
+            for plan in &r.plans {
+                assert!(!plan.families.is_empty(), "{}", r.id);
+                assert!(!plan.asset.is_empty(), "{}", r.id);
+                assert_eq!(
+                    r.kind == Kind::Files,
+                    !plan.places.is_empty(),
+                    "{}: files need places, tools and installers none",
+                    r.id
+                );
+                for place in &plan.places {
+                    let takes = [place.file.is_some(), place.folder.is_some(), place.raw]
+                        .iter()
+                        .filter(|t| **t)
+                        .count();
+                    assert_eq!(takes, 1, "{}: one of file, folder or raw", r.id);
+                }
+            }
+            for need in &r.needs {
+                assert!(
+                    need.id == "reshade" || recipe(&need.id).is_some(),
+                    "{} needs {}",
+                    r.id,
+                    need.id
+                );
+            }
+            if r.kind == Kind::Installer {
+                assert!(r.run.is_some(), "{}", r.id);
+            }
+        }
+        for id in [
+            "vise",
+            "vicehook",
+            "viceEmotes",
+            "worldsmith",
+            "kerosene",
+            "truekeys",
+            "viper",
+        ] {
+            assert!(recipe(id).is_some(), "{id}");
+        }
+    }
+
+    #[test]
+    fn needs_come_first_in_order_and_a_loop_is_refused() {
+        let table: BTreeMap<&str, Vec<Need>> = [
+            ("emotes", vec![need("vise", Some("0.6.2"))]),
+            ("vise", vec![]),
+            ("multi", vec![need("kerosene", None)]),
+            ("kerosene", vec![need("vicehook", None)]),
+            ("vicehook", vec![]),
+            ("a", vec![need("b", None)]),
+            ("b", vec![need("a", None)]),
+        ]
+        .into_iter()
+        .collect();
+        let of = |id: &str| table.get(id).cloned();
+        let order = install_order(&[need("multi", None)], &of).unwrap();
+        let ids: Vec<&str> = order.iter().map(|n| n.id.as_str()).collect();
+        assert_eq!(ids, ["vicehook", "kerosene", "multi"]);
+        let order =
+            install_order(&[need("emotes", None), need("vise", Some("0.5.0"))], &of).unwrap();
+        assert_eq!(order[0], need("vise", Some("0.6.2")));
+        assert_eq!(order[1].id, "emotes");
+        assert_eq!(
+            install_order(&[need("a", None)], &of).unwrap_err(),
+            "cycle:a"
+        );
+        assert_eq!(
+            install_order(&[need("ghost", None)], &of).unwrap_err(),
+            "unknown-need:ghost"
+        );
+        let real = |id: &str| recipe(id).map(|r| r.needs.clone());
+        let order = install_order(&[need("keroseneMulti", None)], &real).unwrap();
+        assert_eq!(order.last().unwrap().id, "keroseneMulti");
+        assert!(order.iter().position(|n| n.id == "kerosene").unwrap() < order.len() - 1);
+    }
+
+    fn need(id: &str, min: Option<&str>) -> Need {
+        Need {
+            id: id.into(),
+            min: min.map(str::to_owned),
+        }
+    }
+
+    #[test]
+    fn versions_compare_by_their_numbers() {
+        assert!(newer("v0.6.2", "0.6.1"));
+        assert!(!newer("0.6.2", "v0.6.2"));
+        assert!(newer("v0.13.0-alpha", "v0.11.1-alpha"));
+        assert!(newer("v2026.12.16", "v2026.12.11"));
+        assert!(newer("NR-v0.10.15", "NR-v0.10.9"));
+        assert!(newer("p11.198", "p11.197"));
+        assert!(newer("1.0.0", "1.0.0-rc.1"));
+        assert!(!newer("1.0.0-rc.1", "1.0.0"));
+        assert!(newer("release3", "release2"));
+        assert!(newer("latest", "older"));
+        assert_eq!(at_least("v0.6.2", "0.6.2"), Some(true));
+        assert_eq!(at_least("0.5.9", "0.6.2"), Some(false));
+        assert_eq!(at_least("found", "0.6.2"), None);
+        assert_eq!(version_key("ViceHook v0.11.0 (x64)"), [0, 11, 0]);
+    }
+
+    #[test]
+    fn asset_names_match_their_patterns() {
+        assert!(glob(
+            "VISE-Runner-Bundle-*-windows-x64.zip",
+            "VISE-Runner-Bundle-0.6.2-windows-x64.zip"
+        ));
+        assert!(!glob(
+            "VISE-Runner-Bundle-*-windows-x64.zip",
+            "VISE-Linux-Runner-Bundle-0.6.2-linux-x64.tar.gz"
+        ));
+        assert!(glob("-larp.zip", "Kerosene-0.13.0-alpha-larp.zip"));
+        assert!(glob("worldsmith.dll", "worldsmith.dll"));
+        assert!(!glob("worldsmith.dll", "worldsmith.asi"));
+        assert!(glob("sixm-mod-*.zip", "sixm-mod-p11.zip"));
+        assert!(!glob("sixm-mod-*.zip", "sixm-server-p11.zip"));
+        assert!(glob("a*b*c", "a-x-b-y-c"));
+        assert!(!glob("a*b*c", "a-c-b"));
+    }
+
+    #[test]
+    fn vise_takes_the_runner_bundle_never_the_sdk_in_the_order_github_lists_them() {
+        let names = [
+            "SHA256SUMS.txt",
+            "VISE-Developer-SDK-0.6.2-windows-x64.zip",
+            "VISE-Linux-Runner-Bundle-0.6.2-linux-x64.tar.gz",
+            "VISE-Runner-Bundle-0.6.2-windows-x64.zip",
+        ];
+        let vise = recipe("vise").unwrap();
+        for family in [Family::Larp, Family::Vodka] {
+            let plan = vise.plan_for(family).unwrap();
+            let at = pick_index(&names, &plan.asset, &vise.skip, None).unwrap();
+            assert_eq!(names[at], "VISE-Runner-Bundle-0.6.2-windows-x64.zip");
+        }
+        let old = ["-windows-x64.zip".to_owned()];
+        assert_eq!(
+            names[pick_index(&names, &old, &[], None).unwrap()],
+            "VISE-Runner-Bundle-0.6.2-windows-x64.zip",
+            "even the old pattern skips the SDK now"
+        );
+        let hook = [
+            "garage-1.1.0.zip",
+            "garage-1.1.0.zip.sha256",
+            "ViceHook-0.11.0-windows-x64.zip",
+            "ViceHook-0.11.0-windows-x64.zip.sha256",
+            "ViceHook-loader-0.11.0-x64.zip",
+            "ViceHook-loader-0.11.0-x64.zip.sha256",
+        ];
+        let vicehook = recipe("vicehook").unwrap();
+        let plan = vicehook.plan_for(Family::Vodka).unwrap();
+        assert_eq!(
+            hook[pick_index(&hook, &plan.asset, &vicehook.skip, None).unwrap()],
+            "ViceHook-0.11.0-windows-x64.zip"
+        );
+        let emotes = ["VI-Emotes-v1.1.1-hotfix.zip", "VI-Emotes-v1.1.1.zip"];
+        let r = recipe("viceEmotes").unwrap();
+        let plan = r.plan_for(Family::Vodka).unwrap();
+        assert_eq!(
+            emotes[pick_index(&emotes, &plan.asset, &r.skip, None).unwrap()],
+            "VI-Emotes-v1.1.1.zip"
+        );
+    }
+
+    #[test]
+    fn a_ports_own_build_is_preferred_then_a_plain_one_then_a_kin() {
+        let generic: Vec<String> = ["*.zip", "*.asi", "*.dll"]
+            .iter()
+            .map(|s| s.to_string())
+            .collect();
+        let riptide = [
+            "Riptide-larp.zip",
+            "Riptide-vodka.zip",
+            "Riptide-darner.zip",
+        ];
+        let at = |names: &[&str], f| {
+            pick_index(names, &generic, &[], Some(f)).map(|i| names[i].to_owned())
+        };
+        assert_eq!(
+            at(&riptide, Family::Vodka).as_deref(),
+            Some("Riptide-vodka.zip")
+        );
+        assert_eq!(
+            at(&riptide, Family::Larp).as_deref(),
+            Some("Riptide-larp.zip")
+        );
+        assert_eq!(
+            at(&riptide, Family::Darner).as_deref(),
+            Some("Riptide-darner.zip")
+        );
+        assert_eq!(
+            at(&riptide, Family::Victory).as_deref(),
+            Some("Riptide-darner.zip")
+        );
+        let kerosene = [
+            "Kerosene-0.13.0-alpha-larp.zip",
+            "Kerosene-0.13.0-alpha-victory-darner.zip",
+        ];
+        assert_eq!(
+            at(&kerosene, Family::Vodka).as_deref(),
+            Some("Kerosene-0.13.0-alpha-larp.zip")
+        );
+        let mixed = ["Mod-source.zip", "Mod.asi", "Mod-v2.zip", "Mod-debug.zip"];
+        assert_eq!(at(&mixed, Family::Larp).as_deref(), Some("Mod-v2.zip"));
+        let store = [
+            "control_lab.zip",
+            "home_panel.zip",
+            "iFruit-Devkit.zip",
+            "ifruit_store.dll",
+            "SHA256SUMS.txt",
+        ];
+        let order = pick_all(
+            &store,
+            &generic,
+            &[],
+            Some(Family::Larp),
+            Some("iFruit-Store"),
+        );
+        assert_eq!(
+            store[order[0]], "ifruit_store.dll",
+            "the file named after the mod comes first"
+        );
+        assert_eq!(order.len(), 4);
+        let ghst = [
+            "ghst-previews.zip",
+            "ghst-trainer-v0.5.9.zip",
+            "ghst-trainer.dll",
+        ];
+        let order = pick_all(
+            &ghst,
+            &generic,
+            &[],
+            Some(Family::Vodka),
+            Some("ghst-trainer"),
+        );
+        assert_eq!(
+            order.iter().map(|i| ghst[*i]).collect::<Vec<_>>(),
+            [
+                "ghst-trainer-v0.5.9.zip",
+                "ghst-trainer.dll",
+                "ghst-previews.zip"
+            ]
+        );
+        let only_mac = ["Mod-macos-arm64.zip"];
+        assert_eq!(at(&only_mac, Family::Larp), None);
+        assert!(names_family("worldsmith-larp2.zip", Family::Larp));
+        assert!(!names_family("larping.zip", Family::Larp));
+    }
+
+    #[test]
+    fn repos_on_known_forges_are_read_and_others_refused() {
+        assert_eq!(
+            host_of("https://github.com/letilav0/VISE"),
+            Some(Host::GitHub("letilav0/VISE".into()))
+        );
+        assert_eq!(
+            host_of("https://git.gtahub.st/WorldSmith/WorldSmithTrainerVI.git"),
+            Some(Host::Gitea(
+                "https://git.gtahub.st".into(),
+                "WorldSmith/WorldSmithTrainerVI".into()
+            ))
+        );
+        assert_eq!(
+            host_of("https://gitlab.com/derksniff/gta6-sprint"),
+            Some(Host::GitLab("derksniff/gta6-sprint".into()))
+        );
+        assert_eq!(host_of("http://github.com/a/b"), None);
+        assert_eq!(host_of("https://github.com/a/b/tree/main/x"), None);
+        assert_eq!(host_of("https://evil.example/a/b"), None);
+        assert_eq!(host_of("https://github.com/../b"), None);
+    }
+
+    #[test]
+    fn taken_down_and_blocked_repos_are_known() {
+        assert!(gone("https://github.com/larpcity/larp"));
+        assert!(gone("https://github.com/tyr0nsur/Darner/"));
+        assert!(!gone("https://github.com/skuza-oss/vodka"));
+        assert!(!gone("https://github.com/t-gone/fork"));
+        mark_gone("https://github.com/t-gone/fork");
+        assert!(gone("https://GitHub.com/t-gone/fork.git"));
+        assert_eq!(
+            blocked("https://github.com/ultimatejeeves/vodka-tube"),
+            Some("patch_exe")
+        );
+        assert_eq!(blocked("https://github.com/ACDevkit/Kerosene"), None);
+    }
+
+    #[test]
+    fn needs_are_read_from_the_curated_words() {
+        let ids = |text: &str| -> Vec<(String, Option<String>)> {
+            needs_in_text(text)
+                .into_iter()
+                .map(|n| (n.id, n.min))
+                .collect()
+        };
+        assert_eq!(
+            ids("ViceHook 0.9.0+"),
+            [("vicehook".into(), Some("0.9.0".into()))]
+        );
+        assert_eq!(
+            ids("VISE 0.5.0+ (vise_core.dll next to vodka.exe)"),
+            [("vise".into(), Some("0.5.0".into()))]
+        );
+        assert_eq!(ids("ViceHook (included in the zip)"), []);
+        assert_eq!(ids("Nothing else (VISE is in the download)"), []);
+        assert_eq!(
+            ids("Windows 10/11; No ViceHook, Kerosene or VC++ runtime needed."),
+            []
+        );
+        assert_eq!(
+            ids("Ultimate ASI Loader x64 or VISE; the Spotify desktop app"),
+            []
+        );
+        assert_eq!(ids("ScriptHook VI, or VISE 0.3.2+ (host ABI 1.1)"), []);
+        assert_eq!(
+            ids("ViceHook 0.3.2+ and Kerosene 0.10.1+"),
+            [("vicehook".into(), Some("0.3.2".into()))]
+        );
+        assert_eq!(ids("VISE"), [("vise".into(), None)]);
+        assert_eq!(ids("vise-luau plugin"), []);
+    }
+}

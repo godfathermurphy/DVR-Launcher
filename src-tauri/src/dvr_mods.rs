@@ -152,6 +152,10 @@ fn releases_with(
         let (found, keep) = match github(&url) {
             Ok(body) => (parse(repo, &body), KEEP),
             Err(crate::github::Error::Status(404)) => (None, KEEP),
+            Err(crate::github::Error::Status(451)) => {
+                crate::dvr_mod_recipes::mark_gone(&format!("https://github.com/{repo}"));
+                (None, KEEP)
+            }
             Err(crate::github::Error::Limited(_)) => break,
             Err(_) => (None, MISS_KEEP),
         };
@@ -595,6 +599,39 @@ pub(crate) struct CatalogMod {
     #[serde(default)]
     pub works: Vec<String>,
     pub needs: Option<String>,
+    pub direct: Option<crate::dvr_mod_engine::Direct>,
+    pub install: Option<InstallHint>,
+}
+
+#[derive(Clone, Serialize, Debug, PartialEq)]
+pub(crate) struct InstallHint {
+    pub id: String,
+    pub recipe: bool,
+    pub blocked: Option<String>,
+    pub gone: bool,
+    pub host: bool,
+}
+
+pub(crate) fn annotate(list: &mut [CatalogMod]) {
+    use crate::dvr_mod_recipes as book;
+    for m in list {
+        let recipe = book::recipe_for(&m.repo);
+        let free = recipe.is_none();
+        m.install = Some(InstallHint {
+            id: recipe.map_or_else(
+                || crate::dvr_mod_engine::library_id(&m.repo),
+                |r| r.id.clone(),
+            ),
+            recipe: !free,
+            blocked: if free {
+                book::blocked(&m.repo).map(str::to_owned)
+            } else {
+                None
+            },
+            gone: free && book::gone(&m.repo),
+            host: !free || m.direct.is_some() || book::host_of(&m.repo).is_some(),
+        });
+    }
 }
 
 pub(crate) fn url_key(repo: &str) -> String {
@@ -639,6 +676,7 @@ fn is_adult(words: &str) -> bool {
 fn unlocks_paid_content(words: &str) -> bool {
     let words = words.to_lowercase();
     PAID_UNLOCKS.iter().any(|w| words.contains(w))
+        || (words.contains("unlock") && has_word(&words, &["ued", "vvc"]))
 }
 
 const MAC_ONLY: &[&str] = &["macos", "apple silicon", "metal", " mac "];
@@ -740,6 +778,8 @@ pub(crate) fn parse_catalog(body: &[u8]) -> Vec<CatalogMod> {
                 adult: is_adult(&words),
                 works: Vec::new(),
                 needs: None,
+                direct: None,
+                install: None,
             })
         })
         .collect();
@@ -871,6 +911,8 @@ pub(crate) fn parse_portwatch(body: &[u8]) -> Vec<CatalogMod> {
                 adult: is_adult(&words),
                 works,
                 needs: None,
+                direct: None,
+                install: None,
             })
         })
         .collect()
@@ -970,6 +1012,21 @@ pub(crate) fn parse_viper(body: &[u8]) -> Vec<CatalogMod> {
             let named = format!(" {} {} ", name.to_lowercase(), tags.join(" "))
                 .replace(['(', ')', '&', ','], " ");
             let id = format!("viper-{slug}");
+            let direct = match (text(m, "url"), text(m, "sha256"), text(m, "file")) {
+                (Some(url), Some(sha256), Some(file)) => Some(crate::dvr_mod_engine::Direct {
+                    url,
+                    sha256: sha256.to_ascii_lowercase(),
+                    file,
+                }),
+                _ => None,
+            }
+            .filter(|d| {
+                d.url.starts_with("https://viper-mods.com/")
+                    && d.sha256.len() == 64
+                    && d.sha256.chars().all(|c| c.is_ascii_hexdigit())
+                    && crate::dvr_mod_install::plain_file_name(&d.file)
+                    && d.file.to_ascii_lowercase().ends_with(".dll")
+            });
             Some(CatalogMod {
                 keys: vec![id.clone()],
                 id,
@@ -986,6 +1043,8 @@ pub(crate) fn parse_viper(body: &[u8]) -> Vec<CatalogMod> {
                 adult: is_adult(&words),
                 works: Vec::new(),
                 needs: Some("VIper".to_owned()),
+                direct,
+                install: None,
                 name,
                 summary,
             })
@@ -1039,6 +1098,8 @@ pub(crate) fn curated() -> Vec<CatalogMod> {
             adult: m.adult,
             works: Vec::new(),
             needs: m.needs,
+            direct: None,
+            install: None,
         })
         .collect()
 }
@@ -1085,6 +1146,8 @@ fn from_port_docs() -> Vec<CatalogMod> {
             adult: false,
             works: Vec::new(),
             needs: None,
+            direct: None,
+            install: None,
         })
         .collect()
 }
@@ -1147,6 +1210,8 @@ fn unsafe_online_projects_never_reach_the_library() {
         adult: false,
         works: Vec::new(),
         needs: None,
+        direct: None,
+        install: None,
     };
     let out = merge_catalogs(vec![vec![
         mod_at("https://github.com/Geckomacabre/conch"),
@@ -1174,6 +1239,9 @@ pub(crate) fn merge_catalogs(lists: Vec<Vec<CatalogMod>>) -> Vec<CatalogMod> {
                     o.summary = m.summary;
                 }
                 o.adult |= m.adult;
+                if o.direct.is_none() {
+                    o.direct = m.direct;
+                }
                 for port in m.works {
                     if !o.works.contains(&port) {
                         o.works.push(port);
@@ -1260,7 +1328,9 @@ pub(crate) fn catalog() -> Vec<CatalogMod> {
     });
     lists.push(from_port_docs());
     lists.push(curated());
-    merge_catalogs(lists)
+    let mut out = merge_catalogs(lists);
+    annotate(&mut out);
+    out
 }
 
 #[cfg(test)]
@@ -1270,6 +1340,7 @@ fn portwatch_mods_join_the_library_without_launchers_or_unlockers() {
         {"id":"speedo","name":"Speedometer","repo":"larbob1/Lards-Speedometer-","category":"other","works":[{"build":"vodka","name":"vodka","yes":3,"n":4},{"build":"cnf","name":"LarpCity","yes":0,"n":1}],"gh":{"lead":"A customizable speedometer for vehicles.","licence":"MIT","pushedAt":"2026-12-11T19:38:03Z","release":{"tag":"v0.8.0"}}},
         {"id":"lnch","name":"Some Launcher","repo":"a/b","category":"launchers","gh":{}},
         {"id":"paid","name":"Ultimate Edition unlocker","repo":"c/d","category":"fun","gh":{}},
+        {"id":"ued","name":"VI Larp UED VVC Unlocker","repo":"q/u","category":"other","gh":{"description":"Windows installer with backup and restore."}},
         {"id":"evil","name":"Evil","repo":"x/../../y","category":"fun","gh":{}},
         {"id":"gl","name":"Trainer","repo":"g/h","repoUrl":"https://gitlab.com/g/h","category":"menus","gh":{"description":"Trainer"}},
         {"id":"hid","name":"Hidden","repo":"e/f","category":"fun","hidden":true,"gh":{}},
@@ -1317,6 +1388,8 @@ fn portwatch_mods_join_the_library_without_launchers_or_unlockers() {
         adult: false,
         works: Vec::new(),
         needs: None,
+        direct: None,
+        install: None,
     };
     let merged = merge_catalogs(vec![vec![older], mods]);
     assert_eq!(merged.len(), 5);
@@ -1515,4 +1588,59 @@ mod tests {
             ["SixNG", "gta6-ps5-to-victory", "openRAGE", "save-garage"]
         );
     }
+}
+
+#[cfg(test)]
+#[test]
+fn every_library_card_knows_how_its_mod_installs() {
+    let card = |repo: &str| CatalogMod {
+        id: repo.to_owned(),
+        keys: Vec::new(),
+        name: repo.to_owned(),
+        summary: String::new(),
+        category: "tools".into(),
+        kind: "mod".into(),
+        version: None,
+        license: None,
+        repo: repo.to_owned(),
+        trust: "C".into(),
+        checked: false,
+        updated: None,
+        adult: false,
+        works: Vec::new(),
+        needs: None,
+        direct: None,
+        install: None,
+    };
+    let mut list = vec![
+        card("https://github.com/letilav0/VISE"),
+        card("https://github.com/sebastttt/NoVignette"),
+        card("https://github.com/ultimatejeeves/vodka-tube"),
+        card("https://github.com/larpcity/larp"),
+        card("https://github.com/sebbeeee/foxhound"),
+        card("https://vicemods6.com/mods/someone/other"),
+        card("https://git.gtahub.st/SunBurnOffical/SunBurn"),
+    ];
+    annotate(&mut list);
+    let hint = |i: usize| list[i].install.clone().unwrap();
+    assert_eq!((hint(0).id.as_str(), hint(0).recipe), ("vise", true));
+    assert_eq!(hint(1).id, "lib-github-com-sebastttt-novignette");
+    assert!(hint(1).host && !hint(1).recipe && !hint(1).gone && hint(1).blocked.is_none());
+    assert_eq!(hint(2).blocked.as_deref(), Some("patch_exe"));
+    assert!(hint(3).gone, "taken down by the DMCA notice");
+    assert!(hint(4).gone);
+    assert!(!hint(5).host);
+    assert!(hint(6).host);
+    let viper = parse_viper(br#"{"mods":[
+        {"id":"radio","name":"Radio","description":"x","file":"radio.dll","url":"https://viper-mods.com/mods/radio.dll?v=1.0","sha256":"2D108982EEC064AD2956892521BE90EE93D581571DCC504DC4685D0422FD3C50"},
+        {"id":"far","name":"Far","description":"x","file":"far.dll","url":"https://evil.example/far.dll","sha256":"2d108982eec064ad2956892521be90ee93d581571dcc504dc4685d0422fd3c50"},
+        {"id":"odd","name":"Odd","description":"x","file":"../odd.dll","url":"https://viper-mods.com/x","sha256":"2d108982eec064ad2956892521be90ee93d581571dcc504dc4685d0422fd3c50"}
+    ]}"#);
+    let direct = viper[0].direct.clone().unwrap();
+    assert_eq!(direct.file, "radio.dll");
+    assert_eq!(
+        direct.sha256,
+        "2d108982eec064ad2956892521be90ee93d581571dcc504dc4685d0422fd3c50"
+    );
+    assert!(viper[1].direct.is_none() && viper[2].direct.is_none());
 }
