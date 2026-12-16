@@ -483,7 +483,16 @@ pub(crate) fn recommended(m: &Machine) -> Vec<(&'static str, &'static str)> {
         ("async_heap_reap", "on"),
         ("dstorage_burst", "on"),
         ("inflate_cache_mb", pick(big, "192", inflate)),
-        ("kept_mips_mb", pick(small, "128", "256")),
+        (
+            "kept_mips_mb",
+            if small {
+                "128"
+            } else if m.vram_gb >= 12.0 {
+                "Auto"
+            } else {
+                "256"
+            },
+        ),
         ("stream_budget", "Auto"),
         ("dstorage_cache_gb", pick(big, "6", store)),
         ("pipeline_workers", pick(low_ram, "4", "Auto")),
@@ -1252,6 +1261,14 @@ mod tests {
         assert_eq!(get(&big, "shader_rt_profile"), Some("stock"));
         assert_eq!(get(&big, "amd_rt_min_preset"), Some("on"));
         assert_eq!(get(&big, "rt_fast_trace"), Some("off"));
+        assert_eq!(get(&big, "kept_mips_mb"), Some("Auto"));
+        let eight = Machine {
+            vram_gb: 8.0,
+            ram_gb: 32.0,
+            amd: false,
+            nvidia: true,
+        };
+        assert_eq!(get(&eight, "kept_mips_mb"), Some("256"));
         let full = |m: &Machine, key: &str| {
             recommended(m)
                 .into_iter()

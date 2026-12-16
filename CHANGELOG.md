@@ -27,6 +27,7 @@
 - Best settings no longer proposes frame generation on Radeon, where the ports' makers say to start with it off, and never turns it off by itself. Radeon cards get FSR Quality at most, and 1440p only from 15 GB.
 - DVR no longer locks the frame rate: the game's F10 menu sets it. Where the game's settings have no frame-rate cap, Play writes 60 there once.
 - Whiskey's table no longer writes the frame cap and matches Whiskey 0.6.6. MFG Unlocker is passed only with NVIDIA Streamline.
+- On cards with 12 GB or more, Whiskey's kept-texture cache is left to the port, which takes up to 512 MB there, instead of a fixed 256 MB: a 16 GB card using 6.5 GB dropped textures and loaded 70% of them again within a minute.
 
 ### Play mode (Windows)
 - Only while the game is in front, background programs give it room: a little lower priority and memory. The moment you switch to another program everything is back to normal, and play mode comes back with the game. The game itself runs one step below normal for as long as it runs, in front or not: a game that keeps every core busy still gets the whole processor whenever nothing else needs it, and sound, voice chat and other programs get their small share the moment they ask, so they never crackle. Any program playing sound, like music in a browser, and audio, voice chat, streaming, music, controller, overlay and system programs are never touched. A switch in Settings turns it off.
