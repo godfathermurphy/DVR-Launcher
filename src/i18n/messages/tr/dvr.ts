@@ -853,7 +853,7 @@ export default {
     startHold: "Pipeline'ları bekle",
     startHoldHint: "Bir port oyun açılırken hâlâ pipeline oluşturuyorsa DVR oyunu sayaç ve kalan süreyle kapatır; klavye ve fare iş bitene kadar bekler. Esc ya da “Şimdi oyna” bunu atlar.",
     playMode: "Oyun modu",
-    playModeHint: "Bir oyun çalışırken diğer programlar arka plana geçer: daha düşük öncelik, verimlilik çekirdekleri ve daha az bellek; böylece işlemci ve bellek önce oyuna gider. Sesli sohbet uygulamaları yalnızca kullanmadıkları belleği geri verir, ses programlarına dokunulmaz ve oyun kapanınca her şey eski haline döner.",
+    playModeHint: "Oyun öndeyken diğer programlar ona yer açar: biraz daha düşük öncelik ve bellek. Başka bir programa geçtiğiniz anda her şey normale döner, oyuna dönünce oyun modu da geri gelir. Ses, Discord gibi sesli sohbet, yayın, müzik, kumanda ve sistem programlarına asla dokunulmaz.",
     keepInTray: "Kapatınca sistem tepsisinde kalsın",
     keepInTrayHint: "Kapat düğmesi DVR'ı saatin yanındaki tepsiye gizler. Oynamak, ekran açmak veya çıkmak için simgesine sağ tıklayın.",
     autoUpdate: "DVR güncellemelerini kendiliğinden kur",

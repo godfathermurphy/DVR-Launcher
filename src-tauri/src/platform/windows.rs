@@ -140,25 +140,21 @@ struct Eased {
     pid: u32,
     image: std::path::PathBuf,
     name: String,
-    kind: super::PlayKind,
     class: Option<u32>,
     memory: Option<u32>,
-    throttle: Option<windows_sys::Win32::System::Threading::PROCESS_POWER_THROTTLING_STATE>,
 }
 
-fn ease_new(
+fn ease(
     keep: &std::collections::HashSet<u32>,
     seen: &mut std::collections::HashSet<u32>,
 ) -> Vec<Eased> {
     use windows_sys::Win32::Foundation::CloseHandle;
-    use windows_sys::Win32::System::ProcessStatus::{K32EmptyWorkingSet, K32EnumProcesses};
+    use windows_sys::Win32::System::ProcessStatus::K32EnumProcesses;
     use windows_sys::Win32::System::Threading::{
         GetPriorityClass, GetProcessInformation, OpenProcess, ProcessMemoryPriority,
-        ProcessPowerThrottling, SetPriorityClass, SetProcessInformation,
-        BELOW_NORMAL_PRIORITY_CLASS, MEMORY_PRIORITY_INFORMATION, MEMORY_PRIORITY_LOW,
-        NORMAL_PRIORITY_CLASS, PROCESS_POWER_THROTTLING_EXECUTION_SPEED,
-        PROCESS_POWER_THROTTLING_STATE, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SET_INFORMATION,
-        PROCESS_SET_QUOTA,
+        SetPriorityClass, SetProcessInformation, BELOW_NORMAL_PRIORITY_CLASS,
+        MEMORY_PRIORITY_BELOW_NORMAL, MEMORY_PRIORITY_INFORMATION, NORMAL_PRIORITY_CLASS,
+        PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SET_INFORMATION,
     };
     let mut pids = vec![0u32; 8192];
     let mut bytes = 0u32;
@@ -180,7 +176,7 @@ fn ease_new(
         }
         unsafe {
             let handle = OpenProcess(
-                PROCESS_SET_INFORMATION | PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_SET_QUOTA,
+                PROCESS_SET_INFORMATION | PROCESS_QUERY_LIMITED_INFORMATION,
                 0,
                 pid,
             );
@@ -195,11 +191,16 @@ fn ease_new(
                 .file_stem()
                 .map(|n| n.to_string_lossy().into_owned())
                 .unwrap_or_default();
-            let about = file_description(&image);
-            let kind = super::play_kind(&name, &about);
-            if kind == super::PlayKind::Leave {
+            if super::play_kind(&name, &file_description(&image)) == super::PlayKind::Leave {
                 CloseHandle(handle);
                 continue;
+            }
+            let mut class = None;
+            let was = GetPriorityClass(handle);
+            if was == NORMAL_PRIORITY_CLASS
+                && SetPriorityClass(handle, BELOW_NORMAL_PRIORITY_CLASS) != 0
+            {
+                class = Some(was);
             }
             let mut memory = MEMORY_PRIORITY_INFORMATION { MemoryPriority: 0 };
             let had_memory = GetProcessInformation(
@@ -208,69 +209,28 @@ fn ease_new(
                 (&mut memory as *mut MEMORY_PRIORITY_INFORMATION).cast(),
                 std::mem::size_of::<MEMORY_PRIORITY_INFORMATION>() as u32,
             ) != 0;
-            let low = MEMORY_PRIORITY_INFORMATION {
-                MemoryPriority: MEMORY_PRIORITY_LOW,
+            let lower = MEMORY_PRIORITY_INFORMATION {
+                MemoryPriority: MEMORY_PRIORITY_BELOW_NORMAL,
             };
-            SetProcessInformation(
-                handle,
-                ProcessMemoryPriority,
-                (&low as *const MEMORY_PRIORITY_INFORMATION).cast(),
-                std::mem::size_of::<MEMORY_PRIORITY_INFORMATION>() as u32,
-            );
-            let mut class = None;
-            let mut throttle = None;
-            if kind == super::PlayKind::Background {
-                let was = GetPriorityClass(handle);
-                if was == NORMAL_PRIORITY_CLASS
-                    && SetPriorityClass(handle, BELOW_NORMAL_PRIORITY_CLASS) != 0
-                {
-                    class = Some(was);
-                }
-                let mut state = PROCESS_POWER_THROTTLING_STATE {
-                    Version: 1,
-                    ControlMask: 0,
-                    StateMask: 0,
-                };
-                let known = GetProcessInformation(
+            let memory = (had_memory
+                && memory.MemoryPriority > MEMORY_PRIORITY_BELOW_NORMAL
+                && SetProcessInformation(
                     handle,
-                    ProcessPowerThrottling,
-                    (&mut state as *mut PROCESS_POWER_THROTTLING_STATE).cast(),
-                    std::mem::size_of::<PROCESS_POWER_THROTTLING_STATE>() as u32,
-                ) != 0;
-                let eco = PROCESS_POWER_THROTTLING_STATE {
-                    Version: 1,
-                    ControlMask: PROCESS_POWER_THROTTLING_EXECUTION_SPEED,
-                    StateMask: PROCESS_POWER_THROTTLING_EXECUTION_SPEED,
-                };
-                if SetProcessInformation(
-                    handle,
-                    ProcessPowerThrottling,
-                    (&eco as *const PROCESS_POWER_THROTTLING_STATE).cast(),
-                    std::mem::size_of::<PROCESS_POWER_THROTTLING_STATE>() as u32,
-                ) != 0
-                {
-                    throttle = Some(if known {
-                        state
-                    } else {
-                        PROCESS_POWER_THROTTLING_STATE {
-                            Version: 1,
-                            ControlMask: 0,
-                            StateMask: 0,
-                        }
-                    });
-                }
-            }
-            K32EmptyWorkingSet(handle);
+                    ProcessMemoryPriority,
+                    (&lower as *const MEMORY_PRIORITY_INFORMATION).cast(),
+                    std::mem::size_of::<MEMORY_PRIORITY_INFORMATION>() as u32,
+                ) != 0)
+                .then_some(memory.MemoryPriority);
             CloseHandle(handle);
-            eased.push(Eased {
-                pid,
-                image,
-                name,
-                kind,
-                class,
-                memory: had_memory.then_some(memory.MemoryPriority),
-                throttle,
-            });
+            if class.is_some() || memory.is_some() {
+                eased.push(Eased {
+                    pid,
+                    image,
+                    name,
+                    class,
+                    memory,
+                });
+            }
         }
     }
     eased
@@ -279,9 +239,8 @@ fn ease_new(
 fn restore(eased: &[Eased]) -> usize {
     use windows_sys::Win32::Foundation::CloseHandle;
     use windows_sys::Win32::System::Threading::{
-        OpenProcess, ProcessMemoryPriority, ProcessPowerThrottling, SetPriorityClass,
-        SetProcessInformation, MEMORY_PRIORITY_INFORMATION, MEMORY_PRIORITY_NORMAL,
-        PROCESS_POWER_THROTTLING_STATE, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SET_INFORMATION,
+        OpenProcess, ProcessMemoryPriority, SetPriorityClass, SetProcessInformation,
+        MEMORY_PRIORITY_INFORMATION, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SET_INFORMATION,
     };
     let mut back = 0;
     for e in eased {
@@ -298,25 +257,19 @@ fn restore(eased: &[Eased]) -> usize {
                 CloseHandle(handle);
                 continue;
             }
-            let memory = MEMORY_PRIORITY_INFORMATION {
-                MemoryPriority: e.memory.unwrap_or(MEMORY_PRIORITY_NORMAL),
-            };
-            SetProcessInformation(
-                handle,
-                ProcessMemoryPriority,
-                (&memory as *const MEMORY_PRIORITY_INFORMATION).cast(),
-                std::mem::size_of::<MEMORY_PRIORITY_INFORMATION>() as u32,
-            );
-            if let Some(class) = e.class {
-                SetPriorityClass(handle, class);
-            }
-            if let Some(state) = e.throttle {
+            if let Some(priority) = e.memory {
+                let memory = MEMORY_PRIORITY_INFORMATION {
+                    MemoryPriority: priority,
+                };
                 SetProcessInformation(
                     handle,
-                    ProcessPowerThrottling,
-                    (&state as *const PROCESS_POWER_THROTTLING_STATE).cast(),
-                    std::mem::size_of::<PROCESS_POWER_THROTTLING_STATE>() as u32,
+                    ProcessMemoryPriority,
+                    (&memory as *const MEMORY_PRIORITY_INFORMATION).cast(),
+                    std::mem::size_of::<MEMORY_PRIORITY_INFORMATION>() as u32,
                 );
+            }
+            if let Some(class) = e.class {
+                SetPriorityClass(handle, class);
             }
             CloseHandle(handle);
             back += 1;
@@ -325,15 +278,44 @@ fn restore(eased: &[Eased]) -> usize {
     back
 }
 
-fn names_of(eased: &[Eased], kind: super::PlayKind) -> String {
-    let mut names: Vec<&str> = eased
-        .iter()
-        .filter(|e| e.kind == kind)
-        .map(|e| e.name.as_str())
-        .collect();
+fn names_of(eased: &[Eased]) -> String {
+    let mut names: Vec<&str> = eased.iter().map(|e| e.name.as_str()).collect();
     names.sort_unstable();
     names.dedup();
     names.join(", ")
+}
+
+fn foreground_pid() -> Option<u32> {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        GetForegroundWindow, GetWindowThreadProcessId,
+    };
+    unsafe {
+        let window = GetForegroundWindow();
+        if window.is_null() {
+            return None;
+        }
+        let mut pid = 0u32;
+        GetWindowThreadProcessId(window, &mut pid);
+        (pid != 0).then_some(pid)
+    }
+}
+
+fn set_class(pid: u32, class: u32) {
+    use windows_sys::Win32::Foundation::CloseHandle;
+    use windows_sys::Win32::System::Threading::{
+        OpenProcess, SetPriorityClass, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SET_INFORMATION,
+    };
+    unsafe {
+        let handle = OpenProcess(
+            PROCESS_SET_INFORMATION | PROCESS_QUERY_LIMITED_INFORMATION,
+            0,
+            pid,
+        );
+        if !handle.is_null() {
+            SetPriorityClass(handle, class);
+            CloseHandle(handle);
+        }
+    }
 }
 
 pub(super) fn play_mode(
@@ -341,34 +323,56 @@ pub(super) fn play_mode(
     alive: impl Fn() -> bool + Send + 'static,
     log: impl Fn(String) + Send + 'static,
 ) {
+    use windows_sys::Win32::System::Threading::{
+        ABOVE_NORMAL_PRIORITY_CLASS, NORMAL_PRIORITY_CLASS,
+    };
     std::thread::spawn(move || {
-        boost_program(game);
-        let mut seen = std::collections::HashSet::new();
-        let keep = |game: u32| {
+        let tree_of = |game: u32| {
             let tree = parents();
             let mut keep = super::family_of(std::process::id(), &tree);
-            keep.extend(super::family_of(game, &tree));
-            keep
+            let family = super::family_of(game, &tree);
+            keep.extend(family.iter().copied());
+            (family, keep)
         };
-        let mut eased = ease_new(&keep(game), &mut seen);
-        log(format!(
-            "Play mode: {} programs moved to the background while the game runs ({}); voice and chat apps only hand back unused memory ({}); audio and system programs are left alone. Everything is put back when the game closes.",
-            eased.iter().filter(|e| e.kind == super::PlayKind::Background).count(),
-            names_of(&eased, super::PlayKind::Background),
-            names_of(&eased, super::PlayKind::Voice),
-        ));
-        let mut waited = 0;
+        let (mut family, mut keep) = tree_of(game);
+        let mut eased: Vec<Eased> = Vec::new();
+        let mut seen = std::collections::HashSet::new();
+        let mut front = false;
+        let mut said = false;
+        let mut away = 0u32;
+        let mut tick = 0u32;
         while alive() {
-            std::thread::sleep(std::time::Duration::from_secs(2));
-            waited += 2;
-            if waited >= 30 {
-                waited = 0;
-                eased.extend(ease_new(&keep(game), &mut seen));
+            tick += 1;
+            if tick % 5 == 0 {
+                (family, keep) = tree_of(game);
             }
+            let now = foreground_pid().is_some_and(|pid| family.contains(&pid));
+            if now && !front {
+                set_class(game, ABOVE_NORMAL_PRIORITY_CLASS);
+                eased.extend(ease(&keep, &mut seen));
+                if !said {
+                    said = true;
+                    log(format!(
+                        "Play mode: while the game is in front, {} programs give it room ({}). Audio, voice chat, streaming, music, controller and system programs are never touched. The moment you switch to another program everything is back to normal, and play mode comes back with the game.",
+                        eased.len(),
+                        names_of(&eased)
+                    ));
+                }
+            } else if !now && front {
+                restore(&eased);
+                eased.clear();
+                seen.clear();
+                set_class(game, NORMAL_PRIORITY_CLASS);
+                away += 1;
+            } else if now && tick % 30 == 0 {
+                eased.extend(ease(&keep, &mut seen));
+            }
+            front = now;
+            std::thread::sleep(std::time::Duration::from_secs(1));
         }
         let back = restore(&eased);
         log(format!(
-            "Play mode: the game closed, {back} programs are back as they were."
+            "Play mode: the game closed and every program is as it was ({back} put back now; you switched away from the game {away} times, and each time everything went back at once)."
         ));
     });
 }

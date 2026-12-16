@@ -853,7 +853,7 @@ export default {
     startHold: "Esperar a los pipelines",
     startHoldHint: "Si un port aún crea pipelines al iniciar el juego, DVR cubre el juego con el contador y el tiempo restante, y el teclado y el ratón esperan hasta que termine. Esc o «Jugar ya» lo salta.",
     playMode: "Modo juego",
-    playModeHint: "Mientras un juego está abierto, los demás programas pasan a segundo plano: menos prioridad, los núcleos de eficiencia y menos memoria, para que el juego reciba primero el procesador y la memoria. Las apps de voz y chat solo devuelven la memoria que no usan, los programas de audio no se tocan y todo vuelve a como estaba al cerrar el juego.",
+    playModeHint: "Mientras el juego está delante, los demás programas le dejan sitio: un poco menos de prioridad y memoria. En cuanto cambias a otro programa todo vuelve a la normalidad, y el modo juego vuelve con el juego. Nunca se tocan el audio, el chat de voz como Discord, el streaming, la música, los mandos ni los programas del sistema.",
     keepInTray: "Seguir en la bandeja al cerrar",
     keepInTrayHint: "Cerrar oculta DVR en la bandeja junto al reloj. Haz clic derecho en su icono para jugar, abrir una pantalla o salir.",
     autoUpdate: "Instalar las actualizaciones de DVR solas",

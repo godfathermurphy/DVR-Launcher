@@ -853,7 +853,7 @@ export default {
     startHold: "Auf Pipelines warten",
     startHoldHint: "Wenn ein Port beim Spielstart noch Pipelines baut, deckt DVR das Spiel mit dem Zähler und der Restzeit ab, und Tastatur und Maus warten, bis er fertig ist. Esc oder „Jetzt spielen“ überspringt das.",
     playMode: "Spielmodus",
-    playModeHint: "Während ein Spiel läuft, rücken andere Programme in den Hintergrund: niedrigere Priorität, die Effizienzkerne und weniger Speicher, damit das Spiel Prozessor und Speicher zuerst bekommt. Sprach- und Chat-Apps geben nur ungenutzten Speicher ab, Audioprogramme bleiben unberührt, und alles wird wiederhergestellt, wenn das Spiel schließt.",
+    playModeHint: "Solange das Spiel vorne ist, machen andere Programme ihm Platz: etwas niedrigere Priorität und Speicher. Sobald du zu einem anderen Programm wechselst, ist alles wieder normal, und der Spielmodus kommt mit dem Spiel zurück. Audio, Sprachchat wie Discord, Streaming, Musik, Controller- und Systemprogramme werden nie angefasst.",
     keepInTray: "Beim Schließen im Infobereich weiterlaufen",
     keepInTrayHint: "Schließen versteckt DVR im Infobereich neben der Uhr. Rechtsklick auf das Symbol zum Spielen, Öffnen oder Beenden.",
     autoUpdate: "DVR-Updates selbst installieren",

@@ -316,7 +316,6 @@ pub(crate) fn boost_program(pid: u32) {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum PlayKind {
     Leave,
-    Voice,
     Background,
 }
 
@@ -326,17 +325,8 @@ const LEAVE_NAMES: &[&str] = &[
     "fl",
     "fl64",
     "flstudio",
-    "voicemeeter",
-    "voicemeeterpro",
-    "voicemeeter8",
-    "voicemeeter8x64",
-    "voicemeeterpro_x64",
     "obs32",
     "obs64",
-    "streamlabs",
-    "spotify",
-    "wavelink",
-    "goxlr",
     "explorer",
     "dwm",
     "csrss",
@@ -355,45 +345,51 @@ const LEAVE_NAMES: &[&str] = &[
     "conhost",
     "openconsole",
     "dllhost",
+    "lockapp",
     "securityhealthsystray",
     "nvcontainer",
     "nvdisplay.container",
     "amdrsserv",
-    "radeonsoftware",
     "rtss",
-    "msiafterburner",
     "presentmon",
-    "lockapp",
     "steam",
     "xboxservice",
     "gamebarftserver",
     "gamebar",
-    "ds4windows",
-    "dualsensex",
     "dsx",
     "hidhide",
-    "hidhideclient",
     "rewasd",
     "rewasdengine",
     "x360ce",
     "joytokey",
+    "lghub",
+    "lghub_agent",
+    "lghub_system_tray",
+    "icue",
+    "parsecd",
+    "sunshine",
+    "vlc",
+    "foobar2000",
+    "musicbee",
+    "aimp",
 ];
 #[cfg(any(windows, test))]
 const LEAVE_WORDS: &[&str] = &[
-    "fl studio",
-    "voicemeeter",
-    "obs studio",
     "audio",
     "asio",
+    "sound",
     "equalizer",
-    "spotify",
-    "gameinput",
-    "controller",
-    "gamepad",
-    "dualsense",
-];
-#[cfg(any(windows, test))]
-const VOICE_WORDS: &[&str] = &[
+    "voicemeeter",
+    "vb-audio",
+    "fl studio",
+    "goxlr",
+    "wavelink",
+    "wave link",
+    "sonar",
+    "nahimic",
+    "dolby",
+    "realtek",
+    "creative",
     "discord",
     "lightcord",
     "vesktop",
@@ -405,6 +401,51 @@ const VOICE_WORDS: &[&str] = &[
     "skype",
     "whatsapp",
     "telegram",
+    "guilded",
+    "signal",
+    "viber",
+    "slack",
+    "obs studio",
+    "streamlabs",
+    "xsplit",
+    "medal",
+    "outplayed",
+    "bandicam",
+    "shadowplay",
+    "nvidia share",
+    "nvidia overlay",
+    "nvidia app",
+    "radeon",
+    "twitch",
+    "elgato",
+    "spotify",
+    "apple music",
+    "itunes",
+    "deezer",
+    "tidal",
+    "winamp",
+    "media player",
+    "potplayer",
+    "mpc-hc",
+    "steam",
+    "gameinput",
+    "controller",
+    "gamepad",
+    "dualsense",
+    "dualshock",
+    "ds4windows",
+    "dualsensex",
+    "8bitdo",
+    "g hub",
+    "razer",
+    "steelseries",
+    "armoury",
+    "wooting",
+    "rivatuner",
+    "afterburner",
+    "frameview",
+    "parsec",
+    "moonlight",
 ];
 
 #[cfg(any(windows, test))]
@@ -414,8 +455,6 @@ pub(crate) fn play_kind(name: &str, about: &str) -> PlayKind {
     let says = |words: &[&str]| words.iter().any(|w| name.contains(w) || about.contains(w));
     if LEAVE_NAMES.contains(&name.as_str()) || says(LEAVE_WORDS) {
         PlayKind::Leave
-    } else if says(VOICE_WORDS) {
-        PlayKind::Voice
     } else {
         PlayKind::Background
     }
@@ -1260,23 +1299,41 @@ mod tests {
     use super::*;
 
     #[test]
-    fn play_mode_leaves_audio_eases_chat_and_moves_the_rest_back() {
-        assert_eq!(play_kind("FL64", "FL Studio"), PlayKind::Leave);
-        assert_eq!(play_kind("voicemeeter8x64", ""), PlayKind::Leave);
-        assert_eq!(play_kind("explorer", "Windows Explorer"), PlayKind::Leave);
-        assert_eq!(play_kind("Premium", "Lightcord"), PlayKind::Voice);
-        assert_eq!(play_kind("Discord", "Discord"), PlayKind::Voice);
-        assert_eq!(play_kind("brave", "Brave Browser"), PlayKind::Background);
-        assert_eq!(
-            play_kind("msedgewebview2", "Microsoft Edge WebView2"),
-            PlayKind::Background
-        );
-        assert_eq!(play_kind("Spotify", "Spotify"), PlayKind::Leave);
-        assert_eq!(play_kind("GameInputRedistService", ""), PlayKind::Leave);
-        assert_eq!(play_kind("GameInputRawInputProxy", ""), PlayKind::Leave);
-        assert_eq!(play_kind("steam", "Steam"), PlayKind::Leave);
-        assert_eq!(play_kind("XboxService", ""), PlayKind::Leave);
-        assert_eq!(play_kind("DS4Windows", "DS4Windows"), PlayKind::Leave);
+    fn play_mode_never_touches_audio_voice_streaming_music_or_controller_programs() {
+        for (name, about) in [
+            ("FL64", "FL Studio"),
+            ("voicemeeter8x64", ""),
+            ("explorer", "Windows Explorer"),
+            ("Premium", "Lightcord"),
+            ("Discord", "Discord"),
+            ("Spotify", "Spotify"),
+            ("obs64", "OBS Studio"),
+            ("GameInputRedistService", ""),
+            ("GameInputRawInputProxy", ""),
+            ("steam", "Steam"),
+            ("steamwebhelper", "Steam Client WebHelper"),
+            ("XboxService", ""),
+            ("DS4Windows", "DS4Windows"),
+            ("sb0490_t", "Creative Sound Blaster Tray"),
+            ("RtkAudUService64", "Realtek HD Audio Universal Service"),
+            ("lghub_agent", "LGHUB Agent"),
+            ("parsecd", "Parsec"),
+            ("Telegram", "Telegram Desktop"),
+            ("WhatsApp", ""),
+            ("vlc", "VLC media player"),
+        ] {
+            assert_eq!(play_kind(name, about), PlayKind::Leave, "{name}");
+        }
+        for (name, about) in [
+            ("brave", "Brave Browser"),
+            ("chrome", "Google Chrome"),
+            ("msedgewebview2", "Microsoft Edge WebView2"),
+            ("claude", "Claude"),
+            ("WidgetService", ""),
+            ("SnippingTool", ""),
+        ] {
+            assert_eq!(play_kind(name, about), PlayKind::Background, "{name}");
+        }
     }
 
     #[test]
