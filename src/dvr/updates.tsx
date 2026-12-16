@@ -209,7 +209,7 @@ export function UpdateBell() {
                 {items.map((p) => (
                   <li key={p.repo}>
                     <button type="button" onClick={() => { setOpen(false); openWhatsNew(p.repo) }} className="flex w-full items-center gap-3 rounded-xl p-2 text-start hover:bg-white/[0.05]">
-                      <PortArt p={p} className="size-11 shrink-0 rounded-lg" avatar={false} />
+                      <PortArt p={p} className="size-11 shrink-0 rounded-lg" avatar={false} fill />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-[13.5px] font-semibold" dir="ltr">{p.name}</span>
                         <span className="block text-[12px] text-[var(--dvr-accent-text)]">{t("dvr.update.available")}</span>

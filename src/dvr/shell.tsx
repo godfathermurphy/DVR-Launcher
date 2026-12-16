@@ -117,7 +117,7 @@ function Rail({ screen, onScreen }: { screen: DvrScreen; onScreen: (s: DvrScreen
             return (
               <Tooltip key={p.repo} label={p.name} side="right">
                 <button type="button" onClick={open} aria-label={p.name} className={cn("relative size-10 shrink-0 overflow-hidden rounded-xl ring-2 transition", on ? "ring-[var(--dvr-accent)]" : "ring-transparent opacity-70 hover:opacity-100")}>
-                  <PortArt p={p} className="absolute inset-0" avatar={false} />
+                  <PortArt p={p} className="absolute inset-0" avatar={false} fill />
                   {(p.update || playing === p.repo) && <span className={cn("absolute end-1 top-1 size-2 rounded-full ring-2 ring-black", playing === p.repo ? "bg-[#35d49a]" : "bg-[var(--dvr-accent)]")} />}
                 </button>
               </Tooltip>
@@ -126,8 +126,8 @@ function Rail({ screen, onScreen }: { screen: DvrScreen; onScreen: (s: DvrScreen
           const line = sub(p.repo, p.update, p.playtime)
           return (
             <button key={p.repo} type="button" onClick={open} className={cn("group flex w-full items-center gap-3 rounded-xl p-1.5 text-start transition", on ? "bg-white/[0.08]" : "hover:bg-white/[0.05]")}>
-              <span className={cn("relative size-10 shrink-0 overflow-hidden rounded-[10px] ring-2 transition", on ? "ring-[var(--dvr-accent)]" : "ring-transparent")}>
-                <PortArt p={p} className="absolute inset-0" avatar={false} />
+              <span className="relative size-10 shrink-0 overflow-hidden rounded-[10px]">
+                <PortArt p={p} className="absolute inset-0" avatar={false} fill />
               </span>
               <span className="min-w-0 flex-1 leading-tight">
                 <span className={cn("block truncate text-[13.5px] font-semibold", on ? "text-fg" : "text-fg-2 group-hover:text-fg")}><bdi>{p.name}</bdi></span>

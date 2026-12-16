@@ -362,6 +362,19 @@ const LEAVE_NAMES: &[&str] = &[
     "msiafterburner",
     "presentmon",
     "lockapp",
+    "steam",
+    "xboxservice",
+    "gamebarftserver",
+    "gamebar",
+    "ds4windows",
+    "dualsensex",
+    "dsx",
+    "hidhide",
+    "hidhideclient",
+    "rewasd",
+    "rewasdengine",
+    "x360ce",
+    "joytokey",
 ];
 const LEAVE_WORDS: &[&str] = &[
     "fl studio",
@@ -371,6 +384,10 @@ const LEAVE_WORDS: &[&str] = &[
     "asio",
     "equalizer",
     "spotify",
+    "gameinput",
+    "controller",
+    "gamepad",
+    "dualsense",
 ];
 const VOICE_WORDS: &[&str] = &[
     "discord",
@@ -1250,6 +1267,11 @@ mod tests {
             PlayKind::Background
         );
         assert_eq!(play_kind("Spotify", "Spotify"), PlayKind::Leave);
+        assert_eq!(play_kind("GameInputRedistService", ""), PlayKind::Leave);
+        assert_eq!(play_kind("GameInputRawInputProxy", ""), PlayKind::Leave);
+        assert_eq!(play_kind("steam", "Steam"), PlayKind::Leave);
+        assert_eq!(play_kind("XboxService", ""), PlayKind::Leave);
+        assert_eq!(play_kind("DS4Windows", "DS4Windows"), PlayKind::Leave);
     }
 
     #[test]

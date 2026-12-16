@@ -104,8 +104,8 @@ export function Hero({ onScreen, port, top, onOpen }: { onScreen: (s: DvrScreen)
           )}
         </div>
         <div className="mt-4 flex items-center gap-4">
-          <span className="relative size-[68px] shrink-0 overflow-hidden rounded-[18px] shadow-[0_12px_32px_-10px_rgb(0_0_0/0.85)] ring-1 ring-white/15">
-            <PortArt p={p} className="absolute inset-0" avatar={false} />
+          <span className="relative size-[68px] shrink-0 overflow-hidden rounded-[18px]">
+            <PortArt p={p} className="absolute inset-0" avatar={false} fill />
           </span>
           <h1 className="min-w-0 font-display text-[64px] font-extrabold leading-[0.95] tracking-tight"><bdi>{p.name}</bdi></h1>
         </div>

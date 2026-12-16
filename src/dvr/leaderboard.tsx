@@ -116,7 +116,7 @@ function Row({ r, i, onOpen, source = "mix", percent, value }: { r: BoardRow; i:
       className={cn("group grid w-full grid-cols-[44px_64px_1fr_150px] items-center gap-3 rounded-2xl border px-3 py-2.5 text-start transition", i === 0 ? "border-[rgb(var(--dvr-accent-rgb)/0.45)] bg-[rgb(var(--dvr-accent-rgb)/0.08)]" : "border-white/[0.06] bg-white/[0.02] hover:border-white/[0.14]", !r.fits && "opacity-70")}
     >
       <span className={cn("text-center font-display text-[22px] font-extrabold tabular-nums", MEDAL[i] ?? "text-fg-3")}>{i + 1}</span>
-      <div className="relative h-11 w-16 overflow-hidden rounded-lg bg-white/[0.04]">{p && <PortArt p={p} className="absolute inset-0" avatar={false} />}</div>
+      <div className="relative h-11 w-16 overflow-hidden rounded-lg bg-white/[0.04]">{p && <PortArt p={p} className="absolute inset-0" avatar={false} fill />}</div>
       <div className="min-w-0">
         <div className="flex min-w-0 items-center gap-2">
           <span className="truncate text-[14.5px] font-semibold"><bdi>{r.name}</bdi></span>

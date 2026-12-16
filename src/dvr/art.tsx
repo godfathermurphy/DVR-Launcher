@@ -89,7 +89,7 @@ function Overlay() {
   )
 }
 
-export function PortArt({ p, big = false, className, avatar = true }: { p: Project; big?: boolean; className?: string; avatar?: boolean }) {
+export function PortArt({ p, big = false, className, avatar = true, fill = false }: { p: Project; big?: boolean; className?: string; avatar?: boolean; fill?: boolean }) {
   const t = useT()
   const key = imageKey(p).toLowerCase()
   const banner = useImages((s) => s.banners[key] ?? null)
@@ -106,13 +106,16 @@ export function PortArt({ p, big = false, className, avatar = true }: { p: Proje
     <div className={cn("relative overflow-hidden bg-[linear-gradient(160deg,rgb(var(--dvr-accent-2-rgb)/0.35),#120a19)]", className)}>
       {!artBroken && <img src={artFor(p.repo, big)} alt={mode === "game" ? alt : ""} draggable={false} decoding="async" onError={() => setArtBroken(true)} className={cn("absolute inset-0 size-full object-cover transition-opacity duration-500", big && "rtl:object-right", (mode === "owner" && faceIn) || (mode === "banner" && bannerIn) ? "opacity-0" : "opacity-100")} />}
       {mode === "banner" && <img src={banner!} alt={alt} draggable={false} decoding="async" onLoad={() => setBannerIn(true)} onError={() => setBannerBroken(true)} className={cn("absolute inset-0 size-full object-cover transition-opacity duration-500", bannerIn ? "opacity-100" : "opacity-0")} />}
-      {mode === "owner" && (
+      {mode === "owner" && fill && (
+        <img src={face!} alt={alt} draggable={false} crossOrigin="anonymous" onError={() => setFaceBroken(true)} onLoad={(e) => (isIdenticon(e.currentTarget) ? setFaceBroken(true) : setFaceIn(true))} className={cn("absolute inset-0 size-full object-cover transition-opacity duration-500", faceIn ? "opacity-100" : "opacity-0")} />
+      )}
+      {mode === "owner" && !fill && (
         <>
           <img src={face!} alt="" aria-hidden draggable={false} crossOrigin="anonymous" onError={() => setFaceBroken(true)} onLoad={(e) => (isIdenticon(e.currentTarget) ? setFaceBroken(true) : setFaceIn(true))} className={cn("absolute inset-0 size-full scale-150 object-cover blur-2xl saturate-150 transition-opacity duration-500", faceIn ? "opacity-60" : "opacity-0")} />
           <img src={face!} alt={alt} draggable={false} crossOrigin="anonymous" className={cn("absolute start-1/2 top-[14%] h-[52%] -translate-x-1/2 rounded-2xl object-cover shadow-[0_18px_40px_-12px_rgb(0_0_0/0.8)] ring-1 ring-white/15 transition-opacity duration-500 rtl:translate-x-1/2", faceIn ? "opacity-100" : "opacity-0")} />
         </>
       )}
-      <Overlay />
+      {!fill && <Overlay />}
       {avatar && big && face && !faceBroken && (
         <img src={avatarFor(p, 96) ?? face} alt="" draggable={false} loading="lazy" className="absolute end-4 top-14 size-12 rounded-full border-2 border-black/40 shadow-lg" />
       )}
