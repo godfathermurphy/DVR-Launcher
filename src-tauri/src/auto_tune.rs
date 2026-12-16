@@ -174,6 +174,9 @@ pub(crate) fn tuned(
         adjust(&mut out, m, defs, now);
         generation_by_measure(&mut out, f, m, defs, now);
     }
+    if card_full(m) {
+        hold_load(&mut out, now);
+    }
     out
 }
 
@@ -379,6 +382,47 @@ fn rtx_generation(gpu: &str) -> Option<u32> {
         return Some(50);
     }
     Some(if lower.contains("ada") { 40 } else { 30 })
+}
+
+pub(crate) const CARD_FULL_BUSY: f64 = 85.0;
+
+pub(crate) fn card_full(m: Option<&Measured>) -> bool {
+    m.and_then(|m| m.busy).is_some_and(|b| b >= CARD_FULL_BUSY)
+}
+
+pub(crate) fn series_s_measured(f: &Facts, m: Option<&Measured>) -> Option<bool> {
+    series_s(f).map(|s| s || card_full(m))
+}
+
+pub(crate) fn console_why_measured(f: &Facts, m: Option<&Measured>) -> Option<&'static str> {
+    let why = console_why(f)?;
+    Some(if why == "seriesX" && card_full(m) {
+        "seriesSBusy"
+    } else {
+        why
+    })
+}
+
+fn pixels(value: &str) -> u64 {
+    value
+        .split_once('x')
+        .and_then(|(w, h)| Some(w.trim().parse::<u64>().ok()? * h.trim().parse::<u64>().ok()?))
+        .unwrap_or(1920 * 1080)
+}
+
+fn hold_load(out: &mut Vec<Pick>, now: &dyn Fn(&str) -> String) {
+    let mode_now = now("upscaler_mode");
+    let mode_now = if MODES.contains(&mode_now.as_str()) {
+        mode_scale(&mode_now)
+    } else {
+        mode_scale("quality")
+    };
+    let pixels_now = pixels(&now("resolution"));
+    out.retain(|p| match p.key.as_str() {
+        "resolution" => pixels(&p.value) <= pixels_now,
+        "upscaler_mode" => mode_scale(&p.value) <= mode_now,
+        _ => true,
+    });
 }
 
 pub(crate) fn series_s(f: &Facts) -> Option<bool> {
@@ -676,6 +720,9 @@ pub(crate) fn beauty_tuned(
     if let Some(m) = m {
         adjust(&mut out, m, defs, now);
         generation_by_measure(&mut out, f, m, defs, now);
+    }
+    if card_full(m) {
+        hold_load(&mut out, now);
     }
     out
 }
@@ -1169,6 +1216,63 @@ mod tests {
             env: None,
             launch_only: false,
         }
+    }
+
+    #[test]
+    fn a_card_that_was_full_last_session_keeps_series_s_and_gets_no_heavier_picture() {
+        let f = Facts {
+            vendor: Some(crate::system::Vendor::Nvidia),
+            gpu: "NVIDIA GeForce RTX 5070 Ti".into(),
+            vram_gb: 16.0,
+            threads: 16,
+            hags_on: Some(true),
+            ..Default::default()
+        };
+        let full = Measured {
+            fps: 34.0,
+            low: Some(26.0),
+            vram: Some(0.45),
+            busy: Some(89.0),
+            minutes: 8.0,
+            collapsed: None,
+            stepped: false,
+        };
+        let room = Measured {
+            busy: Some(60.0),
+            ..full
+        };
+        assert_eq!(series_s(&f), Some(false));
+        assert_eq!(series_s_measured(&f, Some(&full)), Some(true));
+        assert_eq!(console_why_measured(&f, Some(&full)), Some("seriesSBusy"));
+        assert_eq!(series_s_measured(&f, Some(&room)), Some(false));
+        assert_eq!(console_why_measured(&f, None), Some("seriesX"));
+        let mut out = vec![
+            Pick {
+                key: "resolution".into(),
+                value: "2560x1440".into(),
+                why: "res1440",
+            },
+            Pick {
+                key: "upscaler_mode".into(),
+                value: "ultra quality".into(),
+                why: "modeQuality",
+            },
+            Pick {
+                key: "upscaler_mode".into(),
+                value: "balanced".into(),
+                why: "modeBalanced",
+            },
+        ];
+        let now = |key: &str| match key {
+            "resolution" => "1920x1080".to_owned(),
+            "upscaler_mode" => "quality".to_owned(),
+            _ => crate::larp_settings::DEFAULT.to_owned(),
+        };
+        hold_load(&mut out, &now);
+        assert_eq!(
+            out.iter().map(|p| p.value.as_str()).collect::<Vec<_>>(),
+            ["balanced"]
+        );
     }
 
     fn larp() -> Vec<Def> {
@@ -1846,6 +1950,10 @@ mod tests {
         (
             "seriesSRadeon",
             "Radeon: vodka config.rs default, diagnose.rs Series S; vodka#2479, #2775, #3494",
+        ),
+        (
+            "seriesSBusy",
+            "DVR's own measure of the last session: the card 85% busy or more; a 16 GB RTX 5070 Ti at 85-100% on Series S dropped below the frame-generation floor",
         ),
     ];
 

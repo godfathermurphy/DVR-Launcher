@@ -1358,6 +1358,7 @@ export default {
       seriesS: "12 GB 及以下：Series S，10 份以上报告（Series X 只有 2 到 12 帧）",
       seriesX: "16 GB 及以上",
       seriesSRadeon: "Radeon：Series S 是各移植版自己的默认值，而 Series X 让在 Series S 上能运行的 RX 9000 显卡卡死",
+      seriesSBusy: "Series S：上次游戏时显卡已经满载，Series X 会再加重负担并导致掉帧",
       modeRadeon: "Radeon：Quality，移植版作者测试 AMD 报告时用的模式；Native 在 Radeon 上卡死或画出黑块",
       res1440Radeon: "15 GB 及以上的 Radeon 配 1440p 屏幕：Whiskey 的 AMD 表用 1440p",
       budgetAuto: "10 GB 以下由移植版取显卡空闲显存的三分之一，更大的显卡不降低：比固定数值更稳定",

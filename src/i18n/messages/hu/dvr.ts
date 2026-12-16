@@ -1358,6 +1358,7 @@ export default {
       seriesS: "12 GB-ig: Series S, 10+ jelentés (a Series X 2–12 fps-t adott)",
       seriesX: "16 GB vagy több",
       seriesSRadeon: "Radeon: a Series S maguknak a portoknak az alapértelmezése, a Series X pedig lefagyasztott olyan RX 9000-es kártyákat, amelyek Series S-sel futottak",
+      seriesSBusy: "Series S: a legutóbbi játékban a kártya már teljes terhelésen futott, a Series X még több munkát adna és esne a képkockaszám",
       modeRadeon: "Radeon: Quality, az a mód, amellyel a port készítői az AMD-jelentéseket tesztelik; a Native Radeonon lefagyott vagy fekete blokkokat rajzolt",
       res1440Radeon: "Radeon 15 GB vagy több memóriával 1440p-s kijelzőn: a Whiskey AMD-táblázata 1440p-t használ",
       budgetAuto: "10 GB alatt a port a kártya szabad memóriájának harmadát veszi, nagyobb kártyán semmit sem csökkent: stabilabb egy fix számnál",

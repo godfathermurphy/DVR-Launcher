@@ -1358,6 +1358,7 @@ export default {
       seriesS: "Bis 12 GB: Series S, über 10 Berichte (Series X ergab 2 bis 12 fps)",
       seriesX: "16 GB oder mehr",
       seriesSRadeon: "Radeon: Series S ist die eigene Vorgabe der Ports, und Series X hat RX-9000-Karten aufgehängt, die mit Series S liefen",
+      seriesSBusy: "Series S: In deiner letzten Sitzung lief die Karte schon voll ausgelastet, Series X würde mehr Arbeit machen und Bilder fallen lassen",
       modeRadeon: "Radeon: Quality, der Modus, mit dem die Macher des Ports AMD-Berichte testen; Native hat auf Radeon aufgehängt oder schwarze Blöcke gezeichnet",
       res1440Radeon: "Radeon mit 15 GB oder mehr an einem 1440p-Bildschirm: Whiskeys AMD-Tabelle nutzt 1440p",
       budgetAuto: "Der Port nimmt unter 10 GB ein Drittel des freien Kartenspeichers und senkt auf größeren Karten nichts: stabiler als eine feste Zahl",

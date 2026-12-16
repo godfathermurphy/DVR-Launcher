@@ -1358,6 +1358,7 @@ export default {
       seriesS: "12 GB'a kadar: Series S, 10'dan fazla rapor (Series X 2 ile 12 fps verdi)",
       seriesX: "16 GB ve üzeri",
       seriesSRadeon: "Radeon: Series S portların kendi varsayılanıdır; Series X, Series S'te çalışan RX 9000 kartlarını kilitledi",
+      seriesSBusy: "Series S: son oturumunda kart zaten tam yükteydi, Series X ona daha fazla iş verir ve kareler düşer",
       modeRadeon: "Radeon: Quality, portun yapımcılarının AMD raporlarını test ettiği mod; Native, Radeon'da kilitlendi ya da siyah bloklar çizdi",
       res1440Radeon: "1440p ekranda 15 GB ve üzeri Radeon: Whiskey'nin AMD tablosu 1440p kullanır",
       budgetAuto: "Port 10 GB altında kartın boş belleğinin üçte birini alır, daha büyük kartlarda hiçbir şey düşürmez: sabit bir sayıdan daha kararlı",

@@ -24,6 +24,7 @@
 
 ### Best settings for each graphics card
 - Radeon cards get Series S, the ports' own default: Series X hung RX 9000 cards that ran on Series S.
+- Best settings reads the card load DVR measured in the last session: when the card was 85% busy or more, it keeps Series S and does not raise the resolution or the upscaler's quality, so a card already at its limit is not pushed into frame drops.
 - Best settings no longer proposes frame generation on Radeon, where the ports' makers say to start with it off, and never turns it off by itself. Radeon cards get FSR Quality at most, and 1440p only from 15 GB.
 - DVR no longer locks the frame rate: the game's F10 menu sets it. Where the game's settings have no frame-rate cap, Play writes 60 there once.
 - Whiskey's table no longer writes the frame cap and matches Whiskey 0.6.6. MFG Unlocker is passed only with NVIDIA Streamline.

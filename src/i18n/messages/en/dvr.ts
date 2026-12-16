@@ -1059,6 +1059,7 @@ export default {
       seriesS: "Up to 12 GB: Series S, 10+ reports (Series X gave 2 to 12 fps)",
       seriesX: "16 GB or more",
       seriesSRadeon: "Radeon: Series S is the ports' own default, and Series X hung RX 9000 cards that ran on Series S",
+      seriesSBusy: "Series S: in your last session the card was already at full load, so Series X would add work and drop frames",
       modeRadeon: "Radeon: Quality, the mode the port's makers test AMD reports with; Native hung or drew black blocks on Radeon",
       res1440Radeon: "Radeon with 15 GB or more on a 1440p screen: Whiskey's AMD table uses 1440p",
       budgetAuto: "The port takes a third of your card's free memory under 10 GB and lowers nothing on bigger cards: steadier than a fixed number",

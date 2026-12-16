@@ -429,6 +429,7 @@ const SCALES: &[(&str, &str)] = &[
 ];
 
 pub(crate) struct Machine {
+    pub busy: Option<f64>,
     pub vram_gb: f64,
     pub ram_gb: f64,
     pub amd: bool,
@@ -443,13 +444,19 @@ pub(crate) fn recommended(m: &Machine) -> Vec<(&'static str, &'static str)> {
     let small = m.vram_gb <= 6.5;
     let mid = !small && m.vram_gb <= 9.0;
     let big = !small && !mid;
+    let full = m
+        .busy
+        .is_some_and(|b| b >= crate::auto_tune::CARD_FULL_BUSY);
     let store = if low_ram { "4" } else { "6" };
     let inflate = if low_ram { "128" } else { "192" };
     let mut out = vec![
-        ("console", pick(big && !m.amd, "series-x", "series-s")),
+        (
+            "console",
+            pick(big && !m.amd && !full, "series-x", "series-s"),
+        ),
         (
             "resolution",
-            pick(big && m.vram_gb >= 15.0, "2560x1440", "1920x1080"),
+            pick(big && m.vram_gb >= 15.0 && !full, "2560x1440", "1920x1080"),
         ),
         ("upscaler", pick(nvidia, "dlss", "fsr")),
         ("upscaler_scale", pick(big, "0.667", "0.58")),
@@ -1229,6 +1236,7 @@ mod tests {
                 .map(|(_, v)| v)
         };
         let this_pc = Machine {
+            busy: None,
             vram_gb: 8.0,
             ram_gb: 32.0,
             amd: false,
@@ -1241,6 +1249,7 @@ mod tests {
         assert_eq!(get(&this_pc, "keep_drawn_pipelines"), Some("on"));
         assert_eq!(get(&this_pc, "amd_rt_min_preset"), Some("off"));
         let small = Machine {
+            busy: None,
             vram_gb: 6.0,
             ram_gb: 12.0,
             amd: false,
@@ -1253,6 +1262,7 @@ mod tests {
         assert_eq!(get(&small, "stream_budget"), Some("Auto"));
         assert_eq!(get(&small, "kept_mips_mb"), Some("128"));
         let big = Machine {
+            busy: None,
             vram_gb: 16.0,
             ram_gb: 32.0,
             amd: true,
@@ -1263,6 +1273,7 @@ mod tests {
         assert_eq!(get(&big, "rt_fast_trace"), Some("off"));
         assert_eq!(get(&big, "kept_mips_mb"), Some("Auto"));
         let eight = Machine {
+            busy: None,
             vram_gb: 8.0,
             ram_gb: 32.0,
             amd: false,
@@ -1302,6 +1313,21 @@ mod tests {
             ..big
         };
         assert_eq!(full(&rtx, "console"), Some("series-x"));
+        let rtx_full = Machine {
+            busy: Some(89.0),
+            ..rtx
+        };
+        assert_eq!(
+            full(&rtx_full, "console"),
+            Some("series-s"),
+            "the card was full last session"
+        );
+        assert_eq!(full(&rtx_full, "resolution"), Some("1920x1080"));
+        let rtx_room = Machine {
+            busy: Some(70.0),
+            ..rtx
+        };
+        assert_eq!(full(&rtx_room, "console"), Some("series-x"));
         assert_eq!(full(&big, "resolution"), Some("2560x1440"));
         assert_eq!(full(&big, "upscaler_scale"), Some("0.667"));
         assert_eq!(full(&big, "reflex"), Some("off"));

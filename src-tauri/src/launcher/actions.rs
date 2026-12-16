@@ -2918,9 +2918,9 @@ impl App {
             .collect();
         if let Some(own) = own.as_ref() {
             let port = if own_table {
-                own.recommended(&machine(&facts))
+                own.recommended(&machine(&facts, measured.as_ref()))
             } else {
-                own.tuning(&machine(&facts))
+                own.tuning(&machine(&facts, measured.as_ref()))
             };
             changes.extend(port.into_iter().map(
                 |(key, from, to)| json!({ "key": key, "from": from, "to": to, "why": "portRule" }),
@@ -2940,8 +2940,9 @@ impl App {
             .is_some_and(crate::port_settings::Own::has_backup);
         let series_s = match &own {
             Some(_) if own_table => None,
-            Some(own) => crate::auto_tune::series_s(&facts).filter(|s| own.series_s() != Some(*s)),
-            None if console_auto => crate::auto_tune::series_s(&facts),
+            Some(own) => crate::auto_tune::series_s_measured(&facts, measured.as_ref())
+                .filter(|s| own.series_s() != Some(*s)),
+            None if console_auto => crate::auto_tune::series_s_measured(&facts, measured.as_ref()),
             None => None,
         };
         Ok(json!({
@@ -2953,7 +2954,7 @@ impl App {
             "threads": facts.threads,
             "display": facts.display,
             "series_s": series_s,
-            "series_s_why": series_s.and(crate::auto_tune::console_why(&facts)),
+            "series_s_why": series_s.and(crate::auto_tune::console_why_measured(&facts, measured.as_ref())),
             "own_settings": own.as_ref().map(crate::port_settings::Own::launcher),
             "changes": changes,
             "advice": crate::auto_tune::advice(&facts, version, measured.as_ref(), &now),
@@ -3162,7 +3163,7 @@ impl App {
             if own_table {
                 picks.retain(|pick| !own.owns(&pick.key));
                 changes.extend(
-                    own.recommended(&machine(&facts))
+                    own.recommended(&machine(&facts, measured.as_ref()))
                         .into_iter()
                         .map(|(key, _, to)| (key, to)),
                 );
@@ -3174,13 +3175,13 @@ impl App {
                     }
                     None => !own.owns(&pick.key),
                 });
-                if let Some(change) = crate::auto_tune::series_s(&facts)
+                if let Some(change) = crate::auto_tune::series_s_measured(&facts, measured.as_ref())
                     .and_then(|series_s| own.console_change(series_s))
                 {
                     changes.push(change);
                 }
                 changes.extend(
-                    own.tuning(&machine(&facts))
+                    own.tuning(&machine(&facts, measured.as_ref()))
                         .into_iter()
                         .map(|(key, _, to)| (key, to)),
                 );
@@ -3701,8 +3702,12 @@ fn board_refreshed(dir: &std::path::Path) -> Option<u64> {
     .max()
 }
 
-fn machine(facts: &crate::auto_tune::Facts) -> crate::whiskey::Machine {
+fn machine(
+    facts: &crate::auto_tune::Facts,
+    measured: Option<&crate::auto_tune::Measured>,
+) -> crate::whiskey::Machine {
     crate::whiskey::Machine {
+        busy: measured.and_then(|m| m.busy),
         vram_gb: facts.vram_gb,
         ram_gb: facts.ram_gb,
         amd: facts.vendor == Some(crate::system::Vendor::Amd) || crate::release::amd_card(),
