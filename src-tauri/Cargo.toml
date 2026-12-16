@@ -1,6 +1,6 @@
 [package]
 name = "dvr-launcher"
-version = "0.1.18"
+version = "0.1.19"
 edition = "2021"
 rust-version = "1.82"
 description = "DVR Launcher: an all-in-one launcher for GTA VI PC ports, with mods, runtimes and story progress across ports."

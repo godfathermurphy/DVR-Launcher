@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.1.19
+
+### Vice Mods VI's mods in the library
+- All 118 of Vice Mods VI's mods join the mod library with their pictures, author, version, size, downloads and rating; a mod listed in several places shows once.
+- 98 of them install in one click from the author's own release, without a Vice Mods VI sign-in. The rest open in Vice Mods VI through its own install link, and DVR installs the app first when it is missing. DVR never downloads Vice Mods VI's own package files.
+- Vice Mods VI's tab says in plain words why its sign-in stays on the sign-in screen when Windows refuses to save it, and DVR starts the app from its own folder.
+
+### A page for every mod
+- Clicking any card in the library opens the mod's page: pictures, description, version, size, dates, game build, type, license, tags, author, the latest changes and the install button. Text from a mod's page is cleaned before it is shown, links open in the browser, and 18+ mods stay behind the 18+ gate.
+
+### What a mod needs is installed with it
+- DVR works out what a mod needs from its files, its description and Vice Mods VI's list, and installs that first, in order: an addon for Kerosene installs Kerosene, VISE scripts install VISE.
+- On Vodka and the larp ports, which load their mods folder themselves, a mod's extra loader file is no longer installed, so two mods no longer fight over xinput1_4.dll. ViceHook is kept once, newest first. Where a port really needs a loader file another mod owns, DVR names that mod and can replace it with a backup.
+- Menus no longer share a key: ViceMenu moves off F4 where Kerosene uses it, and each port shows which key opens which menu.
+
 ## 0.1.18
 
 ### Settings each port actually reads
