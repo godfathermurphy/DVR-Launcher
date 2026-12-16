@@ -14,6 +14,20 @@
 ### Problems explained on the game page
 - When a warm-up, a game or an install fails, the game page says what went wrong in plain words, with one button: install the missing files, open the driver page, or fix it. It covers missing D3D12 files, an old driver, the graphics card resetting, memory running out, missing game files, a damaged shader cache, folder permissions, NVIDIA's shader heap and the port's own crashes.
 
+### Every mod in one click
+- Every library card installs from the mod's own release with one click: about 330 mods. DVR reads the release and its file list first, shows where each file goes, installs what the mod needs first (VISE, ViceHook and others), and shows progress, even for releases of several hundred MB.
+- Mods with their own installer (truekeys, dlss-unlocked, the Arabic patch's script) run it in their own window, and Remove calls the mod's own uninstall where it has one.
+- DVR checks for newer releases when Mods or the Library opens, shows the release notes, keeps the previous version so Rollback can bring it back, and turns any installed mod on or off in each port's own way, including Tequila's `mods\disabled\`.
+- VISE installs the runner on LarpCity and Vodka (before, it picked the developer SDK and failed). New one-click mods include ViceHook, VI-Emotes, VIper, ScriptHook VI, Menyoo, VI-Ultrawide and truekeys. WorldSmith installs its `.asi` on Vodka.
+- Mods whose GitHub repository was taken down are marked as taken down, mods that rebuild a port's own program say why a launcher cannot install them, and a paid-edition unlocker was removed from the library.
+- The Arabic translation's card says to pick «العربية» in the game's settings.
+
+### Best settings for each graphics card
+- Radeon cards get Series S, the ports' own default: Series X hung RX 9000 cards that ran on Series S.
+- Best settings no longer proposes frame generation on Radeon, where the ports' makers say to start with it off, and never turns it off by itself. Radeon cards get FSR Quality at most, and 1440p only from 15 GB.
+- DVR no longer locks the frame rate: the game's F10 menu sets it. Where the game's settings have no frame-rate cap, Play writes 60 there once.
+- Whiskey's table no longer writes the frame cap and matches Whiskey 0.6.6. MFG Unlocker is passed only with NVIDIA Streamline.
+
 ### Play mode (Windows)
 - Only while the game is in front, background programs give it room: a little lower priority and memory. The moment you switch to another program everything is back to normal, and play mode comes back with the game. The game itself runs one step below normal for as long as it runs, in front or not: a game that keeps every core busy still gets the whole processor whenever nothing else needs it, and sound, voice chat and other programs get their small share the moment they ask, so they never crackle. Any program playing sound, like music in a browser, and audio, voice chat, streaming, music, controller, overlay and system programs are never touched. A switch in Settings turns it off.
 
