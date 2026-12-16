@@ -114,6 +114,29 @@ pub(crate) const SETTINGS: &[Setting] = &[
             "30",
         ],
     ),
+    picture("upscaler_sharpener", &["rcas", "cas"]),
+    picture("ray_reconstruction", SWITCH),
+    picture("neural_rendering", SWITCH),
+    picture("neural_rendering_scale", &["100%", "75%", "50%", "25%"]),
+    picture("frame_warp", SWITCH),
+    picture(
+        "frame_warp_reach",
+        &["1.0", "1.5", "1.9", "2.5", "3.0", "4.0"],
+    ),
+    picture(
+        "first_person_fov",
+        &[
+            "70", "71", "72", "73", "74", "75", "76", "77", "78", "79", "80", "81", "82", "83",
+            "84", "85", "86", "87", "88", "89", "90", "91", "92", "93", "94", "95", "96", "97",
+            "98", "99", "100", "101", "102", "103", "104", "105", "106", "107", "108", "109",
+            "110", "111", "112", "113", "114", "115", "116", "117", "118", "119", "120",
+        ],
+    ),
+    picture("aim_vignette", SWITCH),
+    picture("dark_edges", SWITCH),
+    picture("heat_haze", SWITCH),
+    picture("sync_interval", &["1", "2", "3", "4"]),
+    picture("panel_scale", &["75%", "100%", "125%", "150%", "200%"]),
     untested("desired_fps", &["30", "40", "60"]),
     untested("directional_shadow_quality", QUALITY),
     untested("global_illumination_quality", QUALITY),
@@ -609,6 +632,18 @@ pub(crate) fn view(text: Option<&str>, running: bool) -> View {
     }
 }
 
+pub(crate) fn view_for(text: Option<&str>, running: bool, exe: Option<&Path>) -> View {
+    let mut view = view(text, running);
+    if let Some(exe) = exe {
+        let kept: Vec<String> = read_by(exe, static_defs())
+            .into_iter()
+            .map(|d| d.key)
+            .collect();
+        view.options.retain(|o| kept.contains(&o.key));
+    }
+    view
+}
+
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) enum Refused {
     UnknownKey,
@@ -798,6 +833,49 @@ keep_graphics_pipelines = default\r\n";
         assert!(!reads_old_names(&both));
         assert!(!reads_old_names(&neither));
         assert!(!reads_old_names(&dir.join("missing.exe")));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn the_settings_page_shows_only_what_the_ports_program_reads() {
+        let dir = std::env::temp_dir().join(format!("vil-view-for-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let exe = dir.join("larp.exe");
+        std::fs::write(
+            &exe,
+            b"MZ..upscalerframe_warpframe_warp_reachneural_renderingfirst_person_fovtex_lod_scale_global..",
+        )
+        .unwrap();
+        let text = "[picture]\nframe_warp = on\n";
+        let all = view(Some(text), false);
+        let shown = view_for(Some(text), false, Some(&exe));
+        let keys: Vec<&str> = shown.options.iter().map(|o| o.key.as_str()).collect();
+        for key in [
+            "upscaler",
+            "frame_warp",
+            "frame_warp_reach",
+            "neural_rendering",
+            "first_person_fov",
+            "texture_distance_all",
+        ] {
+            assert!(keys.contains(&key), "{key}");
+        }
+        for key in ["heat_haze", "sync_interval", "ssro_sample_count"] {
+            assert!(!keys.contains(&key), "{key}");
+        }
+        assert_eq!(
+            shown
+                .options
+                .iter()
+                .find(|o| o.key == "frame_warp")
+                .map(|o| o.value.as_str()),
+            Some("on")
+        );
+        assert!(shown.options.len() < all.options.len());
+        let unreadable = view_for(Some(text), false, Some(&dir.join("missing.exe")));
+        assert_eq!(unreadable.options.len(), all.options.len());
+        assert_eq!(view_for(None, false, None).options.len(), all.options.len());
         let _ = std::fs::remove_dir_all(&dir);
     }
 

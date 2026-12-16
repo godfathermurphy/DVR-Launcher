@@ -69,6 +69,8 @@ export default {
     tearingHint: "Mostra cada quadro assim que fica pronto: menos atraso, mas pode aparecer uma linha de rasgo em giros rápidos. Deixe ligado com uma tela FreeSync ou G-Sync.",
     async: "Computação assíncrona",
     asyncHint: "Deixa a placa fazer trabalhos em paralelo. Desligue se o jogo travar ou fechar numa placa antiga.",
+    roads: "Corrigir carregamento das ruas",
+    roadsHint: "Seis carregadores para ruas e texturas no lugar do número que o port escolhe. Ajuda quando ruas e prédios aparecem tarde, e usa um pouco mais o processador.",
     skip: "Pular logos de abertura",
     skipHint: "Vai direto para o menu principal.",
     hint: "Vale a partir do próximo início.",
@@ -365,6 +367,7 @@ export default {
       dlss: "DLSS mais novo para versões que o carregam de uma pasta.",
       dlssRr: "Redutor de ruído de ray tracing para placas RTX.",
       dlssInt8: "Geração de quadros em RTX 20 e 30, ligada pelos interruptores.",
+      frameWarp: "Reflex 2 Frame Warp para placas RTX.",
       fsr: "Upscaling e geração de quadros FSR, qualquer placa.",
       xess: "Upscaling e geração de quadros XeSS.",
     },
@@ -945,6 +948,50 @@ export default {
       label: "Idioma do jogo",
       hint: "O idioma que o jogo mostra.",
     },
+    hdr_brightness: {
+      label: "Brilho HDR",
+      hint: "Brilho geral da imagem em HDR. Os pontos mais claros ficam abaixo do brilho máximo. Padrão do jogo: 50.",
+    },
+    hdr_peak_brightness: {
+      label: "Brilho máximo HDR",
+      hint: "As luzes mais fortes em HDR, em nits. Coloque no brilho máximo da sua tela. Padrão do jogo: 1000.",
+    },
+    hdr_black_level: {
+      label: "Nível de preto HDR",
+      hint: "O quanto as sombras escurecem em HDR. Mais baixo dá pretos mais profundos. Padrão do jogo: 50.",
+    },
+    neural_rendering: {
+      label: "Neural Rendering (DLSS 5)",
+      hint: "Experimental, para placas RTX com um upscaler ligado. Precisa dos arquivos do DLSS 5 na pasta do port.",
+    },
+    neural_rendering_scale: {
+      label: "Resolução do Neural Rendering",
+      hint: "Mais baixo alivia a placa, mas perde detalhes finos. A resolução da tela não muda.",
+    },
+    frame_warp: {
+      label: "Reflex 2 Frame Warp",
+      hint: "Experimental, placas RTX: gira a imagem para a sua mira no último momento para menos atraso. Precisa de um upscaler e funciona sozinho ou com a geração de quadros do DLSS, não com a do FSR ou XeSS.",
+    },
+    frame_warp_reach: {
+      label: "Alcance do Frame Warp",
+      hint: "Quantos graus um quadro pode girar. Acima de 1,9 as bordas da tela podem borrar.",
+    },
+    first_person_fov: {
+      label: "Campo de visão em primeira pessoa",
+      hint: "A largura da visão em primeira pessoa, em graus.",
+    },
+    rain_fix: {
+      label: "Correção da chuva",
+      hint: "Padrão segue a opção do port. Ligado ou desligado muda na hora. Missões e cenas mantêm a própria chuva.",
+    },
+    panel_scale: {
+      label: "Tamanho do painel de desempenho",
+      hint: "Tamanho do painel de desempenho do F9 e do seu texto.",
+    },
+    perf_alerts: {
+      label: "Alertas de desempenho",
+      hint: "Automático avisa só quando a memória da placa, a memória ou a criação de shaders derrubam o FPS (F11 esconde). Sempre mostra o tempo todo o que limita o FPS. Desligado não mostra nada.",
+    },
   },
   larpGroups: {
     world: "Mundo",
@@ -955,6 +1002,8 @@ export default {
     windowed: "Em janela",
     rcas: "RCAS",
     cas: "CAS",
+    auto: "Automático",
+    always: "Sempre",
   },
   larpLaunch: "Vale no próximo início",
   beauty: {
@@ -1134,6 +1183,10 @@ export default {
     apply: "Aplicar",
     undo: "Desfazer",
     applied: "Aplicado. Altere qualquer opção abaixo e ela continua sua.",
+    filesWill: "Aplicar também baixa os arquivos da sua placa: {names}.",
+    filesGetting: "Baixando os arquivos da sua placa: {names}.",
+    filesFailed: "Não foi possível baixar: {names}. Você pode instalá-los em Componentes.",
+    filesReady: "Os arquivos da sua placa estão prontos.",
     undone: "Suas configurações anteriores voltaram.",
     console: "Console",
     budget: "Orçamento de streaming",

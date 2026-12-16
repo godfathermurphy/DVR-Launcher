@@ -69,6 +69,8 @@ export default {
     tearingHint: "Affiche chaque image dès qu’elle est prête : moins de latence, mais une ligne de déchirement peut apparaître dans les virages rapides. Laissez-le activé avec un écran FreeSync ou G-Sync.",
     async: "Calcul asynchrone",
     asyncHint: "Laisse la carte mener des tâches en parallèle. Désactivez-le si le jeu saccade ou plante sur une carte ancienne.",
+    roads: "Corriger le chargement des routes",
+    roadsHint: "Six chargeurs pour les routes et les textures au lieu du nombre choisi par le port. Aide quand les routes et les bâtiments apparaissent tard, et sollicite un peu plus le processeur.",
     skip: "Passer les logos d’intro",
     skipHint: "Démarre directement au menu principal.",
     hint: "S’applique au prochain démarrage.",
@@ -365,6 +367,7 @@ export default {
       dlss: "DLSS plus récent pour les builds qui le chargent depuis un dossier.",
       dlssRr: "Débruiteur de ray tracing pour cartes RTX.",
       dlssInt8: "Génération d'images sur RTX 20 et 30, activée depuis les options.",
+      frameWarp: "Reflex 2 Frame Warp pour les cartes RTX.",
       fsr: "Mise à l'échelle et génération d'images FSR, toute carte.",
       xess: "Mise à l'échelle et génération d'images XeSS.",
     },
@@ -945,6 +948,50 @@ export default {
       label: "Langue du jeu",
       hint: "La langue affichée par le jeu.",
     },
+    hdr_brightness: {
+      label: "Luminosité HDR",
+      hint: "Luminosité globale de l’image en HDR. Les hautes lumières restent sous la luminosité maximale. Valeur du jeu : 50.",
+    },
+    hdr_peak_brightness: {
+      label: "Luminosité maximale HDR",
+      hint: "Les lumières les plus vives en HDR, en nits. Réglez-la sur la luminosité maximale de votre écran. Valeur du jeu : 1000.",
+    },
+    hdr_black_level: {
+      label: "Niveau de noir HDR",
+      hint: "La profondeur des ombres en HDR. Plus bas donne des noirs plus profonds. Valeur du jeu : 50.",
+    },
+    neural_rendering: {
+      label: "Neural Rendering (DLSS 5)",
+      hint: "Expérimental, pour les cartes RTX avec un upscaler actif. Il faut les fichiers DLSS 5 dans le dossier du port.",
+    },
+    neural_rendering_scale: {
+      label: "Résolution du Neural Rendering",
+      hint: "Plus bas soulage la carte mais perd des détails fins. La résolution de l’écran ne change pas.",
+    },
+    frame_warp: {
+      label: "Reflex 2 Frame Warp",
+      hint: "Expérimental, cartes RTX : tourne l’image vers votre visée au dernier moment pour moins de latence. Il faut un upscaler ; fonctionne seul ou avec la génération d’images DLSS, pas avec celle de FSR ou XeSS.",
+    },
+    frame_warp_reach: {
+      label: "Portée de Frame Warp",
+      hint: "De combien de degrés une image peut tourner. Au-dessus de 1,9, les bords de l’écran peuvent baver.",
+    },
+    first_person_fov: {
+      label: "Champ de vision à la première personne",
+      hint: "La largeur de vue à la première personne, en degrés.",
+    },
+    rain_fix: {
+      label: "Correctif de pluie",
+      hint: "Par défaut suit l’option du port. Activé ou désactivé le change tout de suite. Les missions et les cinématiques gardent leur propre pluie.",
+    },
+    panel_scale: {
+      label: "Taille du panneau de performances",
+      hint: "Taille du panneau de performances F9 et de son texte.",
+    },
+    perf_alerts: {
+      label: "Alertes de performances",
+      hint: "Auto avertit seulement quand la mémoire de la carte, la mémoire ou la création des shaders font baisser les FPS (F11 le masque). Toujours affiche en permanence ce qui limite les FPS. Désactivé n’affiche rien.",
+    },
   },
   larpGroups: {
     world: "Monde",
@@ -955,6 +1002,8 @@ export default {
     windowed: "Fenêtré",
     rcas: "RCAS",
     cas: "CAS",
+    auto: "Auto",
+    always: "Toujours",
   },
   larpLaunch: "Appliqué au prochain lancement",
   beauty: {
@@ -1134,6 +1183,10 @@ export default {
     apply: "Appliquer",
     undo: "Annuler",
     applied: "Appliqué. Modifie n'importe quelle option ci-dessous, elle reste la tienne.",
+    filesWill: "Appliquer récupère aussi les fichiers de votre carte : {names}.",
+    filesGetting: "Récupération des fichiers de votre carte : {names}.",
+    filesFailed: "Échec pour : {names}. Vous pouvez les installer depuis Composants.",
+    filesReady: "Les fichiers de votre carte sont prêts.",
     undone: "Tes réglages précédents sont revenus.",
     console: "Console",
     budget: "Budget de streaming",

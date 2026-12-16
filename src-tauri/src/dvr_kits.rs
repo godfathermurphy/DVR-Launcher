@@ -38,6 +38,8 @@ pub(crate) struct Kit {
 }
 
 const DLSS_BASE: &str = "https://github.com/NVIDIA/DLSS/raw/9981c6350dc58c0ce21f024fd65e31e851c31689/lib/Windows_x86_64/rel";
+const LATEWARP_BASE: &str =
+    "https://github.com/skuza-oss/vodka-runtimes/releases/download/latewarp-310.7";
 const FSR_BASE: &str = "https://github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK/raw/7539ae8b6568ad29ed78a753404351daf3b5cca7/Kits/FidelityFX/signedbin";
 
 pub(crate) const KITS: &[Kit] = &[
@@ -153,6 +155,22 @@ pub(crate) const KITS: &[Kit] = &[
         ],
     },
     Kit {
+        id: "frameWarp",
+        name: "NVIDIA Reflex 2 Frame Warp",
+        version: "310.7",
+        folder: "dlss",
+        vendor: None,
+        size_mb: 1,
+        source: Source::Files {
+            base: LATEWARP_BASE,
+        },
+        files: &[f(
+            "nvngx_latewarp.dll",
+            "",
+            "4cd075c1602458f731480db39c8c84965fb15c36e77c5ecc3304a6c199a893d2",
+        )],
+    },
+    Kit {
         id: "fsr",
         name: "AMD FidelityFX SDK",
         version: "2.4.0",
@@ -223,6 +241,34 @@ pub(crate) fn root() -> PathBuf {
 
 pub(crate) fn by_id(id: &str) -> Option<&'static Kit> {
     KITS.iter().find(|k| k.id == id)
+}
+
+pub(crate) fn rtx(gpus: &[(Option<&str>, String)]) -> bool {
+    gpus.iter().any(|(vendor, name)| {
+        *vendor == Some("nvidia") && name.to_ascii_uppercase().contains("RTX")
+    })
+}
+
+pub(crate) fn for_card(gpus: &[(Option<&str>, String)]) -> Vec<&'static Kit> {
+    let older_rtx = gpus.iter().any(|(vendor, name)| {
+        let name = name.to_ascii_uppercase();
+        *vendor == Some("nvidia") && (name.contains("RTX 20") || name.contains("RTX 30"))
+    });
+    let ids: &[&str] = if rtx(gpus) && older_rtx {
+        &["dlss", "dlssRr", "dlssInt8", "frameWarp", "fsr", "xess"]
+    } else if rtx(gpus) {
+        &["dlss", "dlssRr", "frameWarp", "fsr", "xess"]
+    } else if gpus
+        .iter()
+        .any(|(vendor, _)| matches!(*vendor, Some("nvidia" | "amd")))
+    {
+        &["fsr", "xess"]
+    } else if gpus.iter().any(|(vendor, _)| *vendor == Some("intel")) {
+        &["xess", "fsr"]
+    } else {
+        &[]
+    };
+    ids.iter().filter_map(|id| by_id(id)).collect()
 }
 
 fn record(kit: &Kit) -> PathBuf {
@@ -502,6 +548,47 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn each_card_gets_the_files_its_upscalers_need() {
+        let ids = |gpus: &[(Option<&str>, String)]| -> Vec<&str> {
+            for_card(gpus).iter().map(|kit| kit.id).collect()
+        };
+        let card = |vendor: &'static str, name: &str| (Some(vendor), name.to_owned());
+        assert_eq!(
+            ids(&[card("nvidia", "NVIDIA GeForce RTX 5050")]),
+            ["dlss", "dlssRr", "frameWarp", "fsr", "xess"]
+        );
+        assert_eq!(
+            ids(&[
+                card("intel", "Intel(R) UHD Graphics"),
+                card("nvidia", "NVIDIA GeForce RTX 3060 Laptop GPU")
+            ]),
+            ["dlss", "dlssRr", "dlssInt8", "frameWarp", "fsr", "xess"]
+        );
+        assert_eq!(
+            ids(&[card("nvidia", "NVIDIA GeForce RTX 2070 SUPER")]),
+            ["dlss", "dlssRr", "dlssInt8", "frameWarp", "fsr", "xess"]
+        );
+        assert_eq!(
+            ids(&[card("nvidia", "NVIDIA GeForce GTX 1660 Ti")]),
+            ["fsr", "xess"]
+        );
+        assert_eq!(
+            ids(&[card("amd", "AMD Radeon RX 7800 XT")]),
+            ["fsr", "xess"]
+        );
+        assert_eq!(
+            ids(&[card("intel", "Intel(R) Arc(TM) B580 Graphics")]),
+            ["xess", "fsr"]
+        );
+        assert!(ids(&[(None, "Microsoft Basic Display Adapter".to_owned())]).is_empty());
+        assert!(rtx(&[card("nvidia", "NVIDIA GeForce RTX 4060")]));
+        assert!(!rtx(&[card("amd", "AMD Radeon RTX")]));
+        let warp = by_id("frameWarp").unwrap();
+        assert_eq!(warp.folder, "dlss");
+        assert_eq!(warp.files[0].name, "nvngx_latewarp.dll");
     }
 
     #[test]

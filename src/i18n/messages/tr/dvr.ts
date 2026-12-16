@@ -69,6 +69,8 @@ export default {
     tearingHint: "Her kareyi hazır olur olmaz gösterir: daha az gecikme, ama hızlı dönüşlerde yırtılma çizgisi görülebilir. FreeSync veya G-Sync ekranla açık bırakın.",
     async: "Eşzamansız hesaplama",
     asyncHint: "Kartın işleri yan yana yürütmesini sağlar. Oyun eski bir kartta takılıyor veya çöküyorsa kapatın.",
+    roads: "Yol yüklemesini düzelt",
+    roadsHint: "Portun seçtiği sayı yerine yollar ve dokular için altı yükleyici. Yollar ve binalar geç göründüğünde yardımcı olur, işlemciyi biraz daha fazla kullanır.",
     skip: "Açılış logolarını atla",
     skipHint: "Doğrudan ana menüye açılır.",
     hint: "Bir sonraki açılıştan itibaren geçerli.",
@@ -365,6 +367,7 @@ export default {
       dlss: "DLSS'i bir klasörden yükleyen sürümler için daha yeni DLSS.",
       dlssRr: "RTX kartlar için ışın izleme gürültü giderici.",
       dlssInt8: "RTX 20 ve 30'da kare oluşturma, anahtarlardan açılır.",
+      frameWarp: "RTX kartlar için Reflex 2 Frame Warp.",
       fsr: "FSR ölçekleme ve kare oluşturma, her kart.",
       xess: "XeSS ölçekleme ve kare oluşturma.",
     },
@@ -945,6 +948,50 @@ export default {
       label: "Oyun dili",
       hint: "Oyunun gösterdiği dil.",
     },
+    hdr_brightness: {
+      label: "HDR parlaklığı",
+      hint: "HDR'de resmin genel parlaklığı. Parlak noktalar tepe parlaklığın altında kalır. Oyunun varsayılanı 50.",
+    },
+    hdr_peak_brightness: {
+      label: "HDR tepe parlaklığı",
+      hint: "HDR'de en parlak ışıklar, nit cinsinden. Ekranınızın tepe parlaklığına ayarlayın. Oyunun varsayılanı 1000.",
+    },
+    hdr_black_level: {
+      label: "HDR siyah seviyesi",
+      hint: "HDR'de gölgelerin ne kadar koyu olduğu. Düşük değer daha derin siyah verir. Oyunun varsayılanı 50.",
+    },
+    neural_rendering: {
+      label: "Neural Rendering (DLSS 5)",
+      hint: "Deneysel, ölçekleyicisi açık RTX kartlar için. Portun klasöründe DLSS 5 dosyaları gerekir.",
+    },
+    neural_rendering_scale: {
+      label: "Neural Rendering çözünürlüğü",
+      hint: "Düşük değer kartı rahatlatır ama ince ayrıntı kaybolur. Ekran çözünürlüğü değişmez.",
+    },
+    frame_warp: {
+      label: "Reflex 2 Frame Warp",
+      hint: "Deneysel, RTX kartlar: gecikmeyi azaltmak için resmi son anda nişanınıza doğru çevirir. Ölçekleyici gerekir; tek başına veya DLSS kare oluşturmayla çalışır, FSR veya XeSS kare oluşturmayla çalışmaz.",
+    },
+    frame_warp_reach: {
+      label: "Frame Warp menzili",
+      hint: "Bir karenin kaç derece dönebileceği. 1,9'un üstünde ekran kenarları bulanıklaşabilir.",
+    },
+    first_person_fov: {
+      label: "Birinci şahıs görüş alanı",
+      hint: "Birinci şahıs görünümde ne kadar geniş gördüğünüz, derece cinsinden.",
+    },
+    rain_fix: {
+      label: "Yağmur düzeltmesi",
+      hint: "Varsayılan, portun seçeneğine uyar. Açık veya kapalı hemen değiştirir. Görevler ve ara sahneler kendi yağmurunu korur.",
+    },
+    panel_scale: {
+      label: "Performans paneli boyutu",
+      hint: "F9 performans paneli ve yazısının boyutu.",
+    },
+    perf_alerts: {
+      label: "Performans uyarıları",
+      hint: "Otomatik yalnızca kart belleği, bellek veya gölgelendirici oluşturma FPS'yi düşürdüğünde uyarır (F11 gizler). Her zaman, FPS'yi neyin sınırladığını sürekli gösterir. Kapalı hiçbir şey göstermez.",
+    },
   },
   larpGroups: {
     world: "Dünya",
@@ -955,6 +1002,8 @@ export default {
     windowed: "Pencereli",
     rcas: "RCAS",
     cas: "CAS",
+    auto: "Otomatik",
+    always: "Her zaman",
   },
   larpLaunch: "Sonraki açılışta kullanılır",
   beauty: {
@@ -1134,6 +1183,10 @@ export default {
     apply: "Uygula",
     undo: "Geri al",
     applied: "Uygulandı. Aşağıdaki her seçeneği değiştirebilirsin, senin kalır.",
+    filesWill: "Uygulamak ekran kartınızın dosyalarını da indirir: {names}.",
+    filesGetting: "Ekran kartınızın dosyaları indiriliyor: {names}.",
+    filesFailed: "İndirilemedi: {names}. Bileşenler bölümünden yükleyebilirsiniz.",
+    filesReady: "Ekran kartınızın dosyaları hazır.",
     undone: "Önceki ayarların geri geldi.",
     console: "Konsol",
     budget: "Akış bütçesi",

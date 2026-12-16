@@ -40,4 +40,16 @@ describe("port options", () => {
     expect(offered(by("ultrawide"), ["LARP_RT"])).toBe(false)
     expect(offered(by("rt"), ["LARP_RT"])).toBe(true)
   })
+
+  it("sets six road loaders only when the road fix is on", () => {
+    const roads = by("roads")
+    expect(roads.beside).toBe(true)
+    expect(switchOn(null, roads)).toBe(false)
+    expect(withSwitch(null, roads, true)).toBe("LARP_DSTORAGE_WORKERS=6")
+    expect(switchOn("LARP_DSTORAGE_WORKERS=6", roads)).toBe(true)
+    expect(withSwitch("OTHER=1\nLARP_DSTORAGE_WORKERS=6", roads, false)).toBe("OTHER=1")
+    expect(offered(roads, ["LARP_RT"])).toBe(false)
+    expect(offered(roads, ["LARP_DSTORAGE_WORKERS"])).toBe(true)
+    expect(PORT_SWITCHES.filter((s) => s.beside).map((s) => s.id)).toEqual(["roads"])
+  })
 })

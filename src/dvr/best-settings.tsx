@@ -5,7 +5,7 @@ import { Dialog } from "@/components/ui/dialog"
 import { useT } from "@/i18n"
 import dvrMessages from "@/i18n/messages/en/dvr"
 import { run } from "@/lib/store"
-import type { AutoTuneView, Project } from "@/lib/types"
+import type { AutoTuneView, CardFile, Project } from "@/lib/types"
 import { cn } from "@/lib/utils"
 import { isExtra, isPicture, isUntested, PRODUCTS, WORDS } from "@/features/library/larp-game-settings"
 import { refreshPortSettings, useValueLabel } from "@/features/library/port-settings"
@@ -88,6 +88,17 @@ function BestSettingsDialog({ p, onClose, onChanged, beauty = false }: { p: Proj
       live = false
     }
   }, [p.repo, goal])
+
+  const getting = phase === "done" && !!view?.files?.some((f) => f.state === "getting")
+  useEffect(() => {
+    if (!getting) return
+    const id = setInterval(() => {
+      void run<AutoTuneView>({ type: "auto_tune", repo: p.repo, beauty: goal === "beauty" }).then((found) => {
+        if (found) setView(found)
+      })
+    }, 2000)
+    return () => clearInterval(id)
+  }, [getting, p.repo, goal])
 
   useEffect(() => {
     if (phase !== "scan" || !view) return
@@ -236,6 +247,7 @@ function BestSettingsDialog({ p, onClose, onChanged, beauty = false }: { p: Proj
                   </div>
                 )}
                 {phase === "done" && <p className="rounded-lg bg-[var(--dvr-accent)]/15 px-3 py-2.5 text-[13px] font-semibold text-fg">{t("dvr.tune.applied")}</p>}
+                <CardFiles files={view.files ?? []} done={phase === "done"} />
                 {view.series_s !== null && (
                   <Line label={t("dvr.tune.console")} to={view.series_s ? "Series S" : "Series X"} why={t(`dvr.tune.why.${view.series_s ? "seriesS" : "seriesX"}`)} />
                 )}
@@ -303,6 +315,34 @@ function Line({ label, to, why }: { label: string; to: string; why: string }) {
         <span className="shrink-0 rounded-md bg-white/[0.08] px-2 py-0.5 font-semibold text-fg" dir="ltr">{to}</span>
       </div>
       {why && <p className="mt-1 text-[11.5px] text-fg-3">{why}</p>}
+    </div>
+  )
+}
+
+function CardFiles({ files, done }: { files: CardFile[]; done: boolean }) {
+  const t = useT()
+  const names = (state: CardFile["state"] | "notReady") => files.filter((f) => (state === "notReady" ? f.state !== "ready" : f.state === state)).map((f) => f.name)
+  if (files.length === 0) return null
+  const lines: { key: string; text: string; spin?: boolean }[] = []
+  if (!done) {
+    const will = names("notReady")
+    if (will.length > 0) lines.push({ key: "will", text: t("dvr.tune.filesWill", { names: will.join(", ") }) })
+  } else {
+    const getting = names("getting")
+    const failed = names("failed")
+    if (getting.length > 0) lines.push({ key: "getting", text: t("dvr.tune.filesGetting", { names: getting.join(", ") }), spin: true })
+    if (failed.length > 0) lines.push({ key: "failed", text: t("dvr.tune.filesFailed", { names: failed.join(", ") }) })
+    if (getting.length === 0 && failed.length === 0 && names("notReady").length === 0) lines.push({ key: "ready", text: t("dvr.tune.filesReady") })
+  }
+  if (lines.length === 0) return null
+  return (
+    <div className="space-y-1.5 rounded-xl bg-black/20 px-3.5 py-2.5">
+      {lines.map((line) => (
+        <p key={line.key} className="flex items-start gap-2 text-[12.5px] leading-relaxed text-fg-2">
+          {line.spin && <Loader2 className="mt-0.5 size-3.5 shrink-0 animate-spin text-fg-3" />}
+          <span>{line.text}</span>
+        </p>
+      ))}
     </div>
   )
 }

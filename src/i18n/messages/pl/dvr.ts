@@ -69,6 +69,8 @@ export default {
     tearingHint: "Pokazuje każdą klatkę od razu: mniejsze opóźnienie, ale przy szybkich obrotach może pojawić się linia rozrywania. Zostaw włączone przy ekranie FreeSync lub G-Sync.",
     async: "Obliczenia asynchroniczne",
     asyncHint: "Pozwala karcie wykonywać zadania równolegle. Wyłącz, jeśli gra przycina lub się wysypuje na starszej karcie.",
+    roads: "Napraw ładowanie dróg",
+    roadsHint: "Sześć wątków ładujących drogi i tekstury zamiast liczby wybranej przez port. Pomaga, gdy drogi i budynki pojawiają się późno, i trochę bardziej obciąża procesor.",
     skip: "Pomiń logo na starcie",
     skipHint: "Uruchamia od razu menu główne.",
     hint: "Działa od następnego uruchomienia.",
@@ -365,6 +367,7 @@ export default {
       dlss: "Nowszy DLSS dla wersji, które wczytują go z folderu.",
       dlssRr: "Odszumiacz ray tracingu dla kart RTX.",
       dlssInt8: "Generowanie klatek na RTX 20 i 30, włączane przełącznikami.",
+      frameWarp: "Reflex 2 Frame Warp dla kart RTX.",
       fsr: "Skalowanie i generowanie klatek FSR, dowolna karta.",
       xess: "Skalowanie i generowanie klatek XeSS.",
     },
@@ -945,6 +948,50 @@ export default {
       label: "Język gry",
       hint: "Język, w którym jest gra.",
     },
+    hdr_brightness: {
+      label: "Jasność HDR",
+      hint: "Ogólna jasność obrazu w HDR. Najjaśniejsze miejsca zostają poniżej jasności szczytowej. Domyślnie w grze: 50.",
+    },
+    hdr_peak_brightness: {
+      label: "Szczytowa jasność HDR",
+      hint: "Najjaśniejsze światła w HDR, w nitach. Ustaw szczytową jasność swojego ekranu. Domyślnie w grze: 1000.",
+    },
+    hdr_black_level: {
+      label: "Poziom czerni HDR",
+      hint: "Jak ciemne są cienie w HDR. Niżej daje głębszą czerń. Domyślnie w grze: 50.",
+    },
+    neural_rendering: {
+      label: "Neural Rendering (DLSS 5)",
+      hint: "Eksperymentalne, dla kart RTX z włączonym skalowaniem. Wymaga plików DLSS 5 w folderze portu.",
+    },
+    neural_rendering_scale: {
+      label: "Rozdzielczość Neural Rendering",
+      hint: "Niżej odciąża kartę, ale traci drobne detale. Rozdzielczość ekranu się nie zmienia.",
+    },
+    frame_warp: {
+      label: "Reflex 2 Frame Warp",
+      hint: "Eksperymentalne, karty RTX: w ostatniej chwili obraca obraz w stronę celowania, by zmniejszyć opóźnienie. Wymaga skalowania i działa samo lub z generowaniem klatek DLSS, nie z generowaniem klatek FSR ani XeSS.",
+    },
+    frame_warp_reach: {
+      label: "Zasięg Frame Warp",
+      hint: "O ile stopni może obrócić się klatka. Powyżej 1,9 krawędzie ekranu mogą się rozmazywać.",
+    },
+    first_person_fov: {
+      label: "Pole widzenia w pierwszej osobie",
+      hint: "Jak szeroko widzisz w widoku pierwszoosobowym, w stopniach.",
+    },
+    rain_fix: {
+      label: "Poprawka deszczu",
+      hint: "Domyślnie zgodnie z opcją portu. Włącz lub wyłącz zmienia to od razu. Misje i przerywniki zachowują własny deszcz.",
+    },
+    panel_scale: {
+      label: "Rozmiar panelu wydajności",
+      hint: "Rozmiar panelu wydajności F9 i jego tekstu.",
+    },
+    perf_alerts: {
+      label: "Alerty wydajności",
+      hint: "Automatycznie ostrzega tylko, gdy pamięć karty, pamięć lub budowanie shaderów obniża FPS (F11 ukrywa). Zawsze stale pokazuje, co ogranicza FPS. Wyłączone nic nie pokazuje.",
+    },
   },
   larpGroups: {
     world: "Świat",
@@ -955,6 +1002,8 @@ export default {
     windowed: "W oknie",
     rcas: "RCAS",
     cas: "CAS",
+    auto: "Automatycznie",
+    always: "Zawsze",
   },
   larpLaunch: "Działa od następnego startu",
   beauty: {
@@ -1134,6 +1183,10 @@ export default {
     apply: "Zastosuj",
     undo: "Cofnij",
     applied: "Zastosowano. Zmień dowolną opcję poniżej, a zostanie twoja.",
+    filesWill: "Zastosowanie pobierze też pliki twojej karty: {names}.",
+    filesGetting: "Pobieranie plików twojej karty: {names}.",
+    filesFailed: "Nie udało się pobrać: {names}. Możesz je zainstalować w Komponentach.",
+    filesReady: "Pliki twojej karty są gotowe.",
     undone: "Wróciły twoje poprzednie ustawienia.",
     console: "Konsola",
     budget: "Budżet strumieniowania",

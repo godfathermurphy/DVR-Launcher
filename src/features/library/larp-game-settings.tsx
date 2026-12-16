@@ -20,11 +20,37 @@ export const isPicture = (key: string): key is PictureKey => key in larpMessages
 export const isUntested = (key: string): key is UntestedKey => key in larpMessages.untestedOptions
 export const isExtra = (key: string): key is ExtraKey => key in dvrMessages.larpx
 
+const RENAMED: Record<string, string> = {
+  lod_scale: "object_detail_distance",
+  tex_lod_scale_global: "texture_distance_all",
+  tex_lod_scale_mat_high: "texture_distance_high_mat",
+  tex_lod_scale_mat_med: "texture_distance_medium_mat",
+  tex_lod_scale_mat_low: "texture_distance_low_mat",
+  tex_lod_scale_buildings: "texture_distance_buildings",
+  tex_lod_scale_objects: "texture_distance_objects",
+  tex_lod_scale_hd: "texture_distance_hd_models",
+  tex_lod_scale_orphan_hd: "texture_distance_lone_hd",
+  tex_lod_scale_lod: "texture_distance_distant",
+  tex_lod_scale_slod1: "texture_distance_far_1",
+  tex_lod_scale_slod2: "texture_distance_far_2",
+  tex_lod_scale_slod3: "texture_distance_far_3",
+  tex_lod_scale_slod4: "texture_distance_far_4",
+  max_tex_upgrades_per_frame: "texture_upgrades_a_frame",
+  decoration_resolution_shift: "decoration_texture_shift",
+  manual_mip_bias: "texture_level_bias",
+  ped_max_texture_quality: "people_texture_limit",
+  ped_prop_max_texture_quality: "people_props_texture_limit",
+  vehicle_max_texture_quality: "vehicle_texture_limit",
+  weapon_max_texture_quality: "weapon_texture_limit",
+}
+
+export const currentKey = (key: string): string => RENAMED[key] ?? key
+
 const GROUPS: { id: string; keys: string[] }[] = [
-  { id: "upscaling", keys: ["resolution", "upscaler", "upscaler_mode", "upscaler_sharpening", "upscaler_sharpener", "frame_generation", "frame_generator", "ray_reconstruction", "reflex", "antilag2", "frame_rate", "sync_interval"] },
-  { id: "picture", keys: ["hdr", "hdr_paper_white", "hdr_peak_nits", "exposure", "gamma", "taa", "scaling_mode", "motion_blur", "motion_blur_limit", "motion_blur_scale", "depth_of_field", "vignette", "aim_vignette", "dark_edges", "heat_haze", "film_grain", "lens_flares"] },
-  { id: "world", keys: ["draw_scale", "crowd_density", "traffic_density", "weather_fix"] },
-  { id: "display", keys: ["display_mode", "texture_detail", "nvapi_cvv", "hud_placement", "hud_scale", "first_person", "language"] },
+  { id: "upscaling", keys: ["resolution", "upscaler", "upscaler_mode", "upscaler_sharpening", "upscaler_sharpener", "frame_generation", "frame_generator", "ray_reconstruction", "neural_rendering", "neural_rendering_scale", "reflex", "frame_warp", "frame_warp_reach", "antilag2", "frame_rate", "sync_interval"] },
+  { id: "picture", keys: ["hdr", "hdr_paper_white", "hdr_peak_nits", "hdr_peak_brightness", "hdr_brightness", "hdr_black_level", "exposure", "gamma", "taa", "scaling_mode", "motion_blur", "motion_blur_limit", "motion_blur_scale", "depth_of_field", "vignette", "aim_vignette", "dark_edges", "heat_haze", "film_grain", "lens_flares"] },
+  { id: "world", keys: ["draw_scale", "crowd_density", "traffic_density", "weather_fix", "rain_fix"] },
+  { id: "display", keys: ["display_mode", "texture_detail", "nvapi_cvv", "hud_placement", "hud_scale", "first_person", "first_person_fov", "panel_scale", "perf_alerts", "language"] },
 ]
 
 const DEFAULTS: Partial<Record<PictureKey, string>> = {
@@ -92,16 +118,20 @@ export function LarpGameSettings({ project: p, back }: { project: Project; back(
     else load()
   }
 
-  const label = (o: LarpOption) => (isPicture(o.key) ? t(`larp.picture.${o.key}.label`) : isExtra(o.key) ? t(`dvr.larpx.${o.key}.label`) : isUntested(o.key) ? t(`larp.untestedOptions.${o.key}`) : (o.label ?? o.key))
+  const label = (o: LarpOption) => {
+    const key = currentKey(o.key)
+    return isPicture(key) ? t(`larp.picture.${key}.label`) : isExtra(key) ? t(`dvr.larpx.${key}.label`) : isUntested(key) ? t(`larp.untestedOptions.${key}`) : (o.label ?? o.key)
+  }
   const hint = (o: LarpOption) => {
-    const base = isPicture(o.key) ? t(`larp.picture.${o.key}.hint`) : isExtra(o.key) ? t(`dvr.larpx.${o.key}.hint`) : (o.about ?? "")
+    const key = currentKey(o.key)
+    const base = isPicture(key) ? t(`larp.picture.${key}.hint`) : isExtra(key) ? t(`dvr.larpx.${key}.hint`) : (o.about ?? "")
     return o.launch ? `${base} ${t("dvr.larpLaunch")}`.trim() : base
   }
   const valueLabel = (key: string, value: string): string => {
     const word = WORDS[value.toLowerCase()]
     if (word) return t(`larp.values.${word}`)
     const extra = value.toLowerCase()
-    if (extra === "borderless" || extra === "windowed" || extra === "rcas" || extra === "cas") return t(`dvr.larpWords.${extra}`)
+    if (extra === "borderless" || extra === "windowed" || extra === "rcas" || extra === "cas" || extra === "auto" || extra === "always") return t(`dvr.larpWords.${extra}`)
     const product = PRODUCTS[value.toLowerCase()]
     if (product) return product
     if (key === "resolution") return value.replace("x", " × ")
@@ -122,7 +152,7 @@ export function LarpGameSettings({ project: p, back }: { project: Project; back(
   const grouped = new Set(GROUPS.flatMap((g) => g.keys))
   const leftover = (view?.options ?? []).filter((o) => o.section === "picture" && !grouped.has(o.key))
   const groups = [...GROUPS, { id: "more", keys: leftover.map((o) => o.key) }]
-  const untested = (view?.options ?? []).filter((o) => o.section === "untested" && (isUntested(o.key) || view?.from_source))
+  const untested = (view?.options ?? []).filter((o) => o.section === "untested" && (isUntested(currentKey(o.key)) || view?.from_source))
   const note = !view ? null : running ? t("larp.running") : !view.exists ? t("larp.missing", { name: p.name }) : null
 
   return (
@@ -161,7 +191,7 @@ export function LarpGameSettings({ project: p, back }: { project: Project; back(
               </button>
               {more &&
                 untested.map((o) => (
-                  <Row key={o.key} label={label(o)} hint={isUntested(o.key) ? undefined : o.about}>
+                  <Row key={o.key} label={label(o)} hint={isUntested(currentKey(o.key)) ? undefined : o.about}>
                     {select(o, label(o))}
                   </Row>
                 ))}

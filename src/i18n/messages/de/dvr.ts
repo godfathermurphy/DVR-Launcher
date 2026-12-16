@@ -69,6 +69,8 @@ export default {
     tearingHint: "Zeigt jedes Bild, sobald es fertig ist: weniger Verzögerung, aber bei schnellen Drehungen kann eine Risslinie erscheinen. Mit FreeSync- oder G-Sync-Bildschirm anlassen.",
     async: "Async Compute",
     asyncHint: "Lässt die Karte Arbeiten parallel ausführen. Ausschalten, wenn das Spiel auf einer älteren Karte ruckelt oder abstürzt.",
+    roads: "Straßenladen beheben",
+    roadsHint: "Sechs Lader für Straßen und Texturen statt der Anzahl des Ports. Hilft, wenn Straßen und Gebäude spät erscheinen, und braucht etwas mehr Prozessor.",
     skip: "Intro-Logos überspringen",
     skipHint: "Startet direkt im Hauptmenü.",
     hint: "Gilt ab dem nächsten Start.",
@@ -365,6 +367,7 @@ export default {
       dlss: "Neueres DLSS für Builds, die es aus einem Ordner laden.",
       dlssRr: "Raytracing-Entrauscher für RTX-Karten.",
       dlssInt8: "Frame Generation auf RTX 20 und 30, über die Schalter aktiviert.",
+      frameWarp: "Reflex 2 Frame Warp für RTX-Karten.",
       fsr: "FSR-Hochskalierung und Frame Generation, jede Karte.",
       xess: "XeSS-Hochskalierung und Frame Generation.",
     },
@@ -945,6 +948,50 @@ export default {
       label: "Spielsprache",
       hint: "Die Sprache, die das Spiel zeigt.",
     },
+    hdr_brightness: {
+      label: "HDR-Helligkeit",
+      hint: "Gesamthelligkeit des Bildes in HDR. Spitzlichter bleiben unter der Spitzenhelligkeit. Standard im Spiel: 50.",
+    },
+    hdr_peak_brightness: {
+      label: "HDR-Spitzenhelligkeit",
+      hint: "Hellste Lichter in HDR, in Nits. Stell sie auf die Spitzenhelligkeit deines Bildschirms. Standard im Spiel: 1000.",
+    },
+    hdr_black_level: {
+      label: "HDR-Schwarzwert",
+      hint: "Wie dunkel Schatten in HDR werden. Niedriger ergibt tieferes Schwarz. Standard im Spiel: 50.",
+    },
+    neural_rendering: {
+      label: "Neural Rendering (DLSS 5)",
+      hint: "Experimentell, für RTX-Karten mit aktivem Upscaler. Braucht die DLSS-5-Dateien im Ordner des Ports.",
+    },
+    neural_rendering_scale: {
+      label: "Neural-Rendering-Auflösung",
+      hint: "Niedriger entlastet die Karte, kostet aber feine Details. Die Bildschirmauflösung bleibt gleich.",
+    },
+    frame_warp: {
+      label: "Reflex 2 Frame Warp",
+      hint: "Experimentell, RTX-Karten: dreht das Bild im letzten Moment zu deinem Zielen, für weniger Verzögerung. Braucht einen Upscaler und läuft allein oder mit DLSS Frame Generation, nicht mit FSR oder XeSS Frame Generation.",
+    },
+    frame_warp_reach: {
+      label: "Frame-Warp-Reichweite",
+      hint: "Um wie viel Grad ein Bild gedreht werden darf. Über 1,9 können die Bildränder verschmieren.",
+    },
+    first_person_fov: {
+      label: "Sichtfeld in der Ego-Perspektive",
+      hint: "Wie breit du in der Ego-Perspektive siehst, in Grad.",
+    },
+    rain_fix: {
+      label: "Regen-Fix",
+      hint: "Standard folgt der Port-Option. An oder Aus ändert es sofort. Missionen und Zwischensequenzen behalten ihren eigenen Regen.",
+    },
+    panel_scale: {
+      label: "Größe der Leistungsanzeige",
+      hint: "Größe der F9-Leistungsanzeige und ihres Texts.",
+    },
+    perf_alerts: {
+      label: "Leistungswarnungen",
+      hint: "Automatisch warnt nur, wenn Grafikspeicher, Arbeitsspeicher oder Shader-Erstellung die Bildrate drücken (F11 blendet es aus). Immer zeigt ständig, was die Bildrate begrenzt. Aus zeigt nichts.",
+    },
   },
   larpGroups: {
     world: "Welt",
@@ -955,6 +1002,8 @@ export default {
     windowed: "Fenster",
     rcas: "RCAS",
     cas: "CAS",
+    auto: "Automatisch",
+    always: "Immer",
   },
   larpLaunch: "Gilt beim nächsten Start",
   beauty: {
@@ -1134,6 +1183,10 @@ export default {
     apply: "Übernehmen",
     undo: "Rückgängig",
     applied: "Übernommen. Ändere unten jede Option, sie bleibt deine.",
+    filesWill: "Beim Übernehmen kommen auch die Dateien deiner Karte: {names}.",
+    filesGetting: "Die Dateien deiner Karte werden geholt: {names}.",
+    filesFailed: "Nicht geladen: {names}. Du kannst sie unter Laufzeit installieren.",
+    filesReady: "Die Dateien deiner Karte sind bereit.",
     undone: "Deine vorherigen Einstellungen sind zurück.",
     console: "Konsole",
     budget: "Streaming-Budget",

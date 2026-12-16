@@ -69,6 +69,8 @@ export default {
     tearingHint: "每幀一準備好就顯示：延遲更低，但快速轉動時可能出現撕裂線。使用 FreeSync 或 G-Sync 螢幕時請保持開啟。",
     async: "非同步運算",
     asyncHint: "讓顯示卡並行處理工作。如果遊戲在舊顯示卡上卡頓或當機，請關閉。",
+    roads: "修正道路載入",
+    roadsHint: "用六個載入執行緒載入道路和材質，取代移植版自己選的數量。道路和建築出現得晚時有幫助，會多用一點處理器。",
     skip: "跳過開場標誌",
     skipHint: "直接進入主選單。",
     hint: "從下次啟動起生效。",
@@ -365,6 +367,7 @@ export default {
       dlss: "為從資料夾載入 DLSS 的版本提供較新的 DLSS。",
       dlssRr: "RTX 顯示卡的光線追蹤降噪器。",
       dlssInt8: "RTX 20 與 30 上的影格生成，透過開關啟用。",
+      frameWarp: "適用於 RTX 顯示卡的 Reflex 2 Frame Warp。",
       fsr: "FSR 超解析度與影格生成，任何顯示卡。",
       xess: "XeSS 超解析度與影格生成。",
     },
@@ -945,6 +948,50 @@ export default {
       label: "遊戲語言",
       hint: "遊戲顯示的語言。",
     },
+    hdr_brightness: {
+      label: "HDR 亮度",
+      hint: "HDR 下畫面的整體亮度。高光維持在峰值亮度以下。遊戲預設 50。",
+    },
+    hdr_peak_brightness: {
+      label: "HDR 峰值亮度",
+      hint: "HDR 下最亮的高光，單位尼特。設為你螢幕的峰值亮度。遊戲預設 1000。",
+    },
+    hdr_black_level: {
+      label: "HDR 黑階",
+      hint: "HDR 下陰影有多暗。越低黑色越深。遊戲預設 50。",
+    },
+    neural_rendering: {
+      label: "神經渲染（DLSS 5）",
+      hint: "實驗性，適用於開啟超解析的 RTX 顯示卡。需要把 DLSS 5 檔案放在移植版資料夾裡。",
+    },
+    neural_rendering_scale: {
+      label: "神經渲染解析度",
+      hint: "越低越減輕顯示卡負擔，但會損失細節。螢幕解析度不變。",
+    },
+    frame_warp: {
+      label: "Reflex 2 Frame Warp",
+      hint: "實驗性，RTX 顯示卡：在最後一刻把畫面轉向你的瞄準方向，降低延遲。需要超解析；可單獨使用或搭配 DLSS 影格生成，不能搭配 FSR 或 XeSS 影格生成。",
+    },
+    frame_warp_reach: {
+      label: "Frame Warp 幅度",
+      hint: "一個影格最多可轉動的角度。超過 1.9 時螢幕邊緣可能拖影。",
+    },
+    first_person_fov: {
+      label: "第一人稱視野",
+      hint: "第一人稱下的視野寬度，單位為度。",
+    },
+    rain_fix: {
+      label: "雨水修正",
+      hint: "預設跟隨移植版的選項。開或關會立即改變。任務和過場動畫保留它們自己的雨。",
+    },
+    panel_scale: {
+      label: "效能面板大小",
+      hint: "F9 效能面板及其文字的大小。",
+    },
+    perf_alerts: {
+      label: "效能提醒",
+      hint: "自動：只在顯示記憶體、記憶體或著色器建置拉低幀率時提醒（F11 可隱藏）。一律：一直顯示是什麼在限制幀率。關：不顯示。",
+    },
   },
   larpGroups: {
     world: "世界",
@@ -955,6 +1002,8 @@ export default {
     windowed: "視窗化",
     rcas: "RCAS",
     cas: "CAS",
+    auto: "自動",
+    always: "一律",
   },
   larpLaunch: "下次啟動時生效",
   beauty: {
@@ -1134,6 +1183,10 @@ export default {
     apply: "套用",
     undo: "復原",
     applied: "已套用。在下方變更任何選項，都會保留你的選擇。",
+    filesWill: "套用時也會下載你顯示卡所需的檔案：{names}。",
+    filesGetting: "正在下載你顯示卡所需的檔案：{names}。",
+    filesFailed: "下載失敗：{names}。你可以在「執行元件」裡安裝它們。",
+    filesReady: "你顯示卡所需的檔案已就緒。",
     undone: "已恢復你之前的設定。",
     console: "主機",
     budget: "串流預算",

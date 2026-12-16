@@ -69,6 +69,8 @@ export default {
     tearingHint: "Minden képkockát azonnal megjelenít: kisebb késleltetés, de gyors fordulásnál szakadási vonal látszhat. FreeSync vagy G-Sync kijelzővel hagyd bekapcsolva.",
     async: "Aszinkron számítás",
     asyncHint: "A kártya párhuzamosan végezhet munkát. Kapcsold ki, ha a játék akad vagy összeomlik egy régebbi kártyán.",
+    roads: "Utak betöltésének javítása",
+    roadsHint: "Hat betöltő az utakhoz és textúrákhoz a port saját száma helyett. Segít, ha az utak és az épületek későn jelennek meg, és kicsit jobban terheli a processzort.",
     skip: "Intrólogók kihagyása",
     skipHint: "Egyenesen a főmenübe indul.",
     hint: "A következő indítástól érvényes.",
@@ -365,6 +367,7 @@ export default {
       dlss: "Újabb DLSS a mappából betöltő buildekhez.",
       dlssRr: "Sugárkövetési zajszűrő RTX kártyákhoz.",
       dlssInt8: "Képkocka-generálás RTX 20 és 30 kártyán, a kapcsolókkal bekapcsolva.",
+      frameWarp: "Reflex 2 Frame Warp RTX kártyákhoz.",
       fsr: "FSR felskálázás és képkocka-generálás, bármely kártya.",
       xess: "XeSS felskálázás és képkocka-generálás.",
     },
@@ -945,6 +948,50 @@ export default {
       label: "Játék nyelve",
       hint: "A játékban megjelenő nyelv.",
     },
+    hdr_brightness: {
+      label: "HDR fényerő",
+      hint: "A kép teljes fényereje HDR-ben. A csúcsfények a csúcsfényerő alatt maradnak. A játék alapértéke 50.",
+    },
+    hdr_peak_brightness: {
+      label: "HDR csúcsfényerő",
+      hint: "A legfényesebb részek HDR-ben, nitben. Állítsd a kijelződ csúcsfényerejére. A játék alapértéke 1000.",
+    },
+    hdr_black_level: {
+      label: "HDR feketeszint",
+      hint: "Mennyire sötétek az árnyékok HDR-ben. Kisebb érték mélyebb feketét ad. A játék alapértéke 50.",
+    },
+    neural_rendering: {
+      label: "Neural Rendering (DLSS 5)",
+      hint: "Kísérleti, RTX kártyákhoz bekapcsolt felskálázóval. A DLSS 5 fájlok kellenek a port mappájába.",
+    },
+    neural_rendering_scale: {
+      label: "Neural Rendering felbontás",
+      hint: "Kisebb érték kíméli a kártyát, de finom részletek vesznek el. A képernyő felbontása nem változik.",
+    },
+    frame_warp: {
+      label: "Reflex 2 Frame Warp",
+      hint: "Kísérleti, RTX kártyák: az utolsó pillanatban a célzásod felé fordítja a képet a kisebb késleltetésért. Felskálázó kell, és önmagában vagy DLSS képkocka-generálással megy, FSR vagy XeSS képkocka-generálással nem.",
+    },
+    frame_warp_reach: {
+      label: "Frame Warp hatótáv",
+      hint: "Hány fokot fordulhat egy képkocka. 1,9 fölött a kép szélei elkenődhetnek.",
+    },
+    first_person_fov: {
+      label: "Látószög belső nézetben",
+      hint: "Milyen szélesen látsz belső nézetben, fokban.",
+    },
+    rain_fix: {
+      label: "Esőjavítás",
+      hint: "Az alapérték a port beállítását követi. A be vagy ki azonnal felülírja. A küldetések és az átvezetők megtartják a saját esőjüket.",
+    },
+    panel_scale: {
+      label: "Teljesítménypanel mérete",
+      hint: "Az F9 teljesítménypanel és a szövegének mérete.",
+    },
+    perf_alerts: {
+      label: "Teljesítményriasztások",
+      hint: "Automatikus csak akkor figyelmeztet, ha a kártya memóriája, a memória vagy a shaderek készítése lerontja az FPS-t (F11 elrejti). Mindig folyamatosan mutatja, mi korlátozza az FPS-t. Ki esetén semmit sem mutat.",
+    },
   },
   larpGroups: {
     world: "Világ",
@@ -955,6 +1002,8 @@ export default {
     windowed: "Ablakos",
     rcas: "RCAS",
     cas: "CAS",
+    auto: "Automatikus",
+    always: "Mindig",
   },
   larpLaunch: "A következő indításkor érvényes",
   beauty: {
@@ -1134,6 +1183,10 @@ export default {
     apply: "Alkalmaz",
     undo: "Visszavonás",
     applied: "Alkalmazva. Bármelyik beállítást módosítod lent, a tiéd marad.",
+    filesWill: "Az alkalmazás a kártyád fájljait is letölti: {names}.",
+    filesGetting: "A kártyád fájljainak letöltése: {names}.",
+    filesFailed: "Nem sikerült letölteni: {names}. Az Összetevők között telepítheted őket.",
+    filesReady: "A kártyád fájljai készen állnak.",
     undone: "Visszaálltak a korábbi beállításaid.",
     console: "Konzol",
     budget: "Streaming-keret",

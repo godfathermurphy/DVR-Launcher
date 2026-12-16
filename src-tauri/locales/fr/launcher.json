@@ -502,5 +502,6 @@
   "Get the translation's installer first.": "Récupérez d’abord l’installateur de la traduction.",
   "The translation's installer is gone: get it again.": "L’installateur de la traduction a disparu : récupérez-le à nouveau.",
   "Choose the game folder first: the translation is made in the game's own files.": "Choisissez d’abord le dossier du jeu : la traduction s’écrit dans les fichiers du jeu lui-même.",
-  "Close the game, the port's own launcher and the translation's installer window first, then try again.": "Fermez d’abord le jeu, le lanceur propre au port et la fenêtre de l’installateur de la traduction, puis réessayez."
+  "Close the game, the port's own launcher and the translation's installer window first, then try again.": "Fermez d’abord le jeu, le lanceur propre au port et la fenêtre de l’installateur de la traduction, puis réessayez.",
+  "Downloading your graphics card's files": "Téléchargement des fichiers de votre carte graphique"
 }

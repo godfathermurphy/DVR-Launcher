@@ -1,9 +1,10 @@
 export interface PortSwitch {
-  id: "rt" | "ultrawide" | "weather" | "vsync" | "tearing" | "async"
+  id: "rt" | "ultrawide" | "weather" | "vsync" | "tearing" | "async" | "roads"
   key: string
   on: string
   off: string
   fallback: boolean
+  beside?: boolean
 }
 
 export const PORT_SWITCHES: PortSwitch[] = [
@@ -13,6 +14,7 @@ export const PORT_SWITCHES: PortSwitch[] = [
   { id: "vsync", key: "LARP_VSYNC", on: "1", off: "", fallback: false },
   { id: "tearing", key: "LARP_NO_TEARING", on: "", off: "1", fallback: true },
   { id: "async", key: "LARP_ASYNC_COMPUTE", on: "", off: "0", fallback: true },
+  { id: "roads", key: "LARP_DSTORAGE_WORKERS", on: "6", off: "", fallback: false, beside: true },
 ]
 
 function lines(text: string | null) {

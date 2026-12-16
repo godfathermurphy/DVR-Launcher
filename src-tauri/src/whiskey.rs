@@ -744,6 +744,7 @@ fn latewarp_installed(root: &Path) -> bool {
                 .is_file()
     });
     local
+        || crate::dvr_kits::by_id("frameWarp").is_some_and(crate::dvr_kits::found)
         || std::fs::read_dir(r"C:\ProgramData\NVIDIA\NGX\models\latewarp").is_ok_and(|entries| {
             entries
                 .flatten()

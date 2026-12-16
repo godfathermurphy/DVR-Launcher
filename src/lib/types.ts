@@ -100,6 +100,12 @@ export interface AutoTuneView {
   fits?: GraphicsFit[]
   look?: "sharp" | "vivid" | null
   own_settings?: string | null
+  files?: CardFile[]
+}
+export interface CardFile {
+  id: string
+  name: string
+  state: "ready" | "getting" | "failed" | "missing"
 }
 export interface PortSettingField {
   key: string

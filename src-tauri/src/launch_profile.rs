@@ -67,6 +67,7 @@ pub(crate) const PROFILES: &[Profile] = &[Profile {
         ("LARP_XESS_PATH", "xess", "libxess.dll"),
         ("LARP_SDL_PATH", "sdl", "SDL3.dll"),
         ("LARP_DLSS_INT8_DIR", "dlss-int8", "dlssg_sm86.dll"),
+        ("LARP_LATEWARP_PATH", "dlss", "nvngx_latewarp.dll"),
     ],
     streamline_var: Some("LARP_STREAMLINE_DIR"),
     mfg_var: Some("LARP_MFG_UNLOCKER"),
@@ -485,6 +486,7 @@ pub(crate) const PORT_SWITCHES: &[&str] = &[
     "LARP_VSYNC",
     "LARP_NO_TEARING",
     "LARP_ASYNC_COMPUTE",
+    "LARP_DSTORAGE_WORKERS",
 ];
 
 pub(crate) fn switches_in(exe: &Path) -> Option<Vec<&'static str>> {
@@ -521,7 +523,7 @@ fn port_options_offer_only_the_switches_the_program_reads() {
     let vodka = dir.join("vodka.exe");
     std::fs::write(
         &vodka,
-        b"MZ LARP_DATA_DIR LARP_RTLARP_ULTRAWIDE LARP_WEATHER_FIX LARP_VSYNC LARP_NO_TEARING LARP_ASYNC_COMPUTE",
+        b"MZ LARP_DATA_DIR LARP_RTLARP_ULTRAWIDE LARP_WEATHER_FIX LARP_VSYNC LARP_NO_TEARING LARP_ASYNC_COMPUTE LARP_DSTORAGE_WORKERS",
     )
     .unwrap();
     let cnf = dir.join("larp.exe");

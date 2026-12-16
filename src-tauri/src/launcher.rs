@@ -8262,6 +8262,113 @@ fn nvidia_files(job: &Arc<Mutex<Job>>, ctx: &Ctx, l: &Launch, exe: &Path) -> Res
     Ok(!failed)
 }
 
+static CARD_FILES_FAILED: Mutex<Option<std::time::Instant>> = Mutex::new(None);
+
+fn play_kits(gpus: &[(Option<&str>, String)], dir: &Path) -> Vec<&'static str> {
+    let beside = |folder: &str, file: &str| {
+        dir.join(file).is_file() || dir.join(folder).join(file).is_file()
+    };
+    if crate::dvr_kits::rtx(gpus) {
+        if beside("dlss", "nvngx_latewarp.dll") {
+            Vec::new()
+        } else {
+            vec!["frameWarp"]
+        }
+    } else if gpus.iter().any(|(vendor, _)| vendor.is_some())
+        && !beside("fsr", "amd_fidelityfx_loader_dx12.dll")
+    {
+        vec!["fsr"]
+    } else {
+        Vec::new()
+    }
+}
+
+fn card_files_at_play(
+    job: &Arc<Mutex<Job>>,
+    ctx: &Ctx,
+    l: &Launch,
+    exe: &Path,
+) -> Result<(), String> {
+    if !cfg!(windows) {
+        return Ok(());
+    }
+    let dir = exe.parent().unwrap_or(Path::new("."));
+    let kits: Vec<&'static crate::dvr_kits::Kit> = play_kits(&l.hardware.gpus, dir)
+        .into_iter()
+        .filter_map(crate::dvr_kits::by_id)
+        .filter(|kit| !crate::dvr_kits::found(kit))
+        .collect();
+    if kits.is_empty() {
+        return Ok(());
+    }
+    let failed_at = *CARD_FILES_FAILED
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    if failed_at.is_some_and(|at| at.elapsed() < NVIDIA_FILES_RETRY) {
+        return Ok(());
+    }
+    let say = |line: String| job.lock().unwrap().log.push(line);
+    stage(job, ctx, msg_str!("Downloading your graphics card's files"));
+    job.lock().unwrap().stoppable = true;
+    let stopped = || job.lock().unwrap().stopped;
+    let show = |done: u64, total: u64| {
+        if job.lock().unwrap().progress.downloaded(done, total) {
+            ctx.request_repaint();
+        }
+    };
+    let mut failed = false;
+    for kit in kits {
+        say(format!(
+            "{} is not on this PC yet: getting it before the game starts. Stop ends the download.",
+            kit.name
+        ));
+        let total = u64::from(kit.size_mb.max(1)) << 20;
+        match crate::dvr_kits::install_watched(kit, &|done| {
+            show(done, total);
+            !stopped()
+        }) {
+            Ok(()) => say(format!("{} is ready.", kit.name)),
+            Err(_) if stopped() => return Err("stopped".into()),
+            Err(error) => {
+                failed = true;
+                say(format!(
+                    "Could not get {} ({error}): the game starts without it.",
+                    kit.name
+                ));
+            }
+        }
+    }
+    {
+        let mut j = job.lock().unwrap();
+        j.progress.reset();
+        j.stoppable = false;
+    }
+    *CARD_FILES_FAILED
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner) = failed.then(std::time::Instant::now);
+    Ok(())
+}
+
+#[test]
+fn play_gets_only_the_small_card_files_the_port_does_not_bring() {
+    let dir = std::env::temp_dir().join(format!("vil-play-kits-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let rtx = [(Some("nvidia"), "NVIDIA GeForce RTX 5050".to_owned())];
+    let gtx = [(Some("nvidia"), "NVIDIA GeForce GTX 1650".to_owned())];
+    let amd = [(Some("amd"), "AMD Radeon RX 6600".to_owned())];
+    assert_eq!(play_kits(&rtx, &dir), ["frameWarp"]);
+    assert_eq!(play_kits(&gtx, &dir), ["fsr"]);
+    assert_eq!(play_kits(&amd, &dir), ["fsr"]);
+    assert!(play_kits(&[(None, "Basic".to_owned())], &dir).is_empty());
+    std::fs::create_dir_all(dir.join("dlss")).unwrap();
+    std::fs::write(dir.join("dlss").join("nvngx_latewarp.dll"), b"x").unwrap();
+    assert!(play_kits(&rtx, &dir).is_empty());
+    std::fs::write(dir.join("amd_fidelityfx_loader_dx12.dll"), b"x").unwrap();
+    assert!(play_kits(&amd, &dir).is_empty());
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 fn guard_settings_before_play(job: &Arc<Mutex<Job>>, p: &Project, l: &mut Launch) {
     let Some(guard) = l.dlss_guard.take() else {
         return;
@@ -12160,6 +12267,10 @@ fn play(
     prepare_pad_bridge(job, &exe);
     if profile.is_some_and(|profile| profile.id == "larp") {
         l.nvidia_files = nvidia_files(job, ctx, l, &exe)?;
+        if job.lock().unwrap().stopped {
+            return Err("stopped".into());
+        }
+        card_files_at_play(job, ctx, l, &exe)?;
         if job.lock().unwrap().stopped {
             return Err("stopped".into());
         }

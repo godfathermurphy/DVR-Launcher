@@ -502,5 +502,6 @@
   "Get the translation's installer first.": "请先获取翻译安装程序。",
   "The translation's installer is gone: get it again.": "翻译安装程序不见了：请重新获取。",
   "Choose the game folder first: the translation is made in the game's own files.": "请先选择游戏文件夹：翻译会写入游戏本身的文件。",
-  "Close the game, the port's own launcher and the translation's installer window first, then try again.": "请先关闭游戏、移植版自带的启动器和翻译安装程序窗口，然后再试一次。"
+  "Close the game, the port's own launcher and the translation's installer window first, then try again.": "请先关闭游戏、移植版自带的启动器和翻译安装程序窗口，然后再试一次。",
+  "Downloading your graphics card's files": "正在下载你的显卡所需的文件"
 }

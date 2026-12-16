@@ -502,5 +502,6 @@
   "Get the translation's installer first.": "نزّل مثبّت التعريب أول.",
   "The translation's installer is gone: get it again.": "مثبّت التعريب انحذف: نزّله من جديد.",
   "Choose the game folder first: the translation is made in the game's own files.": "اختر مجلد اللعبة أول: التعريب يتركّب في ملفات اللعبة نفسها.",
-  "Close the game, the port's own launcher and the translation's installer window first, then try again.": "قفّل اللعبة ومشغّل البورت ونافذة مثبّت التعريب أول، وبعدها جرّب مرة ثانية."
+  "Close the game, the port's own launcher and the translation's installer window first, then try again.": "قفّل اللعبة ومشغّل البورت ونافذة مثبّت التعريب أول، وبعدها جرّب مرة ثانية.",
+  "Downloading your graphics card's files": "يحمّل ملفات كرت الشاشة"
 }

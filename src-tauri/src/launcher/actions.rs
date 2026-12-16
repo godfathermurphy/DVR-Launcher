@@ -1185,21 +1185,12 @@ impl App {
                 Value::Null
             }
             Action::InstallRuntime { id } => {
-                let ports: Vec<std::path::PathBuf> = self
-                    .all_projects()
-                    .iter()
-                    .filter(|p| project_installed(&p.repo))
-                    .filter_map(dev_program)
-                    .filter_map(|exe| exe.parent().map(std::path::Path::to_path_buf))
-                    .collect();
-                let job = self.job.clone();
-                let log: crate::dvr_runtimes::Log = std::sync::Arc::new(move |line: String| {
-                    job.lock()
-                        .unwrap_or_else(std::sync::PoisonError::into_inner)
-                        .log
-                        .push(line)
-                });
-                crate::dvr_runtimes::start_install(&id, ports, &ctx, log)?;
+                crate::dvr_runtimes::start_install(
+                    &id,
+                    self.runtime_ports(),
+                    &ctx,
+                    self.runtime_log(),
+                )?;
                 Value::Null
             }
             Action::InstallDevTool { id } => {
@@ -1749,7 +1740,11 @@ impl App {
                 Value::Null
             }
             Action::AutoTune { repo, beauty } => self.auto_tune_view(&repo, beauty)?,
-            Action::ApplyAutoTune { repo, beauty } => self.apply_auto_tune(&repo, beauty)?,
+            Action::ApplyAutoTune { repo, beauty } => {
+                self.apply_auto_tune(&repo, beauty)?;
+                self.get_card_files(&ctx);
+                self.auto_tune_view(&repo, beauty)?
+            }
             Action::UndoAutoTune { repo } => self.undo_auto_tune(&repo)?,
             Action::PcChecks => Value::Null,
             Action::SetAutoTune { on } => {
@@ -2437,7 +2432,11 @@ impl App {
                 &defs,
                 &self.effective_switches(repo),
             ),
-            None => crate::larp_settings::view(text.as_deref(), running),
+            None => crate::larp_settings::view_for(
+                text.as_deref(),
+                running,
+                dev_program(&self.project(repo)?).as_deref(),
+            ),
         })
     }
 
@@ -2886,7 +2885,96 @@ impl App {
             "hdr": hdr,
             "fits": crate::auto_tune::fits(&facts, hdr),
             "look": look,
+            "files": self.card_files_view(),
         }))
+    }
+
+    fn runtime_ports(&self) -> Vec<std::path::PathBuf> {
+        self.all_projects()
+            .iter()
+            .filter(|p| project_installed(&p.repo))
+            .filter_map(dev_program)
+            .filter_map(|exe| exe.parent().map(std::path::Path::to_path_buf))
+            .collect()
+    }
+
+    fn runtime_log(&self) -> crate::dvr_runtimes::Log {
+        let job = self.job.clone();
+        std::sync::Arc::new(move |line: String| {
+            job.lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .log
+                .push(line)
+        })
+    }
+
+    fn streamline_missing() -> bool {
+        crate::streamline::missing(
+            &crate::streamline::default_dir(),
+            &crate::streamline::needed(true, true),
+        )
+        .is_some()
+    }
+
+    fn get_card_files(&self, ctx: &Ctx) {
+        let hardware = self.hardware();
+        if !hardware.windows {
+            return;
+        }
+        let kits: Vec<&'static crate::dvr_kits::Kit> = crate::dvr_kits::for_card(&hardware.gpus)
+            .into_iter()
+            .filter(|kit| !crate::dvr_kits::found(kit))
+            .collect();
+        if !kits.is_empty() {
+            let ports = self.runtime_ports();
+            let log = self.runtime_log();
+            for kit in kits {
+                let _ = crate::dvr_runtimes::start_install(kit.id, ports.clone(), ctx, log.clone());
+            }
+        }
+        if crate::dvr_kits::rtx(&hardware.gpus) && Self::streamline_missing() {
+            crate::streamline::start(&self.streamline, ctx, crate::streamline::default_dir());
+        }
+    }
+
+    fn card_files_view(&self) -> Vec<Value> {
+        let hardware = self.hardware();
+        if !hardware.windows {
+            return Vec::new();
+        }
+        let state = |ready: bool, getting: bool, failed: bool| {
+            if ready {
+                "ready"
+            } else if getting {
+                "getting"
+            } else if failed {
+                "failed"
+            } else {
+                "missing"
+            }
+        };
+        let mut files: Vec<Value> = Vec::new();
+        if crate::dvr_kits::rtx(&hardware.gpus) {
+            let busy = self.streamline.lock().unwrap().busy;
+            files.push(json!({
+                "id": "streamline",
+                "name": "NVIDIA Streamline",
+                "state": state(!Self::streamline_missing(), busy, false),
+            }));
+        }
+        for kit in crate::dvr_kits::for_card(&hardware.gpus) {
+            let install = crate::dvr_runtimes::install_state(kit.id);
+            files.push(json!({
+                "id": kit.id,
+                "name": kit.name,
+                "state": state(
+                    crate::dvr_kits::found(kit),
+                    matches!(install, Some(crate::dvr_runtimes::Install::Running)),
+                    matches!(install, Some(crate::dvr_runtimes::Install::Failed { .. })),
+                ),
+            }));
+        }
+        files
     }
 
     pub(crate) fn dlss_guard_for(&self, repo: &str) -> Option<crate::auto_tune::Guard> {

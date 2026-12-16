@@ -502,5 +502,6 @@
   "Get the translation's installer first.": "Сначала скачайте установщик перевода.",
   "The translation's installer is gone: get it again.": "Установщика перевода больше нет: скачайте его заново.",
   "Choose the game folder first: the translation is made in the game's own files.": "Сначала выберите папку игры: перевод записывается в собственные файлы игры.",
-  "Close the game, the port's own launcher and the translation's installer window first, then try again.": "Сначала закройте игру, собственный лаунчер порта и окно установщика перевода, затем попробуйте снова."
+  "Close the game, the port's own launcher and the translation's installer window first, then try again.": "Сначала закройте игру, собственный лаунчер порта и окно установщика перевода, затем попробуйте снова.",
+  "Downloading your graphics card's files": "Загрузка файлов для вашей видеокарты"
 }

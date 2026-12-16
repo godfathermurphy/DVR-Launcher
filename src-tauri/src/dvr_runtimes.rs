@@ -201,6 +201,10 @@ fn agility() -> bool {
     AGILITY_DLLS.iter().all(|f| d.join(f).is_file())
 }
 
+pub(crate) fn install_state(id: &str) -> Option<Install> {
+    INSTALLS.lock().unwrap().get(id).cloned()
+}
+
 pub(crate) fn report() -> Report {
     if !cfg!(windows) {
         return Report {

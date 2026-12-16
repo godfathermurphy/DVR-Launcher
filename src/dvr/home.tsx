@@ -309,6 +309,7 @@ function PortOptions({ p }: { p: Project }) {
   const global = useStore((s) => s.snap?.settings.extra_env ?? "")
   const switches = p.launch.switches ?? global
   const g = p.launch.graphics
+  const beside = PORT_SWITCHES.filter((s) => s.beside && offered(s, p.port_switches))
   const close = useCallback(() => setOpen(false), [])
   return (
     <>
@@ -318,7 +319,16 @@ function PortOptions({ p }: { p: Project }) {
       </button>
       <Drawer open={open} onClose={close} title={own ? t("dvr.portSettings.title", { launcher: own.launcher }) : t("dvr.portOptions.title")}>
         {own ? (
-          <PortSettingsGroups project={p} heading={false} />
+          <>
+            <PortSettingsGroups project={p} heading={false} />
+            {beside.length > 0 && (
+              <div className="mt-6 divide-y divide-white/[0.06] overflow-hidden rounded-xl bg-white/[0.035]">
+                {beside.map((s) => (
+                  <OptionRow key={s.id} label={t(`dvr.portOptions.${s.id}`)} hint={t(`dvr.portOptions.${s.id}Hint`)} on={portSwitchOn(switches, s)} onChange={(on) => void run({ type: "set_project_switches", repo: p.repo, value: portSwitchesValue(p.launch.switches, global, s, on) })} />
+                ))}
+              </div>
+            )}
+          </>
         ) : (
           <div className="space-y-4">
             <p className="text-[13px] leading-relaxed text-fg-3">{t("dvr.portOptions.lead")}</p>

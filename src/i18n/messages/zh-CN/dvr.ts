@@ -69,6 +69,8 @@ export default {
     tearingHint: "每帧一准备好就显示：延迟更低，但快速转动时可能出现撕裂线。使用 FreeSync 或 G-Sync 屏幕时请保持开启。",
     async: "异步计算",
     asyncHint: "让显卡并行处理任务。如果游戏在旧显卡上卡顿或崩溃，请关闭。",
+    roads: "修复道路加载",
+    roadsHint: "用六个加载线程加载道路和贴图，代替移植版自己选的数量。道路和建筑出现得晚时有帮助，会多用一点处理器。",
     skip: "跳过开场标志",
     skipHint: "直接进入主菜单。",
     hint: "从下次启动起生效。",
@@ -365,6 +367,7 @@ export default {
       dlss: "为从文件夹加载 DLSS 的版本提供更新的 DLSS。",
       dlssRr: "RTX 显卡的光线追踪降噪器。",
       dlssInt8: "RTX 20 和 30 上的帧生成，通过开关启用。",
+      frameWarp: "适用于 RTX 显卡的 Reflex 2 Frame Warp。",
       fsr: "FSR 超分辨率与帧生成，任何显卡。",
       xess: "XeSS 超分辨率与帧生成。",
     },
@@ -945,6 +948,50 @@ export default {
       label: "游戏语言",
       hint: "游戏显示的语言。",
     },
+    hdr_brightness: {
+      label: "HDR 亮度",
+      hint: "HDR 下画面的整体亮度。高光保持在峰值亮度以下。游戏默认 50。",
+    },
+    hdr_peak_brightness: {
+      label: "HDR 峰值亮度",
+      hint: "HDR 下最亮的高光，单位尼特。设为你屏幕的峰值亮度。游戏默认 1000。",
+    },
+    hdr_black_level: {
+      label: "HDR 黑位",
+      hint: "HDR 下阴影有多暗。越低黑色越深。游戏默认 50。",
+    },
+    neural_rendering: {
+      label: "神经渲染（DLSS 5）",
+      hint: "实验性，适用于开启了超分的 RTX 显卡。需要把 DLSS 5 文件放在移植版文件夹里。",
+    },
+    neural_rendering_scale: {
+      label: "神经渲染分辨率",
+      hint: "越低越减轻显卡负担，但会损失细节。屏幕分辨率不变。",
+    },
+    frame_warp: {
+      label: "Reflex 2 Frame Warp",
+      hint: "实验性，RTX 显卡：在最后一刻把画面转向你的瞄准方向，降低延迟。需要超分；可单独使用或配合 DLSS 帧生成，不能配合 FSR 或 XeSS 帧生成。",
+    },
+    frame_warp_reach: {
+      label: "Frame Warp 幅度",
+      hint: "一帧最多可转动的角度。超过 1.9 时屏幕边缘可能拖影。",
+    },
+    first_person_fov: {
+      label: "第一人称视野",
+      hint: "第一人称下的视野宽度，单位为度。",
+    },
+    rain_fix: {
+      label: "雨水修复",
+      hint: "默认跟随移植版的选项。开或关会立即改变。任务和过场动画保留它们自己的雨。",
+    },
+    panel_scale: {
+      label: "性能面板大小",
+      hint: "F9 性能面板及其文字的大小。",
+    },
+    perf_alerts: {
+      label: "性能提醒",
+      hint: "自动：只在显存、内存或着色器构建拉低帧率时提醒（F11 可隐藏）。始终：一直显示是什么在限制帧率。关：不显示。",
+    },
   },
   larpGroups: {
     world: "世界",
@@ -955,6 +1002,8 @@ export default {
     windowed: "窗口化",
     rcas: "RCAS",
     cas: "CAS",
+    auto: "自动",
+    always: "始终",
   },
   larpLaunch: "下次启动时生效",
   beauty: {
@@ -1134,6 +1183,10 @@ export default {
     apply: "应用",
     undo: "撤销",
     applied: "已应用。在下方更改任何选项，都会保留你的选择。",
+    filesWill: "应用时也会下载你显卡所需的文件：{names}。",
+    filesGetting: "正在下载你显卡所需的文件：{names}。",
+    filesFailed: "下载失败：{names}。你可以在“运行组件”里安装它们。",
+    filesReady: "你显卡所需的文件已就绪。",
     undone: "已恢复你之前的设置。",
     console: "主机",
     budget: "串流预算",

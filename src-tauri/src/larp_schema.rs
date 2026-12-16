@@ -156,14 +156,30 @@ fn top_level(s: &str) -> Vec<&str> {
     parts
 }
 
+fn number(item: &str) -> Option<String> {
+    let item = item.trim();
+    (!item.is_empty()
+        && item.parse::<f64>().is_ok()
+        && item
+            .chars()
+            .all(|c| c.is_ascii_digit() || c == '.' || c == '-'))
+    .then(|| item.to_owned())
+}
+
 fn choice_texts(expr: &str, named: &HashMap<String, Vec<String>>) -> Option<Vec<String>> {
     let expr = expr.trim();
-    if expr.starts_with("&[") {
-        let open = expr.find('[')?;
-        let close = closing(expr, open)?;
+    let (list, numbers) = match expr.strip_prefix("numbers!") {
+        Some(rest) => (rest.trim_start(), true),
+        None => (expr, false),
+    };
+    if numbers || list.starts_with("&[") {
+        let open = list.find('[')?;
+        let close = closing(list, open)?;
         let mut out = Vec::new();
-        for item in top_level(&expr[open + 1..close]) {
+        for item in top_level(&list[open + 1..close]) {
             if let Some((text, _)) = literal(item, 0) {
+                out.push(text);
+            } else if let Some(text) = number(item) {
                 out.push(text);
             }
         }
@@ -214,9 +230,6 @@ fn from_block(block: &str, named: &HashMap<String, Vec<String>>) -> Option<Def> 
             .map(|(t, _)| t)
     };
     let target = field(block, "target").unwrap_or("");
-    if target.contains("FrameWarp") {
-        return None;
-    }
     let env = field(block, "env").and_then(|v| {
         v.starts_with("Some")
             .then(|| literal(v, 0).map(|(t, _)| t))
@@ -301,6 +314,7 @@ mod tests {
     const SAMPLE: &str = r#"
 const SWITCH: &[Choice] = &[c("off", 0.0), c("on", 1.0)];
 const QUALITY: &[Choice] = &[c("low", 0.0), c("medium", 1.0), c("high", 2.0), c("ultra", 3.0)];
+const PEAKS: &[Choice] = numbers![400, 500, 1000];
 const fn untested(key: &'static str, label: &'static str, about: &'static str, at: usize, kind: Kind, choices: &'static [Choice], when: When) -> Setting {
     Setting { key, page: Page::Untested, label, about, target: field(at, kind), choices, when, env: None }
 }
@@ -338,6 +352,29 @@ pub const SETTINGS: &[Setting] = &[
         when: When::Now,
         env: None,
     },
+    Setting {
+        key: "first_person_fov",
+        page: Page::Picture,
+        label: "First-person FOV",
+        about: "x",
+        target: Target::FirstPersonFov,
+        choices: numbers![
+            70, 71,
+            120,
+        ],
+        when: When::Now,
+        env: None,
+    },
+    Setting {
+        key: "hdr_peak_brightness",
+        page: Page::Picture,
+        label: "Peak",
+        about: "x",
+        target: Target::HdrPeak,
+        choices: PEAKS,
+        when: When::Now,
+        env: None,
+    },
     untested("lighting_quality", "Lighting quality", "Quality of the lighting.", 0x4b4, Kind::I32, QUALITY, When::Now),
     untested("desired_fps", "Desired frame rate", "A rate.", 0x49c, Kind::U32, &[c("30", 30.0), c("60", 60.0)], When::Now),
 ];
@@ -349,7 +386,15 @@ pub const SETTINGS: &[Setting] = &[
         let keys: Vec<&str> = defs.iter().map(|d| d.key.as_str()).collect();
         assert_eq!(
             keys,
-            ["resolution", "hdr", "lighting_quality", "desired_fps"]
+            [
+                "resolution",
+                "hdr",
+                "frame_warp",
+                "first_person_fov",
+                "hdr_peak_brightness",
+                "lighting_quality",
+                "desired_fps"
+            ]
         );
         assert!(defs[0].launch_only);
         assert_eq!(defs[0].env.as_deref(), Some("LARP_RESOLUTION"));
@@ -360,9 +405,13 @@ pub const SETTINGS: &[Setting] = &[
         );
         assert_eq!(defs[1].choices, ["off", "on"]);
         assert!(!defs[1].untested);
-        assert!(defs[2].untested);
-        assert_eq!(defs[2].choices, ["low", "medium", "high", "ultra"]);
-        assert_eq!(defs[3].choices, ["30", "60"]);
+        assert_eq!(defs[2].choices, ["off", "on"]);
+        assert!(!defs[2].untested);
+        assert_eq!(defs[3].choices, ["70", "71", "120"]);
+        assert_eq!(defs[4].choices, ["400", "500", "1000"]);
+        assert!(defs[5].untested);
+        assert_eq!(defs[5].choices, ["low", "medium", "high", "ultra"]);
+        assert_eq!(defs[6].choices, ["30", "60"]);
     }
 
     #[test]
