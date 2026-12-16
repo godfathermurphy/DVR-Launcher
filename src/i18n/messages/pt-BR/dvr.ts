@@ -696,7 +696,9 @@ export default {
     },
     title: "Central de mods",
     lead: "Só mods conhecidos, cada um do próprio autor. O DVR abre a página do autor e nunca reenvia nada. Só modo história: nada de trapaça no online.",
+    installed: { lead: "Todos os mods instalados neste port, num só lugar: ligue ou desligue, atualize, volte à versão anterior ou remova. Clique em um mod para ver a página dele.", empty: "Ainda não há mods instalados neste port. Instale um pela biblioteca de mods ou pelas outras abas e ele aparece aqui." },
     tabs: {
+      installed: "Instalados",
       arabic: "Árabe",
       menus: "Menus e trainers",
       graphics: "Gráficos",

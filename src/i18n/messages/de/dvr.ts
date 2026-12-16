@@ -696,7 +696,9 @@ export default {
     },
     title: "Mod-Zentrale",
     lead: "Nur bekannte Mods, jede von ihrem eigenen Autor. DVR öffnet die Seite des Autors und lädt nie etwas erneut hoch. Nur Story-Modus: keine Cheats für das Online-Spiel.",
+    installed: { lead: "Alle Mods, die auf diesem Port installiert sind, an einem Ort: ein- oder ausschalten, aktualisieren, zur vorherigen Version zurück oder entfernen. Klicke auf einen Mod für seine Seite.", empty: "Auf diesem Port ist noch kein Mod installiert. Installiere einen aus der Mod-Bibliothek oder den anderen Tabs, dann erscheint er hier." },
     tabs: {
+      installed: "Installiert",
       arabic: "Arabisch",
       menus: "Menüs und Trainer",
       graphics: "Grafik",

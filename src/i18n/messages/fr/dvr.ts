@@ -696,7 +696,9 @@ export default {
     },
     title: "Espace mods",
     lead: "Seulement des mods connus, chacun de son propre auteur. DVR ouvre la page de l'auteur et ne remet jamais rien en ligne. Mode histoire uniquement : pas de triche pour le jeu en ligne.",
+    installed: { lead: "Tous les mods installés sur ce port, au même endroit : activez-les ou désactivez-les, mettez-les à jour, revenez à la version précédente ou retirez-les. Cliquez sur un mod pour sa page.", empty: "Aucun mod n'est encore installé sur ce port. Installez-en un depuis la bibliothèque de mods ou les autres onglets et il apparaîtra ici." },
     tabs: {
+      installed: "Installés",
       arabic: "Arabe",
       menus: "Menus et trainers",
       graphics: "Graphismes",

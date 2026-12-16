@@ -696,7 +696,9 @@ export default {
     },
     title: "Centro de mods",
     lead: "Solo mods conocidos, cada uno de su propio autor. DVR abre la página del autor y nunca vuelve a subir nada. Solo modo historia: nada de trampas para jugar en línea.",
+    installed: { lead: "Todos los mods instalados en este port, en un solo lugar: actívalos o desactívalos, actualízalos, vuelve a la versión anterior o quítalos. Haz clic en un mod para ver su página.", empty: "Todavía no hay mods instalados en este port. Instala uno desde la biblioteca de mods o las otras pestañas y aparecerá aquí." },
     tabs: {
+      installed: "Instalados",
       arabic: "Árabe",
       menus: "Menús y trainers",
       graphics: "Gráficos",

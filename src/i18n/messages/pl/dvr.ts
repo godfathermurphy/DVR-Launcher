@@ -696,7 +696,9 @@ export default {
     },
     title: "Centrum modów",
     lead: "Tylko znane mody, każdy od własnego autora. DVR otwiera stronę autora i nigdy niczego nie wrzuca ponownie. Tylko tryb fabularny: żadnych cheatów do gry online.",
+    installed: { lead: "Wszystkie mody zainstalowane w tym porcie w jednym miejscu: włącz lub wyłącz, zaktualizuj, wróć do poprzedniej wersji albo usuń. Kliknij mod, aby otworzyć jego stronę.", empty: "W tym porcie nie ma jeszcze zainstalowanych modów. Zainstaluj jakiś z biblioteki modów lub innych kart, a pojawi się tutaj." },
     tabs: {
+      installed: "Zainstalowane",
       arabic: "Arabski",
       menus: "Menu i trainery",
       graphics: "Grafika",

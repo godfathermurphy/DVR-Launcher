@@ -696,7 +696,9 @@ export default {
     },
     title: "模组中心",
     lead: "只收录知名模组，每个都来自其作者。DVR 打开作者的页面，从不重新上传任何内容。仅限剧情模式：不提供线上作弊。",
+    installed: { lead: "这个移植版上装的所有 Mod 都在这里：开关、更新、回到上一版或删除。点任一 Mod 打开它的页面。", empty: "这个移植版上还没装 Mod。从 Mod 库或其他标签页装一个，就会出现在这里。" },
     tabs: {
+      installed: "已安装",
       arabic: "阿拉伯语",
       menus: "菜单与修改器",
       graphics: "画面",

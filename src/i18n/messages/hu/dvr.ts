@@ -696,7 +696,9 @@ export default {
     },
     title: "Modközpont",
     lead: "Csak ismert modok, mindegyik a saját szerzőjétől. A DVR a szerző oldalát nyitja meg, és soha semmit nem tölt fel újra. Csak történet mód: nincs csalás online játékhoz.",
+    installed: { lead: "Az ezen a porton telepített összes mod egy helyen: be- vagy kikapcsolás, frissítés, visszaállás az előző verzióra vagy eltávolítás. Kattints egy modra az oldaláért.", empty: "Ezen a porton még nincs telepített mod. Telepíts egyet a modkönyvtárból vagy a többi fülről, és itt megjelenik." },
     tabs: {
+      installed: "Telepítve",
       arabic: "Arab",
       menus: "Menük és trainerek",
       graphics: "Grafika",

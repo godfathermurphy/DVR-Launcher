@@ -696,7 +696,9 @@ export default {
     },
     title: "模組中心",
     lead: "只收錄知名模組，每個都來自其作者。DVR 會開啟作者的頁面，從不重新上傳任何內容。僅限劇情模式：不提供線上作弊。",
+    installed: { lead: "這個移植版上安裝的所有 Mod 都在這裡：開關、更新、回到上一版或移除。點任一 Mod 開啟它的頁面。", empty: "這個移植版上還沒安裝 Mod。從 Mod 庫或其他分頁安裝一個，就會出現在這裡。" },
     tabs: {
+      installed: "已安裝",
       arabic: "阿拉伯語",
       menus: "選單與修改器",
       graphics: "畫面",

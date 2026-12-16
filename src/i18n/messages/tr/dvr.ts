@@ -696,7 +696,9 @@ export default {
     },
     title: "Mod merkezi",
     lead: "Yalnızca bilinen modlar, her biri kendi yazarından. DVR yazarın sayfasını açar ve hiçbir şeyi yeniden yüklemez. Yalnızca hikâye modu: çevrimiçi için hile yok.",
+    installed: { lead: "Bu porta yüklü tüm modlar tek yerde: aç veya kapat, güncelle, önceki sürüme dön ya da kaldır. Sayfası için bir moda tıkla.", empty: "Bu porta henüz mod yüklenmedi. Mod kütüphanesinden ya da diğer sekmelerden birini yükle, burada görünür." },
     tabs: {
+      installed: "Yüklü",
       arabic: "Arapça",
       menus: "Menüler ve trainer'lar",
       graphics: "Grafik",
