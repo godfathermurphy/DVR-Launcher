@@ -312,6 +312,7 @@ pub(crate) fn boost_program(pid: u32) {
     let _ = pid;
 }
 
+#[cfg(any(windows, test))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum PlayKind {
     Leave,
@@ -319,6 +320,7 @@ pub(crate) enum PlayKind {
     Background,
 }
 
+#[cfg(any(windows, test))]
 const LEAVE_NAMES: &[&str] = &[
     "audiodg",
     "fl",
@@ -376,6 +378,7 @@ const LEAVE_NAMES: &[&str] = &[
     "x360ce",
     "joytokey",
 ];
+#[cfg(any(windows, test))]
 const LEAVE_WORDS: &[&str] = &[
     "fl studio",
     "voicemeeter",
@@ -389,6 +392,7 @@ const LEAVE_WORDS: &[&str] = &[
     "gamepad",
     "dualsense",
 ];
+#[cfg(any(windows, test))]
 const VOICE_WORDS: &[&str] = &[
     "discord",
     "lightcord",
@@ -403,6 +407,7 @@ const VOICE_WORDS: &[&str] = &[
     "telegram",
 ];
 
+#[cfg(any(windows, test))]
 pub(crate) fn play_kind(name: &str, about: &str) -> PlayKind {
     let name = name.trim().to_ascii_lowercase();
     let about = about.trim().to_lowercase();
