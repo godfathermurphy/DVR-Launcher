@@ -615,7 +615,15 @@ pub(crate) fn has_standard(dir: &Path) -> bool {
 }
 
 pub(crate) fn failed_effects(dir: &Path) -> Vec<String> {
-    let Ok(bytes) = fs::read(dir.join("ReShade.log")) else {
+    let log = dir.join("ReShade.log");
+    let modified = |path: &Path| fs::metadata(path).and_then(|m| m.modified()).ok();
+    let standard = under(dir, &format!("{SHADERS}/Shaders/ReShade.fxh"));
+    if let (Some(log), Some(repaired)) = (modified(&log), modified(&standard)) {
+        if repaired >= log {
+            return Vec::new();
+        }
+    }
+    let Ok(bytes) = fs::read(&log) else {
         return Vec::new();
     };
     let text = String::from_utf8_lossy(&bytes[..bytes.len().min(8 << 20)]);
@@ -1643,8 +1651,13 @@ mod tests {
         assert_eq!(failed_effects(&dir), ["Tonemap.fx", "Curves.fx"]);
         assert!(!has_standard(&dir));
         fs::create_dir_all(dir.join(SHADERS).join("Shaders")).unwrap();
+        std::thread::sleep(std::time::Duration::from_millis(30));
         fs::write(dir.join(SHADERS).join("Shaders").join("ReShade.fxh"), b"x").unwrap();
         assert!(has_standard(&dir));
+        assert!(
+            failed_effects(&dir).is_empty(),
+            "a log older than the repair is not shown"
+        );
         fs::remove_dir_all(&dir).unwrap();
     }
 
