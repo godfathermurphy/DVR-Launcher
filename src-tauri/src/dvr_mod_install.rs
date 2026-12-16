@@ -1,3 +1,4 @@
+use crate::dvr_mod_recipes::{self as book, Dest, Host, Recipe, Role};
 use crate::notify::Ctx;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -7,7 +8,7 @@ use std::path::{Component, Path, PathBuf};
 use std::sync::Mutex;
 use std::time::Duration;
 
-#[derive(Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Debug, Hash, PartialOrd, Ord)]
 #[serde(rename_all = "snake_case")]
 pub(crate) enum Family {
     Larp,
@@ -65,540 +66,6 @@ fn a_ports_family_follows_its_runtime_not_its_front_end() {
     assert_eq!(of(r"C:\x\notes.exe"), None);
 }
 
-#[derive(Clone, Copy)]
-enum Host {
-    GitHub(&'static str),
-    Gitea(&'static str, &'static str),
-}
-
-#[derive(Clone, Copy, PartialEq)]
-enum Dest {
-    ExeDir,
-    ExeMods,
-    ExeMfg,
-    LarpMods,
-    VictoryMods,
-    DarnerMods,
-}
-
-#[derive(Clone, Copy)]
-enum Take {
-    File(&'static str),
-    Folder(&'static str),
-    Raw,
-}
-
-#[derive(Clone, Copy)]
-struct Place {
-    take: Take,
-    dest: Dest,
-    rename: Option<&'static str>,
-}
-
-#[derive(Clone, Copy)]
-struct Plan {
-    family: Family,
-    asset: &'static str,
-    places: &'static [Place],
-}
-
-#[derive(Clone, Copy, PartialEq)]
-enum Kind {
-    Files,
-    Tool,
-}
-
-#[derive(Clone, Copy, PartialEq)]
-enum Look {
-    At(Dest),
-    Root,
-    Mods,
-}
-
-#[derive(Clone, Copy, PartialEq)]
-enum Role {
-    Switch,
-    Part,
-    Parked,
-    Extra,
-}
-
-#[derive(Clone, Copy)]
-struct Mark {
-    look: Look,
-    name: &'static str,
-    role: Role,
-    inside: Option<&'static str>,
-}
-
-struct Recipe {
-    id: &'static str,
-    host: Host,
-    sums: Option<&'static str>,
-    kind: Kind,
-    nvidia_only: bool,
-    needs: Option<&'static str>,
-    strip_top: bool,
-    plans: &'static [Plan],
-    marks: &'static [Mark],
-    whiskey: Option<&'static str>,
-}
-
-const fn file(path: &'static str, dest: Dest) -> Place {
-    Place {
-        take: Take::File(path),
-        dest,
-        rename: None,
-    }
-}
-const fn folder(path: &'static str, dest: Dest) -> Place {
-    Place {
-        take: Take::Folder(path),
-        dest,
-        rename: None,
-    }
-}
-const fn raw(dest: Dest, rename: &'static str) -> Place {
-    Place {
-        take: Take::Raw,
-        dest,
-        rename: Some(rename),
-    }
-}
-
-const KEROSENE_LARP: &[Place] = &[
-    file("bin/xinput1_4.dll", Dest::ExeDir),
-    folder("mods/", Dest::LarpMods),
-];
-const KEROSENE_VODKA: &[Place] = &[
-    file("bin/xinput1_4.dll", Dest::ExeDir),
-    folder("mods/", Dest::ExeMods),
-];
-const KEROSENE_VICTORY: &[Place] = &[folder("mods/", Dest::VictoryMods)];
-const KEROSENE_DARNER: &[Place] = &[folder("mods/", Dest::DarnerMods)];
-const WS_LARP: &[Place] = &[raw(Dest::LarpMods, "worldsmith.dll")];
-const WS_VODKA: &[Place] = &[raw(Dest::ExeMods, "worldsmith.dll")];
-const WS_VICTORY: &[Place] = &[raw(Dest::VictoryMods, "worldsmith.dll")];
-const WS_DARNER: &[Place] = &[raw(Dest::DarnerMods, "worldsmith.dll")];
-const ACH_LARP: &[Place] = &[raw(Dest::LarpMods, "Achievements.dll")];
-const ACH_VODKA: &[Place] = &[raw(Dest::ExeMods, "Achievements.dll")];
-const PS_LARP: &[Place] = &[file("for-CNF/winmm.dll", Dest::ExeDir)];
-const PS_VODKA: &[Place] = &[file("for-VODKA/protagonist-swap.dll", Dest::ExeMods)];
-const PS_DARNER: &[Place] = &[file("for-Darner/protagonist-swap.dll", Dest::DarnerMods)];
-const MFG_LARP: &[Place] = &[file("MFGUnlocker.dll", Dest::ExeMfg)];
-const MFG_VICTORY: &[Place] = &[file("MFGUnlocker.dll", Dest::VictoryMods)];
-const MFG_DARNER: &[Place] = &[file("MFGUnlocker.dll", Dest::DarnerMods)];
-const VISE_LARP: &[Place] = &[
-    file("xinput1_4.dll", Dest::ExeDir),
-    file("vise_core.dll", Dest::ExeDir),
-    file("vise.ini", Dest::ExeDir),
-    folder("profiles/", Dest::ExeDir),
-    folder("plugins/", Dest::ExeDir),
-    folder("scripts/lib/", Dest::ExeDir),
-];
-const MODMEE_LARP: &[Place] = &[folder("plugins/", Dest::ExeDir)];
-const SIXM_LARP: &[Place] = &[
-    file("sixm.dll", Dest::LarpMods),
-    file("sixm_host.dll", Dest::LarpMods),
-];
-const SIXM_VODKA: &[Place] = &[
-    file("sixm.dll", Dest::ExeMods),
-    file("sixm_host.dll", Dest::ExeMods),
-];
-const MULTI_LARP: &[Place] = &[
-    file("Multi.asi", Dest::LarpMods),
-    folder("Multi/", Dest::LarpMods),
-];
-const MULTI_VODKA: &[Place] = &[
-    file("Multi.asi", Dest::ExeMods),
-    folder("Multi/", Dest::ExeMods),
-];
-const MULTI_VICTORY: &[Place] = &[
-    file("Multi.asi", Dest::VictoryMods),
-    folder("Multi/", Dest::VictoryMods),
-];
-const MULTI_DARNER: &[Place] = &[
-    file("Multi.asi", Dest::DarnerMods),
-    folder("Multi/", Dest::DarnerMods),
-];
-const TOOL: &[Place] = &[];
-
-const fn mark(look: Look, name: &'static str) -> Mark {
-    Mark {
-        look,
-        name,
-        role: Role::Switch,
-        inside: None,
-    }
-}
-const fn part(look: Look, name: &'static str) -> Mark {
-    Mark {
-        look,
-        name,
-        role: Role::Part,
-        inside: None,
-    }
-}
-const fn parked(look: Look, name: &'static str) -> Mark {
-    Mark {
-        look,
-        name,
-        role: Role::Parked,
-        inside: None,
-    }
-}
-const fn extra(look: Look, name: &'static str) -> Mark {
-    Mark {
-        look,
-        name,
-        role: Role::Extra,
-        inside: None,
-    }
-}
-
-const KEROSENE_MARKS: &[Mark] = &[
-    mark(Look::Mods, "Kerosene.asi"),
-    extra(Look::Mods, "Kerosene/"),
-];
-const WS_MARKS: &[Mark] = &[mark(Look::Mods, "worldsmith.dll")];
-const ACH_MARKS: &[Mark] = &[mark(Look::Mods, "Achievements.dll")];
-const PS_MARKS: &[Mark] = &[mark(Look::Mods, "protagonist-swap.dll")];
-const MFG_MARKS: &[Mark] = &[
-    mark(Look::At(Dest::ExeMfg), "MFGUnlocker.dll"),
-    mark(Look::At(Dest::ExeMfg), "winmm.dll"),
-    mark(Look::Root, "mfg/MFGUnlocker.dll"),
-    mark(Look::Mods, "MFGUnlocker.dll"),
-];
-const VISE_MARKS: &[Mark] = &[
-    part(Look::At(Dest::ExeDir), "vise_core.dll"),
-    part(Look::At(Dest::ExeDir), ".vise-install-manifest.json"),
-    Mark {
-        look: Look::At(Dest::ExeDir),
-        name: "xinput1_4.dll",
-        role: Role::Switch,
-        inside: Some("vise_core.dll"),
-    },
-];
-const MODMEE_MARKS: &[Mark] = &[
-    mark(Look::At(Dest::ExeDir), "plugins/modmee.asi"),
-    parked(Look::At(Dest::ExeDir), "plugins/disabled/modmee.asi"),
-    parked(Look::At(Dest::ExeDir), "plugins/.disabled/modmee.asi"),
-    extra(Look::At(Dest::ExeDir), "plugins/modmee_core/"),
-];
-const SIXM_MARKS: &[Mark] = &[
-    mark(Look::Mods, "sixm.dll"),
-    part(Look::Mods, "sixm_host.dll"),
-];
-const MULTI_MARKS: &[Mark] = &[mark(Look::Mods, "Multi.asi"), extra(Look::Mods, "Multi/")];
-const NO_MARKS: &[Mark] = &[];
-
-const ONLINE: &[&str] = &["sixm", "keroseneMulti"];
-
-const RECIPES: &[Recipe] = &[
-    Recipe {
-        id: "sixm",
-        host: Host::GitHub("traidy2222/sixm"),
-        sums: Some("SHA256SUMS.txt"),
-        kind: Kind::Files,
-        nvidia_only: false,
-        needs: None,
-        strip_top: false,
-        plans: &[
-            Plan {
-                family: Family::Larp,
-                asset: "sixm-mod-*.zip",
-                places: SIXM_LARP,
-            },
-            Plan {
-                family: Family::Vodka,
-                asset: "sixm-mod-*.zip",
-                places: SIXM_VODKA,
-            },
-        ],
-        marks: SIXM_MARKS,
-        whiskey: None,
-    },
-    Recipe {
-        id: "keroseneMulti",
-        host: Host::GitHub("Satanas1275/Kerosene-multiplayer"),
-        sums: None,
-        kind: Kind::Files,
-        nvidia_only: false,
-        needs: Some("kerosene"),
-        strip_top: false,
-        plans: &[
-            Plan {
-                family: Family::Larp,
-                asset: ".zip",
-                places: MULTI_LARP,
-            },
-            Plan {
-                family: Family::Vodka,
-                asset: ".zip",
-                places: MULTI_VODKA,
-            },
-            Plan {
-                family: Family::Victory,
-                asset: ".zip",
-                places: MULTI_VICTORY,
-            },
-            Plan {
-                family: Family::Darner,
-                asset: ".zip",
-                places: MULTI_DARNER,
-            },
-        ],
-        marks: MULTI_MARKS,
-        whiskey: None,
-    },
-    Recipe {
-        id: "kerosene",
-        host: Host::GitHub("ACDevkit/Kerosene"),
-        sums: Some("-SHA256SUMS.txt"),
-        kind: Kind::Files,
-        nvidia_only: false,
-        needs: None,
-        strip_top: false,
-        plans: &[
-            Plan {
-                family: Family::Larp,
-                asset: "-larp.zip",
-                places: KEROSENE_LARP,
-            },
-            Plan {
-                family: Family::Vodka,
-                asset: "-larp.zip",
-                places: KEROSENE_VODKA,
-            },
-            Plan {
-                family: Family::Victory,
-                asset: "-victory-darner.zip",
-                places: KEROSENE_VICTORY,
-            },
-            Plan {
-                family: Family::Darner,
-                asset: "-victory-darner.zip",
-                places: KEROSENE_DARNER,
-            },
-        ],
-        marks: KEROSENE_MARKS,
-        whiskey: None,
-    },
-    Recipe {
-        id: "worldsmith",
-        host: Host::Gitea("https://git.gtahub.st", "WorldSmith/WorldSmithTrainerVI"),
-        sums: None,
-        kind: Kind::Files,
-        nvidia_only: false,
-        needs: None,
-        strip_top: false,
-        plans: &[
-            Plan {
-                family: Family::Larp,
-                asset: "worldsmith.dll",
-                places: WS_LARP,
-            },
-            Plan {
-                family: Family::Vodka,
-                asset: "worldsmith.dll",
-                places: WS_VODKA,
-            },
-            Plan {
-                family: Family::Victory,
-                asset: "worldsmith.dll",
-                places: WS_VICTORY,
-            },
-            Plan {
-                family: Family::Darner,
-                asset: "worldsmith.dll",
-                places: WS_DARNER,
-            },
-        ],
-        marks: WS_MARKS,
-        whiskey: None,
-    },
-    Recipe {
-        id: "achievements",
-        host: Host::GitHub("Sumo1433/SumoNoir-Achievements"),
-        sums: None,
-        kind: Kind::Files,
-        nvidia_only: false,
-        needs: None,
-        strip_top: false,
-        plans: &[
-            Plan {
-                family: Family::Larp,
-                asset: "Achievements.dll",
-                places: ACH_LARP,
-            },
-            Plan {
-                family: Family::Vodka,
-                asset: "Achievements.dll",
-                places: ACH_VODKA,
-            },
-        ],
-        marks: ACH_MARKS,
-        whiskey: None,
-    },
-    Recipe {
-        id: "protagonistSwap",
-        host: Host::GitHub("Sweet-Victory/protagonist-swap-mod"),
-        sums: None,
-        kind: Kind::Files,
-        nvidia_only: false,
-        needs: None,
-        strip_top: false,
-        plans: &[
-            Plan {
-                family: Family::Larp,
-                asset: ".zip",
-                places: PS_LARP,
-            },
-            Plan {
-                family: Family::Vodka,
-                asset: ".zip",
-                places: PS_VODKA,
-            },
-            Plan {
-                family: Family::Darner,
-                asset: ".zip",
-                places: PS_DARNER,
-            },
-        ],
-        marks: PS_MARKS,
-        whiskey: None,
-    },
-    Recipe {
-        id: "mfgUnlocker",
-        host: Host::GitHub("dashdogy/MFG-Unlocker"),
-        sums: Some("SHA256SUMS.txt"),
-        kind: Kind::Files,
-        nvidia_only: true,
-        needs: None,
-        strip_top: false,
-        plans: &[
-            Plan {
-                family: Family::Larp,
-                asset: ".zip",
-                places: MFG_LARP,
-            },
-            Plan {
-                family: Family::Vodka,
-                asset: ".zip",
-                places: MFG_LARP,
-            },
-            Plan {
-                family: Family::Victory,
-                asset: ".zip",
-                places: MFG_VICTORY,
-            },
-            Plan {
-                family: Family::Darner,
-                asset: ".zip",
-                places: MFG_DARNER,
-            },
-        ],
-        marks: MFG_MARKS,
-        whiskey: Some("mfg"),
-    },
-    Recipe {
-        id: "vise",
-        host: Host::GitHub("letilav0/VISE"),
-        sums: Some("SHA256SUMS.txt"),
-        kind: Kind::Files,
-        nvidia_only: false,
-        needs: None,
-        strip_top: true,
-        plans: &[Plan {
-            family: Family::Larp,
-            asset: "-windows-x64.zip",
-            places: VISE_LARP,
-        }],
-        marks: VISE_MARKS,
-        whiskey: Some("vise-bundle"),
-    },
-    Recipe {
-        id: "modmee",
-        host: Host::GitHub("Modmee/modmee-character-editor"),
-        sums: None,
-        kind: Kind::Files,
-        nvidia_only: false,
-        needs: Some("vise"),
-        strip_top: false,
-        plans: &[Plan {
-            family: Family::Larp,
-            asset: ".zip",
-            places: MODMEE_LARP,
-        }],
-        marks: MODMEE_MARKS,
-        whiskey: None,
-    },
-    Recipe {
-        id: "enmaArabic",
-        host: Host::Gitea("https://git.gtahub.st", "enma/gta6-arabic"),
-        sums: Some("CHECKSUMS.txt"),
-        kind: Kind::Tool,
-        nvidia_only: false,
-        needs: None,
-        strip_top: false,
-        plans: &[
-            Plan {
-                family: Family::Larp,
-                asset: ".exe",
-                places: TOOL,
-            },
-            Plan {
-                family: Family::Vodka,
-                asset: ".exe",
-                places: TOOL,
-            },
-        ],
-        marks: NO_MARKS,
-        whiskey: None,
-    },
-    Recipe {
-        id: "larpTrainer",
-        host: Host::GitHub("Yoshi-233/larp-trainer"),
-        sums: None,
-        kind: Kind::Tool,
-        nvidia_only: false,
-        needs: None,
-        strip_top: false,
-        plans: &[Plan {
-            family: Family::Larp,
-            asset: "larp-trainer.exe",
-            places: TOOL,
-        }],
-        marks: NO_MARKS,
-        whiskey: None,
-    },
-    Recipe {
-        id: "controllerIcons",
-        host: Host::GitHub("thyaguster/gta-vi-controller-icons-mod"),
-        sums: Some("SHA256SUMS.txt"),
-        kind: Kind::Tool,
-        nvidia_only: false,
-        needs: None,
-        strip_top: false,
-        plans: &[
-            Plan {
-                family: Family::Larp,
-                asset: "GTA_VI_Button_Icons_Installer.exe",
-                places: TOOL,
-            },
-            Plan {
-                family: Family::Darner,
-                asset: "GTA_VI_Button_Icons_Installer.exe",
-                places: TOOL,
-            },
-        ],
-        marks: NO_MARKS,
-        whiskey: None,
-    },
-];
-
-const LOADERS: [&str; 4] = ["xinput1_4.dll", "winmm.dll", "dxgi.dll", "version.dll"];
-const MAX_DOWNLOAD: u64 = 256 << 20;
 const OFF: [&str; 2] = [".disabled", ".off"];
 const MAX_SNIFF: u64 = 32 << 20;
 const MAX_LISTED: usize = 200;
@@ -620,6 +87,18 @@ pub(crate) struct Installed {
     pub by: Option<String>,
     #[serde(default)]
     pub version: Option<String>,
+    #[serde(default)]
+    pub source: Option<String>,
+    #[serde(default)]
+    pub kind: Option<book::Kind>,
+    #[serde(default)]
+    pub parked: Vec<(PathBuf, PathBuf)>,
+    #[serde(default)]
+    pub uninstall: Option<Vec<String>>,
+    #[serde(default)]
+    pub needs: Vec<String>,
+    #[serde(default)]
+    pub date: Option<String>,
 }
 
 #[derive(Serialize, Debug, PartialEq)]
@@ -640,21 +119,30 @@ pub(crate) struct ManagedMod {
 #[serde(tag = "state", rename_all = "snake_case")]
 pub(crate) enum Job {
     Running,
+    Ready {
+        preview: crate::dvr_mod_engine::Preview,
+    },
     Done,
-    Failed { error: String },
+    Failed {
+        error: String,
+    },
 }
 
 #[derive(Serialize, Debug)]
 pub(crate) struct ModState {
-    pub id: &'static str,
+    pub id: String,
     pub families: Vec<Family>,
     pub nvidia_only: bool,
-    pub needs: Option<&'static str>,
+    pub needs: Option<String>,
     pub tool: bool,
     pub fits: bool,
     pub installed: Option<Installed>,
     pub job: Option<Job>,
     pub note: Option<String>,
+    pub progress: Option<crate::dvr_mod_engine::Progress>,
+    pub previous: Option<String>,
+    pub update: Option<crate::dvr_mod_engine::Update>,
+    pub switchable: bool,
 }
 
 #[derive(Serialize, Debug)]
@@ -663,8 +151,8 @@ pub(crate) struct View {
     pub mods: Vec<ModState>,
 }
 
-static JOBS: Mutex<BTreeMap<String, Job>> = Mutex::new(BTreeMap::new());
-static NOTES: Mutex<BTreeMap<String, String>> = Mutex::new(BTreeMap::new());
+pub(crate) static JOBS: Mutex<BTreeMap<String, Job>> = Mutex::new(BTreeMap::new());
+pub(crate) static NOTES: Mutex<BTreeMap<String, String>> = Mutex::new(BTreeMap::new());
 
 #[derive(Clone, Debug)]
 pub(crate) struct Port {
@@ -672,6 +160,11 @@ pub(crate) struct Port {
     pub family: Family,
     pub mods: Option<PathBuf>,
     pub found_mods: Vec<PathBuf>,
+    pub game: Option<PathBuf>,
+    pub reshade: Option<PathBuf>,
+    pub reshade_ready: bool,
+    pub version: Option<String>,
+    pub nvidia: bool,
 }
 
 impl Port {
@@ -681,6 +174,11 @@ impl Port {
             family,
             mods: None,
             found_mods: Vec::new(),
+            game: None,
+            reshade: None,
+            reshade_ready: false,
+            version: None,
+            nvidia: false,
         })
     }
 
@@ -689,25 +187,26 @@ impl Port {
         self
     }
 
-    fn mods_dirs(&self) -> Vec<PathBuf> {
-        let own = match self.family {
-            Family::Larp => Dest::LarpMods,
-            Family::Vodka => Dest::ExeMods,
-            Family::Victory => Dest::VictoryMods,
-            Family::Darner => Dest::DarnerMods,
-        };
-        let mut out: Vec<PathBuf> = self.dir(own).into_iter().collect();
+    pub(crate) fn tequila(&self) -> bool {
+        self.exe.file_name().is_some_and(|n| {
+            n.to_string_lossy()
+                .to_ascii_lowercase()
+                .starts_with("tequila")
+        })
+    }
+
+    pub(crate) fn mods_dirs(&self) -> Vec<PathBuf> {
+        let mut out: Vec<PathBuf> = self.dir(Dest::Mods).into_iter().collect();
         for dir in &self.found_mods {
             add_path(&mut out, dir.clone());
         }
         out
     }
 
-    fn look_in(&self, look: Look) -> Vec<PathBuf> {
+    fn look_in(&self, look: Dest) -> Vec<PathBuf> {
         match look {
-            Look::At(dest) => self.dir(dest).into_iter().collect(),
-            Look::Root => vec![self.larp_root()],
-            Look::Mods => self.mods_dirs(),
+            Dest::Mods => self.mods_dirs(),
+            other => self.dir(other).into_iter().collect(),
         }
     }
 
@@ -734,21 +233,27 @@ impl Port {
         }
     }
 
-    fn dir(&self, dest: Dest) -> Option<PathBuf> {
+    pub(crate) fn dir(&self, dest: Dest) -> Option<PathBuf> {
         Some(match dest {
-            Dest::ExeDir => self.exe_dir(),
-            Dest::ExeMods => self
-                .mods
-                .clone()
-                .unwrap_or_else(|| self.exe_dir().join("mods")),
-            Dest::ExeMfg => self.exe_dir().join("mfg"),
-            Dest::LarpMods => self.larp_root().join("mods"),
-            Dest::VictoryMods => local_app_data()?.join("victory").join("mods"),
-            Dest::DarnerMods => darner_home()?.join("mods"),
+            Dest::Exe | Dest::Vise => self.exe_dir(),
+            Dest::Mods => match self.family {
+                Family::Larp => self.larp_root().join("mods"),
+                Family::Vodka => self
+                    .mods
+                    .clone()
+                    .unwrap_or_else(|| self.exe_dir().join("mods")),
+                Family::Victory => local_app_data()?.join("victory").join("mods"),
+                Family::Darner => darner_home()?.join("mods"),
+            },
+            Dest::Root => self.larp_root(),
+            Dest::Mfg => self.exe_dir().join("mfg"),
+            Dest::Reshade => self.reshade.clone().unwrap_or_else(|| self.exe_dir()),
+            Dest::Viper => viper_home()?,
+            Dest::Game => self.game.clone().filter(|g| g.is_absolute())?,
         })
     }
 
-    fn key(&self) -> String {
+    pub(crate) fn key(&self) -> String {
         match self.family {
             Family::Victory => "victory".into(),
             Family::Darner => "darner".into(),
@@ -766,6 +271,13 @@ impl Port {
             }
         }
     }
+}
+
+fn viper_home() -> Option<PathBuf> {
+    std::env::var_os("VIPER_HOME")
+        .filter(|h| !h.is_empty() && !cfg!(test))
+        .map(PathBuf::from)
+        .or_else(|| local_app_data().map(|d| d.join("VIper")))
 }
 
 fn local_app_data() -> Option<PathBuf> {
@@ -786,15 +298,18 @@ fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
 
-fn store() -> PathBuf {
+pub(crate) fn store() -> PathBuf {
+    if cfg!(test) {
+        return std::env::temp_dir().join(format!("dvr-mods-store-{}", std::process::id()));
+    }
     crate::launcher::workspace().join("dvr-mods")
 }
 
-fn manifest_path(port_key: &str, id: &str) -> PathBuf {
+pub(crate) fn manifest_path(port_key: &str, id: &str) -> PathBuf {
     store().join(port_key).join(format!("{id}.json"))
 }
 
-fn read_manifest(port_key: &str, id: &str) -> Option<Installed> {
+pub(crate) fn read_manifest(port_key: &str, id: &str) -> Option<Installed> {
     let own = fs::read_to_string(manifest_path(port_key, id))
         .ok()
         .and_then(|text| serde_json::from_str(&text).ok());
@@ -805,7 +320,7 @@ fn read_manifest(port_key: &str, id: &str) -> Option<Installed> {
 }
 
 fn adopt_tool(root: &Path, port_key: &str, id: &str) -> Option<Installed> {
-    if !RECIPES.iter().any(|r| r.id == id && r.kind == Kind::Tool) {
+    if !book::recipe(id).is_some_and(|r| r.kind == book::Kind::Tool) {
         return None;
     }
     let family = port_key.split('-').next()?;
@@ -835,7 +350,7 @@ fn plain_path(path: &Path) -> String {
     text.trim_end_matches('\\').to_lowercase()
 }
 
-fn same_path(a: &Path, b: &Path) -> bool {
+pub(crate) fn same_path(a: &Path, b: &Path) -> bool {
     plain_path(a) == plain_path(b)
 }
 
@@ -845,7 +360,7 @@ fn add_path(list: &mut Vec<PathBuf>, dir: PathBuf) {
     }
 }
 
-fn at(dir: &Path, name: &str) -> PathBuf {
+pub(crate) fn at(dir: &Path, name: &str) -> PathBuf {
     name.split('/')
         .fold(dir.to_path_buf(), |path, part| path.join(part))
 }
@@ -882,7 +397,7 @@ fn local_folder(text: &str) -> Option<PathBuf> {
 }
 
 #[derive(Debug, PartialEq)]
-struct Listed {
+pub(crate) struct Listed {
     layer: String,
     folders: Vec<PathBuf>,
 }
@@ -903,7 +418,7 @@ fn parse_installs(text: &str) -> Vec<Listed> {
         .collect()
 }
 
-fn kerosene_installs() -> Vec<Listed> {
+pub(crate) fn kerosene_listing() -> Vec<Listed> {
     local_app_data()
         .and_then(|dir| read_capped(&dir.join("Kerosene").join("installs.txt"), 1 << 20))
         .map(|text| parse_installs(&text))
@@ -963,11 +478,11 @@ fn whiskey_addon(dir: &Path) -> Option<WhiskeyAddon> {
     })
 }
 
-fn found_in_place(recipe: &Recipe, port: &Port) -> Option<Installed> {
-    found_with(recipe, port, &kerosene_installs())
+pub(crate) fn found_in_place(recipe: &Recipe, port: &Port) -> Option<Installed> {
+    found_with(recipe, port, &kerosene_listing())
 }
 
-fn found_with(recipe: &Recipe, port: &Port, listed: &[Listed]) -> Option<Installed> {
+pub(crate) fn found_with(recipe: &Recipe, port: &Port, listed: &[Listed]) -> Option<Installed> {
     if recipe.marks.is_empty() {
         return None;
     }
@@ -979,9 +494,9 @@ fn found_with(recipe: &Recipe, port: &Port, listed: &[Listed]) -> Option<Install
     let (mut files, mut extras) = (Vec::new(), Vec::new());
     let mut by = None;
     let (mut switch_on, mut part_off) = (false, false);
-    for mark in recipe.marks {
+    for mark in &recipe.marks {
         let mut dirs = port.look_in(mark.look);
-        if mark.look == Look::Mods {
+        if mark.look == Dest::Mods {
             for dir in &kerosene {
                 add_path(&mut dirs, dir.clone());
             }
@@ -992,17 +507,27 @@ fn found_with(recipe: &Recipe, port: &Port, listed: &[Listed]) -> Option<Install
             if folder {
                 path.is_dir()
             } else {
-                path.is_file() && mark.inside.is_none_or(|text| mentions(path, text))
+                path.is_file()
+                    && mark
+                        .inside
+                        .as_deref()
+                        .is_none_or(|text| mentions(path, text))
             }
         };
         let (mut on, mut off) = (false, false);
         for dir in &dirs {
             let plain = Some(at(dir, name)).filter(|path| named(path));
-            let parked: Vec<PathBuf> = OFF
+            let mut parked: Vec<PathBuf> = OFF
                 .iter()
                 .map(|suffix| at(dir, &format!("{name}{suffix}")))
                 .filter(|path| named(path))
                 .collect();
+            if mark.look == Dest::Mods && !folder && !name.contains('/') {
+                let aside = dir.join("disabled").join(name);
+                if named(&aside) {
+                    parked.push(aside);
+                }
+            }
             if plain.is_none() && parked.is_empty() {
                 continue;
             }
@@ -1046,13 +571,14 @@ fn found_with(recipe: &Recipe, port: &Port, listed: &[Listed]) -> Option<Install
     let mut version = None;
     if let Some(record) = recipe
         .whiskey
+        .as_deref()
         .and_then(|sub| whiskey_addon(&port.exe_dir().join(sub)))
     {
         by = Some("Whiskey".to_owned());
         version = record.version;
     }
     Some(Installed {
-        id: recipe.id.to_string(),
+        id: recipe.id.clone(),
         tag: "found".into(),
         sha256: String::new(),
         verified: false,
@@ -1063,7 +589,28 @@ fn found_with(recipe: &Recipe, port: &Port, listed: &[Listed]) -> Option<Install
         off: (has_switch && !switch_on) || part_off,
         by,
         version,
+        source: Some(recipe.key()),
+        kind: Some(recipe.kind),
+        parked: Vec::new(),
+        uninstall: None,
+        needs: Vec::new(),
+        date: None,
     })
+}
+
+pub(crate) fn manifests(port_key: &str) -> Vec<Installed> {
+    let mut out: Vec<Installed> = fs::read_dir(store().join(port_key))
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter_map(|e| {
+            let name = e.file_name().to_string_lossy().into_owned();
+            let id = name.strip_suffix(".json")?.to_owned();
+            read_manifest(port_key, &id).filter(|m| m.id == id)
+        })
+        .collect();
+    out.sort_by(|a, b| a.id.cmp(&b.id));
+    out
 }
 
 pub(crate) fn spot_mods(spots: &[crate::elsewhere::Spot], exe: &Path) -> Vec<PathBuf> {
@@ -1163,40 +710,59 @@ pub(crate) fn managed(port: Option<&Port>, game: Option<&Path>) -> Vec<Managed> 
 }
 
 fn job_key(port_key: &str, id: &str) -> String {
-    format!("{port_key}/{id}")
+    crate::dvr_mod_engine::job_key(port_key, id)
 }
 
 pub(crate) fn view(port: Option<&Port>, nvidia: bool) -> View {
     let jobs = JOBS.lock().unwrap().clone();
     let notes = NOTES.lock().unwrap().clone();
     let listed = if port.is_some() {
-        kerosene_installs()
+        kerosene_listing()
     } else {
         Vec::new()
     };
-    let mods = RECIPES
+    let key = port.map(Port::key);
+    let updates = key
+        .as_deref()
+        .map(crate::dvr_mod_engine::cached_updates)
+        .unwrap_or_default();
+    let mods = book::recipes()
         .iter()
         .map(|r| {
-            let families: Vec<Family> = r.plans.iter().map(|p| p.family).collect();
+            let families = r.families();
             let fits = port.is_some_and(|p| families.contains(&p.family))
                 && (!r.nvidia_only || nvidia)
                 && cfg!(windows);
-            let key = port.map(Port::key);
+            let installed = key
+                .as_deref()
+                .and_then(|k| read_manifest(k, &r.id))
+                .or_else(|| port.and_then(|p| found_with(r, p, &listed)));
+            let switchable = port.is_some_and(|p| {
+                installed.as_ref().is_some_and(|m| {
+                    m.tag != "found"
+                        && (m.off
+                            || m.files
+                                .iter()
+                                .any(|f| crate::dvr_mod_engine::parked_path(p, f).is_some()))
+                })
+            });
+            let job = key.as_deref().map(|k| job_key(k, &r.id));
             ModState {
-                id: r.id,
+                id: r.id.clone(),
                 families,
                 nvidia_only: r.nvidia_only,
-                needs: r.needs,
-                tool: r.kind == Kind::Tool,
+                needs: r.needs.first().map(|n| n.id.clone()),
+                tool: r.kind != book::Kind::Files,
                 fits,
-                installed: key
+                installed,
+                job: job.as_ref().and_then(|k| jobs.get(k).cloned()),
+                note: job.as_ref().and_then(|k| notes.get(k).cloned()),
+                progress: job.as_deref().and_then(crate::dvr_mod_engine::progress_of),
+                previous: key
                     .as_deref()
-                    .and_then(|k| read_manifest(k, r.id))
-                    .or_else(|| port.and_then(|p| found_with(r, p, &listed))),
-                job: key
-                    .as_deref()
-                    .and_then(|k| jobs.get(&job_key(k, r.id)).cloned()),
-                note: key.and_then(|k| notes.get(&job_key(&k, r.id)).cloned()),
+                    .and_then(|k| crate::dvr_mod_engine::previous_tag(k, &r.id)),
+                update: updates.iter().find(|u| u.id == r.id).cloned(),
+                switchable,
             }
         })
         .collect();
@@ -1207,45 +773,13 @@ pub(crate) fn view(port: Option<&Port>, nvidia: bool) -> View {
 }
 
 pub(crate) fn start(id: &str, port: Port, remove: bool, ctx: &Ctx) -> Result<(), String> {
-    let recipe = RECIPES
-        .iter()
-        .find(|r| r.id == id)
-        .ok_or_else(|| format!("Unknown mod: {id}"))?;
-    if !remove && !recipe.plans.iter().any(|p| p.family == port.family) {
+    use crate::dvr_mod_engine::{run, Step, Target};
+    let recipe = book::recipe(id).ok_or_else(|| format!("Unknown mod: {id}"))?;
+    if !remove && recipe.plan_for(port.family).is_none() {
         return Err("This mod does not support this port.".into());
     }
-    if read_manifest(&port.key(), recipe.id).is_none() && found_in_place(recipe, &port).is_some() {
-        return Err(msg_str!(
-            "Another tool installed this mod on this port, so DVR leaves it as it is. Change or remove it with that tool."
-        )
-        .into());
-    }
-    let key = job_key(&port.key(), recipe.id);
-    {
-        let mut jobs = JOBS.lock().unwrap();
-        if matches!(jobs.get(&key), Some(Job::Running)) {
-            return Ok(());
-        }
-        jobs.insert(key.clone(), Job::Running);
-    }
-    ctx.request_repaint();
-    let ctx = ctx.clone();
-    std::thread::spawn(move || {
-        let result = if remove {
-            uninstall(recipe, &port)
-        } else {
-            install(recipe, &port)
-        };
-        let job = match result {
-            Ok(()) => Job::Done,
-            Err(error) => Job::Failed {
-                error: crate::report::scrub(&error, &[]),
-            },
-        };
-        JOBS.lock().unwrap().insert(key, job);
-        ctx.request_repaint();
-    });
-    Ok(())
+    let step = if remove { Step::Remove } else { Step::Install };
+    run(Target::Recipe(recipe), port, step, ctx)
 }
 
 fn translation_hints(port: &Port, game: &Path, local: &Path) -> Vec<(PathBuf, String, bool)> {
@@ -1492,24 +1026,30 @@ pub(crate) fn start_arabic(
     Ok(())
 }
 
-#[derive(Deserialize)]
-struct Release {
-    tag_name: String,
+#[derive(Deserialize, Clone, Default, Debug)]
+pub(crate) struct Release {
+    pub tag_name: String,
     #[serde(default)]
-    assets: Vec<Asset>,
+    pub body: Option<String>,
+    #[serde(default)]
+    pub published_at: Option<String>,
+    #[serde(default)]
+    pub assets: Vec<Asset>,
 }
 
-#[derive(Deserialize)]
-struct Asset {
-    name: String,
-    browser_download_url: String,
+#[derive(Deserialize, Clone, Debug)]
+pub(crate) struct Asset {
+    pub name: String,
+    pub browser_download_url: String,
     #[serde(default)]
-    digest: Option<String>,
+    pub digest: Option<String>,
     #[serde(default)]
-    uuid: Option<String>,
+    pub uuid: Option<String>,
+    #[serde(default)]
+    pub size: u64,
 }
 
-fn sources(host: Host, asset: &Asset) -> Vec<String> {
+pub(crate) fn sources(host: &Host, asset: &Asset) -> Vec<String> {
     let mut out = Vec::new();
     if let (Host::Gitea(base, _), Some(id)) = (host, asset.uuid.as_deref()) {
         if !id.is_empty() && id.len() <= 64 && id.chars().all(|c| c.is_ascii_hexdigit() || c == '-')
@@ -1530,56 +1070,93 @@ fn gitea_files_come_straight_from_the_host_first() {
             "https://git.gtahub.st/enma/gta6-arabic/releases/download/v1/GTA6-Arabic.exe".into(),
         digest: None,
         uuid: uuid.map(String::from),
+        size: 0,
     };
-    let gitea = Host::Gitea("https://git.gtahub.st", "enma/gta6-arabic");
+    let gitea = Host::Gitea("https://git.gtahub.st".into(), "enma/gta6-arabic".into());
     assert_eq!(
-        sources(gitea, &asset(Some("0f71e555-36ea-416f-a726-f915938599ca"))),
+        sources(&gitea, &asset(Some("0f71e555-36ea-416f-a726-f915938599ca"))),
         [
             "https://git.gtahub.st/attachments/0f71e555-36ea-416f-a726-f915938599ca",
             "https://git.gtahub.st/enma/gta6-arabic/releases/download/v1/GTA6-Arabic.exe",
         ]
     );
-    assert_eq!(sources(gitea, &asset(Some("../x"))).len(), 1);
-    assert_eq!(sources(gitea, &asset(None)).len(), 1);
+    assert_eq!(sources(&gitea, &asset(Some("../x"))).len(), 1);
+    assert_eq!(sources(&gitea, &asset(None)).len(), 1);
     assert_eq!(
-        sources(Host::GitHub("a/b"), &asset(Some("0f71e555"))).len(),
+        sources(&Host::GitHub("a/b".into()), &asset(Some("0f71e555"))).len(),
         1
     );
 }
 
-fn latest(host: Host) -> Result<Release, String> {
+fn forge_get(url: &str) -> Result<Vec<u8>, String> {
+    match crate::net::agent()
+        .get(url)
+        .set("User-Agent", crate::brand::USER_AGENT)
+        .timeout(Duration::from_secs(60))
+        .call()
+    {
+        Ok(response) => crate::net::capped(response, 4 << 20).map_err(|e| e.to_string()),
+        Err(ureq::Error::Status(404, _)) => Err("norelease".into()),
+        Err(ureq::Error::Status(451, _)) => Err("gone".into()),
+        Err(e) => Err(format!("could not read the release ({e})")),
+    }
+}
+
+fn gitlab_release(body: &[u8]) -> Result<Release, String> {
+    let v: serde_json::Value =
+        serde_json::from_slice(body).map_err(|e| format!("unreadable release ({e})"))?;
+    let text = |value: &serde_json::Value| value.as_str().map(str::to_owned);
+    let tag_name = text(&v["tag_name"]).ok_or("unreadable release")?;
+    let assets = v["assets"]["links"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|link| {
+            Some(Asset {
+                name: text(&link["name"])?,
+                browser_download_url: text(&link["direct_asset_url"])
+                    .or_else(|| text(&link["url"]))?,
+                digest: None,
+                uuid: None,
+                size: 0,
+            })
+        })
+        .collect();
+    Ok(Release {
+        tag_name,
+        body: text(&v["description"]),
+        published_at: text(&v["released_at"]),
+        assets,
+    })
+}
+
+pub(crate) fn latest(host: &Host) -> Result<Release, String> {
     let body = match host {
         Host::GitHub(repo) => crate::github::get(
             &format!("https://api.github.com/repos/{repo}/releases/latest"),
             4 << 20,
         )
         .map_err(|e| match e {
-            crate::github::Error::Limited(_) => {
-                "GitHub is limiting requests from this network: try again later.".to_string()
-            }
+            crate::github::Error::Limited(_) => "limited".to_string(),
+            crate::github::Error::Status(451) => "gone".to_string(),
+            crate::github::Error::Status(404) => "norelease".to_string(),
             crate::github::Error::Status(code) => format!("GitHub answered {code}."),
             other => format!("{other:?}"),
         })?,
         Host::Gitea(base, repo) => {
-            let response = crate::net::agent()
-                .get(&format!("{base}/api/v1/repos/{repo}/releases/latest"))
-                .set("User-Agent", crate::brand::USER_AGENT)
-                .timeout(Duration::from_secs(60))
-                .call()
-                .map_err(|e| format!("could not read the release ({e})"))?;
-            let mut out = Vec::new();
-            response
-                .into_reader()
-                .take(4 << 20)
-                .read_to_end(&mut out)
-                .map_err(|e| e.to_string())?;
-            out
+            forge_get(&format!("{base}/api/v1/repos/{repo}/releases/latest"))?
+        }
+        Host::GitLab(path) => {
+            let id = path.replace('/', "%2F");
+            return gitlab_release(&forge_get(&format!(
+                "https://gitlab.com/api/v4/projects/{id}/releases/permalink/latest"
+            ))?);
         }
     };
     serde_json::from_slice(&body).map_err(|e| format!("unreadable release ({e})"))
 }
 
-fn plain_file_name(name: &str) -> bool {
+pub(crate) fn plain_file_name(name: &str) -> bool {
     !name.is_empty()
         && name.len() <= 200
         && !name.starts_with('.')
@@ -1608,22 +1185,8 @@ fn release_file_names_must_be_plain() {
     }
 }
 
-fn pick<'a>(release: &'a Release, ending: &str) -> Option<&'a Asset> {
-    let want = ending.to_ascii_lowercase();
-    release.assets.iter().find(|a| {
-        let name = a.name.to_ascii_lowercase();
-        if let Some((head, tail)) = want.split_once('*') {
-            name.len() >= head.len() + tail.len() && name.starts_with(head) && name.ends_with(tail)
-        } else if want.contains('-') || want.starts_with('.') {
-            name.ends_with(&want)
-        } else {
-            name == want || name.ends_with(&want)
-        }
-    })
-}
-
-fn expected_sha(
-    host: Host,
+pub(crate) fn expected_sha(
+    host: &Host,
     release: &Release,
     asset: &Asset,
     sums: Option<&str>,
@@ -1635,7 +1198,17 @@ fn expected_sha(
     {
         return Some(d.to_ascii_lowercase());
     }
-    let list = pick(release, sums?)?;
+    let sums = sums?;
+    let list = if sums.contains("{asset}") {
+        let name = sums.replace("{asset}", &asset.name);
+        release
+            .assets
+            .iter()
+            .find(|a| a.name.eq_ignore_ascii_case(&name))?
+    } else {
+        let names: Vec<&str> = release.assets.iter().map(|a| a.name.as_str()).collect();
+        &release.assets[book::pick_index(&names, &[sums.to_owned()], &[], None)?]
+    };
     sources(host, list).iter().find_map(|url| {
         if !from_mod_host(url) {
             return None;
@@ -1652,7 +1225,13 @@ fn expected_sha(
             .take(1 << 20)
             .read_to_string(&mut text)
             .ok()?;
-        sums_lookup(&text, &asset.name)
+        sums_lookup(&text, &asset.name).or_else(|| {
+            let first = text.split_whitespace().next()?;
+            (sums.contains("{asset}")
+                && first.len() == 64
+                && first.chars().all(|c| c.is_ascii_hexdigit()))
+            .then(|| first.to_ascii_lowercase())
+        })
     })
 }
 
@@ -1670,6 +1249,11 @@ fn from_mod_host(url: &str) -> bool {
         "https://github.com/",
         "https://git.gtahub.st/",
         "https://objects.githubusercontent.com/",
+        "https://gitlab.com/",
+        "https://codeberg.org/",
+        "https://git.larpcity.xyz/",
+        "https://codefloe.com/",
+        "https://viper-mods.com/",
     ]
     .iter()
     .any(|host| url.starts_with(host))
@@ -1683,15 +1267,23 @@ fn mod_files_come_only_from_their_hosts() {
     assert!(from_mod_host(
         "https://git.gtahub.st/enma/gta6-arabic/releases/download/v1/x.exe"
     ));
+    assert!(from_mod_host(
+        "https://viper-mods.com/mods/viper_trainer.dll?v=0.2.47"
+    ));
     assert!(!from_mod_host("http://github.com/a/b/x.zip"));
     assert!(!from_mod_host("https://github.com.evil.example/x.zip"));
     assert!(!from_mod_host("https://example.com/x.zip"));
 }
 
-fn download_first(urls: &[String], to: &Path) -> Result<String, String> {
-    let mut failed = String::new();
+pub(crate) fn download_first(
+    urls: &[String],
+    to: &Path,
+    cap: u64,
+    progress: &dyn Fn(u64, Option<u64>),
+) -> Result<String, String> {
+    let mut failed = String::from("no download address");
     for url in urls {
-        match download(url, to) {
+        match download(url, to, cap, progress) {
             Ok(sha) => return Ok(sha),
             Err(error) => failed = error,
         }
@@ -1700,7 +1292,12 @@ fn download_first(urls: &[String], to: &Path) -> Result<String, String> {
     Err(failed)
 }
 
-fn download(url: &str, to: &Path) -> Result<String, String> {
+fn download(
+    url: &str,
+    to: &Path,
+    cap: u64,
+    progress: &dyn Fn(u64, Option<u64>),
+) -> Result<String, String> {
     if !from_mod_host(url) {
         return Err(format!(
             "refused a download from outside the mod's host: {url}"
@@ -1709,14 +1306,22 @@ fn download(url: &str, to: &Path) -> Result<String, String> {
     let response = crate::net::agent()
         .get(url)
         .set("User-Agent", crate::brand::USER_AGENT)
-        .timeout(Duration::from_secs(1800))
+        .timeout(Duration::from_secs(3 * 3600))
         .call()
         .map_err(|e| format!("could not download ({e})"))?;
+    let total = response
+        .header("Content-Length")
+        .and_then(|n| n.trim().parse::<u64>().ok());
+    if total.is_some_and(|t| t > cap) {
+        return Err("the download is larger than expected".into());
+    }
     let mut body = response.into_reader();
     let mut out = File::create(to).map_err(|e| e.to_string())?;
     let mut digest = ring::digest::Context::new(&ring::digest::SHA256);
     let mut buffer = vec![0u8; 1 << 20];
     let mut got = 0u64;
+    let mut shown = 0u64;
+    progress(0, total);
     loop {
         let read = body
             .read(&mut buffer)
@@ -1725,16 +1330,39 @@ fn download(url: &str, to: &Path) -> Result<String, String> {
             break;
         }
         got += read as u64;
-        if got > MAX_DOWNLOAD {
+        if got > cap {
             return Err("the download is larger than expected".into());
         }
         digest.update(&buffer[..read]);
         out.write_all(&buffer[..read]).map_err(|e| e.to_string())?;
+        if got - shown >= 1 << 20 {
+            shown = got;
+            progress(got, total);
+        }
     }
+    out.flush().map_err(|e| e.to_string())?;
+    progress(got, total.or(Some(got)));
     Ok(hex(digest.finish().as_ref()))
 }
 
-fn safe_rel(name: &str) -> Option<PathBuf> {
+pub(crate) fn save(key: &str, installed: Installed) -> Result<(), String> {
+    let path = manifest_path(key, &installed.id);
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+    }
+    let text = serde_json::to_string_pretty(&installed).map_err(|e| e.to_string())?;
+    fs::write(path, text).map_err(|e| e.to_string())
+}
+
+pub(crate) fn ours_elsewhere(port_key: &str, except: &str) -> Vec<PathBuf> {
+    manifests(port_key)
+        .into_iter()
+        .filter(|m| m.id != except)
+        .flat_map(|m| m.files)
+        .collect()
+}
+
+pub(crate) fn safe_rel(name: &str) -> Option<PathBuf> {
     let path = PathBuf::from(name.replace('\\', "/"));
     let mut out = PathBuf::new();
     for part in path.components() {
@@ -1747,380 +1375,7 @@ fn safe_rel(name: &str) -> Option<PathBuf> {
     (!out.as_os_str().is_empty()).then_some(out)
 }
 
-const MAX_EXPANDED: u64 = 1 << 30;
-
-fn entries(zip_path: &Path, strip_top: bool) -> Result<Vec<(String, Vec<u8>)>, String> {
-    entries_within(zip_path, strip_top, MAX_EXPANDED)
-}
-
-fn entries_within(
-    zip_path: &Path,
-    strip_top: bool,
-    cap: u64,
-) -> Result<Vec<(String, Vec<u8>)>, String> {
-    let file = File::open(zip_path).map_err(|e| e.to_string())?;
-    let mut zip = zip::ZipArchive::new(file).map_err(|e| format!("not a zip ({e})"))?;
-    let too_big = || format!("the download expands to more than {} MB", cap >> 20);
-    let mut declared = 0u64;
-    for i in 0..zip.len() {
-        let entry = zip.by_index_raw(i).map_err(|e| e.to_string())?;
-        declared = declared.saturating_add(entry.size());
-        if declared > cap {
-            return Err(too_big());
-        }
-    }
-    let mut left = cap;
-    let mut out = Vec::new();
-    for i in 0..zip.len() {
-        let mut entry = zip.by_index(i).map_err(|e| e.to_string())?;
-        if entry.is_dir() {
-            continue;
-        }
-        let mut name = entry.name().map_err(|e| e.to_string())?.replace('\\', "/");
-        if strip_top {
-            match name.split_once('/') {
-                Some((_, rest)) => name = rest.to_string(),
-                None => continue,
-            }
-        }
-        let mut data = Vec::new();
-        (&mut entry)
-            .take(left + 1)
-            .read_to_end(&mut data)
-            .map_err(|e| e.to_string())?;
-        if data.len() as u64 > left {
-            return Err(too_big());
-        }
-        left -= data.len() as u64;
-        out.push((name, data));
-    }
-    Ok(out)
-}
-
-fn plan_files(
-    recipe: &Recipe,
-    plan: &Plan,
-    port: &Port,
-    archive: &Path,
-    asset_name: &str,
-) -> Result<Vec<(PathBuf, Vec<u8>)>, String> {
-    let mut out = Vec::new();
-    let is_zip = asset_name.to_ascii_lowercase().ends_with(".zip");
-    let zipped = if is_zip {
-        entries(archive, recipe.strip_top)?
-    } else {
-        Vec::new()
-    };
-    for place in plan.places {
-        let base = port
-            .dir(place.dest)
-            .ok_or("The port's folder is not known.")?;
-        match place.take {
-            Take::Raw => {
-                let data = fs::read(archive).map_err(|e| e.to_string())?;
-                out.push((base.join(place.rename.unwrap_or(asset_name)), data));
-            }
-            Take::File(path) => {
-                let (_, data) = zipped
-                    .iter()
-                    .find(|(n, _)| n.eq_ignore_ascii_case(path))
-                    .ok_or_else(|| format!("{path} is missing from the download"))?;
-                let name = place
-                    .rename
-                    .map(str::to_string)
-                    .unwrap_or_else(|| path.rsplit('/').next().unwrap_or(path).to_string());
-                out.push((base.join(name), data.clone()));
-            }
-            Take::Folder(prefix) => {
-                let keep_prefix =
-                    matches!(prefix, "profiles/" | "plugins/" | "scripts/lib/" | "Multi/");
-                let mut any = false;
-                for (name, data) in &zipped {
-                    if !name
-                        .to_ascii_lowercase()
-                        .starts_with(&prefix.to_ascii_lowercase())
-                    {
-                        continue;
-                    }
-                    let rel = if keep_prefix {
-                        name.as_str()
-                    } else {
-                        &name[prefix.len()..]
-                    };
-                    if recipe.id == "modmee"
-                        && !rel.to_ascii_lowercase().starts_with("plugins/modmee")
-                    {
-                        continue;
-                    }
-                    let rel = safe_rel(rel)
-                        .ok_or_else(|| format!("unsafe path in the download: {name}"))?;
-                    out.push((base.join(rel), data.clone()));
-                    any = true;
-                }
-                if !any {
-                    return Err(format!("{prefix} is missing from the download"));
-                }
-            }
-        }
-    }
-    Ok(out)
-}
-
-fn keeps(recipe: &Recipe, path: &Path) -> bool {
-    let name = path
-        .file_name()
-        .unwrap_or_default()
-        .to_string_lossy()
-        .to_ascii_lowercase();
-    match recipe.id {
-        "vise" => name == "vise.ini",
-        "keroseneMulti" => name == "settings.ini",
-        _ => false,
-    }
-}
-
-fn online_conflict(recipe: &Recipe, port: &Port) -> Option<&'static str> {
-    if !ONLINE.contains(&recipe.id) {
-        return None;
-    }
-    let key = port.key();
-    ONLINE.iter().copied().find(|id| {
-        *id != recipe.id
-            && (read_manifest(&key, id).is_some()
-                || RECIPES
-                    .iter()
-                    .find(|r| r.id == *id)
-                    .is_some_and(|r| found_in_place(r, port).is_some()))
-    })
-}
-
-fn ours_elsewhere(port_key: &str, except: &str) -> Vec<PathBuf> {
-    let dir = store().join(port_key);
-    fs::read_dir(dir)
-        .into_iter()
-        .flatten()
-        .filter_map(|e| e.ok())
-        .filter_map(|e| {
-            let name = e.file_name().to_string_lossy().into_owned();
-            let id = name.strip_suffix(".json")?.to_string();
-            (id != except)
-                .then(|| read_manifest(port_key, &id))
-                .flatten()
-        })
-        .flat_map(|m| m.files)
-        .collect()
-}
-
-fn install(recipe: &Recipe, port: &Port) -> Result<(), String> {
-    if !cfg!(windows) {
-        return Err("Mods are installed on Windows only.".into());
-    }
-    let plan = recipe
-        .plans
-        .iter()
-        .find(|p| p.family == port.family)
-        .ok_or("This mod does not support this port.")?;
-    let key = port.key();
-    if read_manifest(&key, recipe.id).is_none() && found_in_place(recipe, port).is_some() {
-        return Err(format!("found:{}", recipe.id));
-    }
-    if let Some(other) = online_conflict(recipe, port) {
-        return Err(format!("online:{other}"));
-    }
-    if let Some(need) = recipe.needs {
-        let have = read_manifest(&key, need).is_some()
-            || RECIPES
-                .iter()
-                .find(|r| r.id == need)
-                .is_some_and(|r| found_in_place(r, port).is_some());
-        if !have {
-            return Err(format!("needs:{need}"));
-        }
-    }
-    let release = latest(recipe.host)?;
-    let asset = pick(&release, plan.asset)
-        .ok_or_else(|| format!("the release {} has no file for this port", release.tag_name))?;
-    if !plain_file_name(&asset.name) {
-        return Err(format!(
-            "the release file {:?} is not a plain file name: nothing was installed",
-            asset.name
-        ));
-    }
-    let expected = expected_sha(recipe.host, &release, asset, recipe.sums);
-    let work = store().join("download");
-    fs::create_dir_all(&work).map_err(|e| e.to_string())?;
-    let archive = work.join(&asset.name);
-    let got = download_first(&sources(recipe.host, asset), &archive)?;
-    if let Some(want) = &expected {
-        if &got != want {
-            let _ = fs::remove_file(&archive);
-            return Err(format!(
-                "the download is not the published one (SHA-256 {got}): nothing was installed"
-            ));
-        }
-    }
-    let previous = read_manifest(&key, recipe.id);
-    if recipe.kind == Kind::Tool {
-        let dir = store().join(&key).join("tools").join(recipe.id);
-        fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-        let tool = dir.join(&asset.name);
-        fs::copy(&archive, &tool).map_err(|e| e.to_string())?;
-        let _ = fs::remove_file(&archive);
-        return save(
-            &key,
-            Installed {
-                id: recipe.id.into(),
-                tag: release.tag_name,
-                sha256: got,
-                verified: expected.is_some(),
-                family: port.family,
-                files: vec![tool.clone()],
-                backups: Vec::new(),
-                tool: Some(tool),
-                off: false,
-                by: None,
-                version: None,
-            },
-        );
-    }
-    let files = plan_files(recipe, plan, port, &archive, &asset.name)?;
-    let _ = fs::remove_file(&archive);
-    let mine: Vec<PathBuf> = previous
-        .as_ref()
-        .map(|m| m.files.clone())
-        .unwrap_or_default();
-    let others = ours_elsewhere(&key, recipe.id);
-    for (path, _) in &files {
-        let name = path
-            .file_name()
-            .unwrap_or_default()
-            .to_string_lossy()
-            .to_ascii_lowercase();
-        if path.exists() && !mine.contains(path) && LOADERS.contains(&name.as_str()) {
-            let owner = if others.contains(path) {
-                "another mod installed by DVR"
-            } else {
-                "another mod"
-            };
-            return Err(format!("conflict:{name}:{owner}"));
-        }
-    }
-    let backup_root = store().join(&key).join("backup").join(recipe.id);
-    let mut backups = previous
-        .as_ref()
-        .map(|m| m.backups.clone())
-        .unwrap_or_default();
-    let mut written = Vec::new();
-    for (path, data) in &files {
-        if path.exists() && keeps(recipe, path) {
-            if mine.contains(path) {
-                written.push(path.clone());
-            }
-            continue;
-        }
-        if path.exists() && !mine.contains(path) {
-            let rel = path
-                .strip_prefix(port.dir(Dest::ExeDir).unwrap_or_default())
-                .map(Path::to_path_buf)
-                .unwrap_or_else(|_| PathBuf::from(path.file_name().unwrap_or_default()));
-            let saved = backup_root.join(rel);
-            if let Some(parent) = saved.parent() {
-                fs::create_dir_all(parent).map_err(|e| e.to_string())?;
-            }
-            fs::copy(path, &saved).map_err(|e| e.to_string())?;
-            backups.push((path.clone(), saved));
-        }
-        if let Some(parent) = path.parent() {
-            fs::create_dir_all(parent)
-                .map_err(|e| format!("could not make {} ({e})", parent.display()))?;
-        }
-        fs::write(path, data).map_err(|e| {
-            format!(
-                "could not write {} ({e}): is the game running?",
-                path.display()
-            )
-        })?;
-        written.push(path.clone());
-    }
-    for old in mine.iter().filter(|p| !written.contains(p)) {
-        let _ = fs::remove_file(old);
-    }
-    if port.family == Family::Darner {
-        darner_mods_on()?;
-    }
-    save(
-        &key,
-        Installed {
-            id: recipe.id.into(),
-            tag: release.tag_name,
-            sha256: got,
-            verified: expected.is_some(),
-            family: port.family,
-            files: written,
-            backups,
-            tool: None,
-            off: false,
-            by: None,
-            version: None,
-        },
-    )
-}
-
-fn save(key: &str, installed: Installed) -> Result<(), String> {
-    let path = manifest_path(key, &installed.id);
-    if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent).map_err(|e| e.to_string())?;
-    }
-    let text = serde_json::to_string_pretty(&installed).map_err(|e| e.to_string())?;
-    fs::write(path, text).map_err(|e| e.to_string())
-}
-
-fn uninstall(recipe: &Recipe, port: &Port) -> Result<(), String> {
-    let key = port.key();
-    let installed = read_manifest(&key, recipe.id).ok_or("Not installed.")?;
-    let dependents: Vec<&str> = RECIPES
-        .iter()
-        .filter(|r| {
-            r.needs == Some(recipe.id)
-                && (read_manifest(&key, r.id).is_some() || found_in_place(r, port).is_some())
-        })
-        .map(|r| r.id)
-        .collect();
-    if let Some(d) = dependents.first() {
-        return Err(format!("needed-by:{d}"));
-    }
-    for file in &installed.files {
-        if file.exists() {
-            fs::remove_file(file).map_err(|e| {
-                format!(
-                    "could not remove {} ({e}): is the game running?",
-                    file.display()
-                )
-            })?;
-        }
-        let mut dir = file.parent();
-        while let Some(d) = dir {
-            if fs::remove_dir(d).is_err() {
-                break;
-            }
-            dir = d.parent();
-        }
-    }
-    for (original, saved) in &installed.backups {
-        if saved.is_file() && !original.exists() {
-            let _ = fs::copy(saved, original);
-        }
-    }
-    let _ = fs::remove_dir_all(store().join(&key).join("backup").join(recipe.id));
-    if let Some(tool) = &installed.tool {
-        if let Some(dir) = tool.parent() {
-            let _ = fs::remove_dir_all(dir);
-        }
-    }
-    fs::remove_file(manifest_path(&key, recipe.id)).map_err(|e| e.to_string())
-}
-
-fn darner_mods_on() -> Result<(), String> {
+pub(crate) fn darner_mods_on() -> Result<(), String> {
     let home = darner_home().ok_or("Darner's folder is not known.")?;
     fs::create_dir_all(&home).map_err(|e| e.to_string())?;
     let file = home.join("darner-settings.txt");
@@ -2142,28 +1397,6 @@ fn darner_mods_on() -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn a_mod_archive_is_expanded_only_up_to_the_cap() {
-        let dir = std::env::temp_dir().join(format!("dvr-mod-cap-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&dir);
-        fs::create_dir_all(&dir).unwrap();
-        let archive = dir.join("mod.zip");
-        let mut writer = zip::ZipWriter::new(File::create(&archive).unwrap());
-        let options = zip::write::SimpleFileOptions::default();
-        for name in ["top/a.dll", "top/b.dll"] {
-            writer.start_file(name, options).unwrap();
-            writer.write_all(&[7u8; 600]).unwrap();
-        }
-        writer.finish().unwrap();
-        let read = entries_within(&archive, true, 2000).unwrap();
-        assert_eq!(read.len(), 2);
-        assert_eq!(read[0].0, "a.dll");
-        assert_eq!(read[1].1.len(), 600);
-        let refused = entries_within(&archive, true, 1000).unwrap_err();
-        assert!(refused.contains("expands to more than"), "{refused}");
-        fs::remove_dir_all(&dir).ok();
-    }
 
     #[test]
     fn families_come_from_the_program() {
@@ -2189,35 +1422,33 @@ mod tests {
     #[test]
     fn larp_root_is_above_bin() {
         let port = Port::from_program(PathBuf::from("C:/Larp/bin/larp.exe")).unwrap();
+        assert_eq!(port.dir(Dest::Mods).unwrap(), PathBuf::from("C:/Larp/mods"));
+        assert_eq!(port.dir(Dest::Exe).unwrap(), PathBuf::from("C:/Larp/bin"));
+        assert_eq!(port.dir(Dest::Vise).unwrap(), PathBuf::from("C:/Larp/bin"));
+        assert_eq!(port.dir(Dest::Root).unwrap(), PathBuf::from("C:/Larp"));
         assert_eq!(
-            port.dir(Dest::LarpMods).unwrap(),
-            PathBuf::from("C:/Larp/mods")
-        );
-        assert_eq!(
-            port.dir(Dest::ExeDir).unwrap(),
-            PathBuf::from("C:/Larp/bin")
-        );
-        assert_eq!(
-            port.dir(Dest::ExeMfg).unwrap(),
+            port.dir(Dest::Mfg).unwrap(),
             PathBuf::from("C:/Larp/bin/mfg")
         );
+        assert_eq!(port.dir(Dest::Game), None);
         let flat = Port::from_program(PathBuf::from("C:/Vodka/vodka.exe")).unwrap();
         assert_eq!(
-            flat.dir(Dest::ExeMods).unwrap(),
+            flat.dir(Dest::Mods).unwrap(),
             PathBuf::from("C:/Vodka/mods")
         );
+        assert_eq!(flat.dir(Dest::Vise).unwrap(), PathBuf::from("C:/Vodka"));
+        assert_eq!(flat.dir(Dest::Reshade).unwrap(), PathBuf::from("C:/Vodka"));
         let americas = Port {
             mods: Some(PathBuf::from("C:/Users/me/AppData/Local/larp/mods")),
             ..flat
         };
         assert_eq!(
-            americas.dir(Dest::ExeMods).unwrap(),
+            americas.dir(Dest::Mods).unwrap(),
             PathBuf::from("C:/Users/me/AppData/Local/larp/mods")
         );
-        assert_eq!(
-            americas.dir(Dest::ExeDir).unwrap(),
-            PathBuf::from("C:/Vodka")
-        );
+        assert_eq!(americas.dir(Dest::Exe).unwrap(), PathBuf::from("C:/Vodka"));
+        let tequila = Port::from_program(PathBuf::from("C:/T/tequila.exe")).unwrap();
+        assert!(tequila.tequila() && !americas.tequila());
     }
 
     #[test]
@@ -2246,52 +1477,33 @@ mod tests {
 
     #[test]
     fn assets_are_matched_by_ending() {
-        let release = Release {
-            tag_name: "v1".into(),
-            assets: vec![
-                Asset {
-                    name: "Kerosene-0.11.0-alpha-SHA256SUMS.txt".into(),
-                    browser_download_url: String::new(),
-                    digest: None,
-                    uuid: None,
-                },
-                Asset {
-                    name: "Kerosene-0.11.0-alpha-larp.zip".into(),
-                    browser_download_url: String::new(),
-                    digest: None,
-                    uuid: None,
-                },
-                Asset {
-                    name: "Kerosene-0.11.0-alpha-victory-darner.zip".into(),
-                    browser_download_url: String::new(),
-                    digest: None,
-                    uuid: None,
-                },
-            ],
+        let names = [
+            "Kerosene-0.11.0-alpha-SHA256SUMS.txt",
+            "Kerosene-0.11.0-alpha-larp.zip",
+            "Kerosene-0.11.0-alpha-victory-darner.zip",
+        ];
+        let pick = |pattern: &str| {
+            names[book::pick_index(&names, &[pattern.to_owned()], &[], None).unwrap()]
         };
+        assert_eq!(pick("-larp.zip"), "Kerosene-0.11.0-alpha-larp.zip");
         assert_eq!(
-            pick(&release, "-larp.zip").unwrap().name,
-            "Kerosene-0.11.0-alpha-larp.zip"
-        );
-        assert_eq!(
-            pick(&release, "-victory-darner.zip").unwrap().name,
+            pick("-victory-darner.zip"),
             "Kerosene-0.11.0-alpha-victory-darner.zip"
         );
         assert_eq!(
-            pick(&release, "-SHA256SUMS.txt").unwrap().name,
+            pick("-SHA256SUMS.txt"),
             "Kerosene-0.11.0-alpha-SHA256SUMS.txt"
         );
-    }
-
-    #[test]
-    fn every_recipe_has_a_plan() {
-        for r in RECIPES {
-            assert!(!r.plans.is_empty(), "{}", r.id);
+        let kerosene = recipe("kerosene");
+        for (family, want) in [
+            (Family::Larp, "Kerosene-0.11.0-alpha-larp.zip"),
+            (Family::Vodka, "Kerosene-0.11.0-alpha-larp.zip"),
+            (Family::Darner, "Kerosene-0.11.0-alpha-victory-darner.zip"),
+        ] {
+            let plan = kerosene.plan_for(family).unwrap();
             assert_eq!(
-                r.kind == Kind::Tool,
-                r.plans.iter().all(|p| p.places.is_empty()),
-                "{}",
-                r.id
+                names[book::pick_index(&names, &plan.asset, &kerosene.skip, None).unwrap()],
+                want
             );
         }
     }
@@ -2314,7 +1526,7 @@ mod tests {
     }
 
     fn recipe(id: &str) -> &'static Recipe {
-        RECIPES.iter().find(|r| r.id == id).unwrap()
+        book::recipe(id).unwrap()
     }
 
     fn found(id: &str, port: &Port) -> Option<Installed> {
@@ -2332,7 +1544,7 @@ mod tests {
     fn each_mod_is_found_by_its_own_marks() {
         let root = scratch("marks");
         let larp = port_at(root.join("Larp").join("bin").join("larp.exe"));
-        for r in RECIPES {
+        for r in book::recipes() {
             assert!(found_with(r, &larp, &[]).is_none(), "{}", r.id);
         }
         put(root.join("Larp/mods/worldsmith.dll"), b"ws");
@@ -2354,6 +1566,13 @@ mod tests {
         let vodka = port_at(root.join("Vodka").join("vodka.exe"));
         put(root.join("Vodka/mods/protagonist-swap.dll"), b"swap");
         assert!(found("protagonistSwap", &vodka).is_some());
+        assert!(found("worldsmith", &vodka).is_none());
+        put(root.join("Vodka/mods/worldsmith.asi"), b"ws");
+        let hit = found("worldsmith", &vodka).expect("VODKA's worldsmith.asi");
+        assert!(!hit.off);
+        put(root.join("Vodka/mods/ViceHook.dll"), b"hook");
+        put(root.join("Vodka/mods/ViceMenu.asi"), b"menu");
+        assert_eq!(found("vicehook", &vodka).unwrap().files.len(), 2);
 
         let _ = fs::remove_dir_all(root);
     }
@@ -2460,6 +1679,21 @@ mod tests {
         put(root.join("Larp/bin/vise_core.dll.disabled"), b"core");
         put(root.join("Larp/bin/xinput1_4.dll"), &vise_loader());
         assert!(found("vise", &larp).unwrap().off, "its core is turned off");
+        let _ = fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn tequilas_disabled_folder_counts_as_off() {
+        let root = scratch("tequila");
+        let tequila = port_at(root.join("Tequila").join("tequila.exe"));
+        put(root.join("Tequila/mods/disabled/worldsmith.asi"), b"ws");
+        let hit = found("worldsmith", &tequila).expect("a mod moved aside is still installed");
+        assert!(hit.off);
+        assert!(hit.files[0].ends_with("disabled/worldsmith.asi"));
+        put(root.join("Tequila/mods/worldsmith.asi"), b"ws");
+        assert!(!found("worldsmith", &tequila).unwrap().off);
+        put(root.join("Tequila/mods/disabled/Kerosene.asi"), b"menu");
+        assert!(found("kerosene", &tequila).unwrap().off);
         let _ = fs::remove_dir_all(root);
     }
 
@@ -2648,12 +1882,6 @@ mod tests {
             !JOBS.lock().unwrap().contains_key(&job),
             "no job was started"
         );
-        if cfg!(windows) {
-            assert_eq!(
-                install(recipe("worldsmith"), &larp).unwrap_err(),
-                "found:worldsmith"
-            );
-        }
         assert_eq!(
             fs::read(root.join("Larp/mods/worldsmith.dll.disabled")).unwrap(),
             b"ws"
@@ -2694,182 +1922,36 @@ mod tests {
     }
 
     #[test]
-    #[ignore]
-    fn real_archives_map_to_the_right_places() {
-        let dir = PathBuf::from(std::env::var("DVR_PROBE").unwrap());
-        let larp = Port::from_program(PathBuf::from("C:/Larp/bin/larp.exe")).unwrap();
-        let vodka = Port::from_program(PathBuf::from("C:/Vodka/vodka.exe")).unwrap();
-        let cases = [
-            ("kerosene", "Kerosene-0.11.0-alpha-larp.zip", &larp),
-            ("kerosene", "Kerosene-0.11.0-alpha-larp.zip", &vodka),
-            ("protagonistSwap", "ProtagonistSwapMod-alpha2.2.zip", &larp),
-            ("protagonistSwap", "ProtagonistSwapMod-alpha2.2.zip", &vodka),
-            ("mfgUnlocker", "mfg.zip", &larp),
-            ("vise", "VISE-Runner-Bundle-0.4.0-windows-x64.zip", &larp),
-            ("modmee", "modmee.zip", &larp),
-        ];
-        for (id, file, port) in cases {
-            let recipe = RECIPES.iter().find(|r| r.id == id).unwrap();
-            let plan = recipe
-                .plans
-                .iter()
-                .find(|p| p.family == port.family)
-                .unwrap();
-            let files = plan_files(recipe, plan, port, &dir.join(file), file).unwrap();
-            println!("== {id} on {:?}: {} files", port.family, files.len());
-            for (path, data) in files.iter().take(6) {
-                println!("   {} ({} bytes)", path.display(), data.len());
-            }
-        }
-    }
-
-    fn zip_at(path: &Path, files: &[(&str, &[u8])]) {
-        use std::io::Write as _;
-        let mut zip = zip::ZipWriter::new(fs::File::create(path).unwrap());
-        for (name, data) in files {
-            if name.ends_with('/') {
-                zip.add_directory(*name, zip::write::SimpleFileOptions::default())
-                    .unwrap();
-            } else {
-                zip.start_file(*name, zip::write::SimpleFileOptions::default())
-                    .unwrap();
-                zip.write_all(data).unwrap();
-            }
-        }
-        zip.finish().unwrap();
-    }
-
-    #[test]
     fn online_mods_pick_their_own_release_file() {
-        let asset = |name: &str| Asset {
-            name: name.into(),
-            browser_download_url: String::new(),
-            digest: None,
-            uuid: None,
-        };
-        let release = Release {
-            tag_name: "p11.197".into(),
-            assets: vec![
-                asset("SHA256SUMS.txt"),
-                asset("SixM-Windows-Launcher.zip"),
-                asset("sixm-server-p11.zip"),
-                asset("sixm-mod-p11.zip"),
-                asset("sixm.dll"),
-            ],
-        };
+        let names = [
+            "SHA256SUMS.txt",
+            "SixM-Windows-Launcher.zip",
+            "sixm-server-p11.zip",
+            "sixm-mod-p11.zip",
+            "sixm.dll",
+        ];
+        let sixm = recipe("sixm");
+        let plan = sixm.plan_for(Family::Larp).unwrap();
         assert_eq!(
-            pick(&release, "sixm-mod-*.zip").unwrap().name,
+            names[book::pick_index(&names, &plan.asset, &sixm.skip, None).unwrap()],
             "sixm-mod-p11.zip"
         );
-        let later = Release {
-            tag_name: "p12.1".into(),
-            assets: vec![asset("sixm-server-p12.zip"), asset("sixm-mod-p12.zip")],
-        };
+        let later = ["sixm-server-p12.zip", "sixm-mod-p12.zip"];
         assert_eq!(
-            pick(&later, "sixm-mod-*.zip").unwrap().name,
+            later[book::pick_index(&later, &plan.asset, &sixm.skip, None).unwrap()],
             "sixm-mod-p12.zip"
         );
-        assert!(pick(&release, "sixm-mod-*.tar").is_none());
-    }
-
-    #[test]
-    fn online_mods_land_beside_the_mods_their_port_loads() {
-        let root = scratch("online");
-        let larp = port_at(root.join("Larp").join("bin").join("larp.exe"));
-        let vodka = port_at(root.join("Vodka").join("vodka.exe"));
-        let sixm = root.join("sixm-mod-p11.zip");
-        zip_at(
-            &sixm,
-            &[
-                ("README.txt", b"r"),
-                ("LICENSE.txt", b"l"),
-                ("host-source.json", b"{}"),
-                ("sixm.dll", b"MZ client"),
-                ("sixm_host.dll", b"MZ host"),
-            ],
-        );
-        let multi = root.join("kerosene-multiplayer-1.1.1.zip");
-        zip_at(
-            &multi,
-            &[
-                ("Multi.asi", b"MZ multi"),
-                ("Multi/", b""),
-                ("Multi/settings.ini", b"enabled=0\n"),
-                ("README.md", b"r"),
-                ("LICENSE", b"l"),
-            ],
-        );
-        let files = |id: &str, port: &Port, archive: &Path| {
-            let r = recipe(id);
-            let plan = r.plans.iter().find(|p| p.family == port.family).unwrap();
-            let name = archive.file_name().unwrap().to_string_lossy().into_owned();
-            let mut got: Vec<PathBuf> = plan_files(r, plan, port, archive, &name)
-                .unwrap()
-                .into_iter()
-                .map(|(path, _)| path)
-                .collect();
-            got.sort();
-            got
-        };
-        let larp_mods = root.join("Larp").join("mods");
-        let vodka_mods = root.join("Vodka").join("mods");
-        assert_eq!(
-            files("sixm", &larp, &sixm),
-            vec![larp_mods.join("sixm.dll"), larp_mods.join("sixm_host.dll")]
-        );
-        assert_eq!(
-            files("sixm", &vodka, &sixm),
-            vec![
-                vodka_mods.join("sixm.dll"),
-                vodka_mods.join("sixm_host.dll")
-            ]
-        );
-        assert_eq!(
-            files("keroseneMulti", &larp, &multi),
-            vec![
-                larp_mods.join("Multi").join("settings.ini"),
-                larp_mods.join("Multi.asi")
-            ]
-        );
-        assert_eq!(
-            files("keroseneMulti", &vodka, &multi),
-            vec![
-                vodka_mods.join("Multi").join("settings.ini"),
-                vodka_mods.join("Multi.asi")
-            ]
-        );
-        assert_eq!(recipe("keroseneMulti").needs, Some("kerosene"));
-        let _ = fs::remove_dir_all(&root);
+        assert!(book::pick_index(&names, &["sixm-mod-*.tar".to_owned()], &[], None).is_none());
     }
 
     #[test]
     fn a_players_own_settings_stay_on_update() {
-        assert!(keeps(
-            recipe("keroseneMulti"),
-            Path::new("C:/L/mods/Multi/settings.ini")
-        ));
-        assert!(keeps(recipe("vise"), Path::new("C:/L/vise.ini")));
-        assert!(!keeps(
-            recipe("keroseneMulti"),
-            Path::new("C:/L/mods/Multi.asi")
-        ));
-        assert!(!keeps(recipe("sixm"), Path::new("C:/L/mods/settings.ini")));
-    }
-
-    #[test]
-    fn one_online_mod_per_port() {
-        let root = scratch("one-online");
-        let larp = port_at(root.join("Larp").join("bin").join("larp.exe"));
-        assert_eq!(online_conflict(recipe("keroseneMulti"), &larp), None);
-        put(root.join("Larp").join("mods").join("sixm.dll"), b"MZ");
-        put(root.join("Larp").join("mods").join("sixm_host.dll"), b"MZ");
-        assert_eq!(
-            online_conflict(recipe("keroseneMulti"), &larp),
-            Some("sixm")
-        );
-        assert_eq!(online_conflict(recipe("sixm"), &larp), None);
-        assert_eq!(online_conflict(recipe("kerosene"), &larp), None);
-        let _ = fs::remove_dir_all(&root);
+        assert!(recipe("keroseneMulti").keeps("C:/L/mods/Multi/settings.ini"));
+        assert!(recipe("vise").keeps("C:/L/vise.ini"));
+        assert!(recipe("vise").keeps(r"C:\L\plugins\vise-menu-settings.json"));
+        assert!(recipe("vicehook").keeps("C:/V/mods/ViceMenu.ini"));
+        assert!(!recipe("keroseneMulti").keeps("C:/L/mods/Multi.asi"));
+        assert!(!recipe("sixm").keeps("C:/L/mods/settings.ini"));
     }
 
     #[cfg(windows)]

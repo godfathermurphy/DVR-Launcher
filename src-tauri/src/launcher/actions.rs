@@ -175,6 +175,23 @@ pub(crate) enum Action {
         id: String,
         repo: String,
     },
+    DvrLibrary {
+        repo: Option<String>,
+    },
+    DvrLibRun {
+        repo: String,
+        source: String,
+        step: crate::dvr_mod_engine::Step,
+        #[serde(default)]
+        direct: Option<crate::dvr_mod_engine::Direct>,
+        #[serde(default)]
+        needs: Option<String>,
+    },
+    DvrModUpdates {
+        repo: String,
+        #[serde(default)]
+        force: bool,
+    },
     DvrArabic {
         step: crate::dvr_mod_install::ArabicStep,
         repo: String,
@@ -1153,6 +1170,34 @@ impl App {
                 })?;
                 crate::dvr_mod_install::start(&id, port, remove, &ctx)?;
                 Value::Null
+            }
+            Action::DvrLibrary { repo } => {
+                let port = match repo {
+                    Some(repo) => self.dvr_port(&repo)?,
+                    None => None,
+                };
+                serde_json::to_value(crate::dvr_mod_engine::library(port.as_ref()))
+                    .map_err(|e| e.to_string())?
+            }
+            Action::DvrLibRun {
+                repo,
+                source,
+                step,
+                direct,
+                needs,
+            } => {
+                let port = self.dvr_port(&repo)?.ok_or_else(|| {
+                    "This port does not load mods the launcher knows how to install.".to_string()
+                })?;
+                let target = crate::dvr_mod_engine::target_for(&source, direct, needs.as_deref())?;
+                crate::dvr_mod_engine::run(target, port, step, &ctx)?;
+                Value::Null
+            }
+            Action::DvrModUpdates { repo, force } => {
+                let port = self
+                    .dvr_port(&repo)?
+                    .ok_or_else(|| "This port does not load mods.".to_string())?;
+                json!(crate::dvr_mod_engine::check_updates(&port, force))
             }
             Action::DvrModOpen { id, repo } => {
                 let port = self

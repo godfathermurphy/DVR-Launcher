@@ -1,0 +1,459 @@
+{
+  "recipes": [
+    {
+      "id": "sixm",
+      "repo": "https://github.com/traidy2222/sixm",
+      "sums": "SHA256SUMS.txt",
+      "online": true,
+      "plans": [
+        {
+          "families": ["larp", "vodka"],
+          "asset": "sixm-mod-*.zip",
+          "places": [
+            { "file": "sixm.dll", "to": "mods" },
+            { "file": "sixm_host.dll", "to": "mods" }
+          ]
+        }
+      ],
+      "marks": [
+        { "look": "mods", "name": "sixm.dll" },
+        { "look": "mods", "name": "sixm_host.dll", "role": "part" }
+      ]
+    },
+    {
+      "id": "keroseneMulti",
+      "repo": "https://github.com/Satanas1275/Kerosene-multiplayer",
+      "online": true,
+      "needs": [{ "id": "kerosene" }],
+      "keep": ["settings.ini"],
+      "plans": [
+        {
+          "families": ["larp", "vodka", "victory", "darner"],
+          "asset": ".zip",
+          "places": [
+            { "file": "Multi.asi", "to": "mods" },
+            { "folder": "Multi/", "to": "mods", "keep_prefix": true }
+          ]
+        }
+      ],
+      "marks": [
+        { "look": "mods", "name": "Multi.asi" },
+        { "look": "mods", "name": "Multi/", "role": "extra" }
+      ]
+    },
+    {
+      "id": "kerosene",
+      "repo": "https://github.com/ACDevkit/Kerosene",
+      "sums": "-SHA256SUMS.txt",
+      "plans": [
+        {
+          "families": ["larp", "vodka"],
+          "asset": "-larp.zip",
+          "places": [
+            { "file": "bin/xinput1_4.dll", "to": "exe" },
+            { "folder": "mods/", "to": "mods" }
+          ]
+        },
+        {
+          "families": ["victory", "darner"],
+          "asset": "-victory-darner.zip",
+          "places": [{ "folder": "mods/", "to": "mods" }]
+        }
+      ],
+      "marks": [
+        { "look": "mods", "name": "Kerosene.asi" },
+        { "look": "mods", "name": "Kerosene/", "role": "extra" }
+      ]
+    },
+    {
+      "id": "worldsmith",
+      "repo": "https://git.gtahub.st/WorldSmith/WorldSmithTrainerVI",
+      "plans": [
+        {
+          "families": ["vodka"],
+          "asset": "worldsmith.asi",
+          "places": [{ "raw": true, "to": "mods", "rename": "worldsmith.asi" }]
+        },
+        {
+          "families": ["larp", "victory", "darner"],
+          "asset": "worldsmith.dll",
+          "places": [{ "raw": true, "to": "mods", "rename": "worldsmith.dll" }]
+        }
+      ],
+      "marks": [
+        { "look": "mods", "name": "worldsmith.dll" },
+        { "look": "mods", "name": "worldsmith.asi" }
+      ]
+    },
+    {
+      "id": "achievements",
+      "repo": "https://github.com/Sumo1433/SumoNoir-Achievements",
+      "plans": [
+        {
+          "families": ["larp", "vodka"],
+          "asset": "Achievements.dll",
+          "places": [{ "raw": true, "to": "mods", "rename": "Achievements.dll" }]
+        }
+      ],
+      "marks": [{ "look": "mods", "name": "Achievements.dll" }]
+    },
+    {
+      "id": "protagonistSwap",
+      "repo": "https://github.com/Sweet-Victory/protagonist-swap-mod",
+      "plans": [
+        {
+          "families": ["larp"],
+          "asset": ".zip",
+          "places": [{ "file": "for-CNF/winmm.dll", "to": "exe" }]
+        },
+        {
+          "families": ["vodka"],
+          "asset": ".zip",
+          "places": [{ "file": "for-VODKA/protagonist-swap.dll", "to": "mods" }]
+        },
+        {
+          "families": ["darner"],
+          "asset": ".zip",
+          "places": [{ "file": "for-Darner/protagonist-swap.dll", "to": "mods" }]
+        }
+      ],
+      "marks": [{ "look": "mods", "name": "protagonist-swap.dll" }]
+    },
+    {
+      "id": "mfgUnlocker",
+      "repo": "https://github.com/dashdogy/MFG-Unlocker",
+      "sums": "SHA256SUMS.txt",
+      "nvidia_only": true,
+      "whiskey": "mfg",
+      "plans": [
+        {
+          "families": ["larp", "vodka"],
+          "asset": ".zip",
+          "places": [{ "file": "MFGUnlocker.dll", "to": "mfg" }]
+        },
+        {
+          "families": ["victory", "darner"],
+          "asset": ".zip",
+          "places": [{ "file": "MFGUnlocker.dll", "to": "mods" }]
+        }
+      ],
+      "marks": [
+        { "look": "mfg", "name": "MFGUnlocker.dll" },
+        { "look": "mfg", "name": "winmm.dll" },
+        { "look": "root", "name": "mfg/MFGUnlocker.dll" },
+        { "look": "mods", "name": "MFGUnlocker.dll" }
+      ]
+    },
+    {
+      "id": "vise",
+      "repo": "https://github.com/letilav0/VISE",
+      "sums": "SHA256SUMS.txt",
+      "strip_top": true,
+      "whiskey": "vise-bundle",
+      "keep": [
+        "vise.ini",
+        "plugins/vise-menu-settings.json",
+        "plugins/vise-mnk.ini",
+        "ViceHook.ini"
+      ],
+      "plans": [
+        {
+          "families": ["larp", "vodka"],
+          "asset": "VISE-Runner-Bundle-*-windows-x64.zip",
+          "places": [
+            { "file": "xinput1_4.dll", "to": "vise" },
+            { "file": "vise_core.dll", "to": "vise" },
+            { "file": "ViceHook.dll", "to": "vise", "optional": true },
+            { "file": "vise-bundle.json", "to": "vise", "optional": true },
+            { "file": "vise.ini", "to": "vise", "optional": true },
+            { "folder": "profiles/", "to": "vise", "keep_prefix": true },
+            { "folder": "plugins/", "to": "vise", "keep_prefix": true },
+            { "folder": "scripts/lib/", "to": "vise", "keep_prefix": true, "optional": true }
+          ]
+        }
+      ],
+      "retire": [{ "to": "vise", "name": "plugins/ViceHook.dll" }],
+      "ini": [
+        {
+          "to": "vise",
+          "file": "ViceHook.ini",
+          "section": "keys",
+          "key": "reload_key",
+          "value": "145",
+          "when": "ViceHook.dll"
+        }
+      ],
+      "marks": [
+        { "look": "exe", "name": "vise_core.dll", "role": "part" },
+        { "look": "exe", "name": ".vise-install-manifest.json", "role": "part" },
+        { "look": "exe", "name": "xinput1_4.dll", "inside": "vise_core.dll" }
+      ]
+    },
+    {
+      "id": "vicehook",
+      "repo": "https://github.com/0x000NULL/vicehook",
+      "sums": "{asset}.sha256",
+      "newest_only": true,
+      "skip": ["loader"],
+      "keep": ["ViceMenu.ini", "ViceHook.ini"],
+      "plans": [
+        {
+          "families": ["larp", "vodka", "victory", "darner"],
+          "asset": "ViceHook-*-windows-x64.zip",
+          "places": [
+            { "file": "bin/ViceHook.dll", "to": "mods" },
+            { "file": "bin/ViceMenu.asi", "to": "mods" }
+          ]
+        }
+      ],
+      "marks": [
+        { "look": "mods", "name": "ViceHook.dll" },
+        { "look": "mods", "name": "ViceMenu.asi", "role": "part" }
+      ]
+    },
+    {
+      "id": "modmee",
+      "repo": "https://github.com/Modmee/modmee-character-editor",
+      "needs": [{ "id": "vise" }],
+      "plans": [
+        {
+          "families": ["larp", "vodka"],
+          "asset": ".zip",
+          "places": [
+            { "folder": "plugins/", "to": "vise", "keep_prefix": true, "only": "plugins/modmee" }
+          ]
+        }
+      ],
+      "marks": [
+        { "look": "vise", "name": "plugins/modmee.asi" },
+        { "look": "vise", "name": "plugins/disabled/modmee.asi", "role": "parked" },
+        { "look": "vise", "name": "plugins/.disabled/modmee.asi", "role": "parked" },
+        { "look": "vise", "name": "plugins/modmee_core/", "role": "extra" }
+      ]
+    },
+    {
+      "id": "viceEmotes",
+      "repo": "https://github.com/skicarver522/VI-Emotes",
+      "skip": ["hotfix"],
+      "needs": [{ "id": "vise", "min": "0.6.2" }],
+      "port_min": { "vodka": "0.7.6" },
+      "keep": ["vi_emotes.json"],
+      "plans": [
+        {
+          "families": ["vodka", "larp"],
+          "asset": "VI-Emotes-v*.zip",
+          "places": [
+            { "folder": "plugins/", "to": "vise", "keep_prefix": true },
+            { "folder": "scripts/", "to": "vise", "keep_prefix": true },
+            { "folder": "ui/", "to": "vise", "keep_prefix": true, "optional": true }
+          ]
+        }
+      ],
+      "marks": [
+        { "look": "vise", "name": "plugins/vi-emotes-pose.asi" },
+        { "look": "vise", "name": "plugins/.disabled/vi-emotes-pose.asi", "role": "parked" },
+        { "look": "vise", "name": "scripts/vi_emotes.luau", "role": "part" }
+      ]
+    },
+    {
+      "id": "viper",
+      "repo": "https://github.com/viper-community/viper",
+      "plans": [
+        {
+          "families": ["larp", "vodka", "victory", "darner"],
+          "asset": "viper_asi.dll",
+          "places": [
+            { "raw": true, "to": "mods", "rename": "viper_asi.dll" },
+            { "raw": true, "to": "viper", "sub": "core", "rename": "viper_asi.dll" },
+            { "raw": true, "asset": "viper_core.dll", "to": "viper", "sub": "core", "rename": "viper_core.dll" },
+            {
+              "raw": true,
+              "asset": "viper_hotload.dll",
+              "to": "viper",
+              "sub": "mods",
+              "rename": "viper_hotload.dll",
+              "optional": true
+            }
+          ]
+        }
+      ],
+      "marks": [{ "look": "mods", "name": "viper_asi.dll" }]
+    },
+    {
+      "id": "scripthookvi",
+      "repo": "https://github.com/nanoeray/ScriptHookVI",
+      "keep": ["ScriptHookVI.ini"],
+      "plans": [
+        {
+          "families": ["larp"],
+          "asset": "ScriptHookVI-v*.zip",
+          "places": [
+            { "file": "ScriptHookVI.dll", "to": "game" },
+            { "folder": "mods/", "to": "game", "keep_prefix": true },
+            { "file": "winmm/winmm.dll", "to": "exe" }
+          ]
+        },
+        {
+          "families": ["darner"],
+          "asset": "ScriptHookVI-v*.zip",
+          "places": [
+            { "file": "ScriptHookVI.dll", "to": "game" },
+            { "folder": "mods/", "to": "game", "keep_prefix": true },
+            { "file": "xinput1_4.dll", "to": "game" }
+          ]
+        }
+      ],
+      "marks": [{ "look": "game", "name": "ScriptHookVI.dll" }]
+    },
+    {
+      "id": "menyoo",
+      "repo": "https://github.com/joeplenty/menyoo-dx12",
+      "sums": "SHA256SUMS.txt",
+      "strip_top": true,
+      "keep": ["menyooConfig.ini", "keybinds.ini"],
+      "skip": ["online"],
+      "plans": [
+        {
+          "families": ["larp", "vodka", "victory", "darner"],
+          "asset": "Menyoo-DX12-v*-Windows-x64.zip",
+          "places": [
+            { "file": "bins/trainer/dxgi.dll", "to": "mods", "rename": "MenyooDX12.dll" },
+            { "folder": "menyooStuff/", "to": "mods", "keep_prefix": true }
+          ]
+        }
+      ],
+      "marks": [
+        { "look": "mods", "name": "MenyooDX12.dll" },
+        { "look": "mods", "name": "menyooStuff/", "role": "extra" }
+      ]
+    },
+    {
+      "id": "viUltrawide",
+      "repo": "https://github.com/outcome/VI-Ultrawide",
+      "plans": [
+        {
+          "families": ["larp", "victory", "darner"],
+          "asset": "dxgi.dll",
+          "places": [{ "raw": true, "to": "exe", "rename": "dxgi.dll" }]
+        }
+      ]
+    },
+    {
+      "id": "hdrLarp",
+      "repo": "https://github.com/sov87/hdr-larp",
+      "needs": [{ "id": "reshade" }],
+      "plans": [
+        {
+          "families": ["larp", "vodka", "victory", "darner"],
+          "asset": "larp-hdr.addon64",
+          "places": [{ "raw": true, "to": "reshade", "rename": "larp-hdr.addon64" }]
+        }
+      ],
+      "marks": [{ "look": "reshade", "name": "larp-hdr.addon64" }]
+    },
+    {
+      "id": "larpRtUltra",
+      "repo": "https://github.com/sov87/larp-rt-ultra",
+      "needs": [{ "id": "reshade" }],
+      "plans": [
+        {
+          "families": ["larp", "vodka", "victory", "darner"],
+          "asset": "larp-rt-ultra.addon64",
+          "places": [{ "raw": true, "to": "reshade", "rename": "larp-rt-ultra.addon64" }]
+        }
+      ],
+      "marks": [{ "look": "reshade", "name": "larp-rt-ultra.addon64" }]
+    },
+    {
+      "id": "truekeys",
+      "repo": "https://github.com/FiveNine/truekeys",
+      "kind": "installer",
+      "plans": [
+        { "families": ["larp", "vodka", "victory", "darner"], "asset": "truekeys-*-windows.zip" }
+      ],
+      "run": {
+        "file": "truekeys-installer.exe",
+        "args": ["--install", "{game}"],
+        "family_args": { "vodka": ["--vodka"] },
+        "uninstall": ["--uninstall", "{game}"]
+      }
+    },
+    {
+      "id": "dlssUnlocked",
+      "repo": "https://github.com/ShyVortex/dlss-unlocked",
+      "kind": "installer",
+      "plans": [
+        { "families": ["larp", "vodka", "victory", "darner"], "asset": "dlss-unlocked-setup-*.exe" }
+      ],
+      "run": {
+        "args": ["/DIR={exe}"],
+        "uninstall_file": "{exe}/unins000.exe",
+        "slots": ["dxgi.dll"]
+      }
+    },
+    {
+      "id": "tetn5Arabic",
+      "repo": "https://github.com/Tetn5/GTA6-Arabic",
+      "kind": "installer",
+      "plans": [{ "families": ["larp", "vodka"], "asset": "GTA6-Arabic-v*.zip" }],
+      "run": { "file": "Setup_Arabic.bat" }
+    },
+    {
+      "id": "bbcMods",
+      "repo": "https://github.com/fxceless/bbc-mods",
+      "kind": "tool",
+      "plans": [{ "families": ["larp", "vodka"], "asset": "BBC-Mod-Manager.exe" }]
+    },
+    {
+      "id": "enmaArabic",
+      "repo": "https://git.gtahub.st/enma/gta6-arabic",
+      "sums": "CHECKSUMS.txt",
+      "kind": "tool",
+      "plans": [{ "families": ["larp", "vodka"], "asset": ".exe" }]
+    },
+    {
+      "id": "larpTrainer",
+      "repo": "https://github.com/Yoshi-233/larp-trainer",
+      "kind": "tool",
+      "plans": [{ "families": ["larp"], "asset": "larp-trainer.exe" }]
+    },
+    {
+      "id": "controllerIcons",
+      "repo": "https://github.com/thyaguster/gta-vi-controller-icons-mod",
+      "sums": "SHA256SUMS.txt",
+      "kind": "tool",
+      "plans": [
+        { "families": ["larp", "darner"], "asset": "GTA_VI_Button_Icons_Installer.exe" }
+      ]
+    }
+  ],
+  "blocked": [
+    { "repo": "https://github.com/ultimatejeeves/vodka-tube", "why": "patch_exe" },
+    { "repo": "https://github.com/drkm9743/gta6-live-radio", "why": "patch_exe" },
+    { "repo": "https://github.com/tomk134/vodka-reflex2-framewarp-public", "why": "patch_exe" },
+    { "repo": "https://github.com/lungenkrebs/vodka-reflex2-xess", "why": "patch_exe" },
+    { "repo": "https://github.com/ChuangHoward902/gta6-fov-wheel", "why": "patch_exe" },
+    { "repo": "https://github.com/therealencryptedstudios/project-scorpion-radio-stations", "why": "patch_exe" },
+    { "repo": "https://git.gtahub.st/durg/Photo-Studio-PLUS", "why": "build" },
+    { "repo": "https://github.com/rorodev6/Xbox-Radio-Modding", "why": "build" },
+    { "repo": "https://github.com/SylveonaMx/Leonida-Custom-Radio", "why": "platform" },
+    { "repo": "https://github.com/dazacode/keystone", "why": "app" },
+    { "repo": "https://github.com/dazacode/vi-menu", "why": "app" },
+    { "repo": "https://vicemods6.com/mods/seiko/octane-vice-city-edition", "why": "app" }
+  ],
+  "gone": [
+    "https://github.com/larpcity/larp",
+    "https://github.com/sebbeeee/foxhound",
+    "https://github.com/lobomfz/VIctory-xmem",
+    "https://github.com/ReTerryDavis/ReVIctory",
+    "https://github.com/tyr0nsur/Darner",
+    "https://github.com/VGLALALA/ReVictory-RDNA3",
+    "https://github.com/claytonblythe/Native-Victory-macOS",
+    "https://github.com/Itsbatt/victory-unified",
+    "https://github.com/ByBogdy/victory-bogdy",
+    "https://github.com/DexNom/VIctory",
+    "https://github.com/trustno1-coder/VIctory-NVIDIA",
+    "https://github.com/stellarr-studio/kelvaroq",
+    "https://github.com/modpapi/scripthook-vi"
+  ]
+}
