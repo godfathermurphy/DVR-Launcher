@@ -81,6 +81,8 @@ export default {
     subtitle: "Modlar: {preset} · {count}",
     signInTitle: "Modlarla oynamak için giriş yapın",
     signInBody: "{build}, {preset} ön ayarıyla oynanır. Vice Mods VI'a giriş yapın, sonra yeniden Oyna'ya basın.",
+    signInHelp: "Vice Mods VI'ın içinden giriş yap ve açtığı tarayıcı sekmesinde bitir; o sekme girişi bu bilgisayardaki uygulamaya geri verir. Tarayıcı “Vice Mods VI açılsın mı?” diye sorarsa Aç'ı seç: siteden ya da DVR'dan gelen bir mod uygulamaya böyle ulaşır.",
+    signInStore: "Vice Mods VI girişini kaydedemedi: Windows onu Kimlik Bilgileri Yöneticisi'ne kaydetmeyi reddetti (hata {code}), bu yüzden uygulama giriş ekranında kalıyor. Bu DVR'da değil, Vice Mods VI'ın içinde oluyor. Uygulamayı kapat, yeniden aç ve tekrar giriş yap; sürerse Vice Mods VI ekibine bildir.",
     alwaysAllow: "Vice Mods VI, VILauncher'dan bir derleme başlatmadan önce sorar. Bunu atlamak için Vice Mods VI › Ayarlar › Oyun kurulumları'nda VILauncher'dan her zaman izin ver seçeneğini açın.",
     ownSavesOneDrive: "Modlu oyun kendi kayıtlarını tutar, çünkü DVR Launcher klasörü OneDrive'da.",
     ownSavesLink: "Modlu oyun kendi kayıtlarını tutar, çünkü DVR Launcher klasörü bir klasör bağlantısından geçiyor.",

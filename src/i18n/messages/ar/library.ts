@@ -78,6 +78,8 @@ export default {
     subtitle: "المودات: {preset} · {count}",
     signInTitle: "سجّل دخولك عشان تلعب بالمودات",
     signInBody: "{build} يلعب ببريسيت {preset}. سجّل دخولك في Vice Mods VI، وبعدين اضغط العب مرة ثانية.",
+    signInHelp: "سجّل دخولك من داخل Vice Mods VI وكمّل في صفحة المتصفح اللي يفتحها؛ هالصفحة ترجّع الدخول للبرنامج على نفس الجهاز. وإذا سألك المتصفح «فتح Vice Mods VI؟» اختر فتح: بهالطريقة يوصل المود من الموقع أو من DVR للبرنامج.",
+    signInStore: "Vice Mods VI ما قدر يحفظ دخولك: ويندوز رفض يخزّنه في مدير بيانات الاعتماد (خطأ {code})، عشان كذا يوقف البرنامج على شاشة تسجيل الدخول. المشكلة داخل Vice Mods VI مو في DVR. سكّر البرنامج وافتحه من جديد وسجّل دخولك مرة ثانية، وإذا تكررت بلّغ فريق Vice Mods VI.",
     alwaysAllow: "Vice Mods VI يسألك قبل ما يشغّل بيلد من اللانشر. عشان تتخطى السؤال، شغّل Always allow from VILauncher في Vice Mods VI › Settings › Game installs.",
     ownSavesOneDrive: "اللعب بالمودات له حفظاته الخاصة لأن مجلد DVR Launcher داخل OneDrive.",
     ownSavesLink: "اللعب بالمودات له حفظاته الخاصة لأن مجلد DVR Launcher يمر عبر رابط مجلد.",

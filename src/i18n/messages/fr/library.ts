@@ -87,6 +87,8 @@ export default {
     subtitle: "Mods : {preset} · {count}",
     signInTitle: "Connectez-vous pour jouer avec des mods",
     signInBody: "{build} se lance avec le préréglage {preset}. Connectez-vous à Vice Mods VI, puis appuyez de nouveau sur Jouer.",
+    signInHelp: "Connecte-toi dans Vice Mods VI et termine dans l'onglet du navigateur qu'il ouvre ; cet onglet rend la connexion à l'appli sur ce PC. Si le navigateur demande « Ouvrir Vice Mods VI ? », choisis Ouvrir : c'est ainsi qu'un mod du site ou de DVR arrive dans l'appli.",
+    signInStore: "Vice Mods VI n'a pas pu garder ta connexion : Windows a refusé de l'enregistrer dans le Gestionnaire d'identification (erreur {code}), donc l'appli reste sur son écran de connexion. Cela se passe dans Vice Mods VI, pas dans DVR. Ferme l'appli, rouvre-la et reconnecte-toi ; si ça continue, signale-le à l'équipe de Vice Mods VI.",
     alwaysAllow: "Vice Mods VI demande avant de lancer une build depuis VILauncher. Pour passer cette étape, activez Toujours autoriser depuis VILauncher dans Vice Mods VI › Paramètres › Installations du jeu.",
     ownSavesOneDrive: "Le jeu avec mods garde ses propres sauvegardes, car le dossier de DVR Launcher est dans OneDrive.",
     ownSavesLink: "Le jeu avec mods garde ses propres sauvegardes, car le dossier de DVR Launcher passe par un lien de dossier.",

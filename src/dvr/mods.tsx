@@ -8,12 +8,14 @@ import { useShallow } from "zustand/react/shallow"
 import { useLocale, useT } from "@/i18n"
 import { act, inTauri, openLink } from "@/lib/api"
 import { allProjects, run, useStore } from "@/lib/store"
-import type { AutoTuneView, DvrDest, DvrDirect, DvrFamily, DvrJob, DvrLibMod, DvrLibStep, DvrLibView, DvrManaged, DvrModState, DvrModsView, DvrPreview, DvrProgress, DvrUpdate, GraphicsFit, ReshadeLook } from "@/lib/types"
+import type { AutoTuneView, DvrDest, DvrFamily, DvrJob, DvrLibMod, DvrLibStep, DvrLibView, DvrManaged, DvrMenuKey, DvrModState, DvrModsView, DvrPreview, DvrProgress, DvrUpdate, GraphicsFit, ReshadeLook } from "@/lib/types"
 import { BeautyButton } from "./best-settings"
 import { BrandMark, GitHubMark, isGitHub } from "./brands"
 import { cn } from "@/lib/utils"
 import { usePlayed } from "./parts"
 import { matchesTerms, modBlurb, modHaystack, type ModTexts, searchTerms, urlKey, useModTexts } from "@/i18n/mod-texts"
+import type { CatalogMod } from "./catalog-types"
+import { ModPage } from "./mod-page"
 
 type Tab = "arabic" | "menus" | "graphics" | "story" | "tools" | "online" | "manager" | "library"
 type DescKey = "enmaArabic" | "tetn5" | "muarrab" | "kerosene" | "menyoo" | "worldsmith" | "achievements" | "larpTrainer" | "hdrLarp" | "controllerIcons" | "protagonistSwap" | "modmee" | "openInteriors" | "vise" | "mfgUnlocker" | "sixm" | "coop4" | "viceLink" | "keroseneMulti"
@@ -67,8 +69,6 @@ const TABS: { id: Tab; icon: typeof Puzzle }[] = [
   { id: "library", icon: BookOpen },
 ]
 
-interface InstallHint { id: string; recipe: boolean; blocked: string | null; gone: boolean; host: boolean }
-interface CatalogMod { id: string; keys?: string[]; name: string; summary: string; category: string; kind: string; version: string | null; license: string | null; repo: string; trust: string; checked: boolean; adult?: boolean; works?: string[]; updated?: string | null; needs?: string | null; direct?: DvrDirect | null; install?: InstallHint | null }
 
 export function libraryId(repo: string) {
   const id = ("lib-" + urlKey(repo).replace(/[^a-z0-9]+/g, "-")).slice(0, 120)
@@ -76,6 +76,8 @@ export function libraryId(repo: string) {
 }
 
 const NEED_NAMES: Record<string, string> = { vise: "VISE", vicehook: "ViceHook", viper: "VIper", reshade: "ReShade", kerosene: "Kerosene", scripthookvi: "ScriptHook VI" }
+const VM6_DOWNLOAD = "https://vicemods6.com/download"
+const NO_FILES = ["norelease", "noasset", "nothing", "family", "archive", "nohost", "gone"]
 const BLOCKED = ["patch_exe", "build", "platform", "app"] as const
 const PLAIN_ERRORS = ["norelease", "family", "nothing", "unsafe", "archive", "limited", "nvidia", "game", "switch", "rollback", "windows"] as const
 
@@ -214,6 +216,46 @@ function blockedText(t: ReturnType<typeof useT>, why: string) {
   return (BLOCKED as readonly string[]).includes(why) ? t(`dvr.modsHub.lib.blocked.${why as (typeof BLOCKED)[number]}`) : t("dvr.modsHub.lib.blocked.app")
 }
 
+function Vm6Button({ m, primary }: { m: CatalogMod; primary: boolean }) {
+  const t = useT()
+  const windows = useStore((s) => s.snap?.brand.platform === "windows")
+  const [said, setSaid] = useState<string | null>(null)
+  const vm6 = m.vm6
+  if (!vm6) return null
+  const go = () => {
+    setSaid(null)
+    void act<"sent" | "installing" | "missing">({ type: "vice_mods_install_mod", owner: vm6.owner, slug: vm6.slug })
+      .then((answer) => {
+        if (answer === "missing") {
+          openLink(VM6_DOWNLOAD)
+          openLink(vm6.page)
+        }
+        setSaid(answer === "sent" ? t("dvr.modsHub.lib.vm6Sent") : answer === "installing" ? t("dvr.modsHub.lib.vm6Installing") : t("dvr.modsHub.lib.vm6Missing"))
+      })
+      .catch((error) => setSaid(String(error)))
+  }
+  return (
+    <div className="space-y-1.5">
+      <button
+        type="button"
+        disabled={!windows}
+        onClick={go}
+        className={cn("flex w-full items-center justify-center gap-2 rounded-xl px-3 text-center text-[13px] leading-tight disabled:opacity-40", primary ? "dvr-primary min-h-9 py-2 font-semibold" : "min-h-8 border border-white/10 py-1.5 text-fg-2 hover:bg-white/[0.06]")}
+      >
+        <Download className="size-4 shrink-0" />
+        {primary ? t("dvr.modsHub.lib.viaVm6") : t("dvr.modsHub.lib.viaVm6Alt")}
+      </button>
+      {primary && <p className="text-[11.5px] leading-relaxed text-fg-4">{t("dvr.modsHub.lib.viaVm6Hint")}</p>}
+      {!windows && <p className="text-[11.5px] text-fg-4">{t("dvr.modsHub.reason.windows")}</p>}
+      {said && (
+        <p role="status" className="text-[11.5px] text-fg-3" dir="auto">
+          {said}
+        </p>
+      )}
+    </div>
+  )
+}
+
 function LibraryAction({ m, state, repo, refresh }: { m: CatalogMod; state: DvrLibMod | undefined; repo: string | null; refresh: () => Promise<void> }) {
   const t = useT()
   const windows = useStore((s) => s.snap?.brand.platform === "windows")
@@ -222,11 +264,23 @@ function LibraryAction({ m, state, repo, refresh }: { m: CatalogMod; state: DvrL
   const go = (step: DvrLibStep) => {
     if (!repo) return
     setSure(false)
-    void run({ type: "dvr_lib_run", repo, source: m.repo, step, direct: m.direct ?? null, needs: m.needs ?? null }).then(() => refresh())
+    void run({ type: "dvr_lib_run", repo, source: m.repo, step, direct: m.direct ?? null, needs: m.needs ?? null, deps: m.deps ?? [] }).then(() => refresh())
   }
   const job: DvrJob | null = state?.job ?? null
   const installed = state?.installed ?? null
   const found = installed?.tag === "found"
+  const vm6 = !!m.vm6
+  const direct = !hint || (hint.host && !hint.gone && !hint.blocked)
+  const failed = job?.state === "failed" ? job.error : null
+  const code = failed?.split(":")[0] ?? ""
+  if (vm6 && !direct && !installed)
+    return (
+      <div className="mt-3 space-y-2">
+        {hint?.gone && <p className="text-[11.5px] text-fg-4">{t("dvr.modsHub.lib.gone")}</p>}
+        {hint?.blocked && <p className="text-[11.5px] text-fg-4">{blockedText(t, hint.blocked)}</p>}
+        <Vm6Button m={m} primary />
+      </div>
+    )
   if (hint?.gone) return <p className="mt-3 rounded-lg bg-[#ff6b7a]/10 px-3 py-2 text-[12px] text-[#ffb3bb]">{t("dvr.modsHub.lib.gone")}</p>
   if (hint?.blocked) return <p className="mt-3 rounded-lg bg-white/[0.05] px-3 py-2 text-[12px] text-fg-3">{blockedText(t, hint.blocked)}</p>
   if (hint && !hint.host) return <p className="mt-3 rounded-lg bg-white/[0.05] px-3 py-2 text-[12px] text-fg-3">{t("dvr.modsHub.lib.nohost")}</p>
@@ -234,7 +288,16 @@ function LibraryAction({ m, state, repo, refresh }: { m: CatalogMod; state: DvrL
   if (job?.state === "ready") return <div className="mt-3"><PreviewPanel preview={job.preview} onConfirm={() => go("confirm")} onCancel={() => go("cancel")} /></div>
   return (
     <div className="mt-3 space-y-2">
-      {job?.state === "failed" && <p className="text-[12px] text-[#ff9aa4]" dir="auto">{errorText(t, job.error)}</p>}
+      {failed && <p className="text-[12px] text-[#ff9aa4]" dir="auto">{errorText(t, failed)}</p>}
+      {code === "conflict" && repo && (
+        <div className="space-y-1">
+          <button type="button" onClick={() => go("replace")} className="flex h-8 w-full items-center justify-center gap-2 rounded-xl border border-[#f2b33d]/40 text-[12.5px] text-[#f6cf7f] hover:bg-[#f2b33d]/10">
+            <RefreshCw className="size-3.5" />
+            {t("dvr.modsHub.lib.replace")}
+          </button>
+          <p className="text-[11.5px] text-fg-4">{t("dvr.modsHub.lib.replaceHint")}</p>
+        </div>
+      )}
       {installed && (found ? (
         <p className="text-[12px] text-fg-3">{installed.by ? t("dvr.modsHub.managedBy", { tool: installed.by }) : t("dvr.modsHub.managedElsewhere")}</p>
       ) : (
@@ -248,9 +311,38 @@ function LibraryAction({ m, state, repo, refresh }: { m: CatalogMod; state: DvrL
           <Download className="size-4" />{job?.state === "failed" ? t("dvr.modsHub.lib.retry") : t("dvr.modsHub.lib.install")}
         </button>
       )}
+      {!installed && vm6 && <p className="text-[11.5px] text-[#8fe9c5]">{t("dvr.modsHub.lib.fromAuthor")}</p>}
       {!installed && !windows && <p className="text-[11.5px] text-fg-4">{t("dvr.modsHub.reason.windows")}</p>}
       {!installed && windows && !repo && <p className="text-[11.5px] text-fg-4">{t("dvr.modsHub.reason.noPort")}</p>}
+      {!installed && vm6 && <Vm6Button m={m} primary={NO_FILES.includes(code)} />}
     </div>
+  )
+}
+
+function keyLabel(t: ReturnType<typeof useT>, key: string) {
+  if (key === "NEXT") return t("dvr.modsHub.menuKeys.pageDown")
+  if (key === "PRIOR") return t("dvr.modsHub.menuKeys.pageUp")
+  return key
+}
+
+function MenuKeys() {
+  const t = useT()
+  const lib = useLibrary()
+  const menus: DvrMenuKey[] = lib.view?.menus ?? []
+  if (menus.length === 0) return null
+  return (
+    <section className="mb-4 rounded-2xl border border-white/[0.07] bg-white/[0.025] px-4 py-3">
+      <h3 className="text-[13px] font-semibold text-fg">{t("dvr.modsHub.menuKeys.title")}</h3>
+      <ul className="mt-1.5 space-y-1 text-[12.5px] text-fg-2">
+        {menus.map((menu) => (
+          <li key={menu.name} className="flex flex-wrap items-center gap-x-2">
+            <span>{t("dvr.modsHub.menuKeys.line", { name: menu.name, key: keyLabel(t, menu.key) })}</span>
+            {menu.moved_from && <span className="text-fg-4">{t("dvr.modsHub.menuKeys.moved", { old: keyLabel(t, menu.moved_from) })}</span>}
+            {menu.clash && <span className="text-[#f6cf7f]">{t("dvr.modsHub.menuKeys.clash", { other: menu.clash })}</span>}
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }
 
@@ -287,7 +379,7 @@ async function loadModImages(repos: string[]) {
   }
 }
 
-function ModArt({ repo, name }: { repo: string; name: string }) {
+function ModArt({ repo, name, thumb, hidden }: { repo: string; name: string; thumb?: string | null; hidden?: boolean }) {
   const key = imageRepo(repo).toLowerCase()
   const banner = useModImages((s) => s.banners[key] ?? null)
   const forged = useModImages((s) => s.faces[key] ?? null)
@@ -295,9 +387,14 @@ function ModArt({ repo, name }: { repo: string; name: string }) {
   const [faceIn, setFaceIn] = useState(false)
   const owner = /^https?:\/\/(www\.)?github\.com\/([\w.-]+)\//i.exec(repo)?.[2]
   const face = owner ? `https://avatars.githubusercontent.com/${owner}?s=160` : forged
+  const [thumbBroken, setThumbBroken] = useState(false)
   return (
     <div className="relative h-[112px] shrink-0 overflow-hidden bg-[linear-gradient(160deg,rgb(var(--dvr-accent-2-rgb)/0.35),#120a19)]">
-      {banner && !broken ? (
+      {hidden ? (
+        <div className="absolute inset-0 grid place-items-center"><Puzzle className="size-8 text-white/30" /></div>
+      ) : thumb && !thumbBroken ? (
+        <img src={thumb} alt="" draggable={false} decoding="async" loading="lazy" referrerPolicy="no-referrer" onError={() => setThumbBroken(true)} className="absolute inset-0 size-full object-cover" />
+      ) : banner && !broken ? (
         <img src={banner} alt="" draggable={false} decoding="async" onError={() => setBroken(true)} className="absolute inset-0 size-full object-cover" />
       ) : face ? (
         <>
@@ -350,6 +447,7 @@ function Library() {
   const lib = useLibrary()
   const [cat, setCat] = useState<Cat | "adult">("all")
   const [query, setQuery] = useState("")
+  const [open, setOpen] = useState<string | null>(null)
   const [grown, setGrown] = useState(() => localStorage.getItem(ADULT_KEY) === "1")
   const confirmAge = () => {
     localStorage.setItem(ADULT_KEY, "1")
@@ -380,10 +478,25 @@ function Library() {
     const terms = searchTerms(query)
     return pool.filter((m) => (cat === "all" || inAdult || m.category === cat) && matchesTerms(haystacks.get(m.id) ?? "", terms))
   }, [pool, cat, inAdult, query, haystacks])
+  const opened = open ? everything.find((m) => m.id === open) : undefined
+  const stateOf = (m: CatalogMod) => lib.view?.mods.find((s) => s.id === (m.install?.id ?? libraryId(m.repo)))
+  const catName = (c: string) => ((CATS as readonly string[]).includes(c) ? t(`dvr.modsHub.library.${CAT_NAME[c as Cat]}`) : c)
   if (failed && !all) return <p className="py-10 text-center text-[13px] text-fg-3">{t("dvr.modsHub.library.failed")}</p>
   if (!all) return <p className="py-10 text-center text-[13px] text-fg-3">{t("dvr.modsHub.library.loading")}</p>
+  if (opened)
+    return (
+      <ModPage
+        mod={opened}
+        grown={grown}
+        blurb={<Blurb mod={opened} texts={texts} />}
+        category={catName(opened.category)}
+        action={<LibraryAction m={opened} state={stateOf(opened)} repo={lib.repo} refresh={lib.refresh} />}
+        onBack={() => setOpen(null)}
+      />
+    )
   return (
     <>
+      <MenuKeys />
       <p className="mb-4 max-w-[760px] text-[13px] leading-relaxed text-fg-3">{t("dvr.modsHub.library.lead", { count: list.length })}</p>
       <div className="mb-4 flex flex-wrap items-center gap-1.5">
         {CATS.filter((c) => c === "all" || counts[c]).map((c) => (
@@ -417,13 +530,28 @@ function Library() {
       {!gated && shown.length === 0 && <p className="py-10 text-center text-[13px] text-fg-3">{t("dvr.modsHub.library.none")}</p>}
       <div className="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-3">
         {shown.map((m) => (
-          <div key={m.id} className="flex flex-col overflow-hidden rounded-2xl border border-white/[0.07] bg-white/[0.025]">
-            <ModArt repo={m.repo} name={m.name} />
+          <div
+            key={m.id}
+            role="button"
+            tabIndex={0}
+            aria-label={t("dvr.modsHub.page.open", { name: m.name })}
+            onClick={(e) => {
+              if (!(e.target as HTMLElement).closest("button, a, input, summary")) setOpen(m.id)
+            }}
+            onKeyDown={(e) => {
+              if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
+                e.preventDefault()
+                setOpen(m.id)
+              }
+            }}
+            className="flex cursor-pointer flex-col overflow-hidden rounded-2xl border border-white/[0.07] bg-white/[0.025] transition hover:border-white/[0.14] focus-visible:border-[var(--dvr-accent)] focus-visible:outline-none"
+          >
+            <ModArt repo={m.repo} name={m.name} thumb={m.vm6?.thumb} hidden={!!m.adult && !grown} />
             <div className="flex flex-1 flex-col p-4 pt-3">
             <div className="flex items-start gap-3">
               <div className="min-w-0 flex-1">
                 <div className="truncate text-[15px] font-semibold" dir="ltr">{m.name}</div>
-                <div className="mt-0.5 truncate text-[11.5px] text-fg-4" dir="ltr">{m.repo.replace(/^https:\/\/(www\.)?github\.com\//, "")}</div>
+                <div className="mt-0.5 truncate text-[11.5px] text-fg-4" dir="ltr">{m.vm6 && !/^https:\/\/(www\.)?(github\.com|gitlab\.com)\//.test(m.repo) ? m.vm6.author : m.repo.replace(/^https:\/\/(www\.)?github\.com\//, "")}</div>
               </div>
               <span className={cn("shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-bold", TRUST_TONE[m.trust] ?? TRUST_TONE.D)} title={t("dvr.modsHub.library.trustHint")}>{t("dvr.modsHub.library.trust", { grade: m.trust })}</span>
               <button type="button" onClick={() => openLink(m.repo)} title={t("dvr.modsHub.lib.source")} aria-label={t("dvr.modsHub.lib.source")} className="grid size-6 shrink-0 place-items-center rounded-md text-fg-4 hover:bg-white/[0.07] hover:text-fg">
@@ -438,11 +566,21 @@ function Library() {
               {dayOf(m.updated, locale) && <span className="rounded bg-white/[0.06] px-1.5 py-0.5">{t("dvr.modsHub.library.updated", { date: dayOf(m.updated, locale) ?? "" })}</span>}
               {m.checked && <span className="inline-flex items-center gap-1 rounded bg-[#35d49a]/10 px-1.5 py-0.5 text-[#8fe9c5]"><ShieldCheck className="size-3" />{t("dvr.modsHub.library.checked")}</span>}
               {m.adult && <span className="rounded bg-[#ff5d8f]/15 px-1.5 py-0.5 font-semibold text-[#ffb3c9]">18+</span>}
+              {(m.deps ?? []).filter((d) => d.toLowerCase() !== (m.needs ?? "").toLowerCase()).map((d) => (
+                <span key={d} className="rounded bg-[#f2b33d]/15 px-1.5 py-0.5 text-[#f6cf7f]">{t("dvr.modsHub.library.needs", { name: needName(t, d) })}</span>
+              ))}
+              {m.vm6 && m.vm6.downloads > 0 && (
+                <span className="inline-flex items-center gap-1 rounded bg-white/[0.06] px-1.5 py-0.5" title={t("dvr.modsHub.page.downloads")}><Download className="size-3" />{new Intl.NumberFormat(locale, { notation: "compact" }).format(m.vm6.downloads)}</span>
+              )}
+              {m.vm6?.rating != null && m.vm6.ratings > 0 && (
+                <span className="inline-flex items-center gap-1 rounded bg-white/[0.06] px-1.5 py-0.5" title={t("dvr.modsHub.page.rating")}><Star className="size-3 fill-current text-[#f6cf7f]" />{m.vm6.rating.toLocaleString(locale, { maximumFractionDigits: 1 })}</span>
+              )}
+              {m.vm6 && <span className="rounded bg-white/[0.06] px-1.5 py-0.5">{t("dvr.modsHub.library.fromVm6")}</span>}
             </div>
             {m.works && m.works.length > 0 && (
               <p className="mt-2 text-[11.5px] text-[#8fe9c5]" dir="auto">{t("dvr.modsHub.library.worksOn", { ports: m.works.join(" · ") })}</p>
             )}
-            <LibraryAction m={m} state={lib.view?.mods.find((s) => s.id === (m.install?.id ?? libraryId(m.repo)))} repo={lib.repo} refresh={lib.refresh} />
+            <LibraryAction m={m} state={stateOf(m)} repo={lib.repo} refresh={lib.refresh} />
             </div>
           </div>
         ))}
@@ -519,7 +657,7 @@ function errorText(t: ReturnType<typeof useT>, error: string) {
   const [code, first = "", second = ""] = error.split(":")
   switch (code) {
     case "conflict":
-      return t("dvr.modsHub.err.conflict", { file: first })
+      return second ? t("dvr.modsHub.err.conflictOwned", { file: first, owner: needName(t, second) }) : t("dvr.modsHub.err.conflict", { file: first })
     case "needs":
       if (first === "reshade") return t("dvr.modsHub.err.needsReshade")
       return second ? t("dvr.modsHub.err.needsMin", { name: needName(t, first), version: second }) : t("dvr.modsHub.err.needs", { name: needName(t, first) })
@@ -675,6 +813,15 @@ function InstallBar({ m, state, repo, latest, refresh }: { m: Mod; state: DvrMod
         </div>
       )}
       {failed && <p className="text-[12px] text-[#ff9aa4]" dir="auto">{errorText(t, failed)}</p>}
+      {failed?.startsWith("conflict:") && repo && (
+        <div className="space-y-1">
+          <button type="button" onClick={() => goLib("replace")} className="flex h-8 w-full items-center justify-center gap-2 rounded-xl border border-[#f2b33d]/40 text-[12.5px] text-[#f6cf7f] hover:bg-[#f2b33d]/10">
+            <RefreshCw className="size-3.5" />
+            {t("dvr.modsHub.lib.replace")}
+          </button>
+          <p className="text-[11.5px] text-fg-4">{t("dvr.modsHub.lib.replaceHint")}</p>
+        </div>
+      )}
       {!state.fits && !installed && <p className="text-[12px] text-[#f6cf7f]">{reason}</p>}
       {state.update && installed && !found && <UpdateNotes update={state.update} />}
       {ready && <PreviewPanel preview={ready} onConfirm={() => goLib("confirm")} onCancel={() => goLib("cancel")} />}
@@ -1010,6 +1157,7 @@ export function DvrMods() {
           ) : (
             <>
               {tab === "online" && <PlayTogether />}
+              {tab === "menus" && <MenuKeys />}
               <ManagedElsewhere groups={view?.managed ?? []} />
               <div className="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-3">
                 {tab === "graphics" && <LookForYourPc />}

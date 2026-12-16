@@ -106,6 +106,7 @@ export function mockViceMods(param: string | null, platform: string, install: bo
     download_page: "https://vicemods6.com/download",
     state: step === "not_linked" ? "ready" : step,
     builds: builds.map((b) => mockViceModsBuild(b.repo, b.name, param, platform)).filter((b): b is ViceModsBuild => !!b),
+    sign_in_store_error: step === "signed_out" ? 8 : null,
   }
   if (!view.available) return { ...view, installed: false, version: null, offer: null, state: "missing", builds: [] }
   if (which === "failed") return { ...view, install: { state: "failed", error: "The downloaded Vice Mods VI setup does not match its published SHA-256 checksum, so it was not started." } }

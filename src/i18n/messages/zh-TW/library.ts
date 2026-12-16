@@ -81,6 +81,8 @@ export default {
     subtitle: "模組：{preset} · {count}",
     signInTitle: "登入後即可帶模組遊玩",
     signInBody: "{build} 使用「{preset}」預設執行。請登入 Vice Mods VI，然後再次點選「開始遊戲」。",
+    signInHelp: "請在 Vice Mods VI 裡登入，並在它開啟的瀏覽器分頁中完成；那個分頁會把登入交還給這台電腦上的應用程式。如果瀏覽器詢問「要開啟 Vice Mods VI 嗎？」，請選擇開啟：網站或 DVR 中的模組就是這樣傳到應用程式裡的。",
+    signInStore: "Vice Mods VI 無法儲存你的登入：Windows 拒絕把它存進認證管理員（錯誤 {code}），所以應用程式一直停在登入畫面。這發生在 Vice Mods VI 內部，而不是 DVR。請關閉應用程式，重新開啟並再登入一次；如果仍然如此，請告訴 Vice Mods VI 團隊。",
     alwaysAllow: "Vice Mods VI 在啟動來自 VILauncher 的版本前會先詢問。若要略過，請在 Vice Mods VI › 設定 › 遊戲安裝中開啟「一律允許來自 VILauncher」。",
     ownSavesOneDrive: "帶模組遊玩會使用獨立的存檔，因為 DVR Launcher 的資料夾位於 OneDrive 中。",
     ownSavesLink: "帶模組遊玩會使用獨立的存檔，因為 DVR Launcher 的資料夾經過了資料夾連結。",
