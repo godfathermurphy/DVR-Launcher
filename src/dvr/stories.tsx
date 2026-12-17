@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { ArchiveRestore, BookCopy, Check, Copy, Download, FilePlus2, Gamepad2, Loader2, MoreHorizontal, Pencil, Play, Share2, Trash2, Users } from "lucide-react"
+import { ArchiveRestore, BookCopy, Check, Copy, Download, FilePlus2, Gamepad2, Loader2, MoreHorizontal, Pencil, Play, Share2, ShieldCheck, Trash2, Users } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Dialog } from "@/components/ui/dialog"
@@ -222,7 +222,8 @@ export function StoriesCard({ repo }: { repo: string }) {
       }
     >
       <p className="mb-1 text-[12.5px] leading-relaxed text-fg-3">{t("dvr.stories.lead")}</p>
-      <p className="mb-3 flex items-start gap-1.5 text-[12px] leading-relaxed text-fg-3"><Users className="mt-0.5 size-3.5 shrink-0" />{t("dvr.stories.honest")}</p>
+      <p className="mb-1 flex items-start gap-1.5 text-[12px] leading-relaxed text-fg-3"><Users className="mt-0.5 size-3.5 shrink-0" />{t("dvr.stories.honest")}</p>
+      <p className="mb-3 flex items-start gap-1.5 text-[12px] leading-relaxed text-fg-3"><ShieldCheck className="mt-0.5 size-3.5 shrink-0" />{t("dvr.stories.launchers")}</p>
       {editing?.kind === "new" && (
         <div className="mb-3 rounded-xl border border-[rgb(var(--dvr-accent-rgb)/0.35)] bg-[rgb(var(--dvr-accent-rgb)/0.06)] px-3 py-2.5">
           <div className="text-[12.5px] text-fg-2">{editing.from === "mine" ? t("dvr.stories.newCopy") : editing.from === "fresh" ? t("dvr.stories.newFresh") : t("dvr.stories.copyOf")}</div>

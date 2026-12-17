@@ -1627,6 +1627,7 @@ export default {
     title: "Historie",
     lead: "Trzymaj osobne historie obok własnej, do kooperacji albo zapisu znajomego. DVR wstawia wybraną historię na jedno Play i przywraca twoją, gdy gra się zamknie.",
     honest: "Każda gra uruchamia własną kopię historii. Misja liczy się temu, kto ukończy ją we własnej grze.",
+    launchers: "Uruchamiaj przez Play w DVR, aby twoja własna historia była bezpieczna. Mody uruchamiane z własnych launcherów omijają tę ochronę.",
     mine: "Moja historia",
     mineLine: "Twoje własne zapisy, takie jakie są",
     mineAside: "Odłożona na bok, póki inna historia jest w grze",

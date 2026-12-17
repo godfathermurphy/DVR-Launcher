@@ -1627,6 +1627,7 @@ export default {
     title: "Geschichten",
     lead: "Behalte getrennte Geschichten neben deiner eigenen, für Koop oder den Spielstand eines Freundes. DVR legt die gewählte Geschichte für ein Play bereit und legt deine zurück, wenn das Spiel geschlossen wird.",
     honest: "Jedes Spiel führt seine eigene Kopie der Geschichte. Eine Mission zählt für den, der sie in seinem eigenen Spiel abschließt.",
+    launchers: "Starte über Play in DVR, damit deine eigene Geschichte sicher bleibt. Mods, die über ihre eigenen Launcher starten, umgehen diesen Schutz.",
     mine: "Meine Geschichte",
     mineLine: "Deine eigenen Spielstände, so wie sie sind",
     mineAside: "Beiseitegelegt, solange eine andere Geschichte im Spiel ist",

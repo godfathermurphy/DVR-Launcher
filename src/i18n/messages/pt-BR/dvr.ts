@@ -1627,6 +1627,7 @@ export default {
     title: "Histórias",
     lead: "Mantenha histórias separadas ao lado da sua, para o cooperativo ou o save de um amigo. O DVR coloca a história escolhida no lugar por um Play e devolve a sua quando o jogo fecha.",
     honest: "Cada jogo roda a própria cópia da história. Uma missão conta para quem a termina no próprio jogo.",
+    launchers: "Comece pelo Play do DVR para manter a sua própria história segura. Mods abertos pelos próprios launchers pulam essa proteção.",
     mine: "Minha história",
     mineLine: "Seus próprios saves, como estão",
     mineAside: "Guardada de lado enquanto outra história está no jogo",

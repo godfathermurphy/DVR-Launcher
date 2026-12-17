@@ -3622,13 +3622,7 @@ impl App {
             self.start(&ctx, p.clone(), Kind::Play(saves::LaunchSave::Continue));
             json!({ "next": "started" })
         } else {
-            let coop = self.coop_mods(&p.repo);
-            let stories = crate::stories::list(&save_import::stories_root(&p.repo));
-            if coop.is_empty() && stories.is_empty() {
-                json!({ "next": "saves" })
-            } else {
-                json!({ "next": "story", "coop": coop })
-            }
+            save_step(self.coop_mods(&p.repo))
         }
     }
 
@@ -3888,6 +3882,14 @@ fn saves_list(project: &Project) -> Value {
     })
 }
 
+fn save_step(coop: Vec<Value>) -> Value {
+    if coop.is_empty() {
+        json!({ "next": "saves" })
+    } else {
+        json!({ "next": "story", "coop": coop })
+    }
+}
+
 fn story_error(error: std::io::Error) -> String {
     let reason = crate::save_fs::plain(&error);
     msg!("The story could not be changed: {reason}")
@@ -3946,6 +3948,25 @@ pub(super) fn stop_play(job: &Arc<Mutex<Job>>) {
                 }
             });
         }
+    }
+}
+
+#[cfg(test)]
+mod story_step_tests {
+    use super::save_step;
+    use serde_json::json;
+
+    #[test]
+    fn play_asks_which_story_only_when_an_online_or_co_op_mod_is_on() {
+        assert_eq!(save_step(Vec::new()), json!({ "next": "saves" }));
+        let coop = vec![
+            json!({ "id": "sixm", "name": "SixM" }),
+            json!({ "id": "lib-github-com-tadikwa-twinport", "name": "TwinPort" }),
+        ];
+        assert_eq!(
+            save_step(coop.clone()),
+            json!({ "next": "story", "coop": coop })
+        );
     }
 }
 

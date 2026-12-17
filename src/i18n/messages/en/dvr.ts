@@ -1296,6 +1296,7 @@ export default {
     title: "Stories",
     lead: "Keep separate stories next to your own, for co-op or a friend's save. DVR puts the story you pick in place for one Play and puts yours back when the game closes.",
     honest: "Each game runs its own copy of the story. A mission counts for whoever finishes it in their own game.",
+    launchers: "Start from DVR's Play to keep My story safe. Mods started from their own launchers skip this protection.",
     mine: "My story",
     mineLine: "Your own saves, as they are",
     mineAside: "Kept aside while another story is in the game",

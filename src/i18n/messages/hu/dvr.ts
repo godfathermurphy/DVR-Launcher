@@ -1627,6 +1627,7 @@ export default {
     title: "Történetek",
     lead: "Tarts külön történeteket a sajátod mellett, kooperatív játékhoz vagy egy barátod mentéséhez. A DVR a választott történetet egy Play idejére a helyére teszi, és a játék bezárásakor visszateszi a tiédet.",
     honest: "Minden játék a történet saját példányát futtatja. Egy küldetés annak számít, aki a saját játékában fejezi be.",
+    launchers: "Indítsd a DVR Play gombjáról, hogy a saját történeted biztonságban maradjon. A saját indítójukról induló modok kikerülik ezt a védelmet.",
     mine: "Saját történetem",
     mineLine: "A saját mentéseid, úgy, ahogy vannak",
     mineAside: "Félretéve, amíg egy másik történet van a játékban",

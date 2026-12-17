@@ -30,6 +30,7 @@ it("shows the newest save of a story and picks the last played story first", () 
 it.each(LOCALES)("tells the truth about co-op and where to pick Jason or Lucia in %s", (locale) => {
   setLocale(locale)
   expect(t("dvr.stories.honest").length).toBeGreaterThan(20)
+  expect(t("dvr.stories.launchers")).toContain("Play")
   expect(t("dvr.stories.pick.jasonLucia")).toContain("F11")
   expect(t("dvr.stories.pick.lead", { mods: "Vice Link" })).toContain("Vice Link")
   expect(t("dvr.modsHub.desc.coop4")).toContain("0.7.3")

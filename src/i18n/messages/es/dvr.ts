@@ -1627,6 +1627,7 @@ export default {
     title: "Historias",
     lead: "Guarda historias aparte junto a la tuya, para el cooperativo o la partida de un amigo. DVR pone la historia que elijas para un Play y devuelve la tuya cuando se cierra el juego.",
     honest: "Cada juego ejecuta su propia copia de la historia. Una misión cuenta para quien la termina en su propio juego.",
+    launchers: "Inicia desde Play en DVR para mantener a salvo tu propia historia. Los mods que se inician desde sus propios lanzadores se saltan esta protección.",
     mine: "Mi historia",
     mineLine: "Tus propias partidas, tal como están",
     mineAside: "Guardada aparte mientras otra historia está en el juego",

@@ -920,6 +920,7 @@ function PlayTogether() {
     <section className="mb-4 rounded-2xl border border-white/[0.08] bg-white/[0.03] p-4">
       <h3 className="font-display text-[16px] font-bold">{t("dvr.modsHub.together.title")}</h3>
       <p className="mt-1 text-[12.5px] text-fg-3">{t("dvr.modsHub.together.lead")}</p>
+      <p className="mt-1 text-[12.5px] text-fg-3">{t("dvr.stories.launchers")}</p>
       <div className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-3">
         {TOGETHER.map((id) => (
           <div key={id} className="rounded-xl bg-white/[0.03] p-3">

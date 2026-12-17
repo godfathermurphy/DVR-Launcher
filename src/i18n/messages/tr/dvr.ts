@@ -1627,6 +1627,7 @@ export default {
     title: "Hikâyeler",
     lead: "Kendi hikâyenizin yanında ayrı hikâyeler tutun; ortak oyun ya da bir arkadaşın kaydı için. DVR seçtiğiniz hikâyeyi bir Play için yerine koyar ve oyun kapanınca sizinkini geri koyar.",
     honest: "Her oyun hikâyenin kendi kopyasını çalıştırır. Bir görev, onu kendi oyununda bitiren kişi için sayılır.",
+    launchers: "Kendi hikâyenizi güvende tutmak için DVR'daki Play ile başlatın. Kendi başlatıcılarından açılan modlar bu korumayı atlar.",
     mine: "Hikâyem",
     mineLine: "Kendi kayıtlarınız, olduğu gibi",
     mineAside: "Başka bir hikâye oyundayken kenarda tutuluyor",
