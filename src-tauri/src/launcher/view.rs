@@ -549,6 +549,7 @@ pub(crate) struct LogView {
     pub(crate) from: usize,
     pub(crate) lines: Vec<String>,
     pub(crate) omitted: usize,
+    pub(crate) head: Vec<String>,
 }
 
 pub(crate) fn stage_kind(stage: &str) -> &'static str {
@@ -860,15 +861,16 @@ impl App {
                 from: 0,
                 lines: Vec::new(),
                 omitted: 0,
+                head: Vec::new(),
             };
         };
         let j = job.lock().unwrap();
-        let start = from.max(j.omitted_log_lines);
-        let skip = start - j.omitted_log_lines;
+        let page = crate::log_keep::page(&j.log_head, j.omitted_log_lines, &j.log, from);
         LogView {
-            from: start,
-            lines: j.log.iter().skip(skip).cloned().collect(),
-            omitted: j.omitted_log_lines,
+            from: page.from,
+            lines: page.lines,
+            omitted: page.omitted,
+            head: page.head,
         }
     }
 
@@ -877,7 +879,10 @@ impl App {
             Some(repo) => self.project_job(repo),
             None => Some(&self.job),
         }
-        .map(|job| job.lock().unwrap().log.join("\n"))
+        .map(|job| {
+            let j = job.lock().unwrap();
+            crate::log_keep::joined(&j.log_head, j.omitted_log_lines, &j.log).join("\n")
+        })
         .unwrap_or_default()
     }
 

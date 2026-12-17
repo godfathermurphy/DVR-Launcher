@@ -14,6 +14,11 @@ vi.mock("@/lib/store", () => ({
   useJob: () => null,
 }))
 vi.mock("@/features/dialogs/trust-dialog", () => ({ requestInstall: vi.fn() }))
+const perf = vi.hoisted(() => ({ view: null as null | { test: { phase: string; cancel: boolean } | null } }))
+vi.mock("@/dvr/perf-store", () => ({
+  loadPerf: async () => perf.view,
+  testRunning: (view: typeof perf.view) => view?.test?.phase === "running" && !view.test.cancel,
+}))
 vi.mock("./update-button", () => ({ UpdateButton: () => null }))
 vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }) }))
 vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => {} })
@@ -25,6 +30,24 @@ const port = (cache_from: unknown[]) => ({ repo: "larpcity/larp", name: "LarpCit
 beforeEach(() => {
   state.open.mockClear()
   state.run.mockClear()
+  perf.view = null
+})
+
+it("shows the frame test step before Play and plays once it was seen", async () => {
+  state.snap = { job: { running: false }, list: { items: [port([])] }, custom: [] }
+  perf.view = { test: { phase: "running", cancel: false } }
+  expect(await startPlay("larpcity/larp")).toBe(true)
+  expect(state.open).toHaveBeenCalledWith({ kind: "perf", repo: "larpcity/larp" })
+  expect(state.run).not.toHaveBeenCalled()
+  await startPlay("larpcity/larp", { cacheAsked: true, perfAsked: true })
+  expect(state.run).toHaveBeenCalledWith({ type: "play", repo: "larpcity/larp" })
+  state.run.mockClear()
+  perf.view = { test: { phase: "found", cancel: false } }
+  await startPlay("larpcity/larp")
+  expect(state.run).toHaveBeenCalledTimes(1)
+  perf.view = { test: { phase: "running", cancel: true } }
+  await startPlay("larpcity/larp")
+  expect(state.run).toHaveBeenCalledTimes(2)
 })
 
 it("asks about a found shader cache before the first play", async () => {

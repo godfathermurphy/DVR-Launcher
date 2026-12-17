@@ -42,6 +42,19 @@
 - On Vodka and the larp ports, which load their mods folder themselves, a mod's extra loader file is no longer installed, so two mods no longer fight over xinput1_4.dll. ViceHook is kept once, newest first. Where a port really needs a loader file another mod owns, DVR names that mod and can replace it with a backup.
 - Menus no longer share a key: ViceMenu moves off F4 where Kerosene uses it, and each port shows which key opens which menu.
 
+### Which mod drops my frames
+- After every session DVR reads the port's frame lines from the whole session, keeps only the open world (menus and loading screens are left out) and saves the time, port version, a fingerprint of the game settings and DVR's switches, the mods that were on with their versions, and the plain files in the mods folder with their size and checksum. The home screen shows a short result line, and Sessions lists every session with its numbers.
+- A session counts once it has about 2 minutes in the open world. It is compared with the last good session on the same port version and settings; when the frame rate falls more than 15%, a card names the mods added, updated or switched on since then, or says plainly that no mod changed and the cause may be outside the game, a driver, the area or a mod's own menu.
+- A drop inside one session is found with its start, for example 24.6 fps for the first minutes and 17.7 after, and the card says that an option changed in a mod's own menu (WorldSmith, for example) is the likely cause, because DVR cannot see it.
+- Test it finds the mod over the next sessions, never during one: before Play DVR switches half of the suspects off through the mod engine, or parks plain files it does not manage in a folder beside mods with the move written down first, asks for about 3 minutes in the open world without mod menus, narrows down, names the mod and puts everything back. The player picks whether to keep it off. The step shows before every Play, Stop the test puts everything back, and after a crash DVR finishes the job at the next Play or start.
+- The session summary counts the frames that waited for a new shader over the whole session; the count read only the newest lines before and missed colored log lines.
+
+### The start of a session stays in the log
+- DVR's log of a job keeps the first 400 lines of the session (preload, mods loading and the start of play) with the newest lines, and marks how many lines were left out between them. Paging in the Activity tab, copy and export keep the same line numbers.
+
+### ViceHook and VISE's menu
+- With VISE's menu and ViceHook both installed, opening VISE's menu with Insert also reloaded every plugin. DVR moves ViceHook's reload key to Pause in ViceHook.ini when Insert is DVR's automatic choice, keeps a key the player set by hand, and shows the reload key in the menu keys list.
+
 ## 0.1.18
 
 ### Settings each port actually reads

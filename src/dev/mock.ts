@@ -3,6 +3,7 @@ import type { ControlsFamily, ControlsKind, ControlsView } from "@/lib/types"
 import { BUILD_NOW, mockCommunity, mockSessions, mockShare } from "./mock-bench"
 import { MOCK_NO_LOADER, mockChoosePreset, mockViceMods, mockViceModsBuild } from "./mock-vicemods"
 import { mockBackUp, mockSaveBackups, mockSavePicture, mockSaveRename, mockSaveRestore, mockSaveSlots, mockTransferImport, mockTransferScan, mockWgsImport, mockWgsScan } from "./mock-saves"
+import { mockPerfStep, mockPerfView } from "./mock-perf"
 import { mockCoop, mockStories, mockStoryCreate, mockStoryDelete, mockStoryExport, mockStoryImport, mockStoryPlayed, mockStoryPreview, mockStoryRename } from "./mock-stories"
 import type { FoundBuild, LarpSettingsView, GameOffer } from "@/lib/types"
 import type { Action, ActivityFeed, AutoTuneView, CacheSource, CacheWay, LarpOption, AddonView, ReshadeLook, ReshadePackage, ReshadeView, AgentEvent, AgentEventsView, DevToolView, DownloadFile, DvrFamily, DvrModState, DvrModsView, DvrRuntime, DvrRuntimes, Graphics, HarnessScenarios, HarnessSummary, JobProgress, LinkProbe, LogView, MacRunner, MacRunnerChoice, Project, ProjectVersions, ResponsibilityId, Snapshot, StageKind, StorageView, SwitchGuide, UpdateNotes } from "@/lib/types"
@@ -1125,6 +1126,10 @@ async function act(a: Action): Promise<unknown> {
         ...(a.type === "share_apply" ? { setup: "1765900000000" } : {}),
       }
     }
+    case "perf_check":
+      return mockPerfView(a.repo)
+    case "perf_test":
+      return mockPerfStep(a.repo, a.step)
     case "share_setups":
     case "share_setup_save":
     case "share_setup_delete":
@@ -1319,7 +1324,7 @@ async function act(a: Action): Promise<unknown> {
     case "dvr_mod_open":
       break
     case "dvr_library":
-      return { family: "larp", reshade: false, game: true, mods: [], menus: [{ name: "ViceMenu", key: "F3", moved_from: "F4", clash: null }, { name: "Kerosene", key: "F4", moved_from: null, clash: null }] }
+      return { family: "larp", reshade: false, game: true, mods: [], menus: [{ name: "ViceMenu", key: "F3", moved_from: "F4", clash: null }, { name: "Kerosene", key: "F4", moved_from: null, clash: null }, { name: "VISE Menu", key: "Insert", moved_from: null, clash: null }, { name: "ViceHook", key: "PAUSE", moved_from: "INSERT", clash: null, role: "reload" }] }
     case "dvr_lib_run":
       break
     case "dvr_mod_updates":

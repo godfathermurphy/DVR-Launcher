@@ -249,6 +249,7 @@ impl App {
                     repo: Some(repo),
                     stage: job.stage.clone(),
                     log: job.log.clone(),
+                    log_head: job.log_head.clone(),
                     omitted_log_lines: job.omitted_log_lines,
                     failed: true,
                     stopped: job.stopped,

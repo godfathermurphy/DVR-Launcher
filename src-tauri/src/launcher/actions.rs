@@ -6,6 +6,7 @@ use crate::save_zip;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
+mod perf;
 mod share;
 
 #[derive(Deserialize)]
@@ -448,6 +449,13 @@ pub(crate) enum Action {
     ShareSetupDelete {
         repo: String,
         id: String,
+    },
+    PerfCheck {
+        repo: String,
+    },
+    PerfTest {
+        repo: String,
+        step: perf::PerfStep,
     },
     ShareSetupAdded {
         repo: String,
@@ -1975,6 +1983,8 @@ impl App {
             Action::ShareSetups { repo } => self.share_setups(&repo),
             Action::ShareSetupSave { repo } => self.share_setup_save(&repo)?,
             Action::ShareSetupDelete { repo, id } => self.share_setup_delete(&repo, &id)?,
+            Action::PerfCheck { repo } => self.perf_check(&repo)?,
+            Action::PerfTest { repo, step } => self.perf_test(&repo, step)?,
             Action::ShareSetupAdded { repo, id, added } => {
                 self.share_setup_added(&repo, &id, &added)?;
                 Value::Null

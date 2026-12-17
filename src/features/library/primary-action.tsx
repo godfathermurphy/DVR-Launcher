@@ -10,6 +10,7 @@ import type { PlayNext, Project, Snapshot } from "@/lib/types"
 import { requestInstall } from "@/features/dialogs/trust-dialog"
 import { UpdateButton } from "./update-button"
 import { progressLabel, progressShare } from "@/components/shell/job-progress"
+import { loadPerf, testRunning } from "@/dvr/perf-store"
 
 export type ActionState =
   | { kind: "busy"; label: string; share: number | null }
@@ -51,11 +52,15 @@ function busy(job: Snapshot["job"]): ActionState {
 
 const ALWAYS_ALLOW_TOLD = "vilauncher.vicemods-always-allow-told"
 
-export async function startPlay(repo: string, { cacheAsked = false }: { cacheAsked?: boolean } = {}): Promise<boolean> {
+export async function startPlay(repo: string, { cacheAsked = false, perfAsked = false }: { cacheAsked?: boolean; perfAsked?: boolean } = {}): Promise<boolean> {
   const before = useStore.getState()
   const offered = before.snap ? allProjects(before.snap).find((x) => x.repo === repo)?.cache_from?.length : 0
   if (!cacheAsked && offered && !before.snap?.job.running) {
     before.open({ kind: "cache", repo })
+    return true
+  }
+  if (!perfAsked && !before.snap?.job.running && testRunning(await loadPerf(repo))) {
+    useStore.getState().open({ kind: "perf", repo })
     return true
   }
   const next = await run<PlayNext>({ type: "play", repo })

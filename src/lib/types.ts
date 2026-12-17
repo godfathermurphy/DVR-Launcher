@@ -677,6 +677,7 @@ export interface LogView {
   from: number
   lines: string[]
   omitted: number
+  head?: string[]
 }
 
 export interface SaveOption {
@@ -994,6 +995,7 @@ export interface DvrMenuKey {
   key: string
   moved_from: string | null
   clash: string | null
+  role?: "open" | "reload"
 }
 
 export interface DvrDirect {
@@ -1233,6 +1235,8 @@ export type Action =
   | { type: "share_setups"; repo: string }
   | { type: "share_setup_save"; repo: string }
   | { type: "share_setup_delete"; repo: string; id: string }
+  | { type: "perf_check"; repo: string }
+  | { type: "perf_test"; repo: string; step: PerfStep }
   | { type: "share_setup_added"; repo: string; id: string; added: string }
   | { type: "share_restore"; repo: string; id: string }
   | { type: "share_mod_back"; repo: string; id: string }
@@ -1544,3 +1548,101 @@ export type StoryStatus = {
   failed: { at: number | null; reason: string | null; code: string; text: string } | null
   over_budget: number | null
 }
+
+export type PerfStep = "start" | "stop" | "keep_off" | "put_back" | "dismiss"
+
+export type PerfModKind = "dvr" | "file"
+
+export interface PerfMod {
+  id: string
+  name: string
+  version: string
+  kind: PerfModKind
+  on: boolean
+}
+
+export interface PerfChange {
+  id: string
+  name: string
+  kind: PerfModKind
+  how: "added" | "updated" | "switched_on"
+  from: string | null
+  to: string
+}
+
+export interface PerfStats {
+  rows: number
+  secs: number
+  median: number
+  mean: number
+  low: number
+  prep: number
+  gpu: number
+  draws: number
+}
+
+export interface PerfFall {
+  at: number
+  into: number
+  before: number
+  after: number
+  lasted: number
+}
+
+export type PerfVerdict =
+  | { kind: "unmeasured" }
+  | { kind: "short"; secs: number }
+  | { kind: "first" }
+  | { kind: "test"; step: number }
+  | { kind: "steady"; base: number; base_at: number; pct: number }
+  | { kind: "drop"; base: number; base_at: number; pct: number; changes: PerfChange[]; start_like_before: boolean }
+
+export interface PerfSession {
+  at: number
+  port: string
+  version: string | null
+  build: string | null
+  settings: string
+  settings_moved: boolean
+  mods: PerfMod[]
+  stats: PerfStats | null
+  counts: boolean
+  fall: PerfFall | null
+  waits: number
+  test: number | null
+  verdict: PerfVerdict
+}
+
+export interface PerfSuspect {
+  id: string
+  name: string
+  kind: PerfModKind
+}
+
+export type PerfPhase = "running" | "found" | "not_mods" | "several" | "changed" | "stopped"
+
+export interface PerfTestView {
+  phase: PerfPhase
+  step: number
+  off: string[]
+  left: string[]
+  suspects: PerfSuspect[]
+  base: number
+  bad: number
+  results: { step: number; off: string[]; fps: number; back: boolean }[]
+  culprit: PerfSuspect | null
+  cancel: boolean
+  kept_off: boolean
+  stuck: string[]
+  skipped: string[]
+  note: "short" | "interrupted" | null
+  active: boolean
+}
+
+export interface PerfView {
+  sessions: PerfSession[]
+  test: PerfTestView | null
+  playing: boolean
+}
+
+export type PerfAnswer = { ok: true } | { ok: false; reason: "no_mods" | "no_drop" | "running" | "no_changes" | "playing" | "files"; detail?: string }

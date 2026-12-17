@@ -34,6 +34,7 @@ import { usePlayed } from "./parts"
 import { useGameOffer } from "./game-offer"
 import { StoryGuard } from "./story"
 import { CacheOfferDialog } from "./cache-offer"
+import { PerfPlayDialog } from "./perf-check"
 import { BroughtOverNotice } from "./brought-over"
 import { StoryBlockedDialog } from "./story-blocked"
 import { Welcome } from "./welcome"
@@ -341,6 +342,7 @@ export function DvrApp() {
         <Welcome />
         <StoryGuard />
         <CacheOfferDialog />
+        <PerfPlayDialog />
         <BroughtOverNotice />
         <StoryBlockedDialog />
         <Toaster position="bottom-right" theme="dark" containerAriaLabel={t("shell.notifications")} toastOptions={{ className: "!rounded-xl !border-white/10 !bg-[#1b1226] !text-fg !text-[13px]" }} />

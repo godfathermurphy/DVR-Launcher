@@ -99,17 +99,22 @@ pub(crate) fn note(decision: &Decision) -> String {
     }
 }
 
+pub(crate) fn pso_wait_ms(line: &str) -> Option<f64> {
+    if !line.contains("hitch:") {
+        return None;
+    }
+    let line = crate::telemetry::strip_ansi(line);
+    let at = line.find("pso_wait_ms=")? + "pso_wait_ms=".len();
+    let end = line[at..]
+        .find(|c: char| !(c.is_ascii_digit() || c == '.'))
+        .map_or(line.len(), |n| at + n);
+    line[at..end].parse::<f64>().ok()
+}
+
 pub(crate) fn shader_waits(lines: &[String]) -> usize {
     lines
         .iter()
-        .filter(|line| line.contains("hitch:"))
-        .filter_map(|line| {
-            let at = line.find("pso_wait_ms=")? + "pso_wait_ms=".len();
-            let end = line[at..]
-                .find(|c: char| !(c.is_ascii_digit() || c == '.'))
-                .map_or(line.len(), |n| at + n);
-            line[at..end].parse::<f64>().ok()
-        })
+        .filter_map(|line| pso_wait_ms(line))
         .filter(|ms| *ms >= 20.0)
         .count()
 }
@@ -190,7 +195,8 @@ mod tests {
             "WARN larp_gpu::host: hitch: frame interval exceeded threshold dt_ms=70 pso_wait_ms=0.0 copies_ms=0.1".to_owned(),
             "INFO something pso_wait_ms=99".to_owned(),
             "WARN larp_gpu::host: hitch: dt_ms=60 pso_wait_ms=20".to_owned(),
+            "\x1b[33m WARN\x1b[0m \x1b[2mlarp_gpu::host\x1b[0m: hitch: frame interval exceeded threshold \x1b[3mpso_wait_ms\x1b[0m\x1b[2m=\x1b[0m31.0 \x1b[3mcopies_ms\x1b[0m".to_owned(),
         ];
-        assert_eq!(shader_waits(&lines), 2);
+        assert_eq!(shader_waits(&lines), 3);
     }
 }

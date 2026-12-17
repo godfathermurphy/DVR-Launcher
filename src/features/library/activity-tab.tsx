@@ -72,6 +72,8 @@ function ReportBar({ project }: { project: Project }) {
 }
 
 const BLOCK = 200
+const KEEP = 4000
+const HEAD = 400
 
 function blocks(start: number, lines: string[]) {
   const out: { key: number; text: string }[] = []
@@ -99,9 +101,11 @@ export function ActivityTab({ project }: { project: Project }) {
   const logLines = useStore((s) => (job ? (s.logs[project.build_job ? project.repo : ""] ?? 0) : 0))
   const logKey = `${project.repo}:${job?.generation ?? 0}`
 
-  const [log, setLog] = useState<{ start: number; lines: string[] }>({ start: 0, lines: [] })
+  const [log, setLog] = useState<{ start: number; lines: string[]; head: string[] }>({ start: 0, lines: [], head: [] })
   const lines = log.lines
   const shown = useMemo(() => blocks(log.start, log.lines), [log])
+  const headShown = log.head.length > 0 && log.start > log.head.length
+  const head = useMemo(() => (headShown ? log.head.join("\n") : ""), [headShown, log.head])
   const [omitted, setOmitted] = useState(0)
   const box = useRef<HTMLPreElement>(null)
   const stick = useRef(true)
@@ -109,7 +113,7 @@ export function ActivityTab({ project }: { project: Project }) {
   useEffect(() => {
     if (have.current.key !== logKey || logLines < have.current.count) {
       have.current = { key: logKey, count: 0 }
-      setLog({ start: 0, lines: [] })
+      setLog({ start: 0, lines: [], head: [] })
       setOmitted(0)
     }
     if (logLines === have.current.count) return
@@ -121,8 +125,10 @@ export function ActivityTab({ project }: { project: Project }) {
       setOmitted(view.omitted)
       const end = view.from + view.lines.length
       setLog((old) => {
-        const kept = [...(view.from === 0 ? [] : old.lines), ...view.lines].slice(-4000)
-        return { start: end - kept.length, lines: kept }
+        const joined = [...(view.from === 0 ? [] : old.lines), ...view.lines]
+        const head = view.head?.length ? view.head : old.head.length ? old.head : old.start === 0 && joined.length > KEEP ? joined.slice(0, HEAD) : []
+        const kept = joined.slice(-KEEP)
+        return { start: end - kept.length, lines: kept, head }
       })
     })
     return () => { cancelled = true }
@@ -151,7 +157,7 @@ export function ActivityTab({ project }: { project: Project }) {
           {job?.stoppable && (
             <Button size="sm" variant="danger" onClick={() => void run({ type: "stop" })}><Square /> {t("library.action.stop")}</Button>
           )}
-          <Button size="sm" variant="ghost" disabled={!lines.length} onClick={() => void copyText(lines.join("\n")).then(() => toast.success(t("library.activity.logCopied")))}><Copy /> {t("common.copy")}</Button>
+          <Button size="sm" variant="ghost" disabled={!lines.length} onClick={() => void copyText((headShown ? [...log.head, t("dvr.perf.logLeftOut", { count: log.start - log.head.length }), ...lines] : lines).join("\n")).then(() => toast.success(t("library.activity.logCopied")))}><Copy /> {t("common.copy")}</Button>
           <Button
             size="sm"
             variant="ghost"
@@ -177,7 +183,7 @@ export function ActivityTab({ project }: { project: Project }) {
         </div>
       </div>
       {job?.failed && !job.running && <ReportBar project={project} />}
-      {omitted > 0 && <p className="text-caption text-fg-3">{t("library.activity.omitted", { count: omitted })}</p>}
+      {omitted > 0 && !headShown && <p className="text-caption text-fg-3">{t("library.activity.omitted", { count: omitted })}</p>}
       <p className="text-caption text-fg-3">{t("library.activity.fixExplain")}</p>
       <pre
         ref={box}
@@ -188,6 +194,12 @@ export function ActivityTab({ project }: { project: Project }) {
         }}
         className="h-[420px] overflow-auto rounded-lg border border-line bg-black/35 p-4 font-mono text-caption leading-5 whitespace-pre-wrap text-fg-2"
       >
+        {headShown && <LogBlock text={head} />}
+        {headShown && (
+          <div className="my-2 border-y border-dashed border-line py-1 text-fg-4" dir="auto">
+            {t("dvr.perf.logLeftOut", { count: log.start - log.head.length })}
+          </div>
+        )}
         {lines.length ? shown.map((b) => <LogBlock key={b.key} text={b.text} />) : <span className="text-fg-4" dir="auto">{t("library.activity.empty")}</span>}
       </pre>
       <SessionReports project={project} />

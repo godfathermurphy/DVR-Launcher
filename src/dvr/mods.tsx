@@ -323,6 +323,10 @@ function LibraryAction({ m, state, repo, refresh }: { m: CatalogMod; state: DvrL
 function keyLabel(t: ReturnType<typeof useT>, key: string) {
   if (key === "NEXT") return t("dvr.modsHub.menuKeys.pageDown")
   if (key === "PRIOR") return t("dvr.modsHub.menuKeys.pageUp")
+  if (key === "SCROLL") return t("dvr.modsHub.menuKeys.scrollLock")
+  if (key === "INSERT") return "Insert"
+  if (key === "PAUSE") return "Pause"
+  if (key === "NONE") return t("dvr.modsHub.menuKeys.noKey")
   return key
 }
 
@@ -336,9 +340,9 @@ function MenuKeys() {
       <h3 className="text-[13px] font-semibold text-fg">{t("dvr.modsHub.menuKeys.title")}</h3>
       <ul className="mt-1.5 space-y-1 text-[12.5px] text-fg-2">
         {menus.map((menu) => (
-          <li key={menu.name} className="flex flex-wrap items-center gap-x-2">
-            <span>{t("dvr.modsHub.menuKeys.line", { name: menu.name, key: keyLabel(t, menu.key) })}</span>
-            {menu.moved_from && <span className="text-fg-4">{t("dvr.modsHub.menuKeys.moved", { old: keyLabel(t, menu.moved_from) })}</span>}
+          <li key={`${menu.name}-${menu.role ?? "open"}`} className="flex flex-wrap items-center gap-x-2">
+            <span>{menu.role === "reload" ? t("dvr.modsHub.menuKeys.reload", { name: menu.name, key: keyLabel(t, menu.key) }) : t("dvr.modsHub.menuKeys.line", { name: menu.name, key: keyLabel(t, menu.key) })}</span>
+            {menu.moved_from && <span className="text-fg-4">{menu.role === "reload" ? t("dvr.modsHub.menuKeys.movedReload", { old: keyLabel(t, menu.moved_from) }) : t("dvr.modsHub.menuKeys.moved", { old: keyLabel(t, menu.moved_from) })}</span>}
             {menu.clash && <span className="text-[#f6cf7f]">{t("dvr.modsHub.menuKeys.clash", { other: menu.clash })}</span>}
           </li>
         ))}

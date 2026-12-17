@@ -20,6 +20,8 @@ mod elsewhere_actions;
 mod find_actions;
 #[cfg(all(test, windows))]
 mod parallel_install_tests;
+mod perf_hooks;
+pub(crate) use perf_hooks::recover_all as recover_perf_tests;
 mod predecessors;
 pub(crate) use predecessors::{
     predecessor_game_dirs, predecessor_settings, predecessor_workspaces, BroughtOver,
@@ -891,7 +893,9 @@ pub(crate) struct Job {
     collapse_steps: bool,
     hold: crate::start_hold::Signals,
     log: Vec<String>,
+    log_head: Vec<String>,
     omitted_log_lines: usize,
+    perf: Option<crate::perf_check::Recorder>,
     imported_project: Option<Project>,
     removed_archive: Option<String>,
     taken_down: Option<String>,
@@ -4003,6 +4007,9 @@ impl App {
         };
         let (ctx, repos) = (ctx.clone(), self.repos.clone());
         let installed_cache = self.installed_cache.clone();
+        let mod_port = matches!(kind, Kind::Play(_))
+            .then(|| self.dvr_port(&p.repo).ok().flatten())
+            .flatten();
         let system = self.system.lock().unwrap().clone();
         let preset = settings
             .and_then(|settings| settings.selected_preset.as_deref())
@@ -4026,8 +4033,10 @@ impl App {
                     .inspect(|()| restore_launcher_profile(&p))
                     .inspect(|()| carry_key_files(&job, &p, &launch)),
                 Kind::Play(choice) => {
+                    perf_hooks::before(&job, &p, mod_port.as_ref());
                     let r = play(&job, &ctx, &p, &mut launch, choice);
                     finish_session(&job, &p, &launch, system.as_ref(), preset.as_deref());
+                    perf_hooks::after(&job, &p, mod_port.as_ref());
                     r
                 }
                 Kind::Uninstall => uninstall(&job, &ctx, &p, &launch),
@@ -4168,11 +4177,17 @@ impl App {
             if matches!(kind, Kind::Harness(_)) {
                 write_harness_verdict(&job, &p, &private);
             }
-            let output = job
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner)
-                .log
-                .clone();
+            let output = {
+                let j = job
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner);
+                crate::log_keep::for_file(
+                    &j.log_head,
+                    j.omitted_log_lines,
+                    &j.log,
+                    job_log::MAX_LINES,
+                )
+            };
             job_log::write(
                 &workspace(),
                 &slug(&p.repo),
@@ -13442,6 +13457,7 @@ fn record_play_spawn(job: &Arc<Mutex<Job>>, p: &Project, pid: u32) {
     if job.stopped {
         crate::platform::stop_program(pid);
     }
+    perf_hooks::spawned(&mut job, p);
     if let Some(session) = job.session.as_mut() {
         session.restarted();
     } else {
@@ -13611,6 +13627,9 @@ fn run_with_output(
                     if let Some(telemetry) = j.telemetry.as_mut() {
                         telemetry.observe(&line);
                     }
+                    if let Some(perf) = j.perf.as_mut() {
+                        perf.observe(&line);
+                    }
                 }
                 let mut collapse = None;
                 if !segment.again {
@@ -13630,10 +13649,7 @@ fn run_with_output(
                 if collapse.is_some() {
                     j.log.push(j.live.note());
                 }
-                if j.log.len() > 4000 {
-                    j.log.drain(..1000);
-                    j.omitted_log_lines += 1000;
-                }
+                crate::log_keep::trim(&mut j.log, &mut j.log_head, &mut j.omitted_log_lines);
                 drop(guard);
                 if let Some(change) = collapse {
                     crate::ingame_bar::set_collapse(
@@ -13702,7 +13718,7 @@ fn run_with_output(
         let summary = session.summary();
         j.log.push(summary);
     }
-    let waits = crate::fast_start::shader_waits(&j.log);
+    let waits = perf_hooks::shader_waits(&j);
     if waits > 0 {
         j.log.push(format!(
             "Shaders made while playing: {waits} frames waited 20 ms or more for a shader the game needed for the first time."

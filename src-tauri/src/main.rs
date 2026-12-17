@@ -51,6 +51,7 @@ mod launch_profile;
 mod launcher;
 mod leaderboard;
 mod live_stats;
+mod log_keep;
 mod menu_keys;
 mod mod_details;
 mod mods;
@@ -61,6 +62,8 @@ mod own_launcher;
 mod pad_bridge;
 mod patches;
 mod pc_checks;
+mod perf_check;
+mod perf_test;
 mod platform;
 mod play_stats;
 mod port_settings;
@@ -512,6 +515,7 @@ fn main() {
             });
             let mut app = App::new(ctx, settings_store::load());
             app.recover_saves();
+            launcher::recover_perf_tests(platform::programs_running_under);
             discord::configure(!app.saved.discord_presence_off, &app.saved.discord_show);
             app.arm_autoplay(launcher::plain_start(std::env::args()));
             tauri_app.manage(Shared {
