@@ -13,3 +13,4 @@
 .DS_Store
 .ci/
 tsconfig.tsbuildinfo
+!src-tauri/fixtures/perf/*.log
