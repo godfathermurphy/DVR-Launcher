@@ -204,6 +204,33 @@ impl App {
         })
     }
 
+    pub(super) fn reshade_share(
+        &mut self,
+        repo: &str,
+        look: &str,
+        tune: Option<Vec<(&'static str, f64)>>,
+    ) -> Result<(), String> {
+        let (p, dir) = self.reshade_ready(repo)?;
+        let store = reshade_store(&p.repo);
+        let have = reshade::state(&dir, &store);
+        let sweetfx = have.packages.iter().any(|n| n == reshade::SWEETFX);
+        let needs = reshade::look_needs_sweetfx(if tune.is_some() { "custom" } else { look });
+        let look = look.to_owned();
+        let apply = move |dir: &std::path::Path, store: &std::path::Path| match &tune {
+            Some(values) => reshade::set_custom(dir, store, values),
+            None => reshade::set_look(dir, store, &look),
+        };
+        if !needs || (sweetfx && reshade::has_standard(&dir)) {
+            return apply(&dir, &store);
+        }
+        let wanted = if sweetfx {
+            Vec::new()
+        } else {
+            vec![self.reshade_package(reshade::SWEETFX)?]
+        };
+        self.reshade_with_required(repo, dir, store, wanted, apply)
+    }
+
     pub(super) fn reshade_performance(&mut self, repo: &str, on: bool) -> Result<(), String> {
         let (p, dir) = self.reshade_ready(repo)?;
         reshade::set_performance(&dir, &reshade_store(&p.repo), on)

@@ -513,5 +513,6 @@
   "DVR's driver settings helper did not run, so the NVIDIA shader cache size was not set. The log has the reason.": "Помощник настроек драйвера DVR не запустился, поэтому размер кэша не задан. Причина в журнале.",
   "Windows asks for administrator rights once, to set NVIDIA's shader cache size to Unlimited for {programs}": "Windows один раз запросит права администратора, чтобы снять ограничение кэша шейдеров NVIDIA для {programs}",
   "Setting NVIDIA's shader cache size needs administrator rights, and Windows' prompt was answered No, so nothing was changed.": "Для настройки кэша шейдеров NVIDIA нужны права администратора, а на запрос Windows ответили «Нет», поэтому ничего не изменено.",
-  "NVIDIA's driver did not take the shader cache size. The log has the reason.": "Драйвер NVIDIA не принял размер кэша шейдеров. Причина в журнале."
+  "NVIDIA's driver did not take the shader cache size. The log has the reason.": "Драйвер NVIDIA не принял размер кэша шейдеров. Причина в журнале.",
+  "Could not save the settings file: {error}": "Не удалось сохранить файл настроек: {error}"
 }

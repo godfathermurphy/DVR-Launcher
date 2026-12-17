@@ -513,5 +513,6 @@
   "DVR's driver settings helper did not run, so the NVIDIA shader cache size was not set. The log has the reason.": "DVR 的驱动设置助手没有运行，所以没有设置缓存大小。原因在日志里。",
   "Windows asks for administrator rights once, to set NVIDIA's shader cache size to Unlimited for {programs}": "Windows 会请求一次管理员权限，为 {programs} 把 NVIDIA 着色器缓存设为无限制",
   "Setting NVIDIA's shader cache size needs administrator rights, and Windows' prompt was answered No, so nothing was changed.": "设置 NVIDIA 着色器缓存大小需要管理员权限，而 Windows 的提示选择了“否”，所以没有改动。",
-  "NVIDIA's driver did not take the shader cache size. The log has the reason.": "NVIDIA 驱动没有接受着色器缓存大小。原因在日志里。"
+  "NVIDIA's driver did not take the shader cache size. The log has the reason.": "NVIDIA 驱动没有接受着色器缓存大小。原因在日志里。",
+  "Could not save the settings file: {error}": "无法保存设置文件：{error}"
 }

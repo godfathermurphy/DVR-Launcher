@@ -513,5 +513,6 @@
   "DVR's driver settings helper did not run, so the NVIDIA shader cache size was not set. The log has the reason.": "DVR'ın sürücü ayarları yardımcısı çalışmadı, bu yüzden önbellek boyutu ayarlanmadı. Nedeni günlükte.",
   "Windows asks for administrator rights once, to set NVIDIA's shader cache size to Unlimited for {programs}": "Windows, {programs} için NVIDIA gölgelendirici önbelleğini sınırsız yapmak üzere bir kez yönetici izni ister",
   "Setting NVIDIA's shader cache size needs administrator rights, and Windows' prompt was answered No, so nothing was changed.": "NVIDIA gölgelendirici önbelleğini ayarlamak yönetici izni ister ve Windows sorusuna Hayır dendi, bu yüzden hiçbir şey değişmedi.",
-  "NVIDIA's driver did not take the shader cache size. The log has the reason.": "NVIDIA sürücüsü gölgelendirici önbellek boyutunu kabul etmedi. Nedeni günlükte."
+  "NVIDIA's driver did not take the shader cache size. The log has the reason.": "NVIDIA sürücüsü gölgelendirici önbellek boyutunu kabul etmedi. Nedeni günlükte.",
+  "Could not save the settings file: {error}": "Ayar dosyası kaydedilemedi: {error}"
 }

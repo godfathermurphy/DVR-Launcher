@@ -513,5 +513,6 @@
   "DVR's driver settings helper did not run, so the NVIDIA shader cache size was not set. The log has the reason.": "مساعد إعدادات التعريف في DVR ما اشتغل، فما انضبط حجم كاش الشيدرات. السبب في السجل.",
   "Windows asks for administrator rights once, to set NVIDIA's shader cache size to Unlimited for {programs}": "الويندوز يطلب صلاحية المدير مرة وحدة، عشان يضبط حجم كاش شيدرات NVIDIA على بلا حد لـ {programs}",
   "Setting NVIDIA's shader cache size needs administrator rights, and Windows' prompt was answered No, so nothing was changed.": "ضبط حجم كاش شيدرات NVIDIA يحتاج صلاحية المدير، وانضغط «لا» في رسالة الويندوز، فما تغيّر شي.",
-  "NVIDIA's driver did not take the shader cache size. The log has the reason.": "تعريف NVIDIA ما قبل حجم كاش الشيدرات. السبب في السجل."
+  "NVIDIA's driver did not take the shader cache size. The log has the reason.": "تعريف NVIDIA ما قبل حجم كاش الشيدرات. السبب في السجل.",
+  "Could not save the settings file: {error}": "ما قدرنا نحفظ ملف الإعدادات: {error}"
 }

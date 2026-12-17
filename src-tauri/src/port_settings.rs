@@ -160,6 +160,24 @@ impl Own {
         }
     }
 
+    pub(crate) fn field_choices(&self, key: &str) -> Option<&'static [&'static str]> {
+        const SWITCH: &[&str] = &[];
+        match self.adapter {
+            Adapter::Whiskey { .. } => crate::whiskey::FIELDS
+                .iter()
+                .find(|f| f.key == key)
+                .map(|f| f.choices),
+            Adapter::Vodka { tequila, .. } => crate::vodka_settings::fields(tequila)
+                .find(|f| f.key == key)
+                .map(|f| match f.kind {
+                    crate::vodka_settings::Kind::Switch => SWITCH,
+                    crate::vodka_settings::Kind::Choice(c)
+                    | crate::vodka_settings::Kind::Number(c)
+                    | crate::vodka_settings::Kind::Maybe(c) => c,
+                }),
+        }
+    }
+
     pub(crate) fn tuned_to(&self, key: &str, value: &str) -> Option<(&'static str, String)> {
         match self.adapter {
             Adapter::Whiskey { .. } => crate::whiskey::tuned_to(key, value),
@@ -233,6 +251,27 @@ fn a_port_with_its_own_launcher_gets_its_adapter() {
         })
     );
     assert_eq!(adapter_for(&root.join("victory.exe")), None);
+    let whiskey = Own {
+        adapter: Adapter::Whiskey { root: root.clone() },
+        path: root.join("whiskey-config.json"),
+    };
+    assert_eq!(whiskey.field_choices("skip_intro"), Some(&[][..]));
+    assert!(whiskey
+        .field_choices("fps_cap")
+        .is_some_and(|c| c.contains(&"Uncap")));
+    assert_eq!(whiskey.field_choices("unlock_dlc"), None);
+    let tequila = Own {
+        adapter: Adapter::Vodka {
+            app: root.clone(),
+            tequila: true,
+        },
+        path: root.join("launcher-config.json"),
+    };
+    assert!(tequila
+        .field_choices("card_budget")
+        .is_some_and(|c| c.contains(&"auto")));
+    assert_eq!(tequila.field_choices("rain_fix"), None);
+    assert_eq!(tequila.field_choices("ultimate_edition"), None);
     let path = root.join("own.json");
     std::fs::write(&path, "{\"a\":1}").unwrap();
     let backup = root.join("own.before.json");

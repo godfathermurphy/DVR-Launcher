@@ -852,6 +852,36 @@ pub(crate) fn set_tune(dir: &Path, store: &Path, id: &str, value: f64) -> Result
     set_look(dir, store, "custom")
 }
 
+pub(crate) fn custom_values(dir: &Path) -> Option<Vec<(&'static str, f64)>> {
+    fs::read_to_string(under(dir, &look_file("custom")))
+        .ok()
+        .map(|preset| tune_values(&preset))
+}
+
+pub(crate) fn set_custom(dir: &Path, store: &Path, values: &[(&str, f64)]) -> Result<(), String> {
+    let mut record = read_record(store).ok_or_else(need_install)?;
+    let values: Vec<(&str, f64)> = ADJUSTS
+        .iter()
+        .map(|a| {
+            let value = values
+                .iter()
+                .find(|(id, _)| *id == a.id)
+                .map_or(
+                    0.0,
+                    |(_, v)| if v.is_finite() { snapped(a, *v) } else { 0.0 },
+                );
+            (a.id, value)
+        })
+        .collect();
+    let file = look_file("custom");
+    place(dir, store, &file, custom_text(&values).as_bytes())?;
+    if !record.looks.contains(&file) {
+        record.looks.push(file);
+        write_record(store, &record)?;
+    }
+    set_look(dir, store, "custom")
+}
+
 pub(crate) fn set_performance(dir: &Path, store: &Path, on: bool) -> Result<(), String> {
     read_record(store).ok_or_else(need_install)?;
     let ini = fs::read_to_string(dir.join(INI)).unwrap_or_default();
@@ -1874,6 +1904,22 @@ mod tests {
         );
         set_performance(&program, &store, false).unwrap();
         assert!(!state(&program, &store).performance);
+        set_look(&program, &store, "vivid").unwrap();
+        set_custom(
+            &program,
+            &store,
+            &[("brightness", -0.27), ("grain", 9.0), ("nothing", 1.0)],
+        )
+        .unwrap();
+        let shared = state(&program, &store);
+        assert_eq!(shared.look, "custom");
+        let tune = shared.tune.unwrap();
+        let get = |id: &str| tune.iter().find(|t| t.id == id).unwrap().value;
+        assert_eq!(get("brightness"), -0.25);
+        assert_eq!(get("grain"), 0.5);
+        assert_eq!(get("vignette"), 0.0, "only the given values are kept");
+        let custom = custom_values(&program).unwrap();
+        assert!(custom.contains(&("brightness", -0.25)));
         set_look(&program, &store, "own").unwrap();
         assert!(state(&program, &store).tune.is_none());
         set_look(&program, &store, "sharp").unwrap();

@@ -6,6 +6,8 @@ use crate::save_zip;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
+mod share;
+
 #[derive(Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub(crate) enum Action {
@@ -392,6 +394,73 @@ pub(crate) enum Action {
     },
     UndoAutoTune {
         repo: String,
+    },
+    ShareExport {
+        repo: String,
+        #[serde(default)]
+        game: bool,
+        #[serde(default)]
+        dvr: bool,
+        #[serde(default)]
+        look: bool,
+        #[serde(default)]
+        mods: Vec<String>,
+        #[serde(default)]
+        setup: Option<String>,
+    },
+    ShareSave {
+        repo: String,
+        path: String,
+        #[serde(default)]
+        game: bool,
+        #[serde(default)]
+        dvr: bool,
+        #[serde(default)]
+        look: bool,
+        #[serde(default)]
+        mods: Vec<String>,
+        #[serde(default)]
+        setup: Option<String>,
+    },
+    ShareRead {
+        path: String,
+    },
+    SharePreview {
+        repo: String,
+        code: String,
+    },
+    ShareApply {
+        repo: String,
+        code: String,
+        picked: Vec<String>,
+        #[serde(default)]
+        mods: Vec<String>,
+    },
+    ShareUndo {
+        repo: String,
+    },
+    ShareSetups {
+        repo: String,
+    },
+    ShareSetupSave {
+        repo: String,
+    },
+    ShareSetupDelete {
+        repo: String,
+        id: String,
+    },
+    ShareSetupAdded {
+        repo: String,
+        id: String,
+        added: String,
+    },
+    ShareRestore {
+        repo: String,
+        id: String,
+    },
+    ShareModBack {
+        repo: String,
+        id: String,
     },
     PcChecks,
     SetAutoTune {
@@ -1815,6 +1884,55 @@ impl App {
                 self.auto_tune_view(&repo, beauty)?
             }
             Action::UndoAutoTune { repo } => self.undo_auto_tune(&repo)?,
+            Action::ShareExport {
+                repo,
+                game,
+                dvr,
+                look,
+                mods,
+                setup,
+            } => self.share_export(
+                &repo,
+                share::Parts { game, dvr, look },
+                &mods,
+                setup.as_deref(),
+            )?,
+            Action::ShareSave {
+                repo,
+                path,
+                game,
+                dvr,
+                look,
+                mods,
+                setup,
+            } => self.share_save(
+                &repo,
+                &path,
+                share::Parts { game, dvr, look },
+                &mods,
+                setup.as_deref(),
+            )?,
+            Action::ShareRead { path } => share::read_code_file(&path)?,
+            Action::SharePreview { repo, code } => self.share_preview(&repo, &code)?,
+            Action::ShareApply {
+                repo,
+                code,
+                picked,
+                mods,
+            } => self.share_apply(&repo, &code, &picked, &mods)?,
+            Action::ShareSetups { repo } => self.share_setups(&repo),
+            Action::ShareSetupSave { repo } => self.share_setup_save(&repo)?,
+            Action::ShareSetupDelete { repo, id } => self.share_setup_delete(&repo, &id)?,
+            Action::ShareSetupAdded { repo, id, added } => {
+                self.share_setup_added(&repo, &id, &added)?;
+                Value::Null
+            }
+            Action::ShareRestore { repo, id } => self.share_restore(&repo, &id)?,
+            Action::ShareModBack { repo, id } => self.share_mod_back(&repo, &id)?,
+            Action::ShareUndo { repo } => {
+                self.undo_settings(&repo)?;
+                Value::Null
+            }
             Action::PcChecks => Value::Null,
             Action::SetAutoTune { on } => {
                 self.saved.auto_tune_off = !on;
@@ -2954,7 +3072,8 @@ impl App {
                 || Self::budget_mark(Some(path)).is_some_and(|mark| mark.is_file())
         }) || own
             .as_ref()
-            .is_some_and(crate::port_settings::Own::has_backup);
+            .is_some_and(crate::port_settings::Own::has_backup)
+            || share::kept(repo);
         let series_s = match &own {
             Some(_) if own_table => None,
             Some(own) => crate::auto_tune::series_s_measured(&facts, measured.as_ref())
@@ -3240,34 +3359,40 @@ impl App {
     }
 
     fn undo_auto_tune(&mut self, repo: &str) -> Result<Value, String> {
+        self.undo_settings(repo)?;
+        self.auto_tune_view(repo, false)
+    }
+
+    pub(super) fn undo_settings(&mut self, repo: &str) -> Result<(), String> {
         refuse_while_job(self.job_running().0)?;
         if self.larp_game_running(repo) {
             return Err(msg!(
                 "Close the game first: it rewrites its settings while it runs."
             ));
         }
-        let path = self.tune_inputs(repo)?.path;
-        let path =
-            path.ok_or_else(|| msg!("This port has no game settings file for DVR to change."))?;
-        let mark = Self::budget_mark(Some(&path)).filter(|mark| mark.is_file());
+        let inputs = self.tune_inputs(repo)?;
+        let shared = self.restore_shared(repo)?;
+        let mark = Self::budget_mark(inputs.path.as_deref()).filter(|mark| mark.is_file());
         if let Some(mark) = mark.as_ref() {
             let mut graphics = self.saved.graphics_for(repo);
             graphics.runtime.stream_budget = true;
             self.launch_mut(repo).graphics = Some(graphics);
             let _ = std::fs::remove_file(mark);
         }
-        let restored = crate::auto_tune::restore_backup(&path).map_err(|e| e.to_string())?;
-        let own = match self.tune_inputs(repo)?.own {
+        let restored = match inputs.path.as_deref() {
+            Some(path) => crate::auto_tune::restore_backup(path).map_err(|e| e.to_string())?,
+            None => false,
+        };
+        let own = match inputs.own {
             Some(own) => own.restore_backup().map_err(|e| e.to_string())?,
             None => false,
         };
-        let restored = restored || own;
-        if !restored && mark.is_none() {
+        if !(restored || own || shared) && mark.is_none() {
             return Err(msg!(
                 "There is nothing to undo: DVR has not changed these settings."
             ));
         }
-        self.auto_tune_view(repo, false)
+        Ok(())
     }
 
     pub(crate) fn hardware(&self) -> crate::known_problems::Hardware {

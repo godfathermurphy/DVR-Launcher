@@ -87,6 +87,7 @@ mod script_preset;
 mod session_record;
 mod settings_store;
 mod shader_cache;
+mod share_settings;
 mod splash;
 mod start_hold;
 mod storage;

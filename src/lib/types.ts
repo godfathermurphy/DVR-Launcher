@@ -104,6 +104,53 @@ export interface AutoTuneView {
   files?: CardFile[]
   nvidia_cache?: boolean
 }
+export type ShareGroup = "dvr" | "own" | "game" | "switches" | "look"
+export type ShareWhy = "unknown" | "value" | "blocked" | "not_here"
+export type ShareRefused = "too_big" | "not_code" | "damaged" | "version"
+export interface ShareMade {
+  app: string
+  family: string
+  port: string
+  launcher: string
+  vendor: string
+  vram: string
+}
+export interface ShareModNote {
+  id: string
+  version: string
+  source: string
+  off: boolean
+}
+export interface ShareExportView {
+  code: string
+  parts: { game: number; dvr: number; look: number }
+  settings: number
+  look: boolean
+  mods: number
+  installed: ShareModNote[]
+  mods_here: boolean
+}
+export interface ShareLine {
+  id: string
+  group: ShareGroup
+  key: string
+  from: string
+  to: string
+}
+export interface ShareImportView {
+  made: ShareMade
+  here: ShareMade
+  other_family: boolean
+  other_card: boolean
+  lines: ShareLine[]
+  same: number
+  skipped: { key: string; why: ShareWhy }[]
+  mods: { id: string; version: string; source: string; installed: string | null }[]
+  mods_here: boolean
+  running: boolean
+  undo: boolean
+  applied: number
+}
 export type ProblemGroup = "agility" | "driver" | "device" | "memory" | "game_files" | "cache" | "permissions" | "heap" | "own_launcher" | "macos" | "crash" | "unknown"
 export interface JobProblem {
   group: ProblemGroup
@@ -1127,6 +1174,18 @@ export type Action =
   | { type: "auto_tune"; repo: string; beauty?: boolean }
   | { type: "apply_auto_tune"; repo: string; beauty?: boolean }
   | { type: "undo_auto_tune"; repo: string }
+  | { type: "share_export"; repo: string; game: boolean; dvr: boolean; look: boolean; mods: string[]; setup?: string | null }
+  | { type: "share_save"; repo: string; path: string; game: boolean; dvr: boolean; look: boolean; mods: string[]; setup?: string | null }
+  | { type: "share_read"; path: string }
+  | { type: "share_preview"; repo: string; code: string }
+  | { type: "share_apply"; repo: string; code: string; picked: string[]; mods?: string[] }
+  | { type: "share_undo"; repo: string }
+  | { type: "share_setups"; repo: string }
+  | { type: "share_setup_save"; repo: string }
+  | { type: "share_setup_delete"; repo: string; id: string }
+  | { type: "share_setup_added"; repo: string; id: string; added: string }
+  | { type: "share_restore"; repo: string; id: string }
+  | { type: "share_mod_back"; repo: string; id: string }
   | { type: "set_auto_tune"; on: boolean }
   | { type: "pc_checks" }
   | { type: "set_larp_setting"; repo: string; key: string; value: string }

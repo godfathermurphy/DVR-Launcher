@@ -1128,6 +1128,10 @@ pub(crate) fn previous_tag(port_key: &str, id: &str) -> Option<String> {
     read_kept(port_key, id).map(|k| k.manifest.tag)
 }
 
+pub(crate) fn previous_version(port_key: &str, id: &str) -> Option<String> {
+    read_kept(port_key, id).map(|k| k.manifest.version.unwrap_or(k.manifest.tag))
+}
+
 fn move_file(from: &Path, to: &Path) -> Result<(), String> {
     if let Some(parent) = to.parent() {
         fs::create_dir_all(parent).map_err(|e| e.to_string())?;

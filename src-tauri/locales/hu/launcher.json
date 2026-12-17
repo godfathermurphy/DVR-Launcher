@@ -513,5 +513,6 @@
   "DVR's driver settings helper did not run, so the NVIDIA shader cache size was not set. The log has the reason.": "A DVR illesztő-beállító segédje nem futott le, így a méret nem lett beállítva. Az ok a naplóban van.",
   "Windows asks for administrator rights once, to set NVIDIA's shader cache size to Unlimited for {programs}": "A Windows egyszer rendszergazdai jogot kér, hogy az NVIDIA shader-gyorsítótárat korlátlanra állítsa ehhez: {programs}",
   "Setting NVIDIA's shader cache size needs administrator rights, and Windows' prompt was answered No, so nothing was changed.": "Az NVIDIA shader-gyorsítótár méretének beállításához rendszergazdai jog kell, és a Windows kérdésére Nem volt a válasz, így semmi sem változott.",
-  "NVIDIA's driver did not take the shader cache size. The log has the reason.": "Az NVIDIA illesztő nem fogadta el a méretet. Az ok a naplóban van."
+  "NVIDIA's driver did not take the shader cache size. The log has the reason.": "Az NVIDIA illesztő nem fogadta el a méretet. Az ok a naplóban van.",
+  "Could not save the settings file: {error}": "Nem sikerült menteni a beállításfájlt: {error}"
 }

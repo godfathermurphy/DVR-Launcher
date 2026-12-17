@@ -2,6 +2,12 @@
 
 ## 0.1.19
 
+### Share settings with a friend
+- A Share settings button on every port's page makes a short code to paste in a chat, or a .dvrsettings file. Presets pick settings only, mods only, both, or everything with ReShade, and any part or installed mod can be left out. The code holds the port, DVR's version and the card maker and memory size, never names, folders or PC details. Mods travel as names and versions, never as files.
+- Use a friend's: paste the code or open the file to see every change from and to, the friend's mods with their pictures and whether they are installed here, and a note when the code came from another port family or another card. Tick what to take; Apply selected changes those settings and installs the picked mods in order with DVR's one-click install.
+- Codes are checked before anything is shown: size, version, only settings this port has and only values each setting offers; anything else is listed as skipped. Nothing that unlocks paid content, no switches as text, no paths or links can come in, and nothing changes while the game runs.
+- Before every import DVR saves the player's own setup. My saved setups lists them with Restore, which puts back the settings, ReShade and each mod's on or off, removes the mods that import added and offers to put back mods it replaced. A setup can also be saved by hand and shared as a code, and Undo puts back everything Best settings and imports changed.
+
 ### Vice Mods VI's mods in the library
 - All 118 of Vice Mods VI's mods join the mod library with their pictures, author, version, size, downloads and rating; a mod listed in several places shows once.
 - 98 of them install in one click from the author's own release, without a Vice Mods VI sign-in. The rest open in Vice Mods VI through its own install link, and DVR installs the app first when it is missing. DVR never downloads Vice Mods VI's own package files.

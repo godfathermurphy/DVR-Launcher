@@ -513,5 +513,6 @@
   "DVR's driver settings helper did not run, so the NVIDIA shader cache size was not set. The log has the reason.": "El asistente de ajustes del driver de DVR no se ejecutó, así que no se ajustó el tamaño de la caché. El motivo está en el registro.",
   "Windows asks for administrator rights once, to set NVIDIA's shader cache size to Unlimited for {programs}": "Windows pide permisos de administrador una vez para poner la caché de shaders de NVIDIA en ilimitado para {programs}",
   "Setting NVIDIA's shader cache size needs administrator rights, and Windows' prompt was answered No, so nothing was changed.": "Ajustar la caché de shaders de NVIDIA necesita permisos de administrador y se respondió No en Windows, así que no se cambió nada.",
-  "NVIDIA's driver did not take the shader cache size. The log has the reason.": "El driver de NVIDIA no aceptó el tamaño de la caché de shaders. El motivo está en el registro."
+  "NVIDIA's driver did not take the shader cache size. The log has the reason.": "El driver de NVIDIA no aceptó el tamaño de la caché de shaders. El motivo está en el registro.",
+  "Could not save the settings file: {error}": "No se pudo guardar el archivo de ajustes: {error}"
 }

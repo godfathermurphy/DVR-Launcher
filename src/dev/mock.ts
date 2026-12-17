@@ -1050,6 +1050,70 @@ async function act(a: Action): Promise<unknown> {
     case "undo_auto_tune":
       state.larpSettings.get(a.repo)?.delete("upscaler_mode")
       return autoTuneView(a.repo)
+    case "share_export":
+      return {
+        code: `DVR1.${btoa(JSON.stringify({ game: a.game, dvr: a.dvr, look: a.look, mods: a.mods })).replace(/=+$/, "")}.mock`,
+        parts: { game: 6, dvr: 7, look: 9 },
+        settings: (a.game ? 6 : 0) + (a.dvr ? 7 : 0),
+        look: a.look,
+        mods: a.mods.length,
+        installed: [
+          { id: "lib-github-com-sweetbellly-heavy-weight-kerosene", version: "1.0.1", source: "github.com/sweetbellly/heavy-weight-kerosene", off: false },
+          { id: "viper-weather-fix", version: "0.2.1", source: "github.com/viper-mods/mod-weather-fix", off: true },
+        ],
+        mods_here: true,
+      }
+    case "share_save":
+    case "share_setup_added":
+    case "share_undo":
+      break
+    case "share_read":
+      return { code: "" }
+    case "share_preview":
+    case "share_apply": {
+      if (!a.code.includes("DVR1.")) return { refused: a.code.includes("DVR") ? "version" : "not_code" }
+      const made = { app: "0.1.19", family: "larp", port: "Whiskey", launcher: "Whiskey", vendor: "nvidia", vram: "12" }
+      const applied = a.type === "share_apply" ? a.picked.length : 0
+      const lines = [
+        { id: "dvr.frame_rate", group: "dvr", key: "frame_rate", from: "default", to: "60" },
+        { id: "dvr.console", group: "dvr", key: "console", from: "series-s", to: "series-x" },
+        { id: "game.upscaler_mode", group: "game", key: "upscaler_mode", from: "balanced", to: "quality" },
+        { id: "game.frame_generation", group: "game", key: "frame_generation", from: "off", to: "2x" },
+        { id: "switches.vsync", group: "switches", key: "vsync", from: "off", to: "on" },
+        { id: "look.look", group: "look", key: "look", from: "none", to: "vivid" },
+      ].filter((l) => a.type !== "share_apply" || !a.picked.includes(l.id))
+      return {
+        made,
+        here: { ...made, port: "Vodka", launcher: "Vodka", vram: "8" },
+        other_family: false,
+        other_card: true,
+        lines,
+        same: 14,
+        skipped: [{ key: "own.unlock_dlc", why: "blocked" }, { key: "game.texture_detail", why: "value" }],
+        mods: [
+          { id: "lib-github-com-sweetbellly-heavy-weight-kerosene", version: "1.0.1", source: "github.com/sweetbellly/heavy-weight-kerosene", installed: null },
+          { id: "viper-weather-fix", version: "0.2.1", source: "github.com/viper-mods/mod-weather-fix", installed: "0.2.0" },
+          { id: "mod-nothgm-save-garage", version: "v1.4.0", source: "github.com/nothgm/save-garage", installed: "v1.4.0" },
+          { id: "lib-example-gone", version: "2.0", source: "github.com/someone/gone", installed: null },
+        ],
+        mods_here: true,
+        running: params.get("larp") === "running",
+        undo: applied > 0,
+        applied,
+        ...(a.type === "share_apply" ? { setup: "1765900000000" } : {}),
+      }
+    }
+    case "share_setups":
+    case "share_setup_save":
+    case "share_setup_delete":
+      return [
+        { id: "1765900000000", kind: "import", from: "Whiskey", at: 1765900000, settings: 21, mods: 2, look: true },
+        { id: "1765800000000", kind: "mine", from: "", at: 1765800000, settings: 19, mods: 1, look: false },
+      ]
+    case "share_restore":
+      return { applied: 5, removed: ["lib-github-com-sweetbellly-heavy-weight-kerosene"], failed: [], offers: [{ id: "viper-weather-fix", version: "0.2.0", source: "github.com/viper-mods/mod-weather-fix", have: "0.2.1", previous: true }] }
+    case "share_mod_back":
+      return { done: true }
     case "pc_checks":
       return [
         { id: "driver", status: "ok", value: "591.44" },
