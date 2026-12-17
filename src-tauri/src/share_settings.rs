@@ -1229,6 +1229,53 @@ mod tests {
     }
 
     #[test]
+    fn port_switches_follow_the_options_screen_table() {
+        let file = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("..")
+            .join("src")
+            .join("dvr")
+            .join("port-options.ts");
+        let text = std::fs::read_to_string(file).unwrap();
+        let field = |line: &str, name: &str| -> Option<String> {
+            let rest = &line[line.find(&format!("{name}: "))? + name.len() + 2..];
+            let end = rest.find([',', ' ', '}']).unwrap_or(rest.len());
+            Some(rest[..end].trim_matches('"').to_owned())
+        };
+        let mut seen: Vec<String> = Vec::new();
+        for line in text
+            .lines()
+            .filter(|l| l.trim_start().starts_with("{ id: "))
+        {
+            let id = field(line, "id").unwrap();
+            seen.push(id.clone());
+            let Some(s) = port_switch_by(&id) else {
+                assert_eq!(id, "fastStart", "{id} is missing from the shared switches");
+                continue;
+            };
+            assert_eq!(field(line, "key").as_deref(), Some(s.key), "{id}");
+            assert_eq!(field(line, "on").as_deref(), Some(s.on), "{id}");
+            assert_eq!(field(line, "off").as_deref(), Some(s.off), "{id}");
+            assert_eq!(
+                field(line, "fallback").as_deref(),
+                Some(if s.fallback { "true" } else { "false" }),
+                "{id}"
+            );
+            assert_eq!(
+                field(line, "beside").as_deref() == Some("true"),
+                s.beside,
+                "{id}"
+            );
+        }
+        for s in PORT_SWITCHES {
+            assert!(
+                seen.iter().any(|id| id == s.id),
+                "{} is not on the screen",
+                s.id
+            );
+        }
+    }
+
+    #[test]
     fn port_switches_match_the_options_screen() {
         let by = |id: &str| port_switch_by(id).unwrap();
         assert!(switch_on(None, by("rt")));
