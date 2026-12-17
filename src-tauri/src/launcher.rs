@@ -12618,6 +12618,12 @@ fn play(
         job.lock().unwrap().log.push("This build's pipelines are not made yet: the port may make them on every processor (LARP_CORES=free) instead of the efficiency cores only. Once they are made, later starts keep the faster cores for the game.".to_owned());
     }
     prepare_linux_runner(job, p, l, &exe, &root, &mut c)?;
+    let story = match choice {
+        saves::LaunchSave::Story(id) => {
+            Some((id.as_str(), save_guard::story_in(job, p, &data, id)?))
+        }
+        _ => None,
+    };
     let fullscreen = l.fullscreen;
     let game_dir = l.game_dir.clone();
     let (bar, started) = (l.ingame_bar, crate::ingame_bar::now_ms());
@@ -12627,6 +12633,9 @@ fn play(
     let _ = std::fs::remove_file(project_state(&p.repo).join("last-run.txt"));
     let spawned = |pid| {
         record_play_spawn(job, p, pid);
+        if let Some((_, stories)) = &story {
+            crate::stories::note_game(stories, pid);
+        }
         if p.local_exe.is_none() {
             if let Err(error) = build_activity::BuildActivity::record_run(&target_dir(&p.repo)) {
                 job.lock()
@@ -12677,7 +12686,10 @@ fn play(
     } else {
         "crashed"
     };
-    save_guard::after_play(job, p, &data, outcome);
+    save_guard::after_play(job, p, &data, outcome, story.as_ref().map(|(id, _)| *id));
+    if let Some((_, stories)) = &story {
+        save_guard::story_out(job, stories);
+    }
     if let Some(stamp) = build_stamp.as_deref() {
         let reading = job.lock().unwrap().hold.reading();
         if reading.ready || reading.making == Some(0) {

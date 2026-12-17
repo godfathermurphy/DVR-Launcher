@@ -5,13 +5,27 @@ use crate::{save_fs, save_ops, save_store, save_wgs, saves};
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
 
-pub(super) fn backup_root(repo: &str) -> PathBuf {
-    let key = if shared_saves().is_some() {
+fn saves_key(repo: &str) -> String {
+    if shared_saves().is_some() {
         "shared".to_owned()
     } else {
         slug(repo)
-    };
-    workspace().join("save-backups").join(key)
+    }
+}
+
+pub(super) fn backup_root(repo: &str) -> PathBuf {
+    workspace().join("save-backups").join(saves_key(repo))
+}
+
+pub(super) fn stories_root(repo: &str) -> PathBuf {
+    workspace().join("stories").join(saves_key(repo))
+}
+
+pub(super) fn no_story_open(repo: &str) -> Result<(), String> {
+    match crate::stories::open_story(&stories_root(repo)) {
+        Some(_) => Err(crate::stories::in_game().to_string()),
+        None => Ok(()),
+    }
 }
 
 fn story_of(repo: &str) -> PathBuf {
@@ -73,6 +87,7 @@ pub(super) fn import(
     if chosen.is_empty() || chosen.len() != names.len() {
         return Err(msg_str!("The chosen slots are no longer in that folder.").into());
     }
+    no_story_open(repo)?;
     let project = project_data(repo);
     let backup = pinned(repo, "import", at).map_err(fail)?;
     let save = saves::active_save_path(&project).map_err(fail)?;
@@ -86,6 +101,7 @@ pub(super) fn backups(repo: &str) -> Value {
     let list: Vec<Value> = save_guard::store(repo)
         .list()
         .into_iter()
+        .filter(|copy| !copy.story.starts_with("story-"))
         .map(|copy| {
             let snapshot = copy.snapshot.as_ref();
             json!({
@@ -113,6 +129,7 @@ pub(super) fn backups(repo: &str) -> Value {
 }
 
 pub(super) fn restore(repo: &str, id: &str, at: Option<u64>) -> Result<Value, String> {
+    no_story_open(repo)?;
     let meta = Meta {
         at,
         repo: Some(repo.to_owned()),
@@ -271,6 +288,7 @@ pub(super) fn transfer_import(repo: &str, path: &Path, at: Option<u64>) -> Resul
     if is_own(repo, &source.title) {
         return Err(msg!("Those are this build's own saves."));
     }
+    no_story_open(repo)?;
     let title = title_folder(repo)?;
     let backup = pinned(repo, "import", at).map_err(fail)?;
     let done = save_transfer::import(&source, &title).map_err(fail)?;
@@ -300,6 +318,7 @@ pub(super) fn rename(repo: &str, id: &str, name: &str, at: Option<u64>) -> Resul
     if slot.display == name.trim() {
         return Ok(json!({ "backup": null }));
     }
+    no_story_open(repo)?;
     let backup = pinned(repo, "rename", at).map_err(fail)?;
     save_transfer::rename(&saves, id, name).map_err(fail)?;
     Ok(json!({ "backup": backup }))

@@ -1237,6 +1237,108 @@ pub(crate) fn expected_sha(
     })
 }
 
+fn key_bytes(hex: &str) -> Option<Vec<u8>> {
+    if hex.len() != 64 || !hex.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return None;
+    }
+    (0..32)
+        .map(|i| u8::from_str_radix(&hex[2 * i..2 * i + 2], 16).ok())
+        .collect()
+}
+
+pub(crate) fn verify_sums(sums: &[u8], signature: &str, key: &str) -> bool {
+    let Some(key) = key_bytes(key) else {
+        return false;
+    };
+    let text = signature
+        .trim()
+        .trim_end_matches('=')
+        .replace('+', "-")
+        .replace('/', "_");
+    let Some(signature) = crate::share_settings::from_base64url(&text) else {
+        return false;
+    };
+    signature.len() == 64
+        && ring::signature::UnparsedPublicKey::new(&ring::signature::ED25519, key)
+            .verify(sums, &signature)
+            .is_ok()
+}
+
+fn small_file(host: &Host, asset: &Asset) -> Option<Vec<u8>> {
+    sources(host, asset).iter().find_map(|url| {
+        if !from_mod_host(url) {
+            return None;
+        }
+        let response = crate::net::agent()
+            .get(url)
+            .set("User-Agent", crate::brand::USER_AGENT)
+            .timeout(Duration::from_secs(60))
+            .call()
+            .ok()?;
+        let mut bytes = Vec::new();
+        response
+            .into_reader()
+            .take(1 << 20)
+            .read_to_end(&mut bytes)
+            .ok()?;
+        Some(bytes)
+    })
+}
+
+pub(crate) fn signed_sums(
+    host: &Host,
+    release: &Release,
+    sums: &str,
+    sig: &str,
+    key: &str,
+) -> Result<(), String> {
+    let find = |name: &str| {
+        release
+            .assets
+            .iter()
+            .find(|a| a.name.eq_ignore_ascii_case(name))
+    };
+    let (Some(list), Some(signature)) = (find(sums), find(sig)) else {
+        return Err("signature".into());
+    };
+    let text = small_file(host, list).ok_or("signature")?;
+    let signature = small_file(host, signature)
+        .and_then(|bytes| String::from_utf8(bytes).ok())
+        .ok_or("signature")?;
+    if verify_sums(&text, &signature, key) {
+        Ok(())
+    } else {
+        Err("signature".into())
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn vice_link_release_sums_are_signed_with_its_own_key() {
+    let sums = concat!(
+        "a3b45bfbbdce90b83833fe6ee5d6971936383a0e08536d5500907712ddcb0b44  ViceLink-v0.24.0-FULL.zip\n",
+        "83314dd2f9953e6943c1aa5d92732471bb845d4087f619743e76afce05044554  ViceLink-v0.24.0-UPDATE.zip\n",
+        "6b03d2b7dac12e06c7c3890b165ef1b46909c71d0f01f0a51a3082477ea395e2  ViceLink-v0.24.0-source.zip\n",
+        "132c1ef5d30d8640aa14235145480a6283b9c79ec1ffbaff40eca4ee4364b306  vicelink-server-windows-x86_64.exe\n",
+        "51ba62399fea6af76a3fdae8eb528ecfbe9bd0b00ef37a2d8b27fca4818492b6  vicelink-server-linux-x86_64\n",
+        "968cef8d40ca94fbdcd4e8418facde738190b9da37768ecf6bbc704fbb864613  ViceLink.dll (inside both zips: mods/ViceLink.dll)\n",
+    );
+    let sig = "imiiRLvceH9sPvC5U9ckd+wu5dux5NGLhKxF/jkNg8hat7HBMcEuR24ajE/FWbOe7Dh8RD8BfzjDZczgdU4tCw==\n";
+    let key = book::recipe("viceLink").unwrap().key.as_deref().unwrap();
+    assert!(verify_sums(sums.as_bytes(), sig, key));
+    let mut changed = sums.as_bytes().to_vec();
+    changed[0] = b'b';
+    assert!(!verify_sums(&changed, sig, key));
+    assert!(!verify_sums(sums.as_bytes(), "not base64!", key));
+    assert!(!verify_sums(sums.as_bytes(), "AAAA", key));
+    assert!(!verify_sums(sums.as_bytes(), sig, &"0".repeat(64)));
+    assert!(!verify_sums(sums.as_bytes(), sig, "short"));
+    assert_eq!(
+        sums_lookup(sums, "ViceLink-v0.24.0-FULL.zip").as_deref(),
+        Some("a3b45bfbbdce90b83833fe6ee5d6971936383a0e08536d5500907712ddcb0b44")
+    );
+}
+
 fn sums_lookup(text: &str, name: &str) -> Option<String> {
     text.lines().find_map(|line| {
         let mut parts = line.split_whitespace();

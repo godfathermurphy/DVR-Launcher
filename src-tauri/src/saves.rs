@@ -75,6 +75,7 @@ pub enum LaunchSave {
     Continue,
     Fresh,
     Copy(PathBuf),
+    Story(String),
 }
 
 pub(crate) struct Story {
@@ -252,7 +253,7 @@ fn copy_save(from: &Path, to: &Path) -> io::Result<()> {
 }
 
 pub fn prepare(project: &Path, choice: &LaunchSave) -> io::Result<PathBuf> {
-    if *choice == LaunchSave::Continue {
+    if matches!(choice, LaunchSave::Continue | LaunchSave::Story(_)) {
         return active_data(project);
     }
     let id = save_fs::nanos().to_string();

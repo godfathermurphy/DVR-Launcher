@@ -602,6 +602,42 @@ pub(crate) enum Action {
     CopyStory {
         repo: String,
     },
+    BackUpStory {
+        repo: String,
+    },
+    Stories {
+        repo: String,
+    },
+    StoryCreate {
+        repo: String,
+        name: String,
+        from: String,
+        source: Option<String>,
+    },
+    StoryRename {
+        repo: String,
+        id: String,
+        name: String,
+    },
+    StoryDelete {
+        repo: String,
+        id: String,
+    },
+    StoryExport {
+        repo: String,
+        id: Option<String>,
+        name: String,
+        path: String,
+    },
+    StoryPreview {
+        repo: String,
+        path: String,
+    },
+    StoryImport {
+        repo: String,
+        path: String,
+        name: String,
+    },
     ChangeWithoutCopy {
         repo: String,
         change: String,
@@ -708,6 +744,7 @@ pub(crate) enum SaveChoice {
     Continue,
     Fresh,
     Copy { path: String },
+    Story { id: String },
 }
 
 #[derive(Deserialize, Default)]
@@ -973,6 +1010,21 @@ impl App {
                     SaveChoice::Continue => saves::LaunchSave::Continue,
                     SaveChoice::Fresh => saves::LaunchSave::Fresh,
                     SaveChoice::Copy { path } => saves::LaunchSave::Copy(PathBuf::from(path)),
+                    SaveChoice::Story { id } => {
+                        if !crate::stories::list(&save_import::stories_root(&p.repo))
+                            .iter()
+                            .any(|story| story.id == id)
+                        {
+                            return Err(msg_str!("This story is no longer here.").into());
+                        }
+                        if !asks_for_save(&p, &self.program_args(&p.repo)) {
+                            return Err(msg_str!(
+                                "This port keeps its own saves, so it cannot play another story."
+                            )
+                            .into());
+                        }
+                        saves::LaunchSave::Story(id)
+                    }
                 };
                 self.start(&ctx, p, Kind::Play(choice));
                 Value::Null
@@ -2374,6 +2426,99 @@ impl App {
                 let p = self.project(&repo)?;
                 save_guard::copy_now(&p)?
             }
+            Action::BackUpStory { repo } => {
+                let p = self.project(&repo)?;
+                refuse_while_job(self.job_running().0)?;
+                save_guard::back_up_now(&p)?
+            }
+            Action::Stories { repo } => {
+                let p = self.project(&repo)?;
+                let root = save_import::stories_root(&p.repo);
+                json!({
+                    "stories": crate::stories::list(&root),
+                    "open": crate::stories::open_story(&root),
+                    "coop": self.coop_mods(&p.repo),
+                })
+            }
+            Action::StoryCreate {
+                repo,
+                name,
+                from,
+                source,
+            } => {
+                let p = self.project(&repo)?;
+                refuse_while_job(self.job_running().0)?;
+                let root = save_import::stories_root(&p.repo);
+                let here = self.story_here(&p);
+                let mine = saves::resolve_story(&project_data(&p.repo), false).data;
+                let start = match (from.as_str(), source.as_deref()) {
+                    ("mine", _) => {
+                        save_import::no_story_open(&p.repo)?;
+                        crate::stories::Start::Mine(&mine)
+                    }
+                    ("fresh", _) => crate::stories::Start::Fresh,
+                    ("story", Some(id)) => crate::stories::Start::Copy(id),
+                    _ => return Err(format!("There is no story start called {from}.")),
+                };
+                json!(crate::stories::create(&root, &name, start, &here).map_err(story_error)?)
+            }
+            Action::StoryRename { repo, id, name } => {
+                let p = self.project(&repo)?;
+                let root = save_import::stories_root(&p.repo);
+                json!(crate::stories::rename(&root, &id, &name).map_err(story_error)?)
+            }
+            Action::StoryDelete { repo, id } => {
+                let p = self.project(&repo)?;
+                refuse_while_job(self.job_running().0)?;
+                let root = save_import::stories_root(&p.repo);
+                crate::stories::remove(&root, &id, &workspace().join("deleted-saves"))
+                    .map_err(story_error)?;
+                Value::Null
+            }
+            Action::StoryExport {
+                repo,
+                id,
+                name,
+                path,
+            } => {
+                let p = self.project(&repo)?;
+                refuse_while_job(self.job_running().0)?;
+                let root = save_import::stories_root(&p.repo);
+                let here = self.story_here(&p);
+                let mine = saves::resolve_story(&project_data(&p.repo), false).data;
+                let pick = match id.as_deref() {
+                    Some(id) => crate::stories::Pick::Story(id),
+                    None => {
+                        save_import::no_story_open(&p.repo)?;
+                        crate::stories::Pick::Mine(&mine)
+                    }
+                };
+                let mut path = PathBuf::from(path);
+                if path
+                    .extension()
+                    .is_none_or(|ext| ext != crate::stories::EXTENSION)
+                {
+                    path.set_extension(crate::stories::EXTENSION);
+                }
+                crate::stories::export(&root, pick, &name, &here, &path).map_err(story_error)?;
+                json!(path.display().to_string())
+            }
+            Action::StoryPreview { repo, path } => {
+                let p = self.project(&repo)?;
+                json!(crate::stories::preview(
+                    Path::new(&path),
+                    &self.story_here(&p)
+                ))
+            }
+            Action::StoryImport { repo, path, name } => {
+                let p = self.project(&repo)?;
+                let root = save_import::stories_root(&p.repo);
+                let here = self.story_here(&p);
+                json!(
+                    crate::stories::import(&root, Path::new(&path), &name, &here)
+                        .map_err(story_error)?
+                )
+            }
             Action::ChangeWithoutCopy { repo, change } => {
                 let p = self.project(&repo)?;
                 let (next, change) = match change.as_str() {
@@ -3461,20 +3606,58 @@ impl App {
         }
     }
 
-    fn continue_play(&mut self, p: &Project) -> Value {
-        let program_args = self
-            .saved
+    fn program_args(&self, repo: &str) -> Vec<String> {
+        self.saved
             .project_launch
-            .get(&project_key(&p.repo))
+            .get(&project_key(repo))
             .and_then(|launch| launch.args.as_deref())
             .map(split_args)
-            .unwrap_or_default();
+            .unwrap_or_default()
+    }
+
+    fn continue_play(&mut self, p: &Project) -> Value {
+        let program_args = self.program_args(&p.repo);
         if !asks_for_save(p, &program_args) {
             let ctx = self.ctx.clone();
             self.start(&ctx, p.clone(), Kind::Play(saves::LaunchSave::Continue));
             json!({ "next": "started" })
         } else {
-            json!({ "next": "saves" })
+            let coop = self.coop_mods(&p.repo);
+            let stories = crate::stories::list(&save_import::stories_root(&p.repo));
+            if coop.is_empty() && stories.is_empty() {
+                json!({ "next": "saves" })
+            } else {
+                json!({ "next": "story", "coop": coop })
+            }
+        }
+    }
+
+    fn coop_mods(&self, repo: &str) -> Vec<Value> {
+        self.dvr_port(repo)
+            .ok()
+            .flatten()
+            .map(|port| crate::dvr_mod_engine::coop_mods(&port))
+            .unwrap_or_default()
+            .into_iter()
+            .map(|(id, name)| json!({ "id": id, "name": name }))
+            .collect()
+    }
+
+    fn story_here(&self, p: &Project) -> crate::stories::Here {
+        use crate::dvr_mod_install::Family;
+        let family = dev_program(p)
+            .and_then(|exe| Family::of(&exe))
+            .map_or("", |family| match family {
+                Family::Larp => "larp",
+                Family::Vodka => "vodka",
+                Family::Victory => "victory",
+                Family::Darner => "darner",
+            });
+        crate::stories::Here {
+            family: family.to_owned(),
+            port: p.name.clone(),
+            build: installed_version(&p.repo).unwrap_or_default(),
+            game: crate::stories::game_build(Path::new(self.saved.game_dir.trim())),
         }
     }
 
@@ -3703,6 +3886,11 @@ fn saves_list(project: &Project) -> Value {
         "other_builds": other_builds.iter().map(|(n, p)| option(n.clone(), msg_str!("Copies this build's active save."), "copy", Some(p), Some(p))).collect::<Vec<_>>(),
         "favorites": favorites.iter().map(|(n, p)| option(n.clone(), msg_str!("Starts from a copy of this checkpoint."), "copy", Some(p), None)).collect::<Vec<_>>(),
     })
+}
+
+fn story_error(error: std::io::Error) -> String {
+    let reason = crate::save_fs::plain(&error);
+    msg!("The story could not be changed: {reason}")
 }
 
 fn refuse_while_job(running: bool) -> Result<(), String> {

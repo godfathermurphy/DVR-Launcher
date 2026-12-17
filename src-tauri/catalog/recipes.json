@@ -42,6 +42,41 @@
       ]
     },
     {
+      "id": "viceLink",
+      "repo": "https://git.gtahub.st/NextMP/ViceLink",
+      "sums": "SHA256SUMS.txt",
+      "sig": "SHA256SUMS.txt.sig",
+      "key": "02e40b1813e31c1b3d8f311b207909da509bfcb6839ebe756b5fad505ab6cdd9",
+      "online": true,
+      "keep": [
+        "mp.ini",
+        "account.dat",
+        "player_profile.ini",
+        "known_servers.txt",
+        "sessions.txt",
+        "server.ini",
+        "economy.txt"
+      ],
+      "plans": [
+        {
+          "families": ["larp", "vodka"],
+          "asset": "-FULL.zip",
+          "places": [{ "folder": "mods/", "to": "mods" }]
+        }
+      ],
+      "retire": [
+        { "to": "mods", "name": "GotTwoApplesMP.dll" },
+        { "to": "mods", "name": "mods/ViceLink.dll" },
+        { "to": "mods", "name": "ViceLink/ViceLink.dll" },
+        { "to": "root", "name": "ViceLink.dll" },
+        { "to": "root", "name": "bin/mods/ViceLink.dll" }
+      ],
+      "marks": [
+        { "look": "mods", "name": "ViceLink.dll" },
+        { "look": "mods", "name": "ViceLink/", "role": "extra" }
+      ]
+    },
+    {
       "id": "kerosene",
       "repo": "https://github.com/ACDevkit/Kerosene",
       "sums": "-SHA256SUMS.txt",
