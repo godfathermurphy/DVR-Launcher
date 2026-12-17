@@ -29,6 +29,7 @@ pub(crate) struct Snapshot {
     backgrounds: Vec<String>,
     system: Option<crate::system::SystemInfo>,
     autoplay: Option<String>,
+    online: serde_json::Value,
     settings_set_aside: Option<String>,
     brought_over: Option<BroughtOver>,
     story_notices: Vec<StoryNotice>,
@@ -833,6 +834,7 @@ impl App {
                 super::autoplay::Autoplay::Chosen(repo) => Some(repo.clone()),
                 _ => None,
             },
+            online: crate::online::session::badge(),
             settings_set_aside: crate::settings_store::set_aside()
                 .map(|kept| kept.display().to_string()),
             brought_over: self.saved.brought_over.clone().filter(BroughtOver::ready),

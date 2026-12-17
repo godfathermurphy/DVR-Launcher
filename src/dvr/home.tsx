@@ -27,6 +27,7 @@ import { ProjectTabs } from "@/features/library/project-tabs"
 import { PortSettingsGroups, usePortSettings } from "@/features/library/port-settings"
 import { BestSettingsButton } from "./best-settings"
 import { ShareSettingsButton } from "./share-settings"
+import { PlayWithFriendsButton } from "./online"
 import { PORT_SWITCHES, offered, portSwitchesValue, switchOn as portSwitchOn } from "./port-options"
 import { Toggle } from "./settings"
 
@@ -128,6 +129,7 @@ export function Hero({ onScreen, port, top, onOpen }: { onScreen: (s: DvrScreen)
         {p.installed && p.launch_profile === "larp" && <ConsolePicker p={p} />}
         {p.installed && p.launch_profile === "larp" && <BestSettingsButton p={p} quiet className="mt-3 w-[320px]" />}
         {p.installed && (!!p.launch_profile || !p.standalone) && <ShareSettingsButton p={p} onOpenMods={() => onScreen("mods")} className="mt-3 w-[320px]" />}
+        {p.installed && (!!p.launch_profile || !p.standalone) && <PlayWithFriendsButton p={p} className="mt-3 w-[320px]" />}
         {p.installed && (p.cache_from?.length ? <CacheCard p={p} className="mt-3" /> : p.shaders_ready === false && <WarmButton p={p} />)}
         {p.installed && p.launch_profile === "larp" && <PortOptions p={p} />}
         <LivePanel p={p} />

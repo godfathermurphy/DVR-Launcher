@@ -4060,6 +4060,14 @@ impl App {
             if matches!(kind, Kind::Play(_) | Kind::DevRun | Kind::Harness(_)) {
                 crate::discord::stopped_playing();
             }
+            if matches!(kind, Kind::Play(_)) {
+                let lines = job
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .log
+                    .clone();
+                crate::online::session::on_game_closed(&p.repo, &lines);
+            }
             let agility_in_place = r.is_err()
                 && project_exe(&p)
                     .is_ok_and(|exe| diagnose::agility_ready(&exe, &repo_dir(&p.repo)));
@@ -12381,6 +12389,9 @@ fn play(
         let _ = std::fs::remove_file(project_state(&p.repo).join("last-run.txt"));
         let (bar, started) = (l.ingame_bar, crate::ingame_bar::now_ms());
         let (quit, hold, ease) = (l.quit_hotkey, l.start_hold, l.play_mode);
+        if let Some(line) = crate::online::session::on_launch(&p.repo, &mut command, false) {
+            job.lock().unwrap().log.push(line);
+        }
         let result = run_with(job, ctx, &mut command, |pid| {
             record_play_spawn(job, p, pid);
             follow_with_bar(job, p, bar, pid, started);
@@ -12618,6 +12629,11 @@ fn play(
         job.lock().unwrap().log.push("This build's pipelines are not made yet: the port may make them on every processor (LARP_CORES=free) instead of the efficiency cores only. Once they are made, later starts keep the faster cores for the game.".to_owned());
     }
     prepare_linux_runner(job, p, l, &exe, &root, &mut c)?;
+    if let Some(line) =
+        crate::online::session::on_launch(&p.repo, &mut c, l.vicemods_preset.is_some())
+    {
+        job.lock().unwrap().log.push(line);
+    }
     let fullscreen = l.fullscreen;
     let game_dir = l.game_dir.clone();
     let (bar, started) = (l.ingame_bar, crate::ingame_bar::now_ms());

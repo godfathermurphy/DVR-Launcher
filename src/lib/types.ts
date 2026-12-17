@@ -121,6 +121,133 @@ export interface ShareModNote {
   source: string
   off: boolean
 }
+export type OnlineWant = "story" | "servers" | "lobby"
+export type OnlineHostMethod = "sixm_server" | "in_game_log" | "in_game_status" | "own_server"
+export type OnlinePaste = "console" | "join_by_link" | "addon_page" | "mod_launcher"
+export type OnlineWhat = "game_build" | "no_mods" | "no_port_support" | "not_in_catalog" | "missing" | "off" | "older" | "host_older" | "protocol" | "host_protocol" | "other_online" | "unverified" | "removes_others" | "family_differs" | "builds_follow" | "unknown"
+export type OnlineFix = "install" | "update" | "turn_on"
+export type OnlineOutcome = "worked" | "no_connection" | "not_loaded" | "unknown"
+
+export interface OnlineAdapter {
+  id: string
+  name: string
+  story: boolean
+  wants: OnlineWant[]
+  host: OnlineHostMethod
+  auto_join: string
+  automatic: boolean
+  reach: "no_router_change" | "port_forward"
+  host_port: number
+  verified: string[]
+  warning: string
+  link: boolean
+  paste: OnlinePaste
+  max_players: number
+  in_catalog: boolean
+}
+
+export interface OnlineServer {
+  phase: "off" | "fetching" | "starting" | "running" | "stopped" | "failed"
+  fingerprint: string
+  code: string
+  port: number
+  players: string[]
+  build: string
+  error: string
+  done: number
+  total: number
+}
+
+export interface OnlineSession {
+  id: string
+  repo: string
+  hosting: boolean
+  adapter: OnlineAdapter
+  invite: string | null
+  line: string | null
+  password: string | null
+  auto: boolean
+  host_line: string | null
+  server: OnlineServer | null
+  players: string[]
+  count: number
+  connected: boolean
+  armed: boolean
+  playing: boolean
+  game_over: boolean
+  note: string | null
+  switched: string[]
+  base: { version: string; protocol: string; game: string; family: string; host: string; mods: number }
+  discord: { listening: boolean; fits: boolean }
+}
+
+export interface OnlineOffer {
+  mod_id: string
+  good: { port: string; version: string; at: number }
+  port_now: string
+  mod_now: string
+  port_back: boolean
+  mod_back: boolean
+}
+
+export interface OnlineView {
+  session: OnlineSession | null
+  last: { repo: string; mod_id: string; outcome: OnlineOutcome; offer: OnlineOffer | null; restored: string[]; at: number } | null
+  discord_join: boolean
+  requests: { id: string; name: string }[]
+  newest: { repo: string; port: boolean; mod_id: string | null } | null
+  adapters: OnlineAdapter[]
+  listed_only: { name: string; why: string }[]
+  port?: {
+    repo: string
+    moddable: boolean
+    family: string | null
+    game: string | null
+    installed: { id: string; version: string; off: boolean }[]
+    wants: { want: OnlineWant; adapters: { id: string; installed: boolean; in_catalog: boolean }[] }[]
+  }
+}
+
+export interface OnlineItem {
+  id: string
+  what: OnlineWhat
+  mine: string
+  theirs: string
+  required: boolean
+  blocks: boolean
+  fix: OnlineFix | null
+  job?: { state: "none" | "running" | "confirm" | "done" | "failed"; error: string | null; done: number | null; total: number | null }
+}
+
+export interface OnlineReady {
+  items: OnlineItem[]
+  blocked: boolean
+  ready: boolean
+}
+
+export interface OnlineInvite {
+  adapter: string
+  name: string | null
+  protocol: string
+  version: string
+  line: string
+  password: string | null
+  auto: boolean
+  game: string
+  family: string
+  host: string
+  mods: { id: string; version: string }[]
+  skipped: string[]
+}
+
+export interface OnlineBadge {
+  session: { repo: string; mod: string; hosting: boolean; count: number; ready: boolean } | null
+  discord_join: boolean
+  requests: number
+  last: boolean | null
+  newest: string | null
+}
+
 export interface ShareExportView {
   code: string
   parts: { game: number; dvr: number; look: number }
@@ -522,6 +649,7 @@ export interface Snapshot {
   kits_elsewhere?: { id: string; from: string }[]
   imported_from?: ImportedSettings[]
   game_offer?: GameOffer | null
+  online?: OnlineBadge
   brand: { name: string; team: string; site: string; site_label: string;  support: string; support_label: string; source: string; platform: "windows" | "macos" | string;  discord: boolean }
   list: { status: "loading" | "error" | "ready"; error: string | null; items: Project[] }
   custom: Project[]
@@ -1187,6 +1315,23 @@ export type Action =
   | { type: "share_setup_added"; repo: string; id: string; added: string }
   | { type: "share_restore"; repo: string; id: string }
   | { type: "share_mod_back"; repo: string; id: string }
+  | { type: "online_view"; repo?: string | null }
+  | { type: "online_host"; repo: string; adapter: string; name?: string; password?: string }
+  | { type: "online_check"; repo: string; text: string }
+  | { type: "online_join"; repo: string; text: string }
+  | { type: "online_ready"; repo: string }
+  | { type: "online_fix"; repo: string; ids: string[] }
+  | { type: "online_confirm"; repo: string; id: string }
+  | { type: "online_arm"; repo: string }
+  | { type: "online_end" }
+  | { type: "online_password"; password: string }
+  | { type: "online_link"; text: string }
+  | { type: "online_discord_take" }
+  | { type: "online_open_link" }
+  | { type: "online_discord_answer"; user: string; accept: boolean }
+  | { type: "online_known_good"; repo: string }
+  | { type: "online_newest"; repo: string }
+  | { type: "online_dismiss" }
   | { type: "set_auto_tune"; on: boolean }
   | { type: "pc_checks" }
   | { type: "set_larp_setting"; repo: string; key: string; value: string }

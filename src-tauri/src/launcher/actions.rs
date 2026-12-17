@@ -6,6 +6,7 @@ use crate::save_zip;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
+mod online;
 mod share;
 
 #[derive(Deserialize)]
@@ -462,6 +463,60 @@ pub(crate) enum Action {
         repo: String,
         id: String,
     },
+    OnlineView {
+        #[serde(default)]
+        repo: Option<String>,
+    },
+    OnlineHost {
+        repo: String,
+        adapter: String,
+        #[serde(default)]
+        name: String,
+        #[serde(default)]
+        password: String,
+    },
+    OnlineCheck {
+        repo: String,
+        text: String,
+    },
+    OnlineJoin {
+        repo: String,
+        text: String,
+    },
+    OnlineReady {
+        repo: String,
+    },
+    OnlineFix {
+        repo: String,
+        ids: Vec<String>,
+    },
+    OnlineConfirm {
+        repo: String,
+        id: String,
+    },
+    OnlineArm {
+        repo: String,
+    },
+    OnlineEnd,
+    OnlinePassword {
+        password: String,
+    },
+    OnlineLink {
+        text: String,
+    },
+    OnlineDiscordTake,
+    OnlineOpenLink,
+    OnlineDiscordAnswer {
+        user: String,
+        accept: bool,
+    },
+    OnlineKnownGood {
+        repo: String,
+    },
+    OnlineNewest {
+        repo: String,
+    },
+    OnlineDismiss,
     PcChecks,
     SetAutoTune {
         on: bool,
@@ -1929,6 +1984,37 @@ impl App {
             }
             Action::ShareRestore { repo, id } => self.share_restore(&repo, &id)?,
             Action::ShareModBack { repo, id } => self.share_mod_back(&repo, &id)?,
+            Action::OnlineView { repo } => self.online_view(repo.as_deref()),
+            Action::OnlineHost {
+                repo,
+                adapter,
+                name,
+                password,
+            } => self.online_host(&repo, &adapter, &name, &password)?,
+            Action::OnlineCheck { repo, text } => self.online_check(&repo, &text)?,
+            Action::OnlineJoin { repo, text } => self.online_join(&repo, &text)?,
+            Action::OnlineReady { repo } => self.online_ready(&repo)?,
+            Action::OnlineFix { repo, ids } => self.online_fix(&repo, &ids, &ctx)?,
+            Action::OnlineConfirm { repo, id } => self.online_confirm(&repo, &id, &ctx)?,
+            Action::OnlineArm { repo } => self.online_arm(&repo)?,
+            Action::OnlineEnd => {
+                crate::online::session::end();
+                crate::online::session::view()
+            }
+            Action::OnlinePassword { password } => online::set_password(&password)?,
+            Action::OnlineLink { text } => online::set_link(&text)?,
+            Action::OnlineDiscordTake => json!({ "secret": crate::online::session::take_join() }),
+            Action::OnlineOpenLink => online::open_link()?,
+            Action::OnlineDiscordAnswer { user, accept } => {
+                crate::online::session::answer(&user, accept);
+                Value::Null
+            }
+            Action::OnlineKnownGood { repo } => self.online_known_good(&repo, &ctx)?,
+            Action::OnlineNewest { repo } => self.online_newest(&repo, &ctx)?,
+            Action::OnlineDismiss => {
+                crate::online::session::clear_last();
+                Value::Null
+            }
             Action::ShareUndo { repo } => {
                 self.undo_settings(&repo)?;
                 Value::Null

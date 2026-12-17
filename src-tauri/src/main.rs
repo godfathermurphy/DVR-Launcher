@@ -57,6 +57,7 @@ mod mods;
 mod net;
 mod notify;
 mod nv_heap;
+mod online;
 mod own_launcher;
 mod pad_bridge;
 mod patches;
@@ -512,6 +513,8 @@ fn main() {
             let mut app = App::new(ctx, settings_store::load());
             app.recover_saves();
             discord::configure(!app.saved.discord_presence_off, &app.saved.discord_show);
+            online::session::init(app.ctx.clone());
+            app.online_recover();
             app.arm_autoplay(launcher::plain_start(std::env::args()));
             tauri_app.manage(Shared {
                 app: Mutex::new(app),

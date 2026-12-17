@@ -2,6 +2,7 @@ import { isLocale, systemLocale } from "@/i18n/locales"
 import type { ControlsFamily, ControlsKind, ControlsView } from "@/lib/types"
 import { BUILD_NOW, mockCommunity, mockSessions, mockShare } from "./mock-bench"
 import { MOCK_NO_LOADER, mockChoosePreset, mockViceMods, mockViceModsBuild } from "./mock-vicemods"
+import { mockOnline, mockOnlineBadge } from "./mock-online"
 import { mockSaveBackups, mockSavePicture, mockSaveRename, mockSaveRestore, mockSaveSlots, mockTransferImport, mockTransferScan, mockWgsImport, mockWgsScan } from "./mock-saves"
 import type { FoundBuild, LarpSettingsView, GameOffer } from "@/lib/types"
 import type { Action, ActivityFeed, AutoTuneView, CacheSource, CacheWay, LarpOption, AddonView, ReshadeLook, ReshadePackage, ReshadeView, AgentEvent, AgentEventsView, DevToolView, DownloadFile, DvrFamily, DvrModState, DvrModsView, DvrRuntime, DvrRuntimes, Graphics, HarnessScenarios, HarnessSummary, JobProgress, LinkProbe, LogView, MacRunner, MacRunnerChoice, Project, ProjectVersions, ResponsibilityId, Snapshot, StageKind, StorageView, SwitchGuide, UpdateNotes } from "@/lib/types"
@@ -381,6 +382,7 @@ function snapshot(): Snapshot {
     kits_elsewhere: [{ id: "dlss", from: "C:\\Users\\you\\AppData\\Local\\CNF-Larp-Community\\bin\\dlss\\nvngx_dlss.dll" }],
     imported_from: [{ repo: "larpcity/larp", launcher: "Americas Launcher", from: ["C:\\Users\\you\\AppData\\Local\\CNF-Larp-Community\\options.ini"], switches: ["LARP_TRAINER=1"], args: "--stream-budget 2600", console: "series-s" }],
     game_offer: state.gameOffer,
+    online: mockOnlineBadge(),
     brand: { name: "DVR Launcher", team: "DVR (Drunk Vibes)", site: "https://github.com/godfathermurphy/DVR-Launcher", site_label: "github.com/drunkvibes", support: "https://github.com/godfathermurphy/DVR-Launcher", support_label: "github.com", source: "https://github.com/godfathermurphy/DVR-Launcher", platform, discord: params.get("discord") === "1" },
     list: { status: "ready", error: null, items: SAMPLE.map(project) },
     custom: [],
@@ -1114,6 +1116,24 @@ async function act(a: Action): Promise<unknown> {
       return { applied: 5, removed: ["lib-github-com-sweetbellly-heavy-weight-kerosene"], failed: [], offers: [{ id: "viper-weather-fix", version: "0.2.0", source: "github.com/viper-mods/mod-weather-fix", have: "0.2.1", previous: true }] }
     case "share_mod_back":
       return { done: true }
+    case "online_view":
+    case "online_host":
+    case "online_check":
+    case "online_join":
+    case "online_ready":
+    case "online_fix":
+    case "online_confirm":
+    case "online_arm":
+    case "online_end":
+    case "online_password":
+    case "online_link":
+    case "online_discord_take":
+    case "online_open_link":
+    case "online_discord_answer":
+    case "online_known_good":
+    case "online_newest":
+    case "online_dismiss":
+      return mockOnline(a)
     case "pc_checks":
       return [
         { id: "driver", status: "ok", value: "591.44" },
