@@ -486,7 +486,7 @@ function SessionPanel({ p, view, s, onChange }: { p: Project; view: OnlineView; 
       {s.players.length > 0 && <p className="text-[12.5px] text-fg-2">{t("dvr.online.players", { count: s.players.length })}: <bdi>{s.players.join(", ")}</bdi></p>}
       {s.players.length === 0 && s.count > 0 && <p className="text-[12.5px] text-fg-2">{t("dvr.online.players", { count: s.count })}</p>}
       <div className="flex flex-wrap gap-2">
-        <button
+        {s.adapter.auto_join !== "mod_link" && <button
           type="button"
           disabled={gameRunning || (!s.hosting && !canPlay(ready)) || (s.hosting && s.adapter.host === "sixm_server" && server?.phase !== "running")}
           onClick={() => void play(p.repo).catch(fail)}
@@ -494,7 +494,7 @@ function SessionPanel({ p, view, s, onChange }: { p: Project; view: OnlineView; 
         >
           <Play className="size-4" />
           {s.hosting ? t("dvr.online.play") : t("dvr.online.playJoin")}
-        </button>
+        </button>}
         <button type="button" onClick={() => void act({ type: "online_end" }).then(onChange).catch(fail)} className="flex h-10 items-center gap-2 rounded-xl bg-white/[0.06] px-4 text-[13px] text-fg-2 hover:bg-white/[0.12]"><Power className="size-4" />{t("dvr.online.end")}</button>
       </div>
     </div>
