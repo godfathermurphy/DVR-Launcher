@@ -39,6 +39,7 @@ export default {
     update: "Перед обновлением порта, {time}",
     rollback: "Перед откатом, {time}",
     uninstall: "Перед удалением, {time}",
+    manual: "Ваша копия, {time}",
   },
   transfer: {
     title: "Импорт из другого лаунчера",

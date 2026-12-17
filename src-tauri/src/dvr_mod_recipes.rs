@@ -126,6 +126,10 @@ pub(crate) struct Recipe {
     #[serde(default)]
     pub sums: Option<String>,
     #[serde(default)]
+    pub sig: Option<String>,
+    #[serde(default)]
+    pub key: Option<String>,
+    #[serde(default)]
     pub kind: Kind,
     #[serde(default)]
     pub nvidia_only: bool,
@@ -694,6 +698,20 @@ mod tests {
             }
             if r.kind == Kind::Installer {
                 assert!(r.run.is_some(), "{}", r.id);
+            }
+            assert_eq!(
+                r.sig.is_some(),
+                r.key.is_some(),
+                "{}: a signature needs its key",
+                r.id
+            );
+            if let Some(key) = &r.key {
+                assert!(r.sums.is_some(), "{}: a signature signs the sums", r.id);
+                assert!(
+                    key.len() == 64 && key.bytes().all(|b| b.is_ascii_hexdigit()),
+                    "{}",
+                    r.id
+                );
             }
         }
         for id in [

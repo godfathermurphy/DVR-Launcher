@@ -792,6 +792,10 @@ mod tests {
         }
         assert!(by_id("sixm").unwrap().in_catalog());
         assert!(by_id("keroseneMulti").unwrap().in_catalog());
+        let vice = by_id("viceLink").unwrap();
+        assert!(vice.in_catalog());
+        assert!(vice.installable_on(Family::Larp) && vice.installable_on(Family::Vodka));
+        assert!(crate::dvr_mod_recipes::recipe("viceLink").is_some_and(|r| r.online));
         assert_eq!(by_id("sixm").unwrap().protocol_of("p11.199"), "p11");
         assert_eq!(by_id("sixm").unwrap().protocol_of("p11"), "");
         assert_eq!(by_id("viceLink").unwrap().protocol_of("0.24.0"), "");

@@ -3,7 +3,7 @@ import { create } from "zustand"
 import { useShallow } from "zustand/react/shallow"
 import { setLocale, useT } from "@/i18n"
 import { act as send, getBackend } from "./api"
-import type { Action, BulkKind, PlayChoice, Project, Snapshot } from "./types"
+import type { Action, BulkKind, CoopMod, PlayChoice, Project, Snapshot } from "./types"
 
 export type View = "library" | "mods" | "settings"
 export type ProjectTab = "overview" | "graphics" | "controls" | "launch" | "notes" | "activity" | "changes"
@@ -16,6 +16,7 @@ export type Dialog =
   | { kind: "setup"; repo: string }
   | { kind: "trust"; repo: string }
   | { kind: "saves"; repo: string }
+  | { kind: "story"; repo: string; coop: CoopMod[] }
   | { kind: "presets"; repo: string; choice: PlayChoice }
   | { kind: "vicemods_signin"; repo: string }
   | { kind: "cache"; repo: string }

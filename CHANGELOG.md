@@ -2,6 +2,20 @@
 
 ## 0.1.19
 
+### Stories: co-op without touching your own story
+- The Progress page has a Stories card next to My story: make a co-op story from a copy of My story, a fresh one, a copy of another story, or a friend's. Rename, copy, share and delete each one; a deleted story waits in DVR's deleted saves folder.
+- Play this story puts the chosen story in the port's save folder for one session with DVR's crash-safe swap and a copy of My story kept aside, then keeps the story's progress and puts My story back when the game closes. If DVR or the game stops mid-session, the next Play or DVR start finishes the job, waiting while the game still runs. Game options stay with the player, and each story keeps its own backups apart from My story's.
+- With an online or co-op mod on (SixM, Kerosene Multi, Vice Link, 4 Players Co-op, TwinPort, Friendzone and any online mod in the catalog), Play first asks which story to use and picks the last played co-op story or a new copy of My story. My story stays one click away, and so do the usual save choices. Without such a mod Play works as before, and a separate story plays from its Play button on the Stories card. The dialog says plainly that each game runs its own copy of the story and that a mission counts for whoever finishes it in their own game; with Vice Link on, it also says where to pick Jason or Lucia in the game. The Stories card and the Play together guide say that only a start from DVR's Play keeps My story safe, since mods started from their own launchers skip it.
+- Back up now copies My story at once and keeps the copy longer than the automatic ones.
+
+### Share a story with a friend
+- Share with a friend saves any story, My story included, as a .dvrstory file: the save slots, their names and dates, a checksum for every file and for the whole list, the port family, the port and its build, and the game build.
+- Adding a friend's story shows the name, port, builds, slots and size first, and always makes a new story; nothing you have is replaced. Files from another game build, damaged or changed files, unsafe paths and files from a newer DVR are refused with a plain reason.
+
+### Vice Link in one click
+- Vice Link installs, updates, switches off, rolls back and uninstalls from its card. DVR checks the release's SHA256SUMS.txt against Vice Link's own Ed25519 signing key and the download against that list, copies the release's whole mods folder the way its guide does (so new or renamed files come along with no DVR update, even inside a top folder), keeps mp.ini, account.dat and the rest of the player's files, and sets aside the old GotTwoApplesMP.dll and copies LarpCity would load twice. A Play together guide on the Online tab walks through hosting and joining a co-op story.
+- The 4 Players Co-op card now says its 2.0.0 needs VODKA 0.7.3 and LarpCity 1.2.4 needs its 1.1.0, in all 13 languages.
+
 ### Share settings with a friend
 - A Share settings button on every port's page makes a short code to paste in a chat, or a .dvrsettings file. Presets pick settings only, mods only, both, or everything with ReShade, and any part or installed mod can be left out. The code holds the port, DVR's version and the card maker and memory size, never names, folders or PC details. Mods travel as names and versions, never as files.
 - Use a friend's: paste the code or open the file to see every change from and to, the friend's mods with their pictures and whether they are installed here, and a note when the code came from another port family or another card. Tick what to take; Apply selected changes those settings and installs the picked mods in order with DVR's one-click install.
@@ -36,6 +50,10 @@
 - DVR works out what a mod needs from its files, its description and Vice Mods VI's list, and installs that first, in order: an addon for Kerosene installs Kerosene, VISE scripts install VISE.
 - On Vodka and the larp ports, which load their mods folder themselves, a mod's extra loader file is no longer installed, so two mods no longer fight over xinput1_4.dll. ViceHook is kept once, newest first. Where a port really needs a loader file another mod owns, DVR names that mod and can replace it with a backup.
 - Menus no longer share a key: ViceMenu moves off F4 where Kerosene uses it, and each port shows which key opens which menu.
+
+### Fixes
+- The shader warm-up now runs DVR's Arabic copy of the port when the Arabic translation is on the game, like Play does. Before, a warm-up after a port update ran the plain port, which does not know the translated game's program, and stopped at once.
+- When a port stops because it does not know the copy of the game's program (a translation or another tool changed it), DVR says so in plain words and what to do, in all 13 languages, instead of saying it does not know the error.
 
 ## 0.1.18
 

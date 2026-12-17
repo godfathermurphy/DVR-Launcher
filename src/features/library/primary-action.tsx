@@ -63,6 +63,7 @@ export async function startPlay(repo: string, { cacheAsked = false }: { cacheAsk
   const open = useStore.getState().open
   if (next.next === "presets") open({ kind: "presets", repo, choice: next.choice })
   else if (next.next === "saves") open({ kind: "saves", repo })
+  else if (next.next === "story") open({ kind: "story", repo, coop: next.coop })
   else if (next.next === "vicemods_signin") open({ kind: "vicemods_signin", repo })
   else {
     toast(t("library.action.starting"))

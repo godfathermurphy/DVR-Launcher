@@ -42,6 +42,7 @@ pub(crate) const REASONS: &[&str] = &[
     "first",
     "kept",
     "recovered",
+    "manual",
 ];
 
 pub(crate) fn parse_id(id: &str) -> Option<(u64, &str, u32)> {
@@ -87,11 +88,11 @@ pub(crate) fn keep_storage(relative: &Path) -> bool {
     name != "temp" && name != "settings.ini" && !name.ends_with(".dmp")
 }
 
-fn game_options(relative: &Path) -> bool {
+pub(crate) fn game_options(relative: &Path) -> bool {
     first_of(relative) == "settings"
 }
 
-fn kept_live(relative: &Path) -> bool {
+pub(crate) fn kept_live(relative: &Path) -> bool {
     let first = first_of(relative);
     first == "settings" || !keep_storage(Path::new(&first))
 }

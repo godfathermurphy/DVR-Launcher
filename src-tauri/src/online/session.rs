@@ -851,4 +851,33 @@ mod tests {
         assert_ne!(party_id(&a), party_id(&b));
         assert_eq!(party_id(&a).len(), 16);
     }
+
+    fn between<'a>(text: &'a str, start: &str, end: &str) -> &'a str {
+        let at = text.find(start).unwrap();
+        let rest = &text[at..];
+        &rest[..rest.find(end).unwrap()]
+    }
+
+    #[test]
+    fn the_story_goes_in_before_the_join_and_both_are_undone_after_the_game() {
+        let source = include_str!("../launcher.rs");
+        let play = between(source, "\nfn play(\n", "\nfn play_through_vice_mods(");
+        let pos = |needle: &str| {
+            play.find(needle)
+                .unwrap_or_else(|| panic!("play() lost {needle}"))
+        };
+        let story_in = pos("save_guard::story_in(");
+        let join = pos("crate::online::session::on_launch(&p.repo, &mut c,");
+        let start = pos("run_with(job, ctx, &mut c, spawned)");
+        let story_out = pos("save_guard::story_out(");
+        assert!(story_in < join && join < start && start < story_out);
+        let standalone = pos("crate::online::session::on_launch(&p.repo, &mut command, false)");
+        assert!(standalone < pos("run_with(job, ctx, &mut command, |pid| {"));
+        let job = between(source, "Kind::Play(choice) => {", "let agility_in_place");
+        let played = job
+            .find("play(&job, &ctx, &p, &mut launch, choice)")
+            .unwrap();
+        let closed = job.find("crate::online::session::on_game_closed(").unwrap();
+        assert!(played < closed);
+    }
 }

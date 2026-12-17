@@ -459,6 +459,11 @@ fn prepare(target: &Target, port: &Port) -> Result<Prepared, String> {
         ));
     }
     let sums = recipe.and_then(|r| r.sums.as_deref());
+    if let Some((sums, sig, key)) =
+        recipe.and_then(|r| Some((r.sums.as_deref()?, r.sig.as_deref()?, r.key.as_deref()?)))
+    {
+        inst::signed_sums(&host, &release, sums, sig, key)?;
+    }
     let fetch = |a: &Asset| Fetch {
         name: a.name.clone(),
         urls: inst::sources(&host, a),
@@ -604,10 +609,15 @@ fn layout(p: &Prepared, entries: &[Entry]) -> Result<(Writes, Vec<String>, Vec<N
     match p.target.recipe() {
         Some(r) if r.kind == Kind::Files => {
             let plan = r.plan_for(port.family).ok_or("family")?;
-            let names: Vec<(String, String)> = entries
+            let mut names: Vec<(String, String)> = entries
                 .iter()
                 .filter_map(|e| stripped(&e.name, r.strip_top).map(|s| (e.name.clone(), s)))
                 .collect();
+            if !r.strip_top && !fits(plan, &names) {
+                if let Some(inner) = one_top(&names) {
+                    names = inner;
+                }
+            }
             let native = matches!(port.family, Family::Larp | Family::Vodka);
             let mut handed = Vec::new();
             for place in &plan.places {
@@ -705,6 +715,35 @@ fn layout(p: &Prepared, entries: &[Entry]) -> Result<(Writes, Vec<String>, Vec<N
             Ok((out, found.dropped, found.needs))
         }
     }
+}
+
+fn fits(plan: &book::Plan, names: &[(String, String)]) -> bool {
+    plan.places
+        .iter()
+        .filter(|place| !place.optional && !place.raw)
+        .all(|place| {
+            if let Some(file) = &place.file {
+                names.iter().any(|(_, n)| n.eq_ignore_ascii_case(file))
+            } else if let Some(prefix) = &place.folder {
+                let lower = prefix.to_ascii_lowercase();
+                names
+                    .iter()
+                    .any(|(_, n)| n.to_ascii_lowercase().starts_with(&lower))
+            } else {
+                true
+            }
+        })
+}
+
+fn one_top(names: &[(String, String)]) -> Option<Vec<(String, String)>> {
+    let top = names.first()?.1.split_once('/')?.0.to_owned();
+    names
+        .iter()
+        .map(|(orig, name)| {
+            let (head, rest) = name.split_once('/')?;
+            (head == top && !rest.is_empty()).then(|| (orig.clone(), rest.to_owned()))
+        })
+        .collect()
 }
 
 fn vicehook_part(rel: &Path) -> bool {
@@ -1470,6 +1509,61 @@ fn prune(file: &Path) {
         }
         dir = d.parent();
     }
+}
+
+const TOGETHER: &[&str] = &[
+    "github.com/tadikwa/twinport",
+    "github.com/galacticlink/friendzone",
+    "github.com/vyksav/4playerscoop",
+];
+
+pub(crate) fn coop_mods(port: &Port) -> Vec<(String, String)> {
+    let key = port.key();
+    let curated = crate::dvr_mods::curated();
+    let listed = |source: &str| {
+        let wanted = crate::dvr_mods::url_key(source);
+        curated
+            .iter()
+            .find(|m| crate::dvr_mods::url_key(&m.repo) == wanted)
+    };
+    let together = |source: &str| {
+        let wanted = crate::dvr_mods::url_key(source);
+        TOGETHER.contains(&wanted.as_str())
+            || listed(source).is_some_and(|m| m.category == "online")
+    };
+    let name_of = |source: &str| {
+        listed(source).map_or_else(
+            || {
+                crate::dvr_mods::url_key(source)
+                    .rsplit('/')
+                    .next()
+                    .unwrap_or_default()
+                    .to_owned()
+            },
+            |m| m.name.clone(),
+        )
+    };
+    let mut out: Vec<(String, String)> = Vec::new();
+    for r in book::recipes() {
+        if !(r.online || together(&r.repo)) {
+            continue;
+        }
+        let on = read_manifest(&key, &r.id)
+            .or_else(|| inst::found_in_place(r, port))
+            .is_some_and(|m| !m.off);
+        if on {
+            out.push((r.id.clone(), name_of(&r.repo)));
+        }
+    }
+    for m in inst::manifests(&key) {
+        if m.off || book::recipe(&m.id).is_some() {
+            continue;
+        }
+        if let Some(source) = m.source.as_deref().filter(|s| together(s)) {
+            out.push((m.id.clone(), name_of(source)));
+        }
+    }
+    out
 }
 
 fn online_conflict(recipe: &Recipe, port: &Port) -> Option<String> {
@@ -2614,6 +2708,121 @@ mod apply_tests {
                 bin.join("scripts").join("vi_emotes.luau"),
             ]
         );
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn vice_link_follows_its_mods_folder_keeps_player_files_and_rolls_back() {
+        let root = scratch("vicelink");
+        let larp = port_at(root.join("Larp").join("bin").join("larp.exe"));
+        let mods = root.join("Larp").join("mods");
+        let first = root.join("first.zip");
+        zip_at(
+            &first,
+            &[
+                ("Install-ViceLink.cmd", b"@echo off"),
+                ("install.ps1", b"param()"),
+                ("README.md", b"readme"),
+                ("mods/ViceLink.dll", b"MZ link 1"),
+                ("mods/ViceLink/rvas.json", b"{\"v\":1}"),
+                ("mods/ViceLink/cloudflared.exe", b"MZ tunnel"),
+            ],
+        );
+        let second = root.join("second.zip");
+        zip_at(
+            &second,
+            &[
+                ("ViceLink-v0.25.0/Install-ViceLink.cmd", b"@echo off"),
+                ("ViceLink-v0.25.0/mods/ViceLink.dll", b"MZ link 2"),
+                ("ViceLink-v0.25.0/mods/ViceLink/rvas.json", b"{\"v\":2}"),
+                ("ViceLink-v0.25.0/mods/ViceLink/fonts.dat", b"fonts"),
+                ("ViceLink-v0.25.0/mods/ViceLink/mp.ini", b"name = default"),
+            ],
+        );
+        put(mods.join("GotTwoApplesMP.dll"), b"MZ old");
+        let stray = root
+            .join("Larp")
+            .join("bin")
+            .join("mods")
+            .join("ViceLink.dll");
+        put(stray.clone(), b"MZ stray");
+        let ctx = Ctx::new(|| {});
+        let key = "test/vicelink";
+        assert!(coop_mods(&larp).is_empty());
+        let p1 = prepared(
+            recipe("viceLink"),
+            &larp,
+            "ViceLink-v0.24.0-FULL.zip",
+            "v0.24.0",
+        );
+        apply_files(&p1, &first, &BTreeMap::new(), "aa", key, None, &ctx).unwrap();
+        assert_eq!(fs::read(mods.join("ViceLink.dll")).unwrap(), b"MZ link 1");
+        assert!(mods.join("ViceLink").join("cloudflared.exe").is_file());
+        assert!(!mods.join("GotTwoApplesMP.dll").exists());
+        assert!(
+            !stray.exists(),
+            "a copy LarpCity would load twice is set aside"
+        );
+        assert!(!mods.join("README.md").exists() && !mods.join("install.ps1").exists());
+        assert_eq!(
+            coop_mods(&larp),
+            [("viceLink".to_owned(), "Vice Link".to_owned())]
+        );
+        set_on("viceLink", &larp, false).unwrap();
+        assert!(
+            coop_mods(&larp).is_empty(),
+            "a switched off mod asks nothing at Play"
+        );
+        set_on("viceLink", &larp, true).unwrap();
+        assert_eq!(coop_mods(&larp).len(), 1);
+
+        put(mods.join("ViceLink").join("mp.ini"), b"name = player");
+        put(mods.join("ViceLink").join("account.dat"), b"sealed");
+        let p2 = prepared(
+            recipe("viceLink"),
+            &larp,
+            "ViceLink-v0.25.0-FULL.zip",
+            "v0.25.0",
+        );
+        apply_files(&p2, &second, &BTreeMap::new(), "bb", key, None, &ctx).unwrap();
+        assert_eq!(fs::read(mods.join("ViceLink.dll")).unwrap(), b"MZ link 2");
+        assert!(
+            mods.join("ViceLink").join("fonts.dat").is_file(),
+            "a new file in their mods folder comes along, even inside a top folder"
+        );
+        assert_eq!(
+            fs::read(mods.join("ViceLink").join("mp.ini")).unwrap(),
+            b"name = player"
+        );
+        assert_eq!(
+            fs::read(mods.join("ViceLink").join("account.dat")).unwrap(),
+            b"sealed"
+        );
+        assert_eq!(
+            previous_tag(&larp.key(), "viceLink").as_deref(),
+            Some("v0.24.0")
+        );
+
+        rollback("viceLink", &larp).unwrap();
+        assert_eq!(fs::read(mods.join("ViceLink.dll")).unwrap(), b"MZ link 1");
+        assert!(mods.join("ViceLink").join("cloudflared.exe").is_file());
+        assert_eq!(
+            fs::read(mods.join("ViceLink").join("mp.ini")).unwrap(),
+            b"name = player"
+        );
+
+        uninstall("viceLink", &larp).unwrap();
+        assert!(!mods.join("ViceLink.dll").exists());
+        assert!(!mods.join("ViceLink").join("rvas.json").exists());
+        assert_eq!(
+            fs::read(mods.join("ViceLink").join("mp.ini")).unwrap(),
+            b"name = player"
+        );
+        assert_eq!(
+            fs::read(mods.join("ViceLink").join("account.dat")).unwrap(),
+            b"sealed"
+        );
+        assert!(mods.join("GotTwoApplesMP.dll").is_file());
         let _ = fs::remove_dir_all(&root);
     }
 

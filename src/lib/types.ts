@@ -840,8 +840,57 @@ export interface WgsScan {
 export interface SaveBackup {
   id: string
   at: number
-  reason: "import" | "restore" | "rename" | "modded" | "play" | "first" | "update" | "rollback" | "uninstall"
+  reason: "import" | "restore" | "rename" | "modded" | "play" | "first" | "update" | "rollback" | "uninstall" | "manual"
   bytes: number
+}
+
+export interface StorySlot {
+  name: string
+  display: string
+  modified: number | null
+  bytes: number
+  healthy: boolean
+}
+
+export interface StoryInfo {
+  id: string
+  name: string
+  kind: "copy" | "fresh" | "import"
+  made: number
+  played: number | null
+  from: string | null
+  family: string
+  port: string
+  build: string
+  game: string
+  slots: StorySlot[]
+  bytes: number
+}
+
+export interface CoopMod {
+  id: string
+  name: string
+}
+
+export interface StoriesView {
+  stories: StoryInfo[]
+  open: string | null
+  coop: CoopMod[]
+}
+
+export interface StoryPreview {
+  refused: "not_story" | "newer" | "damaged" | "empty" | "game" | null
+  reason: string | null
+  name: string
+  family: string
+  port: string
+  build: string
+  game: string
+  made: number
+  slots: StorySlot[]
+  files: number
+  bytes: number
+  here: { family: string; port: string; build: string; game: string }
 }
 
 export interface SaveSource {
@@ -882,9 +931,9 @@ export interface PlayChoice {
   recommended: number | null
 }
 
-export type PlayNext = { next: "presets"; choice: PlayChoice } | { next: "saves" } | { next: "started" } | { next: "vicemods_signin" }
+export type PlayNext = { next: "presets"; choice: PlayChoice } | { next: "saves" } | { next: "story"; coop: CoopMod[] } | { next: "started" } | { next: "vicemods_signin" }
 
-export type SaveChoice = { kind: "continue" } | { kind: "fresh" } | { kind: "copy"; path: string }
+export type SaveChoice = { kind: "continue" } | { kind: "fresh" } | { kind: "copy"; path: string } | { kind: "story"; id: string }
 
 export interface ReportView {
   title: string
@@ -1374,6 +1423,14 @@ export type Action =
   | { type: "save_rename"; repo: string; slot: string; name: string; at?: number }
   | { type: "save_picture"; repo: string; slot: string }
   | { type: "save_backups"; repo: string }
+  | { type: "back_up_story"; repo: string }
+  | { type: "stories"; repo: string }
+  | { type: "story_create"; repo: string; name: string; from: "mine" | "fresh" | "story"; source?: string }
+  | { type: "story_rename"; repo: string; id: string; name: string }
+  | { type: "story_delete"; repo: string; id: string }
+  | { type: "story_export"; repo: string; id: string | null; name: string; path: string }
+  | { type: "story_preview"; repo: string; path: string }
+  | { type: "story_import"; repo: string; path: string; name: string }
   | { type: "switch_guide"; repo: string }
   | { type: "save_restore"; repo: string; id: string; at?: number }
   | { type: "export_save"; source: string; path: string }

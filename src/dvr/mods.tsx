@@ -54,7 +54,7 @@ const MODS: Mod[] = [
   { id: "vise", tab: "tools", repo: "letilav0/VISE", url: gh("letilav0/VISE"), by: "letilav0", licence: "MIT", stars: 164, features: 3 },
   { id: "sixm", tab: "online", repo: "traidy2222/sixm", url: gh("traidy2222/sixm"), by: "traidy2222", licence: "GPL-3.0", stars: 120, status: "works" },
   { id: "keroseneMulti", tab: "online", repo: "Satanas1275/Kerosene-multiplayer", url: gh("Satanas1275/Kerosene-multiplayer"), by: "Satanas1275", licence: "CC BY-NC-SA 4.0", stars: null, status: "alpha" },
-  { id: "viceLink", tab: "online", repo: "git.gtahub.st/NextMP/ViceLink", url: "https://git.gtahub.st/NextMP/ViceLink", by: "NextMP", licence: "GPL-3.0", stars: null, status: "beta", generic: true },
+  { id: "viceLink", tab: "online", repo: "git.gtahub.st/NextMP/ViceLink", url: "https://git.gtahub.st/NextMP/ViceLink", by: "NextMP", licence: "GPL-3.0", stars: null, status: "beta" },
   { id: "coop4", tab: "online", repo: "vyksav/4PlayersCoop", url: gh("vyksav/4PlayersCoop"), by: "vyksav", licence: "GPL-3.0", stars: 129, status: "onePc" },
 ]
 
@@ -80,7 +80,7 @@ const NEED_NAMES: Record<string, string> = { vise: "VISE", vicehook: "ViceHook",
 const VM6_DOWNLOAD = "https://vicemods6.com/download"
 const NO_FILES = ["norelease", "noasset", "nothing", "family", "archive", "nohost", "gone"]
 const BLOCKED = ["patch_exe", "build", "platform", "app"] as const
-const PLAIN_ERRORS = ["norelease", "family", "nothing", "unsafe", "archive", "limited", "nvidia", "game", "switch", "rollback", "windows"] as const
+const PLAIN_ERRORS = ["norelease", "family", "nothing", "unsafe", "signature", "archive", "limited", "nvidia", "game", "switch", "rollback", "windows"] as const
 
 const useLib = create<{ view: DvrLibView | null; repo: string | null }>(() => ({ view: null, repo: null }))
 let libTimer: ReturnType<typeof setTimeout> | undefined
@@ -912,7 +912,7 @@ function InstallBar({ m, state, repo, latest, refresh }: { m: Mod; state: DvrMod
   )
 }
 
-const TOGETHER = ["sixm", "keroseneMulti", "coop4"] as const
+const TOGETHER = ["viceLink", "sixm", "keroseneMulti", "coop4"] as const
 
 function PlayTogether() {
   const t = useT()
@@ -920,6 +920,7 @@ function PlayTogether() {
     <section className="mb-4 rounded-2xl border border-white/[0.08] bg-white/[0.03] p-4">
       <h3 className="font-display text-[16px] font-bold">{t("dvr.modsHub.together.title")}</h3>
       <p className="mt-1 text-[12.5px] text-fg-3">{t("dvr.modsHub.together.lead")}</p>
+      <p className="mt-1 text-[12.5px] text-fg-3">{t("dvr.stories.launchers")}</p>
       <div className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-3">
         {TOGETHER.map((id) => (
           <div key={id} className="rounded-xl bg-white/[0.03] p-3">

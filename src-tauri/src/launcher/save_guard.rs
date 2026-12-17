@@ -2,6 +2,7 @@ use super::{
     project_data, project_key, save_import, shared_saves, workspace, App, Ctx, Job, Project,
 };
 use crate::save_store::{self, Meta, Source, Store, Taken};
+use crate::stories::{self, Settled};
 use crate::{save_fs, save_ops, saves};
 use serde::Serialize;
 use serde_json::{json, Value};
@@ -9,10 +10,14 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 const PLAY_RETRY: Duration = Duration::from_secs(5);
 const CHANGE_RETRY: Duration = Duration::from_secs(2);
+const GAME_CLOSING: Duration = Duration::from_secs(30);
+const STORY_WATCH: Duration = Duration::from_secs(5);
+
+static WATCHING: Mutex<BTreeSet<PathBuf>> = Mutex::new(BTreeSet::new());
 
 pub(super) fn store(repo: &str) -> Store {
     Store::at(save_import::backup_root(repo))
@@ -122,6 +127,9 @@ pub(super) fn before_build_change(
         say("This program keeps its own saves, so DVR has no story of it to copy.".into());
         return Ok(());
     }
+    if let Err(reason) = save_import::no_story_open(&p.repo) {
+        return Err(blocked(job, change, &reason));
+    }
     let project = project_data(&p.repo);
     if shared_saves().is_some() && !project.is_dir() {
         return Err(blocked(
@@ -162,6 +170,7 @@ fn around_play(
     data: &Path,
     moment: &'static str,
     outcome: Option<&'static str>,
+    story: Option<&str>,
 ) -> Option<String> {
     let keeper = store(&p.repo);
     let meta = Meta {
@@ -169,7 +178,11 @@ fn around_play(
         outcome,
         ..port_meta(p, "play", false)
     };
-    let taken = take_twice(&keeper, &Source::of(data), &meta, PLAY_RETRY);
+    let mut source = Source::of(data);
+    if let Some(id) = story {
+        source.story = stories::story_key(id);
+    }
+    let taken = take_twice(&keeper, &source, &meta, PLAY_RETRY);
     let say = |line: String| job.lock().unwrap().log.push(line);
     match taken {
         Ok(Taken {
@@ -200,16 +213,147 @@ pub(super) fn before_play(
     project: &Path,
     choice: &saves::LaunchSave,
 ) -> Result<PathBuf, String> {
+    settle_stories(job, &p.repo)?;
     heal(project, job);
     let current = saves::resolve_story(project, false).data;
-    around_play(job, p, &current, "before", None);
+    around_play(job, p, &current, "before", None, None);
     saves::prepare(project, choice).map_err(|error| format!("Could not prepare saves: {error}"))
 }
 
-pub(super) fn after_play(job: &Arc<Mutex<Job>>, p: &Project, data: &Path, outcome: &'static str) {
-    if let Some(reason) = around_play(job, p, data, "after", Some(outcome)) {
+pub(super) fn after_play(
+    job: &Arc<Mutex<Job>>,
+    p: &Project,
+    data: &Path,
+    outcome: &'static str,
+    story: Option<&str>,
+) {
+    if let Some(reason) = around_play(job, p, data, "after", Some(outcome), story) {
         tell(msg!("This session was not copied: {reason}"));
     }
+}
+
+fn not_back(error: &std::io::Error) -> String {
+    let reason = save_fs::plain(error);
+    msg!("DVR could not put your own story back yet: {reason}. It tries again at the next Play and when DVR starts.")
+}
+
+fn story_back() -> String {
+    msg_str!("DVR put your own story back after the last session with another story.").into()
+}
+
+fn story_waits() -> String {
+    msg_str!(
+        "Another story is still in the game. When the game closes, DVR puts your own story back."
+    )
+    .into()
+}
+
+fn settle_stories(job: &Arc<Mutex<Job>>, repo: &str) -> Result<(), String> {
+    match stories::settle(&save_import::stories_root(repo), &workspace()) {
+        Ok(Settled::Clear) => Ok(()),
+        Ok(Settled::Finished) => {
+            let note = story_back();
+            job.lock().unwrap().log.push(note.clone());
+            tell(note);
+            Ok(())
+        }
+        Ok(Settled::Waiting) => Err(stories::in_game().to_string()),
+        Err(error) => Err(not_back(&error)),
+    }
+}
+
+pub(super) fn story_in(
+    job: &Arc<Mutex<Job>>,
+    p: &Project,
+    data: &Path,
+    id: &str,
+) -> Result<PathBuf, String> {
+    let root = save_import::stories_root(&p.repo);
+    job.lock().unwrap().log.push(format!(
+        "Putting the story {id} in {} for this session; your own story waits in {}.",
+        data.display(),
+        root.display()
+    ));
+    stories::begin(
+        &root,
+        &workspace(),
+        &store(&p.repo),
+        data,
+        id,
+        &port_meta(p, "play", false),
+    )
+    .map_err(|error| {
+        let reason = save_fs::plain(&error);
+        msg!("The story could not be put in place: {reason}")
+    })?;
+    Ok(root)
+}
+
+pub(super) fn story_out(job: &Arc<Mutex<Job>>, root: &Path) {
+    let say = |line: String| job.lock().unwrap().log.push(line);
+    let started = Instant::now();
+    loop {
+        match stories::settle(root, &workspace()) {
+            Ok(Settled::Waiting) if started.elapsed() < GAME_CLOSING => {
+                std::thread::sleep(Duration::from_secs(1));
+            }
+            Ok(Settled::Waiting) => {
+                say("The game is still open, so your own story goes back when it closes.".into());
+                tell(story_waits());
+                watch_story(root.to_path_buf());
+                return;
+            }
+            Ok(_) => {
+                say("The story's progress is kept and your own story is back in place.".into());
+                return;
+            }
+            Err(error) => {
+                let note = not_back(&error);
+                say(note.clone());
+                tell(note);
+                return;
+            }
+        }
+    }
+}
+
+fn watch_story(root: PathBuf) {
+    if !WATCHING
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .insert(root.clone())
+    {
+        return;
+    }
+    std::thread::spawn(move || {
+        loop {
+            std::thread::sleep(STORY_WATCH);
+            match stories::settle(&root, &workspace()) {
+                Ok(Settled::Waiting) => continue,
+                Ok(Settled::Finished) => tell(story_back()),
+                Ok(Settled::Clear) => {}
+                Err(error) => tell(not_back(&error)),
+            }
+            break;
+        }
+        WATCHING
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .remove(&root);
+    });
+}
+
+pub(super) fn back_up_now(p: &Project) -> Result<Value, String> {
+    save_import::no_story_open(&p.repo)?;
+    let project = project_data(&p.repo);
+    let source = Source::of(&saves::resolve_story(&project, false).data);
+    let taken = store(&p.repo)
+        .take(&source, &port_meta(p, "manual", true))
+        .map_err(|error| {
+            let reason = save_fs::plain(&error);
+            msg!("Your story could not be copied: {reason}")
+        })?;
+    Ok(json!({ "id": taken.id, "made": taken.made }))
 }
 
 pub(super) fn copy_modded(p: &Project, data: &Path) -> std::io::Result<Option<String>> {
@@ -222,6 +366,7 @@ pub(super) fn copy_modded(p: &Project, data: &Path) -> std::io::Result<Option<St
 }
 
 pub(super) fn copy_now(p: &Project) -> Result<Value, String> {
+    save_import::no_story_open(&p.repo)?;
     let project = project_data(&p.repo);
     let source = Source::of(&saves::resolve_story(&project, false).data);
     let taken = store(&p.repo)
@@ -251,6 +396,9 @@ pub(crate) struct StoryStatus {
 }
 
 fn copy_first(p: &Project) {
+    if save_import::no_story_open(&p.repo).is_err() {
+        return;
+    }
     let fresh = FIRST_COPY
         .lock()
         .unwrap_or_else(PoisonError::into_inner)
@@ -305,6 +453,17 @@ impl App {
         }
         for note in report.healed {
             tell(note);
+        }
+        for root in stories::roots(&workspace().join("stories")) {
+            match stories::settle(&root, &workspace()) {
+                Ok(Settled::Finished) => tell(story_back()),
+                Ok(Settled::Waiting) => {
+                    tell(story_waits());
+                    watch_story(root);
+                }
+                Ok(Settled::Clear) => {}
+                Err(error) => tell(not_back(&error)),
+            }
         }
     }
 

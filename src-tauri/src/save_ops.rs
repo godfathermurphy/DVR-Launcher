@@ -52,6 +52,7 @@ pub(crate) struct Swap<'a> {
     pub(crate) data: &'a Path,
     pub(crate) meta: Meta,
     pub(crate) op: &'static str,
+    pub(crate) story: Option<String>,
 }
 
 fn intents(workspace: &Path) -> PathBuf {
@@ -99,7 +100,10 @@ pub(crate) fn swap_story(
             return Err(save_fs::trouble(Trouble::Redirected));
         }
     }
-    let source = Source::of(swap.data);
+    let mut source = Source::of(swap.data);
+    if let Some(story) = &swap.story {
+        source.story.clone_from(story);
+    }
     let safety = swap.store.take(&source, &swap.meta)?;
     let op = format!("{}-{}-{}", swap.op, std::process::id(), save_fs::nanos());
     let stage = title.join(format!(".dvr-stage-{op}"));
@@ -577,6 +581,7 @@ pub(crate) fn restore(
             ..meta
         },
         op: "restore",
+        story: None,
     };
     swap_story(&swap, |stage| store.stage_copy(&copy, stage, &live_storage))
 }

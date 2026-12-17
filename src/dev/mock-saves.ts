@@ -28,6 +28,13 @@ export function mockSaveBackups(): SaveBackup[] {
   return backups
 }
 
+export function mockBackUp() {
+  const time = now()
+  const made = { id: `${time}-manual`, at: time, reason: "manual" as const, bytes: 2_310_144 }
+  backups.unshift(made)
+  return { id: made.id, made: true }
+}
+
 export function mockSaveRestore(id: string, at?: number) {
   if (!backups.some((b) => b.id === id)) throw new Error("Could not restore the save backup: This save backup is missing.")
   const time = at ?? now()

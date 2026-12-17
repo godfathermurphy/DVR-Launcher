@@ -1,4 +1,4 @@
-import { AlertTriangle, Check, CheckCircle2, Download, FileArchive, FolderOpen, Link2, ListOrdered, MoreHorizontal, Plus, Search, Star, Trash2 } from "lucide-react"
+import { AlertTriangle, BookCopy, Check, CheckCircle2, Download, FileArchive, FolderOpen, Link2, ListOrdered, MoreHorizontal, Plus, Search, Star, Trash2 } from "lucide-react"
 import { type ReactNode, useEffect, useState } from "react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
@@ -12,6 +12,7 @@ import { startPlay } from "@/features/library/primary-action"
 import { UpdateWarningDialog } from "@/features/library/update-button"
 import { SignInDialog } from "@/features/library/vicemods"
 import { ResponsibilityDialog } from "@/features/shared/responsibility"
+import { StoryPickDialog } from "@/dvr/stories"
 import { formatList, useT } from "@/i18n"
 import { pickFile, pickFolder, probeLink, saveFile } from "@/lib/api"
 import { hideHome } from "@/lib/format"
@@ -40,6 +41,7 @@ export function Dialogs() {
       {dialog?.kind === "setup" && <SetupDialog repo={dialog.repo} onClose={close} />}
       {dialog?.kind === "trust" && <TrustDialog repo={dialog.repo} onClose={close} />}
       {dialog?.kind === "saves" && <SavesDialog repo={dialog.repo} onClose={close} />}
+      {dialog?.kind === "story" && <StoryPickDialog repo={dialog.repo} coop={dialog.coop} onClose={close} />}
       {dialog?.kind === "presets" && <PresetsDialog repo={dialog.repo} choice={dialog.choice} onClose={close} />}
       {dialog?.kind === "vicemods_signin" && <SignInDialog repo={dialog.repo} onClose={close} />}
       <MoveDialog />
@@ -511,6 +513,7 @@ function PresetsDialog({ repo, choice, onClose }: { repo: string; choice: PlayCh
               const next = await run<PlayNext>({ type: "confirm_preset", repo, index: picked })
               if (!next) return
               if (next.next === "saves") open({ kind: "saves", repo })
+              else if (next.next === "story") open({ kind: "story", repo, coop: next.coop })
               else onClose()
             }}
           >
@@ -801,6 +804,9 @@ function SavesDialog({ repo, onClose }: { repo: string; onClose(): void }) {
                   </MenuContent>
                 </Menu>
               )}
+              <Button size="sm" variant="ghost" onClick={() => useStore.getState().open({ kind: "story", repo, coop: [] })}>
+                <BookCopy /> {t("dvr.stories.title")}
+              </Button>
             </div>
           </>
         )

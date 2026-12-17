@@ -39,6 +39,7 @@ export default {
     update: "Antes de actualizar el port, {time}",
     rollback: "Antes de volver a una versión anterior, {time}",
     uninstall: "Antes de desinstalar, {time}",
+    manual: "Tu copia, {time}",
   },
   transfer: {
     title: "Importar desde otro launcher",

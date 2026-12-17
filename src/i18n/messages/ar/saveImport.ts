@@ -36,6 +36,7 @@ export default {
     update: "قبل تحديث البورت، {time}",
     rollback: "قبل الرجوع لنسخة أقدم، {time}",
     uninstall: "قبل إزالة البورت، {time}",
+    manual: "نسختك، {time}",
   },
   transfer: {
     title: "استيراد من لانشر ثاني",

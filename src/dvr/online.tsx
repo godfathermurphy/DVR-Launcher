@@ -117,11 +117,11 @@ function OnlineDialog({ p, onClose }: { p: Project; onClose(): void }) {
           <button type="button" onClick={() => void act({ type: "online_discord_answer", user: r.id, accept: false }).then(refresh)} className="h-8 rounded-lg bg-white/[0.06] px-3 text-[12.5px] text-fg-2 hover:bg-white/[0.12]">{t("dvr.online.discord.decline")}</button>
         </div>
       ))}
-      {view?.last && view.last.repo === p.repo && <LastCard p={p} view={view} onDone={refresh} />}
+      {view?.last && view.last.repo === p.repo && <LastCard p={p} view={view} onDone={refresh} onStart={onClose} />}
       {!view ? (
         <div className="grid h-40 place-items-center text-fg-3"><Loader2 className="size-5 animate-spin" /></div>
       ) : session ? (
-        <SessionPanel p={p} view={view} s={session} onChange={refresh} />
+        <SessionPanel p={p} view={view} s={session} onChange={refresh} onStart={onClose} />
       ) : (
         <>
           <div role="tablist" aria-label={t("dvr.online.title")} className="mb-5 grid grid-cols-2 gap-1 rounded-2xl bg-white/[0.05] p-1">
@@ -152,7 +152,7 @@ function OnlineDialog({ p, onClose }: { p: Project; onClose(): void }) {
   )
 }
 
-function LastCard({ p, view, onDone }: { p: Project; view: OnlineView; onDone(): void }) {
+function LastCard({ p, view, onDone, onStart }: { p: Project; view: OnlineView; onDone(): void; onStart(): void }) {
   const t = useT()
   const last = view.last!
   const name = view.adapters.find((a) => a.id === last.mod_id)?.name ?? last.mod_id
@@ -161,7 +161,7 @@ function LastCard({ p, view, onDone }: { p: Project; view: OnlineView; onDone():
     try {
       const r = await act<{ port_job: boolean }>({ type: "online_known_good", repo: p.repo })
       onDone()
-      if (!r?.port_job) await play(p.repo)
+      if (!r?.port_job && (await play(p.repo))) onStart()
     } catch (error) {
       toast.error(t(errorKey(error) as "dvr.online.errors.generic"))
     }
@@ -179,9 +179,9 @@ function LastCard({ p, view, onDone }: { p: Project; view: OnlineView; onDone():
   )
 }
 
-async function play(repo: string) {
+async function play(repo: string): Promise<boolean> {
   await act({ type: "online_arm", repo })
-  await startPlay(repo)
+  return startPlay(repo)
 }
 
 function PlayPanel({ p, view, onChange }: { p: Project; view: OnlineView; onChange(): void }) {
@@ -384,7 +384,7 @@ function stepKey(s: OnlineSession): StepKey | "" {
   return keys[s.adapter.paste]
 }
 
-function SessionPanel({ p, view, s, onChange }: { p: Project; view: OnlineView; s: OnlineSession; onChange(): void }) {
+function SessionPanel({ p, view, s, onChange, onStart }: { p: Project; view: OnlineView; s: OnlineSession; onChange(): void; onStart(): void }) {
   const t = useT()
   const [ready, setReady] = useState<OnlineReady | null>(null)
   const [picked, setPicked] = useState<string[] | null>(null)
@@ -489,7 +489,7 @@ function SessionPanel({ p, view, s, onChange }: { p: Project; view: OnlineView; 
         {s.adapter.auto_join !== "mod_link" && <button
           type="button"
           disabled={gameRunning || (!s.hosting && !canPlay(ready)) || (s.hosting && s.adapter.host === "sixm_server" && server?.phase !== "running")}
-          onClick={() => void play(p.repo).catch(fail)}
+          onClick={() => void play(p.repo).then((started) => started && onStart()).catch(fail)}
           className="dvr-primary flex h-10 items-center gap-2 rounded-xl px-4 text-[13.5px] font-semibold disabled:opacity-50"
         >
           <Play className="size-4" />

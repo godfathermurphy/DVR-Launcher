@@ -39,6 +39,7 @@ export default {
     update: "移植版更新前，{time}",
     rollback: "回復前，{time}",
     uninstall: "解除安裝前，{time}",
+    manual: "你的備份，{time}",
   },
   transfer: {
     title: "從其他啟動器匯入",
