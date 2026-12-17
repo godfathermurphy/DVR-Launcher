@@ -198,6 +198,7 @@ pub(crate) struct ProjectView {
     runnable: bool,
     launch_profile: Option<&'static str>,
     port_switches: Option<Vec<&'static str>>,
+    fast_start_auto: Option<bool>,
     shaders_ready: Option<bool>,
     reshade: Option<ReshadeView>,
     vicemods: Option<crate::vicemods_bridge::BuildView>,
@@ -1097,6 +1098,11 @@ impl App {
                         .is_some_and(|profile| profile.id == "larp")
                 })
                 .and_then(|exe| crate::launch_profile::switches_in(&exe)),
+            fast_start_auto: installed.then(|| {
+                crate::fast_start::stable(&crate::fast_start::history(&super::project_state(
+                    &p.repo,
+                )))
+            }),
             shaders_ready: installed
                 .then(|| {
                     shaders_ready(

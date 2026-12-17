@@ -487,6 +487,7 @@ pub(crate) const PORT_SWITCHES: &[&str] = &[
     "LARP_NO_TEARING",
     "LARP_ASYNC_COMPUTE",
     "LARP_DSTORAGE_WORKERS",
+    "LARP_LAZY_PIPELINES",
 ];
 
 pub(crate) fn switches_in(exe: &Path) -> Option<Vec<&'static str>> {
@@ -523,7 +524,7 @@ fn port_options_offer_only_the_switches_the_program_reads() {
     let vodka = dir.join("vodka.exe");
     std::fs::write(
         &vodka,
-        b"MZ LARP_DATA_DIR LARP_RTLARP_ULTRAWIDE LARP_WEATHER_FIX LARP_VSYNC LARP_NO_TEARING LARP_ASYNC_COMPUTE LARP_DSTORAGE_WORKERS",
+        b"MZ LARP_DATA_DIR LARP_RTLARP_ULTRAWIDE LARP_WEATHER_FIX LARP_VSYNC LARP_NO_TEARING LARP_ASYNC_COMPUTE LARP_DSTORAGE_WORKERS LARP_LAZY_PIPELINES",
     )
     .unwrap();
     let cnf = dir.join("larp.exe");

@@ -7,6 +7,13 @@
 - 98 of them install in one click from the author's own release, without a Vice Mods VI sign-in. The rest open in Vice Mods VI through its own install link, and DVR installs the app first when it is missing. DVR never downloads Vice Mods VI's own package files.
 - Vice Mods VI's tab says in plain words why its sign-in stays on the sign-in screen when Windows refuses to save it, and DVR starts the app from its own folder.
 
+### Fast start for the shaders
+- Vodka and the larp ports rebuilt every shader the game had ever made (about 83,000) at each start, which took 2 to 7 minutes. Fast start loads only the shaders used in play (about 2,900) plus compute, bake and cull, so the game opens in seconds; a place never visited may stutter once while its shaders are made.
+- It turns on by itself once the list of shaders used in play holds steady for 3 starts, and is a switch in Port options for anyone who wants it on or off; the player's own choice always wins. The session report says how many frames waited for a new shader.
+
+### Installed tab
+- The Mods page opens on an Installed tab: every mod installed on the port in one place, with on/off, update, rollback, remove, the mod's page and which key opens which menu.
+
 ### A page for every mod
 - Clicking any card in the library opens the mod's page: pictures, description, version, size, dates, game build, type, license, tags, author, the latest changes and the install button. Text from a mod's page is cleaned before it is shown, links open in the browser, and 18+ mods stay behind the 18+ gate.
 

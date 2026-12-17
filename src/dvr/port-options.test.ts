@@ -50,6 +50,18 @@ describe("port options", () => {
     expect(withSwitch("OTHER=1\nLARP_DSTORAGE_WORKERS=6", roads, false)).toBe("OTHER=1")
     expect(offered(roads, ["LARP_RT"])).toBe(false)
     expect(offered(roads, ["LARP_DSTORAGE_WORKERS"])).toBe(true)
-    expect(PORT_SWITCHES.filter((s) => s.beside).map((s) => s.id)).toEqual(["roads"])
+    expect(PORT_SWITCHES.filter((s) => s.beside).map((s) => s.id)).toEqual(["roads", "fastStart"])
+  })
+
+  it("leaves fast start to DVR unless the player switches it", () => {
+    const fast = by("fastStart")
+    expect(switchOn(null, fast)).toBe(false)
+    expect(withSwitch(null, fast, true)).toBe("LARP_LAZY_PIPELINES=1")
+    const auto = { ...fast, fallback: true }
+    expect(switchOn(null, auto)).toBe(true)
+    expect(withSwitch(null, auto, false)).toBe("LARP_LAZY_PIPELINES=0")
+    expect(withSwitch("LARP_LAZY_PIPELINES=0", auto, true)).toBe(null)
+    expect(offered(fast, ["LARP_LAZY_PIPELINES"])).toBe(true)
+    expect(offered(fast, ["LARP_RT"])).toBe(false)
   })
 })

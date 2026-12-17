@@ -310,7 +310,8 @@ function PortOptions({ p }: { p: Project }) {
   const global = useStore((s) => s.snap?.settings.extra_env ?? "")
   const switches = p.launch.switches ?? global
   const g = p.launch.graphics
-  const beside = PORT_SWITCHES.filter((s) => s.beside && offered(s, p.port_switches))
+  const portSwitches = PORT_SWITCHES.map((s) => (s.id === "fastStart" ? { ...s, fallback: !!p.fast_start_auto } : s))
+  const beside = portSwitches.filter((s) => s.beside && offered(s, p.port_switches))
   const close = useCallback(() => setOpen(false), [])
   return (
     <>
@@ -334,7 +335,7 @@ function PortOptions({ p }: { p: Project }) {
           <div className="space-y-4">
             <p className="text-[13px] leading-relaxed text-fg-3">{t("dvr.portOptions.lead")}</p>
             <div className="divide-y divide-white/[0.06] overflow-hidden rounded-xl bg-white/[0.035]">
-              {PORT_SWITCHES.filter((s) => offered(s, p.port_switches)).map((s) => (
+              {portSwitches.filter((s) => offered(s, p.port_switches)).map((s) => (
                 <OptionRow key={s.id} label={t(`dvr.portOptions.${s.id}`)} hint={t(`dvr.portOptions.${s.id}Hint`)} on={portSwitchOn(switches, s)} onChange={(on) => void run({ type: "set_project_switches", repo: p.repo, value: portSwitchesValue(p.launch.switches, global, s, on) })} />
               ))}
               <OptionRow label={t("dvr.portOptions.skip")} hint={t("dvr.portOptions.skipHint")} on={g.runtime.skip_intro} onChange={(skip_intro) => void run({ type: "set_project_graphics", repo: p.repo, graphics: { ...g, runtime: { ...g.runtime, skip_intro } } })} />

@@ -71,6 +71,8 @@ export default {
     asyncHint: "Laisse la carte mener des tâches en parallèle. Désactivez-le si le jeu saccade ou plante sur une carte ancienne.",
     roads: "Corriger le chargement des routes",
     roadsHint: "Six chargeurs pour les routes et les textures au lieu du nombre choisi par le port. Aide quand les routes et les bâtiments apparaissent tard, et sollicite un peu plus le processeur.",
+    fastStart: "Démarrage rapide",
+    fastStartHint: "Ne charge au démarrage que les shaders utilisés en jeu, au lieu de tous ceux que le jeu a créés, pour que le jeu s'ouvre en quelques secondes. Un lieu jamais visité peut saccader une fois pendant la création de ses shaders. Il s'active tout seul dès que votre liste de shaders utilisés reste stable pendant 3 démarrages ; vous pouvez le changer vous-même à tout moment.",
     skip: "Passer les logos d’intro",
     skipHint: "Démarre directement au menu principal.",
     hint: "S’applique au prochain démarrage.",

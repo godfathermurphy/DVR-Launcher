@@ -71,6 +71,8 @@ export default {
     asyncHint: "Pozwala karcie wykonywać zadania równolegle. Wyłącz, jeśli gra przycina lub się wysypuje na starszej karcie.",
     roads: "Napraw ładowanie dróg",
     roadsHint: "Sześć wątków ładujących drogi i tekstury zamiast liczby wybranej przez port. Pomaga, gdy drogi i budynki pojawiają się późno, i trochę bardziej obciąża procesor.",
+    fastStart: "Szybki start",
+    fastStartHint: "Przy starcie wczytuje tylko shadery użyte w grze zamiast wszystkich, jakie gra kiedykolwiek utworzyła, więc gra otwiera się w kilka sekund. Miejsce, którego nigdy nie odwiedziłeś, może raz przyciąć, gdy powstają jego shadery. Włącza się sam, gdy lista użytych shaderów nie zmienia się przez 3 uruchomienia; możesz go przełączyć sam w każdej chwili.",
     skip: "Pomiń logo na starcie",
     skipHint: "Uruchamia od razu menu główne.",
     hint: "Działa od następnego uruchomienia.",

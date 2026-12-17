@@ -71,6 +71,8 @@ export default {
     asyncHint: "Deja que la tarjeta haga trabajos en paralelo. Desactívalo si el juego da tirones o se cierra en una tarjeta antigua.",
     roads: "Arreglar la carga de carreteras",
     roadsHint: "Seis cargadores para carreteras y texturas en lugar del número que elige el port. Ayuda cuando las carreteras y los edificios aparecen tarde, y usa un poco más el procesador.",
+    fastStart: "Inicio rápido",
+    fastStartHint: "Carga al inicio solo los shaders que has usado al jugar, en lugar de todos los que el juego ha creado, así el juego abre en segundos. Un lugar que nunca visitaste puede trabarse una vez mientras se crean sus shaders. Se activa solo cuando tu lista de shaders usados se mantiene estable durante 3 inicios; puedes cambiarlo tú cuando quieras.",
     skip: "Saltar logotipos de inicio",
     skipHint: "Entra directo al menú principal.",
     hint: "Se aplica desde el próximo inicio.",

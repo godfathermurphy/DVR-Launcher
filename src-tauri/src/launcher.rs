@@ -2286,6 +2286,33 @@ fn drive_labels_name_the_drive() {
     assert_eq!(drive_label(Path::new("/home/me/VIL")), "/home/me/VIL");
 }
 
+fn fast_start_for(
+    p: &Project,
+    game_dir: &str,
+    switches: &str,
+    job: &Arc<Mutex<Job>>,
+) -> Option<String> {
+    let exe = project_exe(p).ok()?;
+    if crate::launch_profile::for_program(&exe).is_none_or(|profile| profile.id != "larp") {
+        return None;
+    }
+    if !crate::launch_profile::switches_in(&exe)?.contains(&crate::fast_start::VAR) {
+        return None;
+    }
+    let cache = run_cache(&p.repo, Path::new(game_dir));
+    let history = crate::fast_start::record(
+        &project_state(&p.repo),
+        crate::fast_start::drawn_count(&cache),
+    );
+    let decision = crate::fast_start::decide(switches, &history);
+    job.lock()
+        .unwrap()
+        .log
+        .push(crate::fast_start::note(&decision));
+    matches!(decision, crate::fast_start::Decision::Auto { on: true, .. })
+        .then(|| format!("{}=1", crate::fast_start::VAR))
+}
+
 fn cache_root() -> PathBuf {
     CACHE_DIR
         .lock()
@@ -3895,7 +3922,13 @@ impl App {
             job.lock().unwrap().log.push(note);
         }
         let settings = self.saved.project_launch.get(&project_key(&p.repo));
-        let (args, extra) = self.saved.launch_overrides(&p.repo);
+        let (args, mut extra) = self.saved.launch_overrides(&p.repo);
+        if matches!(kind, Kind::Play(_)) {
+            if let Some(line) = fast_start_for(&p, &self.saved.game_dir, &extra, &job) {
+                extra.push('\n');
+                extra.push_str(&line);
+            }
+        }
         let graphics = self.saved.graphics_for(&p.repo);
         let gpu_vendor = self.gpu_vendor();
         let mut launch = Launch {
@@ -13656,6 +13689,12 @@ fn run_with_output(
     if let Some(session) = &j.session {
         let summary = session.summary();
         j.log.push(summary);
+    }
+    let waits = crate::fast_start::shader_waits(&j.log);
+    if waits > 0 {
+        j.log.push(format!(
+            "Shaders made while playing: {waits} frames waited 20 ms or more for a shader the game needed for the first time."
+        ));
     }
     if let (Some(repo), Some(measured)) = (j.repo.clone(), j.live.measured()) {
         let said = keep_measured(

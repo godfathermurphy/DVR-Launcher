@@ -71,6 +71,8 @@ export default {
     asyncHint: "A kártya párhuzamosan végezhet munkát. Kapcsold ki, ha a játék akad vagy összeomlik egy régebbi kártyán.",
     roads: "Utak betöltésének javítása",
     roadsHint: "Hat betöltő az utakhoz és textúrákhoz a port saját száma helyett. Segít, ha az utak és az épületek későn jelennek meg, és kicsit jobban terheli a processzort.",
+    fastStart: "Gyors indítás",
+    fastStartHint: "Induláskor csak a játékban már használt shadereket tölti be, nem az összeset, amit a játék valaha készített, így a játék másodpercek alatt elindul. Egy még nem látott hely egyszer akadhat, amíg elkészülnek a shaderei. Magától bekapcsol, ha a használt shaderek listája 3 indításon át nem változik; bármikor átkapcsolhatod magad.",
     skip: "Intrólogók kihagyása",
     skipHint: "Egyenesen a főmenübe indul.",
     hint: "A következő indítástól érvényes.",

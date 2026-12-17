@@ -71,6 +71,8 @@ export default {
     asyncHint: "Lets the card run work side by side. Turn it off if the game stutters or crashes on an older card.",
     roads: "Fix road loading",
     roadsHint: "Six loaders for roads and textures instead of the port's own count. Helps when roads and buildings show up late, and uses a little more of the processor.",
+    fastStart: "Fast start",
+    fastStartHint: "Loads only the shaders you have used in play at the start, instead of every shader the game ever made, so the game opens in seconds. A place you never visited may stutter once while its shaders are made. On its own it turns on once your list of used shaders holds steady for 3 starts; switch it yourself any time.",
     skip: "Skip intro logos",
     skipHint: "Starts straight at the main menu.",
     hint: "Applies from the next start.",
