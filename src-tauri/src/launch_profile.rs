@@ -657,6 +657,27 @@ impl Profile {
                 .any(|(_, vars)| vars.iter().any(|(var, _)| *var == name))
     }
 
+    pub(crate) fn folder_for(&self, var: &str, exe: &Path, kits: Option<&Path>) -> Option<PathBuf> {
+        let dir = exe.parent().unwrap_or(Path::new("."));
+        if let Some(beside) = self
+            .beside_program
+            .iter()
+            .filter(|(name, _)| *name == var)
+            .map(|(_, folder)| dir.join(folder))
+            .find(|path| path.is_dir())
+        {
+            return Some(beside);
+        }
+        let kits = kits?;
+        self.kits
+            .iter()
+            .filter(|(name, _, marker)| *name == var && !dir.join(marker).is_file())
+            .map(|(_, folder, marker)| (kits.join(folder), marker))
+            .filter(|(path, marker)| path.join(marker).is_file())
+            .map(|(path, _)| path)
+            .next_back()
+    }
+
     pub(crate) fn offered_prebuilt(&self) -> Option<&Prebuilt> {
         self.prebuilt.as_ref().filter(|_| OFFER_PREBUILT)
     }
@@ -1257,6 +1278,57 @@ mod tests {
             &[],
         );
         assert!(!command.get_envs().any(|(k, _)| k == "LARP_SDL_PATH"));
+    }
+
+    #[test]
+    fn the_dlss_folder_dvr_names_is_the_one_larp_is_started_with() {
+        let root = temp("dlss-folder");
+        let bin = root.join("bin");
+        let kits = root.join("kits");
+        std::fs::create_dir_all(&bin).unwrap();
+        let exe = bin.join("vodka.exe");
+        let folders = Folders {
+            cache: &root,
+            data: &root,
+            replacements: &[],
+            kits: Some(&kits),
+            streamline: None,
+            bindings: None,
+            controls: None,
+            mods: None,
+        };
+        let started = || {
+            let command = larp().command(
+                &exe,
+                Path::new("G:/game/title.exe"),
+                false,
+                None,
+                Options::default(),
+                &folders,
+                "",
+                &[],
+            );
+            env(&command, "LARP_DLSS_PATH").flatten().map(PathBuf::from)
+        };
+        let named = || larp().folder_for("LARP_DLSS_PATH", &exe, Some(&kits));
+        assert_eq!(named(), None);
+        assert_eq!(started(), named());
+        std::fs::create_dir_all(kits.join("dlss")).unwrap();
+        std::fs::write(kits.join("dlss").join("nvngx_dlss.dll"), b"x").unwrap();
+        assert_eq!(named(), Some(kits.join("dlss")));
+        assert_eq!(started(), named());
+        std::fs::write(bin.join("nvngx_dlss.dll"), b"x").unwrap();
+        assert_eq!(named(), None);
+        assert_eq!(started(), named());
+        std::fs::remove_file(bin.join("nvngx_dlss.dll")).unwrap();
+        std::fs::create_dir_all(bin.join("dlss")).unwrap();
+        assert_eq!(named(), Some(bin.join("dlss")));
+        assert_eq!(started(), named());
+        assert_eq!(
+            larp().folder_for("LARP_DLSS_PATH", &exe, None),
+            Some(bin.join("dlss"))
+        );
+        let _ = std::fs::remove_dir_all(&root);
     }
 
     #[test]

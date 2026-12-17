@@ -5,6 +5,7 @@ import { MOCK_NO_LOADER, mockChoosePreset, mockViceMods, mockViceModsBuild } fro
 import { mockOnline, mockOnlineBadge } from "./mock-online"
 import { mockBackUp, mockSaveBackups, mockSavePicture, mockSaveRename, mockSaveRestore, mockSaveSlots, mockTransferImport, mockTransferScan, mockWgsImport, mockWgsScan } from "./mock-saves"
 import { mockPerfStep, mockPerfView } from "./mock-perf"
+import { mockNeuralFetch, mockNeuralGet, mockNeuralRemove, mockNeuralStop, mockNeuralView } from "./mock-neural"
 import { mockCoop, mockStories, mockStoryCreate, mockStoryDelete, mockStoryExport, mockStoryImport, mockStoryPlayed, mockStoryPreview, mockStoryRename } from "./mock-stories"
 import type { FoundBuild, LarpSettingsView, GameOffer } from "@/lib/types"
 import type { Action, ActivityFeed, AutoTuneView, CacheSource, CacheWay, LarpOption, AddonView, ReshadeLook, ReshadePackage, ReshadeView, AgentEvent, AgentEventsView, DevToolView, DownloadFile, DvrFamily, DvrModState, DvrModsView, DvrRuntime, DvrRuntimes, Graphics, HarnessScenarios, HarnessSummary, JobProgress, LinkProbe, LogView, MacRunner, MacRunnerChoice, Project, ProjectVersions, ResponsibilityId, Snapshot, StageKind, StorageView, SwitchGuide, UpdateNotes } from "@/lib/types"
@@ -532,6 +533,7 @@ function snapshot(): Snapshot {
     autoplay: state.autoplay,
     settings_set_aside: null,
     brought_over: state.broughtOver,
+    neural: mockNeuralFetch(),
   }
 }
 
@@ -565,6 +567,8 @@ const LARP_SETTINGS: [string, "p" | "u", string[]][] = [
   ["exposure", "p", ["-2.0", "-1.5", "-1.0", "-0.75", "-0.5", "-0.25", "0.0", "+0.25", "+0.5", "+0.75", "+1.0", "+1.5", "+2.0"]],
   ["frame_generation", "p", ["off", "2x", "3x", "4x", "5x", "6x"]],
   ["frame_generator", "p", ["dlss", "fsr", "mvfg", "ditto"]],
+  ["neural_rendering", "p", SWITCH],
+  ["neural_rendering_scale", "p", ["100%", "75%", "50%", "25%"]],
   ["reflex", "p", ["off", "on", "boost"]],
   ["texture_detail", "p", ["full", "1 level down", "2 levels down"]],
   ["nvapi_cvv", "p", SWITCH],
@@ -1048,6 +1052,17 @@ async function act(a: Action): Promise<unknown> {
       break
     case "larp_settings":
       return larpSettingsView(a.repo)
+    case "neural_runtime":
+      return mockNeuralView(a.repo, state.installed.has(a.repo))
+    case "get_neural_runtime":
+      mockNeuralGet(a.repo, changed)
+      break
+    case "stop_neural_runtime":
+      mockNeuralStop(changed)
+      break
+    case "remove_neural_runtime":
+      mockNeuralRemove(a.repo)
+      return mockNeuralView(a.repo, state.installed.has(a.repo))
     case "controls":
       return controlsView(a.repo)
     case "set_controls_preset":

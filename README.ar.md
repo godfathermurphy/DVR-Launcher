@@ -201,6 +201,7 @@ node scripts/ci.mjs --only typecheck,vite,test
 - [Mandyhub](https://github.com/TheGameOnAddict/mandyhub-sinkfinger) من Zettrox والمساهمين فيه، والذي تفرّع منه VILauncher.
 - [AmericasLauncher](https://github.com/isaac-btw/AmericasLauncher): أساس فحوصات المكتبات ومثبّت المودات.
 - [VODKA](https://github.com/skuza-oss/vodka): ملفات المكتبات وإصداراتها المعتمدة، وفحوصات الجاهزية، وقائمة الإعدادات.
+- [dlss-unlocked](https://github.com/ShyVortex/dlss-unlocked) من ShyVortex و[openNR](https://github.com/clshortfuse/openNR) من clshortfuse: ملفات DLSS 5 (العرض العصبي)، ببصماتها المعتمدة مثل ما يعتمدها VODKA.
 - [PortWatch VI](https://github.com/4lwayz/portwatch-vi): المتتبع العام الذي اختيرت منه قائمة المودات.
 - [Ignition](https://github.com/zro-zro-zro-zro/Ignition): إعدادات ReShade الجاهزة.
 - مطوّرو كل البورتات والمودات المدرجة في المشغّل.

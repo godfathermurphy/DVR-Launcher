@@ -26,6 +26,7 @@ mod predecessors;
 pub(crate) use predecessors::{
     predecessor_game_dirs, predecessor_settings, predecessor_workspaces, BroughtOver,
 };
+mod neural_actions;
 mod presets;
 mod reported;
 mod reshade_actions;

@@ -1,5 +1,5 @@
 import { ChevronDown, ChevronLeft } from "lucide-react"
-import { useCallback, useEffect, useState } from "react"
+import { Fragment, useCallback, useEffect, useState } from "react"
 import { Group, Row } from "@/components/ui/group"
 import { Select } from "@/components/ui/select"
 import { useT } from "@/i18n"
@@ -9,6 +9,7 @@ import { run, useStore } from "@/lib/store"
 import type { LarpOption, LarpSettingsView, Project } from "@/lib/types"
 import { cn } from "@/lib/utils"
 import { BestSettingsCard } from "@/dvr/best-settings"
+import { NeuralRuntimeRow } from "./neural-runtime"
 
 type PictureKey = keyof typeof larpMessages.picture
 type UntestedKey = keyof typeof larpMessages.untestedOptions
@@ -175,9 +176,12 @@ export function LarpGameSettings({ project: p, back }: { project: Project; back(
             return (
               <Group key={group.id} title={title}>
                 {rows.map((o) => (
-                  <Row key={o.key} label={label(o)} hint={hint(o)}>
-                    {select(o, label(o))}
-                  </Row>
+                  <Fragment key={o.key}>
+                    <Row label={label(o)} hint={hint(o)}>
+                      {select(o, label(o))}
+                    </Row>
+                    {o.key === "neural_rendering" && <NeuralRuntimeRow project={p} />}
+                  </Fragment>
                 ))}
               </Group>
             )

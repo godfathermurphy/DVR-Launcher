@@ -763,6 +763,48 @@ export interface Snapshot {
   settings_set_aside: string | null
   brought_over: BroughtOver | null
   story_notices?: { id: number; text: string }[]
+  neural?: NeuralFetch | null
+}
+
+export type NeuralPackage = "dlss-nr" | "dlss-nr-compat"
+
+export type NeuralUnavailable =
+  | { reason: "not_windows" }
+  | { reason: "wine" }
+  | { reason: "no_nvidia"; card: string | null }
+  | { reason: "not_rtx"; card: string }
+  | { reason: "old_driver"; card: string; found: string }
+  | { reason: "no_driver"; card: string }
+
+export type NeuralBlocked = { why: "linked"; path: string } | { why: "not_local"; path: string } | { why: "same_folder"; path: string }
+
+export interface NeuralRuntimeView {
+  supported: boolean
+  version: string
+  package: NeuralPackage | null
+  card: string | null
+  driver: string | null
+  min_driver: string
+  unavailable: NeuralUnavailable | null
+  download: number
+  state: "missing" | "installed" | "changed"
+  folder: string | null
+  shared: boolean
+  blocked: NeuralBlocked | null
+  running: boolean
+  present: NeuralPackage[]
+}
+
+export type NeuralFailureCode = "network" | "server" | "changed" | "hash" | "write" | "in_use" | "linked" | "not_local" | "same_folder" | "archive" | "stopped"
+
+export interface NeuralFetch {
+  repo: string
+  package: NeuralPackage
+  step: "connecting" | "downloading" | "done" | "failed" | "stopped"
+  got: number
+  total: number
+  whole: boolean
+  error: { code: NeuralFailureCode; detail: string | null } | null
 }
 
 export interface BroughtOver {
@@ -1345,6 +1387,10 @@ export type Action =
   | { type: "apply_advice"; repo: string; id: string }
   | { type: "set_script_option"; repo: string; option: keyof ScriptOptions; enabled: boolean }
   | { type: "larp_settings"; repo: string }
+  | { type: "neural_runtime"; repo: string }
+  | { type: "get_neural_runtime"; repo: string }
+  | { type: "stop_neural_runtime" }
+  | { type: "remove_neural_runtime"; repo: string }
   | { type: "controls"; repo: string }
   | { type: "set_controls_preset"; repo: string; on: boolean }
   | { type: "set_controls_sensitivity"; repo: string; value: number }

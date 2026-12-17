@@ -364,6 +364,16 @@ pub(crate) enum Action {
     LarpSettings {
         repo: String,
     },
+    NeuralRuntime {
+        repo: String,
+    },
+    GetNeuralRuntime {
+        repo: String,
+    },
+    StopNeuralRuntime,
+    RemoveNeuralRuntime {
+        repo: String,
+    },
     Controls {
         repo: String,
     },
@@ -1977,6 +1987,16 @@ impl App {
                 Value::Null
             }
             Action::LarpSettings { repo } => json!(self.larp_settings(&repo)?),
+            Action::NeuralRuntime { repo } => json!(self.neural_view(&repo)?),
+            Action::GetNeuralRuntime { repo } => {
+                self.get_neural(&repo, &ctx)?;
+                Value::Null
+            }
+            Action::StopNeuralRuntime => {
+                crate::dlss_nr::stop();
+                Value::Null
+            }
+            Action::RemoveNeuralRuntime { repo } => json!(self.remove_neural(&repo)?),
             Action::Controls { repo } => json!(self.controls_view(&repo)?),
             Action::SetControlsPreset { repo, on } => json!(self.set_controls_preset(&repo, on)?),
             Action::SetControlsSensitivity { repo, value } => {
@@ -2855,7 +2875,7 @@ impl App {
             .map_err(|error| msg!("Could not find the game's settings: {error}"))
     }
 
-    fn larp_game_running(&self, repo: &str) -> bool {
+    pub(super) fn larp_game_running(&self, repo: &str) -> bool {
         self.project_job(repo).is_some_and(|job| {
             let job = job.lock().unwrap();
             job.running && job.stage == "Playing"
@@ -3368,7 +3388,7 @@ impl App {
             .collect()
     }
 
-    fn runtime_log(&self) -> crate::dvr_runtimes::Log {
+    pub(super) fn runtime_log(&self) -> crate::dvr_runtimes::Log {
         let job = self.job.clone();
         std::sync::Arc::new(move |line: String| {
             job.lock()
@@ -3663,7 +3683,7 @@ impl App {
         Ok(())
     }
 
-    fn effective_switches(&self, repo: &str) -> String {
+    pub(super) fn effective_switches(&self, repo: &str) -> String {
         self.saved
             .project_launch
             .get(&project_key(repo))

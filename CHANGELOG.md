@@ -61,6 +61,11 @@
 ### The start of a session stays in the log
 - DVR's log of a job keeps the first 400 lines of the session (preload, mods loading and the start of play) with the newest lines, and marks how many lines were left out between them. Paging in the Activity tab, copy and export keep the same line numbers.
 
+### DLSS 5 in one click
+- Neural Rendering (DLSS 5) on Vodka and the ports that read it gets a Get DLSS 5 button under the setting, with the download size. DVR reads only the end of the 745 MB dlss-unlocked release, finds the one file the card needs in the archive's list (ZIP64 too) and downloads just that file over HTTP ranges, about 183 MB; when GitHub's server does not send ranges it downloads the whole archive, checks its SHA-256 and takes the file from it. The file is checked against its pinned SHA-256 before it is put in place, written beside its folder first and renamed, and Stop ends the download with nothing kept.
+- RTX 50 cards get NVIDIA's signed nvngx_dlssnr.dll, placed in the DLSS folder the port is started with. RTX 20, 30 and 40 cards get the unsigned openNR 310.9.16 file in its own dlss-nr-compat folder beside the program, never in a folder where NVIDIA's files are looked for, and only with NVIDIA driver 610.88 or newer; an older driver is named with its version. Other cards, Proton and Wine see why DLSS 5 is not available instead of a hidden switch. Folders reached through a link or junction, network drives and one folder for both files are refused with the folder named, as Vodka refuses them. The setting stays the player's: DVR never turns DLSS 5 on, and the page shows the installed version and a Remove button.
+- The files and pins come from Vodka's runtime list (skuza-oss/vodka), the archive from ShyVortex/dlss-unlocked and the RTX 20 to 40 file from clshortfuse/openNR. New text in all 13 languages.
+
 ### ViceHook and VISE's menu
 - With VISE's menu and ViceHook both installed, opening VISE's menu with Insert also reloaded every plugin. DVR moves ViceHook's reload key to Pause in ViceHook.ini when Insert is DVR's automatic choice, keeps a key the player set by hand, and shows the reload key in the menu keys list.
 

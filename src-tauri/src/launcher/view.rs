@@ -33,6 +33,7 @@ pub(crate) struct Snapshot {
     settings_set_aside: Option<String>,
     brought_over: Option<BroughtOver>,
     story_notices: Vec<StoryNotice>,
+    neural: Option<crate::dlss_nr::Fetch>,
 }
 
 #[derive(Serialize)]
@@ -846,6 +847,7 @@ impl App {
                     text: localize(&text),
                 })
                 .collect(),
+            neural: crate::dlss_nr::current(),
         }
     }
 

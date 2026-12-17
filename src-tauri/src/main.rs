@@ -19,6 +19,7 @@ mod dev_run;
 mod dev_tools;
 mod diagnose;
 mod discord;
+mod dlss_nr;
 mod download;
 mod downloads;
 mod dvr_kits;

@@ -534,5 +534,11 @@
   "The story could not be changed: {reason}": "無法變更劇情：{reason}",
   "This port keeps its own saves, so it cannot play another story.": "這個移植版自己管理存檔，所以無法遊玩另一個劇情。",
   "This port does not know your copy of the game's program.": "這個移植版不認得你的遊戲程式副本。",
-  "The game's program (game_scarlett_master.exe) is not the version this port is made for (1.0.2.1), so the port stops at the start. A translation or another tool may have changed it. If DVR shows that the Arabic translation is on the game, DVR starts its own Arabic copy of the port for Play and for the shader warm-up. Otherwise put the game's original program back, then Play again.": "遊戲程式（game_scarlett_master.exe）不是這個移植版所針對的版本（1.0.2.1），所以移植版一開始就會停止。可能是某個翻譯或其他工具改動了它。如果 DVR 顯示遊戲裝了阿拉伯語翻譯，DVR 會在遊玩和預熱著色器時啟動它自己做的阿拉伯語移植版副本。否則請還原遊戲的原始程式，然後再次遊玩。"
+  "The game's program (game_scarlett_master.exe) is not the version this port is made for (1.0.2.1), so the port stops at the start. A translation or another tool may have changed it. If DVR shows that the Arabic translation is on the game, DVR starts its own Arabic copy of the port for Play and for the shader warm-up. Otherwise put the game's original program back, then Play again.": "遊戲程式（game_scarlett_master.exe）不是這個移植版所針對的版本（1.0.2.1），所以移植版一開始就會停止。可能是某個翻譯或其他工具改動了它。如果 DVR 顯示遊戲裝了阿拉伯語翻譯，DVR 會在遊玩和預熱著色器時啟動它自己做的阿拉伯語移植版副本。否則請還原遊戲的原始程式，然後再次遊玩。",
+  "Install this port first.": "請先安裝這個移植版。",
+  "This port's program has no DLSS 5 setting.": "這個移植版的程式沒有 DLSS 5 設定。",
+  "DLSS 5 is not available on this PC. The game settings page says why.": "這台電腦無法使用 DLSS 5。遊戲設定頁面會說明原因。",
+  "DLSS 5 cannot be put in this port's folder. The game settings page says why.": "無法把 DLSS 5 放進這個移植版的資料夾。遊戲設定頁面會說明原因。",
+  "DLSS 5 is already downloading for another port. Wait for it to finish.": "正在為另一個移植版下載 DLSS 5。請等它完成。",
+  "Could not remove DLSS 5: {error}": "無法移除 DLSS 5：{error}"
 }
