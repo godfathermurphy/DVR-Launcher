@@ -532,5 +532,7 @@
   "Another story is still in the game. When the game closes, DVR puts your own story back.": "Egy másik történet még a játékban van. Amikor a játék bezárul, a DVR visszateszi a saját történetedet.",
   "The story could not be put in place: {reason}": "A történetet nem sikerült a helyére tenni: {reason}",
   "The story could not be changed: {reason}": "A történetet nem sikerült módosítani: {reason}",
-  "This port keeps its own saves, so it cannot play another story.": "Ez a port maga kezeli a mentéseit, ezért nem tud másik történetet játszani."
+  "This port keeps its own saves, so it cannot play another story.": "Ez a port maga kezeli a mentéseit, ezért nem tud másik történetet játszani.",
+  "This port does not know your copy of the game's program.": "Ez a port nem ismeri a játékprogram nálad lévő példányát.",
+  "The game's program (game_scarlett_master.exe) is not the version this port is made for (1.0.2.1), so the port stops at the start. A translation or another tool may have changed it. If DVR shows that the Arabic translation is on the game, DVR starts its own Arabic copy of the port for Play and for the shader warm-up. Otherwise put the game's original program back, then Play again.": "A játék programja (game_scarlett_master.exe) nem az a verzió, amelyhez ez a port készült (1.0.2.1), ezért a port induláskor leáll. Lehet, hogy egy fordítás vagy más eszköz módosította. Ha a DVR azt mutatja, hogy az arab fordítás fent van a játékon, a DVR a port saját arab másolatát indítja a játékhoz és a shaderek előmelegítéséhez. Ha nem, tedd vissza a játék eredeti programját, majd indítsd újra."
 }

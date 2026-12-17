@@ -1571,7 +1571,11 @@ fn online_conflict(recipe: &Recipe, port: &Port) -> Option<String> {
     book::recipes()
         .iter()
         .filter(|r| r.online && r.id != recipe.id)
-        .find(|r| read_manifest(&key, &r.id).is_some() || inst::found_in_place(r, port).is_some())
+        .find(|r| {
+            read_manifest(&key, &r.id)
+                .or_else(|| inst::found_in_place(r, port))
+                .is_some_and(|m| !m.off)
+        })
         .map(|r| r.id.clone())
 }
 
@@ -2832,6 +2836,15 @@ mod apply_tests {
         put(root.join("Larp").join("mods").join("sixm_host.dll"), b"MZ");
         assert_eq!(online_conflict(multi, &larp).as_deref(), Some("sixm"));
         assert_eq!(online_conflict(book::recipe("sixm").unwrap(), &larp), None);
+        let mods = root.join("Larp").join("mods");
+        for name in ["sixm.dll", "sixm_host.dll"] {
+            fs::rename(mods.join(name), mods.join(format!("{name}.off"))).unwrap();
+        }
+        assert_eq!(
+            online_conflict(multi, &larp),
+            None,
+            "an online mod that is off"
+        );
         let _ = fs::remove_dir_all(&root);
     }
 

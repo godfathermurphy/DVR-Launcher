@@ -532,5 +532,7 @@
   "Another story is still in the game. When the game closes, DVR puts your own story back.": "فيه قصة ثانية للحين داخل اللعبة. أول ما تتسكّر اللعبة يرجّع DVR قصتك.",
   "The story could not be put in place: {reason}": "ما قدرنا نحط القصة بمكانها: {reason}",
   "The story could not be changed: {reason}": "ما قدرنا نغيّر القصة: {reason}",
-  "This port keeps its own saves, so it cannot play another story.": "هالبورت يحفظ حفظاته بنفسه، فما يقدر يلعب قصة ثانية."
+  "This port keeps its own saves, so it cannot play another story.": "هالبورت يحفظ حفظاته بنفسه، فما يقدر يلعب قصة ثانية.",
+  "This port does not know your copy of the game's program.": "هالبورت ما يعرف نسخة برنامج اللعبة اللي عندك.",
+  "The game's program (game_scarlett_master.exe) is not the version this port is made for (1.0.2.1), so the port stops at the start. A translation or another tool may have changed it. If DVR shows that the Arabic translation is on the game, DVR starts its own Arabic copy of the port for Play and for the shader warm-up. Otherwise put the game's original program back, then Play again.": "برنامج اللعبة (game_scarlett_master.exe) مو النسخة اللي انسوى لها هالبورت (1.0.2.1)، عشان كذا البورت يوقف من البداية. ممكن ترجمة أو أداة ثانية غيّرته. إذا DVR يبيّن إن الترجمة العربية مركّبة على اللعبة، يشغّل نسخته العربية من البورت في التشغيل وفي تسخين الشيدرات. وإذا لا، رجّع برنامج اللعبة الأصلي وشغّل مرة ثانية."
 }
