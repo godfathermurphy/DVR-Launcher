@@ -532,5 +532,7 @@
   "Another story is still in the game. When the game closes, DVR puts your own story back.": "另一个剧情仍在游戏中。游戏关闭后，DVR 会放回你自己的剧情。",
   "The story could not be put in place: {reason}": "无法把剧情放到位：{reason}",
   "The story could not be changed: {reason}": "无法更改剧情：{reason}",
-  "This port keeps its own saves, so it cannot play another story.": "这个移植版自己管理存档，所以无法游玩另一个剧情。"
+  "This port keeps its own saves, so it cannot play another story.": "这个移植版自己管理存档，所以无法游玩另一个剧情。",
+  "This port does not know your copy of the game's program.": "这个移植版不认识你的游戏程序副本。",
+  "The game's program (game_scarlett_master.exe) is not the version this port is made for (1.0.2.1), so the port stops at the start. A translation or another tool may have changed it. If DVR shows that the Arabic translation is on the game, DVR starts its own Arabic copy of the port for Play and for the shader warm-up. Otherwise put the game's original program back, then Play again.": "游戏程序（game_scarlett_master.exe）不是这个移植版所针对的版本（1.0.2.1），所以移植版一开始就会停止。可能是某个翻译或其他工具改动了它。如果 DVR 显示游戏装了阿拉伯语翻译，DVR 会在游玩和预热着色器时启动它自己做的阿拉伯语移植版副本。否则请恢复游戏的原始程序，然后再次游玩。"
 }

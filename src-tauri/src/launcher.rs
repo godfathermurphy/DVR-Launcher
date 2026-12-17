@@ -8857,6 +8857,7 @@ fn warm(job: &Arc<Mutex<Job>>, ctx: &Ctx, p: &Project, l: &Launch) -> Result<(),
             &cache,
             &data,
         );
+        let play = through_arabic(job, ctx, l, &exe, play)?;
         let stamp = prepared_stamp(&exe, &l.game_dir);
         let translated = stamp.as_deref().is_some_and(|stamp| {
             std::fs::read_to_string(cache.join(PREPARED_MARK))
@@ -8868,7 +8869,7 @@ fn warm(job: &Arc<Mutex<Job>>, ctx: &Ctx, p: &Project, l: &Launch) -> Result<(),
             fast_shader_prep(job, ctx, l, &exe, &cache, &play, true)?;
         }
         if preloads {
-            return preload_pipelines(job, ctx, &exe, &cache, stamp, play);
+            return preload_pipelines(job, ctx, &cache, stamp, play);
         }
         return Ok(());
     }
@@ -9010,7 +9011,9 @@ fn prepare_command(
     help: &str,
     jobs: Option<usize>,
 ) -> Command {
-    let mut c = Command::new(exe);
+    let core = crate::arabic::core_name(exe)
+        .filter(|core| Path::new(play.get_program()) == core.as_path());
+    let mut c = Command::new(core.as_deref().unwrap_or(exe));
     for (key, value) in play.get_envs() {
         match value {
             Some(value) => c.env(key, value),
@@ -9130,6 +9133,26 @@ fn the_fast_build_runs_the_ports_own_preparation_with_the_games_folders() {
     assert_eq!(args, ["prepare-shaders", "G:/game"]);
 }
 
+#[cfg(test)]
+#[test]
+fn the_warm_up_runs_the_arabic_copy_when_play_does() {
+    let port = Path::new("P:/port");
+    let exe = port.join("vodka.exe");
+    let core = port.join("vodka-ar-core.exe");
+    let translated = prepare_command(&Command::new(&core), &exe, Path::new("G:/game"), "", None);
+    assert_eq!(Path::new(translated.get_program()), core.as_path());
+    let plain = prepare_command(&Command::new(&exe), &exe, Path::new("G:/game"), "", None);
+    assert_eq!(Path::new(plain.get_program()), exe.as_path());
+    let other = prepare_command(
+        &Command::new(port.join("launch.cmd")),
+        &exe,
+        Path::new("G:/game"),
+        "",
+        None,
+    );
+    assert_eq!(Path::new(other.get_program()), exe.as_path());
+}
+
 fn fast_shader_prep(
     job: &Arc<Mutex<Job>>,
     ctx: &Ctx,
@@ -9219,7 +9242,6 @@ fn preloads_pipelines(exe: &Path) -> bool {
 fn preload_pipelines(
     job: &Arc<Mutex<Job>>,
     ctx: &Ctx,
-    exe: &Path,
     cache: &Path,
     stamp: Option<String>,
     mut c: Command,
@@ -9247,7 +9269,7 @@ fn preload_pipelines(
         j.stoppable = true;
         j.log.push(format!(
             "Making every pipeline of this build before play: {} opens the game held at its first screen, makes them on every processor and closes it when they are made.",
-            exe.display()
+            Path::new(c.get_program()).display()
         ));
     }
     let made = Arc::new(std::sync::atomic::AtomicBool::new(false));
@@ -10064,6 +10086,34 @@ fn shader_heap_job(
         crate::arabic::Arabic::Core(core) | crate::arabic::Arabic::Made { core, .. } => Some(core),
     };
     set_shader_heap(job, ctx, l, &exe, core.as_deref(), HeapAsk::Player)
+}
+
+fn through_arabic(
+    job: &Arc<Mutex<Job>>,
+    ctx: &Ctx,
+    l: &Launch,
+    exe: &Path,
+    c: Command,
+) -> Result<Command, String> {
+    let (core, made) = match crate::arabic::prepare(exe, &l.game_dir)? {
+        crate::arabic::Arabic::Plain => return Ok(c),
+        crate::arabic::Arabic::Core(core) => (core, None),
+        crate::arabic::Arabic::Made { core, again } => (core, Some(again)),
+    };
+    if made == Some(true) {
+        job.lock().unwrap().log.push(format!(
+            "{} was missing (an antivirus or a cleanup may have removed it), so DVR made it again.",
+            core.display()
+        ));
+    }
+    job.lock().unwrap().log.push(format!(
+        "The Arabic translation is on the game: starting {}, a copy of this port that DVR made for the translated game.",
+        core.display()
+    ));
+    if made.is_some() {
+        heap_for_new_core(job, ctx, l, exe, &core);
+    }
+    Ok(crate::arabic::through(&core, &c))
 }
 
 fn heap_for_new_core(job: &Arc<Mutex<Job>>, ctx: &Ctx, l: &Launch, exe: &Path, core: &Path) {
@@ -12579,27 +12629,7 @@ fn play(
         j.log.push("First run of this build: it makes every shader before the game takes your controls (VICTORY_PRELOAD=1, as Americas Launcher's Preload shaders). This can take a while once; later starts are quick.".to_owned());
     }
     if profile.is_some() {
-        let (core, made) = match crate::arabic::prepare(&exe, &l.game_dir)? {
-            crate::arabic::Arabic::Plain => (None, None),
-            crate::arabic::Arabic::Core(core) => (Some(core), None),
-            crate::arabic::Arabic::Made { core, again } => (Some(core), Some(again)),
-        };
-        if let Some(core) = core {
-            if made == Some(true) {
-                job.lock().unwrap().log.push(format!(
-                    "{} was missing (an antivirus or a cleanup may have removed it), so DVR made it again.",
-                    core.display()
-                ));
-            }
-            job.lock().unwrap().log.push(format!(
-                "The Arabic translation is on the game: starting {}, a copy of this port that DVR made for the translated game.",
-                core.display()
-            ));
-            if made.is_some() {
-                heap_for_new_core(job, ctx, l, &exe, &core);
-            }
-            c = crate::arabic::through(&core, &c);
-        }
+        c = through_arabic(job, ctx, l, &exe, c)?;
     }
     if profile.is_some_and(|profile| profile.first_run(&cache)) {
         fast_shader_prep(job, ctx, l, &exe, &cache, &c, false)?;

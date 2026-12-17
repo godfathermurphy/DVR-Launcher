@@ -42,6 +42,10 @@
 - On Vodka and the larp ports, which load their mods folder themselves, a mod's extra loader file is no longer installed, so two mods no longer fight over xinput1_4.dll. ViceHook is kept once, newest first. Where a port really needs a loader file another mod owns, DVR names that mod and can replace it with a backup.
 - Menus no longer share a key: ViceMenu moves off F4 where Kerosene uses it, and each port shows which key opens which menu.
 
+### Fixes
+- The shader warm-up now runs DVR's Arabic copy of the port when the Arabic translation is on the game, like Play does. Before, a warm-up after a port update ran the plain port, which does not know the translated game's program, and stopped at once.
+- When a port stops because it does not know the copy of the game's program (a translation or another tool changed it), DVR says so in plain words and what to do, in all 13 languages, instead of saying it does not know the error.
+
 ## 0.1.18
 
 ### Settings each port actually reads

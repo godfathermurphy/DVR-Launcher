@@ -1201,6 +1201,7 @@ pub(crate) const LOG_CACHE_REJECTED: &str = "log-cache-rejected";
 pub(crate) const LOG_MACOS_BLOCKED: &str = "log-macos-blocked";
 pub(crate) const LOG_PERMISSIONS: &str = "log-permissions";
 pub(crate) const LOG_TITLE_DLLS: &str = "log-title-dlls-missing";
+pub(crate) const LOG_UNKNOWN_GAME_BUILD: &str = "log-unknown-game-build";
 pub(crate) const LOG_IMAGE_LOAD: &str = "log-image-load";
 pub(crate) const LOG_AMD_COMPILER: &str = "log-amd-shader-compiler";
 
@@ -1265,6 +1266,23 @@ fn larp_crash(offset: &str) -> Option<(&'static str, &'static str)> {
         ),
         _ => return None,
     })
+}
+
+fn unknown_game_build(line: &str) -> bool {
+    if line.contains("no table of the pieces' functions for this build") {
+        return true;
+    }
+    let Some(rest) = line.trim_start().strip_prefix("build") else {
+        return false;
+    };
+    let Some(hash) = rest
+        .trim_start()
+        .strip_prefix("unknown (")
+        .and_then(|rest| rest.strip_suffix(')'))
+    else {
+        return false;
+    };
+    hash.len() == 64 && hash.chars().all(|c| c.is_ascii_hexdigit())
 }
 
 const TITLE_DLLS_MISSING: &str = "the title's own DLLs are missing:";
@@ -1395,7 +1413,7 @@ fn problem_group(id: &str, fix: Option<&str>) -> &'static str {
         LOG_SHADER_MODEL | LOG_AMD_COMPILER => "driver",
         LOG_DEVICE_REMOVED => "device",
         LOG_OUT_OF_MEMORY | LOG_COMMIT_MEMORY | LOG_XMEM_RESERVE => "memory",
-        LOG_GAME_PROGRAM_NOT_FOUND | LOG_TITLE_DLLS => "game_files",
+        LOG_GAME_PROGRAM_NOT_FOUND | LOG_TITLE_DLLS | LOG_UNKNOWN_GAME_BUILD => "game_files",
         LOG_CACHE_REJECTED | LOG_IMAGE_LOAD => "cache",
         LOG_PERMISSIONS => "permissions",
         LOG_OWN_LAUNCHER => "own_launcher",
@@ -1598,6 +1616,16 @@ fn from_log_ids_in<S: AsRef<str>>(
                 "The game's own files {} are not next to its program, so it stops at the start. Copy every file of your game package into the game folder, next to the game's program (not only the .rpf archives), then Play again. The launcher cannot download them.",
                 names.join(", ")
             ),
+            fix: None,
+            heavy: false,
+            data: None,
+            advice: None,
+        }));
+    }
+    if lines.iter().any(|line| unknown_game_build(line.as_ref())) {
+        found.push((LOG_UNKNOWN_GAME_BUILD, Finding {
+            title: msg_str!("This port does not know your copy of the game's program.").to_string(),
+            detail: msg_str!("The game's program (game_scarlett_master.exe) is not the version this port is made for (1.0.2.1), so the port stops at the start. A translation or another tool may have changed it. If DVR shows that the Arabic translation is on the game, DVR starts its own Arabic copy of the port for Play and for the shader warm-up. Otherwise put the game's original program back, then Play again.").to_string(),
             fix: None,
             heavy: false,
             data: None,
@@ -2941,6 +2969,24 @@ mod tests {
         assert!(from_log(&lines)[0]
             .detail
             .contains("clear the extra switches"));
+    }
+
+    #[test]
+    fn a_game_program_the_port_does_not_know_is_named() {
+        let lines = [
+            "build          unknown (72cf8b80c3ac2303d3ea191511c5b8bb90b4b185bac79ed435104fb68560a382)",
+            "Error: no table of the pieces' functions for this build (pieces): streamed buffers cannot be bound",
+        ];
+        let found = from_log_ids(&lines);
+        assert_eq!(
+            found.first().map(|(id, _)| *id),
+            Some(LOG_UNKNOWN_GAME_BUILD)
+        );
+        assert_eq!(problem_of(&lines, false).0, "game_files");
+        assert!(unknown_game_build(lines[0]));
+        assert!(unknown_game_build(lines[1]));
+        assert!(!unknown_game_build("build          1.0.2.1 (b99f876b74d4a77f03af5f878223b27bd647b5c35a79d5decd9f716504239e93)"));
+        assert!(!unknown_game_build("build          unknown (not-a-hash)"));
     }
 
     #[test]
