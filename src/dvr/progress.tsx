@@ -10,6 +10,7 @@ import { allProjects, run, useStore } from "@/lib/store"
 import type { SaveBackup, SaveSlot, SaveSource } from "@/lib/types"
 import { cn } from "@/lib/utils"
 import { Card } from "./parts"
+import { backUpStory, StoriesCard } from "./stories"
 
 const seconds = () => Math.floor(Date.now() / 1000)
 const when = (unix: number | null) => (unix ? new Date(unix * 1000).toLocaleString() : "—")
@@ -177,6 +178,7 @@ function Backups({ repo }: { repo: string }) {
   const [list, setList] = useState<SaveBackup[] | null>(null)
   const story = useStore((s) => (s.snap ? allProjects(s.snap).find((p) => p.repo === repo)?.story ?? null : null))
   const notices = useStore(useShallow((s) => s.snap?.story_notices ?? []))
+  const running = useStore((s) => s.snap?.job.running ?? false)
   const load = () => void run<SaveBackup[]>({ type: "save_backups", repo }).then((l) => setList(l ?? []))
   useEffect(load, [repo, story?.last_copy])
   return (
@@ -186,7 +188,10 @@ function Backups({ repo }: { repo: string }) {
       aside={story?.failed ? (
         <button type="button" onClick={() => void run({ type: "copy_story", repo })} className="rounded-full bg-[#f5b544]/15 px-2.5 py-0.5 text-[11px] text-[#f5c46b] hover:bg-[#f5b544]/25">{t("dvr.progress.copyNow")}</button>
       ) : (
-        <span className="rounded-full bg-[#35d49a]/15 px-2.5 py-0.5 text-[11px] text-[#7ee6bf]">{story?.copying ? t("dvr.progress.copying") : t("dvr.progress.protectedAuto")}</span>
+        <span className="flex items-center gap-1.5">
+          <span className="rounded-full bg-[#35d49a]/15 px-2.5 py-0.5 text-[11px] text-[#7ee6bf]">{story?.copying ? t("dvr.progress.copying") : t("dvr.progress.protectedAuto")}</span>
+          <button type="button" disabled={running} onClick={() => void backUpStory(repo).then(load)} className="rounded-full bg-white/[0.07] px-2.5 py-0.5 text-[11px] normal-case tracking-normal text-fg hover:bg-white/[0.12] disabled:opacity-50">{t("dvr.stories.backUp")}</button>
+        </span>
       )}
     >
       {story?.failed && <p className="mb-2 text-[12.5px] text-[#f5c46b]" dir="auto">{t("dvr.progress.copyFailed")}: {story.failed.text}</p>}
@@ -272,6 +277,7 @@ export function DvrProgress() {
             <Bring repo={target.repo} />
             <Backups repo={target.repo} />
             <Library repo={target.repo} />
+            <StoriesCard repo={target.repo} />
           </div>
         </>
       )}

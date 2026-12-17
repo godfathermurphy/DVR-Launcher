@@ -39,6 +39,7 @@ export default {
     update: "Port güncellemesinden önce, {time}",
     rollback: "Geri almadan önce, {time}",
     uninstall: "Kaldırmadan önce, {time}",
+    manual: "Yedeğiniz, {time}",
   },
   transfer: {
     title: "Başka bir başlatıcıdan içe aktar",

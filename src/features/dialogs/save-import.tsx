@@ -33,7 +33,7 @@ export async function restoreBackup(repo: string, id: string): Promise<boolean> 
   return true
 }
 
-const REASONS: readonly string[] = ["import", "restore", "rename", "modded", "play", "first", "update", "rollback", "uninstall"] satisfies SaveBackup["reason"][]
+const REASONS: readonly string[] = ["import", "restore", "rename", "modded", "play", "first", "update", "rollback", "uninstall", "manual"] satisfies SaveBackup["reason"][]
 
 export function nameOfId(id: string): string {
   const [at, reason] = id.split("-")

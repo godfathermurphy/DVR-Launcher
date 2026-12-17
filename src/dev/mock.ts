@@ -2,7 +2,8 @@ import { isLocale, systemLocale } from "@/i18n/locales"
 import type { ControlsFamily, ControlsKind, ControlsView } from "@/lib/types"
 import { BUILD_NOW, mockCommunity, mockSessions, mockShare } from "./mock-bench"
 import { MOCK_NO_LOADER, mockChoosePreset, mockViceMods, mockViceModsBuild } from "./mock-vicemods"
-import { mockSaveBackups, mockSavePicture, mockSaveRename, mockSaveRestore, mockSaveSlots, mockTransferImport, mockTransferScan, mockWgsImport, mockWgsScan } from "./mock-saves"
+import { mockBackUp, mockSaveBackups, mockSavePicture, mockSaveRename, mockSaveRestore, mockSaveSlots, mockTransferImport, mockTransferScan, mockWgsImport, mockWgsScan } from "./mock-saves"
+import { mockCoop, mockStories, mockStoryCreate, mockStoryDelete, mockStoryExport, mockStoryImport, mockStoryPlayed, mockStoryPreview, mockStoryRename } from "./mock-stories"
 import type { FoundBuild, LarpSettingsView, GameOffer } from "@/lib/types"
 import type { Action, ActivityFeed, AutoTuneView, CacheSource, CacheWay, LarpOption, AddonView, ReshadeLook, ReshadePackage, ReshadeView, AgentEvent, AgentEventsView, DevToolView, DownloadFile, DvrFamily, DvrModState, DvrModsView, DvrRuntime, DvrRuntimes, Graphics, HarnessScenarios, HarnessSummary, JobProgress, LinkProbe, LogView, MacRunner, MacRunnerChoice, Project, ProjectVersions, ResponsibilityId, Snapshot, StageKind, StorageView, SwitchGuide, UpdateNotes } from "@/lib/types"
 
@@ -917,7 +918,28 @@ async function act(a: Action): Promise<unknown> {
       break
     case "play":
       if (params.get("vicemods") === "signedout" && mockViceModsBuild(a.repo, "", "signedout", platform)?.preset) return { next: "vicemods_signin" }
+      if (mockCoop().length > 0) return { next: "story", coop: mockCoop() }
       return { next: "saves" }
+    case "start_with_save":
+      if (a.choice.kind === "story") mockStoryPlayed(a.choice.id)
+      break
+    case "stories":
+      return mockStories()
+    case "story_create":
+      return mockStoryCreate(a.name, a.from, a.source)
+    case "story_rename":
+      return mockStoryRename(a.id, a.name)
+    case "story_delete":
+      mockStoryDelete(a.id)
+      break
+    case "story_export":
+      return mockStoryExport(a.id, a.path)
+    case "story_preview":
+      return mockStoryPreview(a.path)
+    case "story_import":
+      return mockStoryImport(a.path, a.name)
+    case "back_up_story":
+      return mockBackUp()
     case "open_own_launcher":
       state.log = ["== Downloading the project's own launcher", "Getting VesperLauncher.exe from release v0.9.1.", "== Opening the project's own launcher"]
       break
@@ -1588,7 +1610,7 @@ function mockVersions(repo: string): ProjectVersions {
 }
 
 function mockMods(nvidia: boolean): DvrModsView {
-  const fam: Record<string, DvrFamily[]> = { enmaArabic: ["larp", "vodka"], kerosene: ["larp", "vodka", "victory", "darner"], worldsmith: ["larp", "vodka", "victory", "darner"], protagonistSwap: ["larp", "vodka", "darner"], achievements: ["larp", "vodka"], mfgUnlocker: ["larp", "vodka", "victory", "darner"], vise: ["larp"], modmee: ["larp"], larpTrainer: ["larp"], controllerIcons: ["larp", "darner"] }
+  const fam: Record<string, DvrFamily[]> = { viceLink: ["larp", "vodka"], enmaArabic: ["larp", "vodka"], kerosene: ["larp", "vodka", "victory", "darner"], worldsmith: ["larp", "vodka", "victory", "darner"], protagonistSwap: ["larp", "vodka", "darner"], achievements: ["larp", "vodka"], mfgUnlocker: ["larp", "vodka", "victory", "darner"], vise: ["larp"], modmee: ["larp"], larpTrainer: ["larp"], controllerIcons: ["larp", "darner"] }
   const shown = params.get("mods") === "found"
   const foundAs = (id: string, off: boolean, by: string | null, version: string | null): DvrModState["installed"] => ({ id, tag: "found", sha256: "", verified: false, family: "larp", files: [], tool: null, off, by, version })
   const found: Record<string, DvrModState["installed"]> = shown

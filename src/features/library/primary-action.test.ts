@@ -50,3 +50,12 @@ it("plays straight away without a found cache or while a job runs", async () => 
   expect(state.run).toHaveBeenCalledTimes(2)
   expect(state.open).not.toHaveBeenCalledWith({ kind: "cache", repo: "larpcity/larp" })
 })
+
+it("asks which story to play when an online or co-op mod is on", async () => {
+  state.snap = { job: { running: false }, list: { items: [port([])] }, custom: [] }
+  const coop = [{ id: "sixm", name: "SixM" }, { id: "lib-github-com-tadikwa-twinport", name: "TwinPort" }]
+  state.run.mockResolvedValueOnce({ next: "story", coop } as never)
+  await startPlay("larpcity/larp")
+  expect(state.open).toHaveBeenCalledWith({ kind: "story", repo: "larpcity/larp", coop })
+  expect(state.open).not.toHaveBeenCalledWith({ kind: "saves", repo: "larpcity/larp" })
+})

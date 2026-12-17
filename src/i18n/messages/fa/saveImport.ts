@@ -39,6 +39,7 @@ export default {
     update: "پیش از به‌روزرسانی پورت، {time}",
     rollback: "پیش از بازگشت به نسخهٔ قبلی، {time}",
     uninstall: "پیش از حذف پورت، {time}",
+    manual: "پشتیبان شما، {time}",
   },
   transfer: {
     title: "وارد کردن از لانچر دیگر",

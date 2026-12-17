@@ -39,6 +39,7 @@ export default {
     update: "Port frissítése előtt, {time}",
     rollback: "Visszaállítás előtt, {time}",
     uninstall: "Eltávolítás előtt, {time}",
+    manual: "A te másolatod, {time}",
   },
   transfer: {
     title: "Importálás másik launcherből",
