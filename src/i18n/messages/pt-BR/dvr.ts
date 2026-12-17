@@ -71,6 +71,8 @@ export default {
     asyncHint: "Deixa a placa fazer trabalhos em paralelo. Desligue se o jogo travar ou fechar numa placa antiga.",
     roads: "Corrigir carregamento das ruas",
     roadsHint: "Seis carregadores para ruas e texturas no lugar do número que o port escolhe. Ajuda quando ruas e prédios aparecem tarde, e usa um pouco mais o processador.",
+    fastStart: "Início rápido",
+    fastStartHint: "Carrega no início só os shaders que você usou jogando, em vez de todos que o jogo já criou, então o jogo abre em segundos. Um lugar que você nunca visitou pode travar uma vez enquanto os shaders dele são criados. Liga sozinho quando sua lista de shaders usados fica estável por 3 inícios; você pode mudar quando quiser.",
     skip: "Pular logos de abertura",
     skipHint: "Vai direto para o menu principal.",
     hint: "Vale a partir do próximo início.",
@@ -696,7 +698,9 @@ export default {
     },
     title: "Central de mods",
     lead: "Só mods conhecidos, cada um do próprio autor. O DVR abre a página do autor e nunca reenvia nada. Só modo história: nada de trapaça no online.",
+    installed: { lead: "Todos os mods instalados neste port, num só lugar: ligue ou desligue, atualize, volte à versão anterior ou remova. Clique em um mod para ver a página dele.", empty: "Ainda não há mods instalados neste port. Instale um pela biblioteca de mods ou pelas outras abas e ele aparece aqui." },
     tabs: {
+      installed: "Instalados",
       arabic: "Árabe",
       menus: "Menus e trainers",
       graphics: "Gráficos",

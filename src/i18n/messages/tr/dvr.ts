@@ -71,6 +71,8 @@ export default {
     asyncHint: "Kartın işleri yan yana yürütmesini sağlar. Oyun eski bir kartta takılıyor veya çöküyorsa kapatın.",
     roads: "Yol yüklemesini düzelt",
     roadsHint: "Portun seçtiği sayı yerine yollar ve dokular için altı yükleyici. Yollar ve binalar geç göründüğünde yardımcı olur, işlemciyi biraz daha fazla kullanır.",
+    fastStart: "Hızlı başlatma",
+    fastStartHint: "Başlangıçta oyunun şimdiye kadar oluşturduğu tüm gölgelendiriciler yerine yalnızca oynarken kullandıklarını yükler, böylece oyun saniyeler içinde açılır. Hiç gitmediğin bir yer, gölgelendiricileri oluşturulurken bir kez takılabilir. Kullandığın gölgelendirici listesi 3 başlatma boyunca sabit kalınca kendiliğinden açılır; istediğin zaman kendin değiştirebilirsin.",
     skip: "Açılış logolarını atla",
     skipHint: "Doğrudan ana menüye açılır.",
     hint: "Bir sonraki açılıştan itibaren geçerli.",
@@ -696,7 +698,9 @@ export default {
     },
     title: "Mod merkezi",
     lead: "Yalnızca bilinen modlar, her biri kendi yazarından. DVR yazarın sayfasını açar ve hiçbir şeyi yeniden yüklemez. Yalnızca hikâye modu: çevrimiçi için hile yok.",
+    installed: { lead: "Bu porta yüklü tüm modlar tek yerde: aç veya kapat, güncelle, önceki sürüme dön ya da kaldır. Sayfası için bir moda tıkla.", empty: "Bu porta henüz mod yüklenmedi. Mod kütüphanesinden ya da diğer sekmelerden birini yükle, burada görünür." },
     tabs: {
+      installed: "Yüklü",
       arabic: "Arapça",
       menus: "Menüler ve trainer'lar",
       graphics: "Grafik",

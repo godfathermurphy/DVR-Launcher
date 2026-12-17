@@ -71,6 +71,8 @@ export default {
     asyncHint: "Lässt die Karte Arbeiten parallel ausführen. Ausschalten, wenn das Spiel auf einer älteren Karte ruckelt oder abstürzt.",
     roads: "Straßenladen beheben",
     roadsHint: "Sechs Lader für Straßen und Texturen statt der Anzahl des Ports. Hilft, wenn Straßen und Gebäude spät erscheinen, und braucht etwas mehr Prozessor.",
+    fastStart: "Schnellstart",
+    fastStartHint: "Lädt beim Start nur die Shader, die du im Spiel benutzt hast, statt aller Shader, die das Spiel je erstellt hat, so öffnet das Spiel in Sekunden. Ein Ort, den du noch nie besucht hast, kann einmal kurz ruckeln, während seine Shader entstehen. Er schaltet sich von selbst ein, sobald deine Liste benutzter Shader 3 Starts lang gleich bleibt; du kannst ihn jederzeit selbst umschalten.",
     skip: "Intro-Logos überspringen",
     skipHint: "Startet direkt im Hauptmenü.",
     hint: "Gilt ab dem nächsten Start.",
@@ -696,7 +698,9 @@ export default {
     },
     title: "Mod-Zentrale",
     lead: "Nur bekannte Mods, jede von ihrem eigenen Autor. DVR öffnet die Seite des Autors und lädt nie etwas erneut hoch. Nur Story-Modus: keine Cheats für das Online-Spiel.",
+    installed: { lead: "Alle Mods, die auf diesem Port installiert sind, an einem Ort: ein- oder ausschalten, aktualisieren, zur vorherigen Version zurück oder entfernen. Klicke auf einen Mod für seine Seite.", empty: "Auf diesem Port ist noch kein Mod installiert. Installiere einen aus der Mod-Bibliothek oder den anderen Tabs, dann erscheint er hier." },
     tabs: {
+      installed: "Installiert",
       arabic: "Arabisch",
       menus: "Menüs und Trainer",
       graphics: "Grafik",

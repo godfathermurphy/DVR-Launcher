@@ -32,6 +32,7 @@ mod elevation;
 mod elsewhere;
 mod elsewhere_profiles;
 mod env_preset;
+mod fast_start;
 mod find_builds;
 mod found_update;
 mod fullscreen;

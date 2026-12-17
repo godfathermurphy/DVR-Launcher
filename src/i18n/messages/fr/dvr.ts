@@ -71,6 +71,8 @@ export default {
     asyncHint: "Laisse la carte mener des tâches en parallèle. Désactivez-le si le jeu saccade ou plante sur une carte ancienne.",
     roads: "Corriger le chargement des routes",
     roadsHint: "Six chargeurs pour les routes et les textures au lieu du nombre choisi par le port. Aide quand les routes et les bâtiments apparaissent tard, et sollicite un peu plus le processeur.",
+    fastStart: "Démarrage rapide",
+    fastStartHint: "Ne charge au démarrage que les shaders utilisés en jeu, au lieu de tous ceux que le jeu a créés, pour que le jeu s'ouvre en quelques secondes. Un lieu jamais visité peut saccader une fois pendant la création de ses shaders. Il s'active tout seul dès que votre liste de shaders utilisés reste stable pendant 3 démarrages ; vous pouvez le changer vous-même à tout moment.",
     skip: "Passer les logos d’intro",
     skipHint: "Démarre directement au menu principal.",
     hint: "S’applique au prochain démarrage.",
@@ -696,7 +698,9 @@ export default {
     },
     title: "Espace mods",
     lead: "Seulement des mods connus, chacun de son propre auteur. DVR ouvre la page de l'auteur et ne remet jamais rien en ligne. Mode histoire uniquement : pas de triche pour le jeu en ligne.",
+    installed: { lead: "Tous les mods installés sur ce port, au même endroit : activez-les ou désactivez-les, mettez-les à jour, revenez à la version précédente ou retirez-les. Cliquez sur un mod pour sa page.", empty: "Aucun mod n'est encore installé sur ce port. Installez-en un depuis la bibliothèque de mods ou les autres onglets et il apparaîtra ici." },
     tabs: {
+      installed: "Installés",
       arabic: "Arabe",
       menus: "Menus et trainers",
       graphics: "Graphismes",

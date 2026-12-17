@@ -450,6 +450,7 @@ export interface Project {
   runnable: boolean
   launch_profile: string | null
   port_switches: string[] | null
+  fast_start_auto?: boolean | null
   shaders_ready?: boolean | null
   reshade: ReshadeView | null
   vicemods: ViceModsBuild | null

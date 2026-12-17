@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react"
 import { create } from "zustand"
 import { AnimatePresence, motion } from "motion/react"
-import { BookOpen, Check, CircleAlert, CirclePause, Download, ExternalLink, Gamepad2, Globe, Languages, LayoutGrid, Loader2, Palette, Play, Puzzle, RefreshCw, ShieldCheck, Sparkles, Star, Trash2, Undo2, Wrench } from "lucide-react"
+import { BookOpen, Check, PackageCheck, CircleAlert, CirclePause, Download, ExternalLink, Gamepad2, Globe, Languages, LayoutGrid, Loader2, Palette, Play, Puzzle, RefreshCw, ShieldCheck, Sparkles, Star, Trash2, Undo2, Wrench } from "lucide-react"
 import { ModsView } from "@/features/library/mods-view"
 import { ReshadeTuning } from "@/features/library/reshade-tuning"
 import { useShallow } from "zustand/react/shallow"
@@ -17,12 +17,12 @@ import { matchesTerms, modBlurb, modHaystack, type ModTexts, searchTerms, urlKey
 import type { CatalogMod } from "./catalog-types"
 import { ModPage } from "./mod-page"
 
-type Tab = "arabic" | "menus" | "graphics" | "story" | "tools" | "online" | "manager" | "library"
+type Tab = "installed" | "arabic" | "menus" | "graphics" | "story" | "tools" | "online" | "manager" | "library"
 type DescKey = "enmaArabic" | "tetn5" | "muarrab" | "kerosene" | "menyoo" | "worldsmith" | "achievements" | "larpTrainer" | "hdrLarp" | "controllerIcons" | "protagonistSwap" | "modmee" | "openInteriors" | "vise" | "mfgUnlocker" | "sixm" | "coop4" | "viceLink" | "keroseneMulti"
 
 interface Mod {
   id: DescKey
-  tab: Exclude<Tab, "manager">
+  tab: Exclude<Tab, "manager" | "installed">
   repo?: string
   url: string
   by: string
@@ -59,6 +59,7 @@ const MODS: Mod[] = [
 ]
 
 const TABS: { id: Tab; icon: typeof Puzzle }[] = [
+  { id: "installed", icon: PackageCheck },
   { id: "arabic", icon: Languages },
   { id: "menus", icon: LayoutGrid },
   { id: "graphics", icon: Palette },
@@ -438,7 +439,7 @@ function Blurb({ mod, texts }: { mod: CatalogMod; texts: ModTexts | null }) {
 
 const TRUST_TONE: Record<string, string> = { A: "bg-[#35d49a]/15 text-[#8fe9c5]", B: "bg-[#5fb4ff]/15 text-[#a9d6ff]", C: "bg-[#f2b33d]/15 text-[#f6cf7f]", D: "bg-[#ff6b7a]/15 text-[#ffb3bb]" }
 
-function Library() {
+function Library({ installedOnly = false, skip = [], hasHub = false }: { installedOnly?: boolean; skip?: string[]; hasHub?: boolean }) {
   const t = useT()
   const locale = useLocale()
   const { list: all, failed } = useCatalog()
@@ -460,6 +461,11 @@ function Library() {
       .filter((m) => !own.has(repoKey(m.repo)))
       .sort((a, b) => (b.updated ?? "").localeCompare(a.updated ?? "") || a.trust.localeCompare(b.trust) || a.name.localeCompare(b.name))
   }, [all, ports])
+  const stateOf = (m: CatalogMod) => lib.view?.mods.find((s) => s.id === (m.install?.id ?? libraryId(m.repo)))
+  const installed = useMemo(
+    () => (installedOnly ? everything.filter((m) => !!lib.view?.mods.find((s) => s.id === (m.install?.id ?? libraryId(m.repo)))?.installed && !skip.includes(repoKey(m.repo))) : []),
+    [installedOnly, everything, lib.view, skip],
+  )
   const list = useMemo(() => everything.filter((m) => !m.adult), [everything])
   const adults = useMemo(() => everything.filter((m) => m.adult), [everything])
   const inAdult = cat === "adult"
@@ -469,17 +475,16 @@ function Library() {
     for (const m of list) c[m.category] = (c[m.category] ?? 0) + 1
     return c
   }, [list])
-  const pool = inAdult ? (grown ? adults : []) : list
+  const pool = installedOnly ? installed : inAdult ? (grown ? adults : []) : list
   useEffect(() => {
     if (pool.length) void loadModImages(pool.map((m) => imageRepo(m.repo)))
   }, [pool])
   const haystacks = useMemo(() => new Map(pool.map((m) => [m.id, modHaystack(m, texts)])), [pool, texts])
   const shown = useMemo(() => {
     const terms = searchTerms(query)
-    return pool.filter((m) => (cat === "all" || inAdult || m.category === cat) && matchesTerms(haystacks.get(m.id) ?? "", terms))
-  }, [pool, cat, inAdult, query, haystacks])
+    return pool.filter((m) => (installedOnly || cat === "all" || inAdult || m.category === cat) && matchesTerms(haystacks.get(m.id) ?? "", terms))
+  }, [pool, cat, inAdult, query, haystacks, installedOnly])
   const opened = open ? everything.find((m) => m.id === open) : undefined
-  const stateOf = (m: CatalogMod) => lib.view?.mods.find((s) => s.id === (m.install?.id ?? libraryId(m.repo)))
   const catName = (c: string) => ((CATS as readonly string[]).includes(c) ? t(`dvr.modsHub.library.${CAT_NAME[c as Cat]}`) : c)
   if (failed && !all) return <p className="py-10 text-center text-[13px] text-fg-3">{t("dvr.modsHub.library.failed")}</p>
   if (!all) return <p className="py-10 text-center text-[13px] text-fg-3">{t("dvr.modsHub.library.loading")}</p>
@@ -493,6 +498,44 @@ function Library() {
         action={<LibraryAction m={opened} state={stateOf(opened)} repo={lib.repo} refresh={lib.refresh} />}
         onBack={() => setOpen(null)}
       />
+    )
+  if (installedOnly)
+    return (
+      <>
+        {!hasHub && shown.length === 0 && !query && <p className="py-10 text-center text-[13px] text-fg-3">{t("dvr.modsHub.installed.empty")}</p>}
+        {pool.length > 6 && (
+          <div className="mb-4 flex justify-end">
+            <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("dvr.modsHub.library.search")} aria-label={t("dvr.modsHub.library.search")} className="h-8 w-[220px] rounded-lg border border-white/10 bg-[#140d1c] px-3 text-[12.5px] text-fg outline-none placeholder:text-fg-4 focus-visible:border-[var(--dvr-accent)]" />
+          </div>
+        )}
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-3">
+          {shown.map((m) => (
+            <div
+              key={m.id}
+              role="button"
+              tabIndex={0}
+              aria-label={t("dvr.modsHub.page.open", { name: m.name })}
+              onClick={(e) => {
+                if (!(e.target as HTMLElement).closest("button, a, input, summary")) setOpen(m.id)
+              }}
+              onKeyDown={(e) => {
+                if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
+                  e.preventDefault()
+                  setOpen(m.id)
+                }
+              }}
+              className="flex cursor-pointer flex-col overflow-hidden rounded-2xl border border-white/[0.07] bg-white/[0.025] transition hover:border-white/[0.14] focus-visible:border-[var(--dvr-accent)] focus-visible:outline-none"
+            >
+              <ModArt repo={m.repo} name={m.name} thumb={m.vm6?.thumb} hidden={!!m.adult && !grown} />
+              <div className="flex flex-1 flex-col p-4 pt-3">
+                <div className="truncate text-[15px] font-semibold" dir="ltr">{m.name}</div>
+                <div className="mt-0.5 truncate text-[11.5px] text-fg-4" dir="ltr">{m.vm6 && !/^https:\/\/(www\.)?(github\.com|gitlab\.com)\//.test(m.repo) ? m.vm6.author : m.repo.replace(/^https:\/\/(www\.)?github\.com\//, "")}</div>
+                <LibraryAction m={m} state={stateOf(m)} repo={lib.repo} refresh={lib.refresh} />
+              </div>
+            </div>
+          ))}
+        </div>
+      </>
     )
   return (
     <>
@@ -1124,6 +1167,26 @@ function Reshade() {
 const useTab = create<{ tab: Tab }>(() => ({ tab: "arabic" }))
 export const setModsTab = (tab: Tab) => useTab.setState({ tab })
 
+function Installed() {
+  const t = useT()
+  const { view, repo, refresh } = useInstallView()
+  const hub = useMemo(() => MODS.filter((m) => view?.mods.some((s) => s.id === (m.recipe ?? m.id) && s.installed)), [view])
+  const skip = useMemo(() => hub.flatMap((m) => (m.repo ? [repoKey(m.repo)] : [])), [hub])
+  return (
+    <>
+      <MenuKeys />
+      <p className="mb-4 max-w-[760px] text-[13px] leading-relaxed text-fg-3">{t("dvr.modsHub.installed.lead")}</p>
+      {hub.length > 0 && (
+        <div className="mb-3 grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-3">
+          {hub.map((m, i) => <ModCard key={m.id} m={m} i={i} state={view?.mods.find((s) => s.id === (m.recipe ?? m.id))} repo={repo} refresh={refresh} />)}
+        </div>
+      )}
+      <Library installedOnly skip={skip} hasHub={hub.length > 0} />
+      <ManagedElsewhere groups={view?.managed ?? []} />
+    </>
+  )
+}
+
 export function DvrMods() {
   const t = useT()
   const tab = useTab((s) => s.tab)
@@ -1150,7 +1213,9 @@ export function DvrMods() {
       </div>
       <AnimatePresence mode="wait">
         <motion.div key={tab} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }}>
-          {tab === "manager" ? (
+          {tab === "installed" ? (
+            <Installed />
+          ) : tab === "manager" ? (
             <div className="overflow-hidden rounded-[20px] border border-white/[0.08]"><ModsView /></div>
           ) : tab === "library" ? (
             <Library />
