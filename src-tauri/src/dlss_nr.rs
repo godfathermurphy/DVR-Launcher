@@ -1,3 +1,5 @@
+pub(crate) mod session;
+
 use crate::launch_profile::Profile;
 use crate::notify::Ctx;
 use serde::Serialize;
@@ -506,6 +508,8 @@ pub(crate) struct View {
     pub blocked: Option<Blocked>,
     pub running: bool,
     pub present: Vec<&'static str>,
+    pub last: Option<session::Outcome>,
+    pub last_stale: bool,
 }
 
 pub(crate) fn view(port: &Port, pc: &Pc, supported: bool, running: bool, record: &Path) -> View {
@@ -530,6 +534,8 @@ pub(crate) fn view(port: &Port, pc: &Pc, supported: bool, running: bool, record:
         blocked: None,
         running,
         present,
+        last: None,
+        last_stale: false,
     };
     match choose(pc) {
         Ok((package, gpu)) => {

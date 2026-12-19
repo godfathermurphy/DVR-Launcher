@@ -115,6 +115,7 @@ pub(crate) struct Recorder {
     pub(crate) test: Option<u32>,
     pub(crate) started: u64,
     pub(crate) build: Option<String>,
+    pub(crate) neural: crate::dlss_nr::session::Seen,
 }
 
 pub(crate) fn build_id(line: &str) -> Option<String> {
@@ -151,6 +152,9 @@ impl Recorder {
     pub(crate) fn observe_at(&mut self, line: &str, at: f64) {
         if self.build.is_none() && line.contains("BUILD-ID:") {
             self.build = build_id(&crate::telemetry::strip_ansi(line));
+        }
+        if line.contains("neural rendering:") {
+            self.neural.observe(&crate::telemetry::strip_ansi(line));
         }
         if !line.contains("_gpu::host") {
             return;

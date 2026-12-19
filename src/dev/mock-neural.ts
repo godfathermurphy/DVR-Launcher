@@ -1,4 +1,4 @@
-import type { NeuralFetch, NeuralPackage, NeuralRuntimeView, NeuralUnavailable } from "@/lib/types"
+import type { NeuralFetch, NeuralOutcome, NeuralPackage, NeuralRan, NeuralRuntimeView, NeuralUnavailable, NeuralWhy } from "@/lib/types"
 
 const params = new URLSearchParams(location.search)
 const mode = params.get("neural")
@@ -18,6 +18,18 @@ function unavailable(): NeuralUnavailable | null {
   if (mode === "old") return { reason: "old_driver", card: "NVIDIA GeForce RTX 4070", found: "566.36" }
   if (mode === "linux") return { reason: "not_windows" }
   return null
+}
+
+const RAN: NeuralRan[] = ["worked", "failed", "started", "unseen", "no_upscaler", "off"]
+
+function lastGame(): NeuralOutcome | null {
+  const pick = params.get("nrlast")
+  if (!pick) return null
+  const base: NeuralOutcome = { ran: "failed", why: null, detail: null, memory: false, scale: null, version: "v0.8.1", at: 1_766_170_624 }
+  if (pick === "memory") return { ...base, ran: "worked", scale: 100, memory: true }
+  if (pick === "worked") return { ...base, ran: "worked", scale: 75 }
+  if ((RAN as string[]).includes(pick)) return { ...base, ran: pick as NeuralRan }
+  return { ...base, why: pick as NeuralWhy, detail: pick === "other" ? "Cannot own the NR session lock" : null }
 }
 
 function packageFor(): NeuralPackage {
@@ -48,6 +60,8 @@ export function mockNeuralView(repo: string, supported: boolean): NeuralRuntimeV
     blocked: mode === "linked" ? { why: "linked", path: "D:\\Games\\VODKA" } : null,
     running: params.get("larp") === "running",
     present: installed && pkg ? [pkg] : [],
+    last: lastGame(),
+    last_stale: params.get("nrstale") === "1",
   }
 }
 

@@ -793,6 +793,36 @@ export interface NeuralRuntimeView {
   blocked: NeuralBlocked | null
   running: boolean
   present: NeuralPackage[]
+  last: NeuralOutcome | null
+  last_stale: boolean
+}
+
+export type NeuralRan = "worked" | "failed" | "started" | "unseen" | "no_upscaler" | "off"
+
+export type NeuralWhy =
+  | "driver_offer"
+  | "old_driver"
+  | "driver_unknown"
+  | "missing"
+  | "bad_file"
+  | "folder"
+  | "no_dlss"
+  | "card"
+  | "refused"
+  | "interrupted"
+  | "memory"
+  | "frame_generation"
+  | "picture"
+  | "other"
+
+export interface NeuralOutcome {
+  ran: NeuralRan
+  why: NeuralWhy | null
+  detail: string | null
+  memory: boolean
+  scale: number | null
+  version: string | null
+  at: number
 }
 
 export type NeuralFailureCode = "network" | "server" | "changed" | "hash" | "write" | "in_use" | "linked" | "not_local" | "same_folder" | "archive" | "stopped"

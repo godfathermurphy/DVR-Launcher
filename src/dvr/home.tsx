@@ -13,12 +13,11 @@ import { matchesCard } from "@/lib/compat"
 import { shortCommit } from "@/lib/format"
 import { allProjects, run, useStore } from "@/lib/store"
 import { act } from "@/lib/api"
-import { BrandChip, BrandMark } from "./brands"
+import { BrandChip } from "./brands"
 import { cn } from "@/lib/utils"
 import type { DvrScreen } from "./shell"
-import type { LarpSettingsView, NeuralRuntimeView, Project } from "@/lib/types"
-import { Switch } from "@/components/ui/switch"
-import { NeuralRuntimeRow } from "@/features/library/neural-runtime"
+import type { Project } from "@/lib/types"
+import { Dlss5Card } from "./dlss5-card"
 import { LivePanel, MainButton, usePlayed } from "./parts"
 import { ShaderPrep } from "./prep"
 import { CacheCard } from "./cache-offer"
@@ -256,59 +255,6 @@ function SeriesXGlyph({ className }: { className?: string }) {
       <polyline points="11.27,5.24 20.63,9.17 36.73,6.43" fill="none" stroke="#6a6a75" strokeWidth="0.4" />
       <line x1="20.63" y1="9.17" x2="20.63" y2="46.5" stroke="#4a4a53" strokeWidth="0.45" />
     </svg>
-  )
-}
-
-function Dlss5Card({ p }: { p: Project }) {
-  const t = useT()
-  const fetch = useStore((s) => s.snap?.neural ?? null)
-  const step = fetch && fetch.repo === p.repo ? fetch.step : null
-  const [view, setView] = useState<NeuralRuntimeView | null>(null)
-  const [game, setGame] = useState<LarpSettingsView | null>(null)
-  useEffect(() => {
-    act<NeuralRuntimeView>({ type: "neural_runtime", repo: p.repo }).then(setView).catch(() => setView(null))
-    act<LarpSettingsView>({ type: "larp_settings", repo: p.repo }).then(setGame).catch(() => setGame(null))
-  }, [p.repo, step])
-  if (!view?.supported) return null
-  const option = game?.options.find((o) => o.key === "neural_rendering") ?? null
-  const on = option?.value === "on"
-  const ready = view.state === "installed"
-  const flip = async () => {
-    const next = await run<LarpSettingsView>({ type: "set_larp_setting", repo: p.repo, key: "neural_rendering", value: on ? "default" : "on" })
-    if (next) setGame(next)
-  }
-  return (
-    <section className="mt-3 w-full max-w-[560px] overflow-hidden rounded-2xl border border-white/[0.09] bg-[rgb(10_8_14/0.62)] backdrop-blur-md">
-      <div className="flex items-center gap-4 bg-[linear-gradient(180deg,#26272b,#151518)] px-4 py-3">
-        <div className="relative grid h-[74px] w-[118px] shrink-0 place-items-center rounded-[10px] bg-[#1c1d21] shadow-[inset_0_0_0_1px_rgb(255_255_255/0.06)]">
-          <div className="absolute inset-x-3 top-1.5 flex justify-between">{Array.from({ length: 9 }, (_, i) => <span key={i} className="h-[3px] w-[6px] rounded-[1px] bg-[#9a9ca4]" />)}</div>
-          <div className="absolute inset-x-3 bottom-1.5 flex justify-between">{Array.from({ length: 9 }, (_, i) => <span key={i} className="h-[3px] w-[6px] rounded-[1px] bg-[#9a9ca4]" />)}</div>
-          <div className="absolute inset-y-3 start-1 flex flex-col justify-between">{Array.from({ length: 5 }, (_, i) => <span key={i} className="h-[4px] w-[3px] rounded-[1px] bg-[#9a9ca4]" />)}</div>
-          <div className="absolute inset-y-3 end-1 flex flex-col justify-between">{Array.from({ length: 5 }, (_, i) => <span key={i} className="h-[4px] w-[3px] rounded-[1px] bg-[#9a9ca4]" />)}</div>
-          <div className="flex h-[44px] w-[78px] flex-col items-center justify-center gap-0.5 rounded-[6px] bg-[linear-gradient(160deg,#eceef2,#b9bcc4_55%,#dadde3)] shadow-[0_0_0_2px_#101114,inset_0_1px_0_rgb(255_255_255/0.6)]">
-            <BrandMark brand="nvidia" className="text-[15px] text-[#15161a]" />
-            <span className="font-display text-[11px] font-extrabold tracking-wide text-[#15161a]" dir="ltr">DLSS 5</span>
-          </div>
-        </div>
-        <div className="min-w-0">
-          <h3 className="font-display text-[16px] font-extrabold" dir="ltr">{t("dvr.dlss5.title")}</h3>
-          <p className="mt-0.5 text-[12px] leading-[17px] text-fg-3">{t("dvr.dlss5.lead")}</p>
-        </div>
-      </div>
-      <div className="px-4 pb-3">
-      <p className="mt-3 text-[12.5px] font-semibold text-fg-2">{t("dvr.dlss5.step1")}</p>
-      <div className="-mx-1"><NeuralRuntimeRow project={p} /></div>
-      {option && (
-        <div className="mt-2 flex items-center justify-between gap-3">
-          <p className="text-[12.5px] font-semibold text-fg-2">{t("dvr.dlss5.step2")}</p>
-          <Switch checked={on} onCheckedChange={() => void flip()} disabled={(!ready && !on) || !!game?.running} aria-label={t("dvr.dlss5.step2")} />
-        </div>
-      )}
-      {option && !ready && !on && <p className="mt-1 text-[11.5px] text-fg-4">{t("dvr.dlss5.first")}</p>}
-      {option && game?.running && <p className="mt-1 text-[11.5px] text-fg-4">{t("dvr.dlss5.closed")}</p>}
-      <p className="mt-2 text-[11.5px] text-fg-3">{t("dvr.dlss5.inGame")}</p>
-      </div>
-    </section>
   )
 }
 

@@ -110,6 +110,9 @@ pub(super) fn after(
         return;
     };
     let state = project_state(&p.repo);
+    if recorder.spawned {
+        neural_after(&state, p, &recorder, &env);
+    }
     let mut lines = Vec::new();
     let session = (recorder.spawned && !recorder.rows().is_empty()).then(|| {
         let start = check::settings_print(recorder.settings.as_deref(), &env);
@@ -151,6 +154,18 @@ pub(super) fn after(
         None => lines.extend(test::recover(&state, |_| false)),
     }
     job.lock().unwrap().log.extend(lines);
+}
+
+fn neural_after(state: &Path, p: &Project, recorder: &check::Recorder, env: &[(String, String)]) {
+    use crate::dlss_nr::session;
+    let settings = recorder.settings.as_deref();
+    let asked = session::asked(settings, env);
+    let upscaler_off = session::upscaler_off(settings, env);
+    if let Some(mut outcome) = session::keep(state, &recorder.neural, asked, upscaler_off) {
+        outcome.version = installed_version(&p.repo).or_else(|| build_identity(p));
+        outcome.at = recorder.started;
+        session::save(state, &outcome);
+    }
 }
 
 pub(super) fn shader_waits(j: &Job) -> usize {

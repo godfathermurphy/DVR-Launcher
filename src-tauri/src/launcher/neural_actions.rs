@@ -61,13 +61,20 @@ impl App {
     pub(super) fn neural_view(&self, repo: &str) -> Result<dlss_nr::View, String> {
         let (port, supported) = self.neural_port(repo)?;
         let running = self.neural_in_use(repo, &port);
-        Ok(dlss_nr::view(
+        let mut view = dlss_nr::view(
             &port,
             &self.neural_pc(),
             supported,
             running,
             &dlss_nr::record_path(),
-        ))
+        );
+        view.last = dlss_nr::session::load(&project_state(repo));
+        if let Some(last) = &view.last {
+            let p = self.project(repo)?;
+            let now = installed_version(&p.repo).or_else(|| build_identity(&p));
+            view.last_stale = last.version.is_some() && last.version != now;
+        }
+        Ok(view)
     }
 
     pub(super) fn get_neural(&self, repo: &str, ctx: &Ctx) -> Result<(), String> {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
-import type { NeuralFetch, NeuralRuntimeView } from "@/lib/types"
-import { blockedFailure, megabytes, neuralShow } from "./neural-runtime"
+import type { NeuralFetch, NeuralOutcome, NeuralRuntimeView } from "@/lib/types"
+import { blockedFailure, lastShow, megabytes, neuralNeeds, neuralShow, scalePicked } from "./neural-runtime"
 
 const view = (change: Partial<NeuralRuntimeView> = {}): NeuralRuntimeView => ({
   supported: true,
@@ -17,6 +17,19 @@ const view = (change: Partial<NeuralRuntimeView> = {}): NeuralRuntimeView => ({
   blocked: null,
   running: false,
   present: [],
+  last: null,
+  last_stale: false,
+  ...change,
+})
+
+const outcome = (change: Partial<NeuralOutcome> = {}): NeuralOutcome => ({
+  ran: "failed",
+  why: "driver_offer",
+  detail: "NGX did not offer DLSS 5. Check driver and runtime",
+  memory: false,
+  scale: null,
+  version: "v0.8.1",
+  at: 1_766_170_624,
   ...change,
 })
 
@@ -79,5 +92,43 @@ describe("DLSS 5 files", () => {
     expect(blockedFailure("linked")).toBe("linked")
     expect(blockedFailure("same_folder")).toBe("same_folder")
     expect(blockedFailure("network")).toBeNull()
+  })
+
+  it("reads the resolution the game was given, with default as the full picture", () => {
+    expect(scalePicked("default")).toBe("100%")
+    expect(scalePicked("")).toBe("100%")
+    expect(scalePicked("75%")).toBe("75%")
+    expect(scalePicked("0.5")).toBe("50%")
+    expect(scalePicked("25")).toBe("25%")
+    expect(scalePicked("0.3")).toBe("25%")
+    expect(scalePicked("abc")).toBeNull()
+    expect(scalePicked(undefined)).toBeNull()
+  })
+
+  it("checks each need against this PC", () => {
+    expect(neuralNeeds(view(), "dlss")).toEqual({ card: "ok", driver: "ok", upscaler: "ok" })
+    expect(neuralNeeds(view(), "off").upscaler).toBe("bad")
+    expect(neuralNeeds(view(), null).upscaler).toBe("unknown")
+    expect(neuralNeeds(view({ unavailable: { reason: "old_driver", card: "NVIDIA GeForce RTX 4070", found: "566.36" } }), "fsr")).toMatchObject({ card: "ok", driver: "bad" })
+    expect(neuralNeeds(view({ card: "AMD Radeon RX 7800 XT", driver: null, unavailable: { reason: "no_nvidia", card: "AMD Radeon RX 7800 XT" } }), "fsr")).toMatchObject({ card: "bad", driver: "unknown" })
+    expect(neuralNeeds(view({ driver: null, unavailable: { reason: "no_driver", card: "NVIDIA GeForce RTX 3080" } }), "dlss").driver).toBe("unknown")
+  })
+
+  it("shows the last game, with RTX 50 named when the driver did not offer it", () => {
+    expect(lastShow(view(), { on: true, upscaler: "dlss" })).toEqual({ kind: "none" })
+    const rtx50 = lastShow(view({ last: outcome() }), { on: true, upscaler: "dlss" })
+    expect(rtx50).toMatchObject({ kind: "last", rtx50: true, stale: false, changed: false })
+    expect(lastShow(view({ package: "dlss-nr-compat", last: outcome() }), { on: true, upscaler: "dlss" })).toMatchObject({ rtx50: false })
+    expect(lastShow(view({ last: outcome({ ran: "worked", why: null, scale: 75 }), last_stale: true }), { on: true, upscaler: "dlss" })).toMatchObject({ stale: true, changed: false })
+  })
+
+  it("says the cause changed since when the file, the upscaler or the switch is now right", () => {
+    const now = { on: true, upscaler: "dlss" }
+    expect(lastShow(view({ state: "installed", last: outcome({ why: "missing" }) }), now)).toMatchObject({ changed: true })
+    expect(lastShow(view({ state: "missing", last: outcome({ why: "missing" }) }), now)).toMatchObject({ changed: false })
+    expect(lastShow(view({ last: outcome({ ran: "no_upscaler", why: null }) }), now)).toMatchObject({ changed: true })
+    expect(lastShow(view({ last: outcome({ ran: "no_upscaler", why: null }) }), { on: true, upscaler: "off" })).toMatchObject({ changed: false })
+    expect(lastShow(view({ last: outcome({ ran: "off", why: null }) }), now)).toMatchObject({ changed: true })
+    expect(lastShow(view({ last: outcome({ ran: "off", why: null }) }), { on: false, upscaler: "dlss" })).toMatchObject({ changed: false })
   })
 })
