@@ -1158,19 +1158,71 @@ fn gitlab_release(body: &[u8]) -> Result<Release, String> {
     })
 }
 
+fn github_error(e: crate::github::Error) -> String {
+    match e {
+        crate::github::Error::Limited(_) => "limited".to_string(),
+        crate::github::Error::Status(451) => "gone".to_string(),
+        crate::github::Error::Status(404) => "norelease".to_string(),
+        crate::github::Error::Status(code) => format!("GitHub answered {code}."),
+        other => format!("{other:?}"),
+    }
+}
+
+pub(crate) fn newest(host: &Host, pre: bool) -> Result<Release, String> {
+    match host {
+        Host::GitHub(repo) if pre => newest_in(
+            &crate::github::get(
+                &format!("https://api.github.com/repos/{repo}/releases?per_page=10"),
+                4 << 20,
+            )
+            .map_err(github_error)?,
+        ),
+        _ => latest(host),
+    }
+}
+
+fn newest_in(body: &[u8]) -> Result<Release, String> {
+    let list: Vec<serde_json::Value> =
+        serde_json::from_slice(body).map_err(|e| format!("unreadable release ({e})"))?;
+    let release = list
+        .into_iter()
+        .filter(|r| !r["draft"].as_bool().unwrap_or(false))
+        .max_by(|a, b| {
+            a["published_at"]
+                .as_str()
+                .unwrap_or_default()
+                .cmp(b["published_at"].as_str().unwrap_or_default())
+        })
+        .ok_or("norelease")?;
+    serde_json::from_value(release).map_err(|e| format!("unreadable release ({e})"))
+}
+
+#[cfg(test)]
+#[test]
+fn a_mod_with_only_pre_releases_takes_its_newest_published_one() {
+    let body = br#"[
+        {"tag_name":"v0.8.5-alpha.1","draft":false,"prerelease":true,"published_at":"2026-12-17T13:51:25Z","assets":[]},
+        {"tag_name":"v0.9.0-alpha.1","draft":true,"prerelease":true,"published_at":null,"assets":[]},
+        {"tag_name":"v0.8.6-alpha.1","draft":false,"prerelease":true,"published_at":"2026-12-17T23:42:48Z","assets":[{"name":"VI-Stance-v0.8.6-alpha.1-windows-x64.zip","browser_download_url":"https://github.com/embrayage/VI-Stance/releases/download/v0.8.6-alpha.1/VI-Stance-v0.8.6-alpha.1-windows-x64.zip","size":32619671}]}
+    ]"#;
+    let release = newest_in(body).unwrap();
+    assert_eq!(release.tag_name, "v0.8.6-alpha.1");
+    assert_eq!(release.assets[0].size, 32619671);
+    assert_eq!(newest_in(b"[]").unwrap_err(), "norelease");
+    assert_eq!(
+        newest_in(br#"[{"tag_name":"v1","draft":true,"assets":[]}]"#).unwrap_err(),
+        "norelease"
+    );
+    assert!(newest_in(b"{}").is_err());
+}
+
 pub(crate) fn latest(host: &Host) -> Result<Release, String> {
     let body = match host {
         Host::GitHub(repo) => crate::github::get(
             &format!("https://api.github.com/repos/{repo}/releases/latest"),
             4 << 20,
         )
-        .map_err(|e| match e {
-            crate::github::Error::Limited(_) => "limited".to_string(),
-            crate::github::Error::Status(451) => "gone".to_string(),
-            crate::github::Error::Status(404) => "norelease".to_string(),
-            crate::github::Error::Status(code) => format!("GitHub answered {code}."),
-            other => format!("{other:?}"),
-        })?,
+        .map_err(github_error)?,
         Host::Gitea(base, repo) => {
             forge_get(&format!("{base}/api/v1/repos/{repo}/releases/latest"))?
         }

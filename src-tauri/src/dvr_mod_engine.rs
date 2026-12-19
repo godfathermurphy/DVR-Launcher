@@ -472,7 +472,7 @@ fn prepare(target: &Target, port: &Port) -> Result<Prepared, String> {
         }
     }
     let host = book::host_of(target.source()).ok_or("nohost")?;
-    let release = match inst::latest(&host) {
+    let release = match inst::newest(&host, recipe.is_some_and(|r| r.pre)) {
         Ok(release) => release,
         Err(error) if error == "gone" => {
             book::mark_gone(target.source());
@@ -2136,6 +2136,18 @@ pub(crate) fn parked_path(port: &Port, file: &Path) -> Option<PathBuf> {
         if ext == "luau" && under(file, &vise.join("scripts")) {
             return Some(parent.join(".disabled").join(&name));
         }
+        let apps = vise.join("scripts").join("phone_kit").join("apps");
+        if name.eq_ignore_ascii_case("app.json") && under(parent, &apps) {
+            return Some(parent.join(format!("{name}.off")));
+        }
+    }
+    if name.eq_ignore_ascii_case("main.lua")
+        && port
+            .mods_dirs()
+            .iter()
+            .any(|m| under(parent, &m.join("scripts")))
+    {
+        return Some(parent.join(format!("{name}.off")));
     }
     let in_mods = port.mods_dirs().iter().any(|m| under(file, m));
     if in_mods && (ext == "dll" || ext == "asi") {
@@ -2293,7 +2305,8 @@ pub(crate) fn check_updates(port: &Port, force: bool) -> Vec<Update> {
         let Some(host) = book::host_of(&source) else {
             continue;
         };
-        let Ok(release) = inst::latest(&host) else {
+        let pre = book::recipe(&m.id).is_some_and(|r| r.pre);
+        let Ok(release) = inst::newest(&host, pre) else {
             continue;
         };
         if book::newer(&release.tag_name, &m.tag) {
@@ -2851,6 +2864,284 @@ mod apply_tests {
                 bin.join("scripts").join("vi_emotes.luau"),
             ]
         );
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn car_mods_go_where_their_loader_reads_them() {
+        let root = scratch("cars");
+        let vodka = port_at(root.join("Vodka").join("vodka.exe"));
+        let larp = port_at(root.join("LMB").join("bin").join("larp.exe"));
+        let v = root.join("Vodka");
+        let m = v.join("mods");
+        let bin = root.join("LMB").join("bin");
+        let place = |id: &str, port: &Port, main: &str, names: &[&str]| {
+            targets(&prepared(recipe(id), port, main, "v1"), names)
+        };
+        assert_eq!(
+            place(
+                "viceGarage",
+                &vodka,
+                "garage-1.2.0.zip",
+                &[
+                    "scripts/garage/main.lua",
+                    "scripts/garage/manifest.ini",
+                    "scripts/garage/README.md"
+                ]
+            ),
+            [
+                m.join("scripts").join("garage").join("README.md"),
+                m.join("scripts").join("garage").join("main.lua"),
+                m.join("scripts").join("garage").join("manifest.ini"),
+            ]
+        );
+        assert_eq!(
+            place(
+                "viStance",
+                &larp,
+                "VI-Stance-v0.8.6-alpha.1-windows-x64.zip",
+                &[
+                    "plugins/vi-stance.asi",
+                    "plugins/vi-stance/ui/vi_stance.luau",
+                    "scripts/lib/vise_stance_app.luau"
+                ]
+            ),
+            [
+                bin.join("plugins")
+                    .join("vi-stance")
+                    .join("ui")
+                    .join("vi_stance.luau"),
+                bin.join("plugins").join("vi-stance.asi"),
+                bin.join("scripts").join("lib").join("vise_stance_app.luau"),
+            ]
+        );
+        assert_eq!(
+            place(
+                "drivingOverhaul",
+                &vodka,
+                "DrivingOverhaul-v0.1.4.zip",
+                &["DrivingOverhaul.asi", "README.md", "LICENSE"]
+            ),
+            [m.join("DrivingOverhaul.asi")]
+        );
+        assert_eq!(
+            place("villainFps", &vodka, "villain_fps.dll", &[]),
+            [m.join("villain_fps.dll")]
+        );
+        assert_eq!(
+            place(
+                "persistentCars",
+                &larp,
+                "PersistentCars-v1.0.0.zip",
+                &[
+                    "README.md",
+                    "mods/PersistentCars.asi",
+                    "mods/PersistentCars/sounds/open.wav"
+                ]
+            ),
+            [
+                root.join("LMB")
+                    .join("mods")
+                    .join("PersistentCars")
+                    .join("sounds")
+                    .join("open.wav"),
+                root.join("LMB").join("mods").join("PersistentCars.asi"),
+            ]
+        );
+        let mut care = prepared(recipe("vehicleCare"), &vodka, "vehicle-care.asi", "v1.1.0");
+        care.extra.push(Fetch {
+            name: "vehicle-care.ini".into(),
+            urls: Vec::new(),
+            size: None,
+            sha: None,
+        });
+        assert_eq!(
+            targets(&care, &[]),
+            [m.join("vehicle-care.asi"), m.join("vehicle-care.ini")]
+        );
+        assert_eq!(
+            place(
+                "vehicleUnlock",
+                &vodka,
+                "all-vehicle-unlock-register-1.13.0.zip",
+                &[
+                    "mods/AVURKeyless.asi",
+                    "mods/scripts/all-vehicle-unlock-register/main.lua",
+                    "mods/scripts/all-vehicle-unlock-register/pricecap.txt"
+                ]
+            ),
+            [
+                m.join("AVURKeyless.asi"),
+                m.join("scripts")
+                    .join("all-vehicle-unlock-register")
+                    .join("main.lua"),
+                m.join("scripts")
+                    .join("all-vehicle-unlock-register")
+                    .join("pricecap.txt"),
+            ]
+        );
+        assert_eq!(
+            place(
+                "phoneKit",
+                &vodka,
+                "dazacode.phone-kit-0.3.0.zip",
+                &[
+                    "dazacode.phone-kit/mod.json",
+                    "dazacode.phone-kit/plugins/phone-kit.asi",
+                    "dazacode.phone-kit/plugins/PhoneKit/phone-kit-host.exe",
+                    "dazacode.phone-kit/scripts/phone_kit_runtime.luau"
+                ]
+            ),
+            [
+                v.join("plugins")
+                    .join("PhoneKit")
+                    .join("phone-kit-host.exe"),
+                v.join("plugins").join("phone-kit.asi"),
+                v.join("scripts").join("phone_kit_runtime.luau"),
+            ]
+        );
+        assert_eq!(
+            place(
+                "realGarages",
+                &vodka,
+                "real-garages-vi-0.8.0.zip",
+                &[
+                    "scripts/real_garages.luau",
+                    "scripts/lib/real_garages_core.luau",
+                    "scripts/phone_kit/apps/sunshine/app.json",
+                    "LICENSE"
+                ]
+            ),
+            [
+                v.join("scripts").join("lib").join("real_garages_core.luau"),
+                v.join("scripts")
+                    .join("phone_kit")
+                    .join("apps")
+                    .join("sunshine")
+                    .join("app.json"),
+                v.join("scripts").join("real_garages.luau"),
+            ]
+        );
+        assert_eq!(
+            place("gta6Wheel", &vodka, "gta6_wheel.dll", &[]),
+            [m.join("gta6_wheel.dll")]
+        );
+        assert_eq!(
+            place(
+                "wheelBridge",
+                &vodka,
+                "WheelBridge-0.7.3-beta.zip",
+                &[
+                    "WheelBridge-0.7.3-beta/WheelBridge.asi",
+                    "WheelBridge-0.7.3-beta/WheelBridge.ini",
+                    "WheelBridge-0.7.3-beta/WheelBridge/skins/classic/skin.ini",
+                    "WheelBridge-0.7.3-beta/START-HERE.txt"
+                ]
+            ),
+            [
+                m.join("WheelBridge")
+                    .join("skins")
+                    .join("classic")
+                    .join("skin.ini"),
+                m.join("WheelBridge.asi"),
+                m.join("WheelBridge.ini"),
+            ]
+        );
+        assert_eq!(
+            place("safeExit", &vodka, "SafeExit.dll", &[]),
+            [m.join("SafeExit.dll")]
+        );
+        assert_eq!(
+            place(
+                "leonidaMap",
+                &vodka,
+                "Leonida-Map-Tracker-1.29.zip",
+                &[
+                    "Leonida-Map-Tracker-1.29/README.md",
+                    "Leonida-Map-Tracker-1.29/mods/LeonidaMap/data/calibration.json",
+                    "Leonida-Map-Tracker-1.29/mods/LeonidaNativeMap.asi"
+                ]
+            ),
+            [
+                m.join("LeonidaMap").join("data").join("calibration.json"),
+                m.join("LeonidaNativeMap.asi"),
+            ]
+        );
+        for id in ["gta6Wheel", "wheelBridge", "safeExit", "leonidaMap"] {
+            assert!(book::recipe(id).unwrap().plan_for(Family::Larp).is_none());
+        }
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn lua_mods_and_phone_apps_switch_off_by_their_one_entry_file() {
+        let root = scratch("lua-off");
+        let vodka = port_at(root.join("Vodka").join("vodka.exe"));
+        let v = root.join("Vodka");
+        let garage = v.join("mods").join("scripts").join("garage");
+        assert_eq!(
+            parked_path(&vodka, &garage.join("main.lua")),
+            Some(garage.join("main.lua.off"))
+        );
+        assert_eq!(parked_path(&vodka, &garage.join("manifest.ini")), None);
+        assert_eq!(
+            parked_path(&vodka, &v.join("mods").join("main.lua")),
+            None,
+            "only a mod's own folder under scripts"
+        );
+        let app = v
+            .join("scripts")
+            .join("phone_kit")
+            .join("apps")
+            .join("sunshine");
+        assert_eq!(
+            parked_path(&vodka, &app.join("app.json")),
+            Some(app.join("app.json.off"))
+        );
+        assert_eq!(parked_path(&vodka, &app.join("index.html")), None);
+        assert_eq!(
+            parked_path(&vodka, &v.join("scripts").join("real_garages.luau")),
+            Some(
+                v.join("scripts")
+                    .join(".disabled")
+                    .join("real_garages.luau")
+            )
+        );
+        let lua = put(garage.join("main.lua"), b"-- garage");
+        put(garage.join("manifest.ini"), b"id = garage");
+        save(
+            &vodka.key(),
+            Installed {
+                id: "viceGarage".into(),
+                tag: "v0.21.1".into(),
+                sha256: String::new(),
+                verified: true,
+                family: Family::Vodka,
+                files: vec![lua.clone(), garage.join("manifest.ini")],
+                backups: Vec::new(),
+                tool: None,
+                off: false,
+                by: None,
+                version: None,
+                source: None,
+                kind: Some(Kind::Files),
+                parked: Vec::new(),
+                uninstall: None,
+                needs: Vec::new(),
+                date: None,
+            },
+        )
+        .unwrap();
+        set_on("viceGarage", &vodka, false).unwrap();
+        assert!(!lua.exists());
+        assert!(garage.join("main.lua.off").is_file());
+        assert!(garage.join("manifest.ini").is_file());
+        let found = inst::found_in_place(book::recipe("viceGarage").unwrap(), &vodka).unwrap();
+        assert!(found.off);
+        set_on("viceGarage", &vodka, true).unwrap();
+        assert!(lua.is_file());
+        uninstall("viceGarage", &vodka).unwrap();
+        assert!(!garage.exists());
         let _ = fs::remove_dir_all(&root);
     }
 
@@ -3518,9 +3809,28 @@ mod live {
             "https://github.com/sebastttt/NoVignette",
             "https://github.com/Alexr03/x3Vice",
             "https://github.com/ghstace/ghst-trainer",
+            "https://github.com/embrayage/VI-Stance",
+            "https://github.com/atef1995/gta6-driving-overhaul",
+            "https://github.com/Villain-GH/Villain-FPS",
+            "https://github.com/affifuddin-hazam/persistent-cars",
+            "https://github.com/StuartVoid/vehicle-care",
+            "https://github.com/Picerus/all-vehicle-unlock-register",
+            "https://github.com/dazacode/phone-kit",
+            "https://github.com/korpsicle/real-garages-vi",
+            "https://github.com/kipavy/gta6-wheel",
+            "https://github.com/maruyamajin/wheel-bridge",
+            "https://github.com/hamzahadu/SafeExit",
+            "https://github.com/dimouch-design/Leonida-Map-Tracker",
         ];
-        for source in sources {
-            let target = target_for(source, None, None).unwrap();
+        let mut targets: Vec<(String, Target)> = sources
+            .iter()
+            .map(|s| (s.to_string(), target_for(s, None, None).unwrap()))
+            .collect();
+        targets.push((
+            "viceGarage".into(),
+            Target::Recipe(book::recipe("viceGarage").unwrap()),
+        ));
+        for (source, target) in targets {
             match prepare(&target, &vodka) {
                 Ok(mut p) => {
                     if p.remote.is_none() && is_zip(&p.main.name) {

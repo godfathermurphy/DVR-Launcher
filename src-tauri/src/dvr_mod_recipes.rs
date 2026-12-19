@@ -151,6 +151,8 @@ pub(crate) struct Recipe {
     #[serde(default)]
     pub newest_only: bool,
     #[serde(default)]
+    pub pre: bool,
+    #[serde(default)]
     pub retire: Vec<Spot>,
     #[serde(default)]
     pub ini: Vec<IniKey>,
@@ -722,6 +724,19 @@ mod tests {
             "kerosene",
             "truekeys",
             "viper",
+            "viceGarage",
+            "viStance",
+            "drivingOverhaul",
+            "villainFps",
+            "persistentCars",
+            "vehicleCare",
+            "vehicleUnlock",
+            "phoneKit",
+            "realGarages",
+            "gta6Wheel",
+            "wheelBridge",
+            "safeExit",
+            "leonidaMap",
         ] {
             assert!(recipe(id).is_some(), "{id}");
         }
@@ -858,6 +873,99 @@ mod tests {
         );
         assert!(r.keeps("plugins/vi-emotes-pose.ini"));
         assert!(r.keeps("scripts/.data/vi_emotes.json"));
+    }
+
+    #[test]
+    fn car_mods_take_their_own_release_file() {
+        let pick = |id: &str, family: Family, names: &[&'static str]| {
+            let r = recipe(id).unwrap();
+            let plan = r.plan_for(family).unwrap();
+            pick_index(names, &plan.asset, &r.skip, None).map(|at| names[at])
+        };
+        let hook = [
+            "garage-1.2.0.zip",
+            "garage-1.2.0.zip.sha256",
+            "ViceHook-0.21.1-windows-x64.zip",
+            "ViceHook-0.21.1-windows-x64.zip.sha256",
+            "ViceHook-loader-0.21.1-x64.zip",
+            "vicehook-0.21.1.vsix",
+        ];
+        assert_eq!(
+            pick("viceGarage", Family::Victory, &hook),
+            Some("garage-1.2.0.zip")
+        );
+        assert_eq!(
+            pick("vicehook", Family::Victory, &hook),
+            Some("ViceHook-0.21.1-windows-x64.zip")
+        );
+        assert_eq!(
+            recipe_for("https://github.com/0x000NULL/vicehook")
+                .unwrap()
+                .id,
+            "vicehook",
+            "a library card for ViceHook's page stays ViceHook"
+        );
+        let villain = [
+            "SHA256SUMS.txt",
+            "Villain-FPS-v1.2.16-PengVIn-linux-x64.tar.gz",
+            "Villain-FPS-v1.2.16-VODKA-LARP-plugin-windows-x64.zip",
+            "villain_fps.dll",
+            "villain_fps.so",
+        ];
+        assert_eq!(
+            pick("villainFps", Family::Larp, &villain),
+            Some("villain_fps.dll")
+        );
+        let stance = [
+            "VI-Stance-v0.8.2-alpha.1-phone-addon.zip",
+            "VI-Stance-v0.8.2-alpha.1-windows-x64.zip",
+            "SHA256SUMS.txt",
+        ];
+        assert_eq!(
+            pick("viStance", Family::Vodka, &stance),
+            Some("VI-Stance-v0.8.2-alpha.1-windows-x64.zip")
+        );
+        assert!(recipe("viStance").unwrap().pre);
+        assert!(!recipe("vicehook").unwrap().pre);
+        let kit = [
+            "dazacode.phone-kit-0.3.0.zip",
+            "dazacode.phone-vi-menu-0.3.0.zip",
+            "dazacode.phone-wallet-0.3.0.zip",
+            "SHA256SUMS.txt",
+        ];
+        assert_eq!(
+            pick("phoneKit", Family::Vodka, &kit),
+            Some("dazacode.phone-kit-0.3.0.zip")
+        );
+        assert_eq!(
+            pick("gta6Wheel", Family::Vodka, &["gta6_wheel.dll", "README.md"]),
+            Some("gta6_wheel.dll")
+        );
+        let cars = ["PersistentCars-v1.0.0.zip", "SHA256SUMS-cars-v1.0.0.txt"];
+        assert_eq!(
+            pick("persistentCars", Family::Darner, &cars),
+            Some("PersistentCars-v1.0.0.zip")
+        );
+        let sums = ["SHA256SUMS-*.txt".to_owned()];
+        assert_eq!(pick_index(&cars, &sums, &[], None), Some(1));
+        let order = install_order(
+            &[Need {
+                id: "realGarages".into(),
+                min: None,
+            }],
+            &|id: &str| recipe(id).map(|r| r.needs.clone()),
+        )
+        .unwrap();
+        let ids: Vec<&str> = order.iter().map(|n| n.id.as_str()).collect();
+        assert_eq!(ids, ["vise", "phoneKit", "realGarages"]);
+        assert_eq!(order[0].min.as_deref(), Some("0.6.0"));
+        assert!(recipe("vehicleCare")
+            .unwrap()
+            .keeps("mods/vehicle-care.ini"));
+        let map = recipe("leonidaMap").unwrap();
+        assert!(map.keeps("mods/LeonidaMap/progress.json"));
+        assert!(!map.keeps("mods/LeonidaMap/data/calibration.json"));
+        assert!(recipe("wheelBridge").unwrap().keeps("WheelBridge.ini"));
     }
 
     #[test]

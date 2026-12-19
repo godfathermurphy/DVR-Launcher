@@ -2,6 +2,14 @@
 
 ## 0.1.19
 
+### Car mods in one click
+- The Mods page has a Cars tab: ViceHook's own Garage, Persistent Cars, Vehicle Care, All Vehicle Unlock & Register, Real Garages VI, VI-Stance, Driving Overhaul, Villain-FPS, gta6-wheel and Wheel Bridge. SafeExit joins the Tools tab and Leonida Map Tracker the Story tab. None of them adds a real car brand: they keep, tune and drive the game's own cars.
+- Each one installs with Install on this port, from its author's latest release, read file by file from the release itself: where its files go on each port, what it needs first (ViceHook, VISE, and phone-kit for Real Garages VI, all installed before it and at the version it asks for), and which of the player's files an update keeps (the garage list, kept cars, settings, map progress, wheel calibration). A mod is offered only on the ports its author names.
+- VI-Stance publishes only alpha releases, so a recipe can now take a mod's newest published release, pre-releases included, for its install and its update check; every other mod still takes the latest stable one.
+- Off now works for Lua mods and phone-kit apps too: a ViceMenu Lua mod is turned off by setting its main.lua aside, and a phone app by setting its app.json aside, so ViceMenu and the phone leave them out until they are turned on again.
+- Not added: Real Car Logos and the Vice Mods VI car packs (real brands, ripped models), Two-Car Garages (its installer changes the saves), AllGarages99 (no source) and the mods that ship only a setup program.
+- The texts are in all 13 languages.
+
 ### Stories: co-op without touching your own story
 - The Progress page has a Stories card next to My story: make a co-op story from a copy of My story, a fresh one, a copy of another story, or a friend's. Rename, copy, share and delete each one; a deleted story waits in DVR's deleted saves folder.
 - Play this story puts the chosen story in the port's save folder for one session with DVR's crash-safe swap and a copy of My story kept aside, then keeps the story's progress and puts My story back when the game closes. If DVR or the game stops mid-session, the next Play or DVR start finishes the job, waiting while the game still runs. Game options stay with the player, and each story keeps its own backups apart from My story's.

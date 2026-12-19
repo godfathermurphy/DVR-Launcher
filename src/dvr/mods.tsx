@@ -2,7 +2,7 @@ import { sizeText, transferParts } from "@/components/shell/job-progress"
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { create } from "zustand"
 import { AnimatePresence, motion } from "motion/react"
-import { Ban, BookOpen, Check, PackageCheck, CircleAlert, CirclePause, Download, ExternalLink, FileQuestionMark, Files, FolderInput, FolderOpen, Gamepad2, Globe, Languages, LayoutGrid, Loader2, Palette, Play, Puzzle, RefreshCw, ShieldCheck, Sparkles, Star, Trash2, Undo2, Upload, Wrench, X } from "lucide-react"
+import { Ban, BookOpen, Car, Check, PackageCheck, CircleAlert, CirclePause, Download, ExternalLink, FileQuestionMark, Files, FolderInput, FolderOpen, Gamepad2, Globe, Languages, LayoutGrid, Loader2, Palette, Play, Puzzle, RefreshCw, ShieldCheck, Sparkles, Star, Trash2, Undo2, Upload, Wrench, X } from "lucide-react"
 import { ModsView } from "@/features/library/mods-view"
 import { ReshadeTuning } from "@/features/library/reshade-tuning"
 import { useShallow } from "zustand/react/shallow"
@@ -18,8 +18,8 @@ import { matchesTerms, modBlurb, modHaystack, type ModTexts, searchTerms, urlKey
 import type { CatalogMod } from "./catalog-types"
 import { ModPage } from "./mod-page"
 
-type Tab = "installed" | "arabic" | "menus" | "graphics" | "story" | "tools" | "online" | "manager" | "library"
-type DescKey = "enmaArabic" | "tetn5" | "muarrab" | "kerosene" | "menyoo" | "worldsmith" | "achievements" | "larpTrainer" | "hdrLarp" | "controllerIcons" | "protagonistSwap" | "modmee" | "viceEmotes" | "openInteriors" | "vise" | "mfgUnlocker" | "sixm" | "coop4" | "viceLink" | "keroseneMulti"
+type Tab = "installed" | "arabic" | "menus" | "graphics" | "story" | "cars" | "tools" | "online" | "manager" | "library"
+type DescKey = "enmaArabic" | "tetn5" | "muarrab" | "kerosene" | "menyoo" | "worldsmith" | "achievements" | "larpTrainer" | "hdrLarp" | "controllerIcons" | "protagonistSwap" | "modmee" | "viceEmotes" | "openInteriors" | "vise" | "mfgUnlocker" | "sixm" | "coop4" | "viceLink" | "keroseneMulti" | "viceGarage" | "persistentCars" | "vehicleCare" | "vehicleUnlock" | "realGarages" | "viStance" | "drivingOverhaul" | "villainFps" | "gta6Wheel" | "wheelBridge" | "safeExit" | "leonidaMap"
 
 interface Mod {
   id: DescKey
@@ -53,7 +53,19 @@ const MODS: Mod[] = [
   { id: "protagonistSwap", tab: "story", repo: "Sweet-Victory/protagonist-swap-mod", url: gh("Sweet-Victory/protagonist-swap-mod"), by: "Sweet-Victory", licence: "GPL-3.0", stars: 104, features: 3 },
   { id: "modmee", tab: "story", repo: "Modmee/modmee-character-editor", url: gh("Modmee/modmee-character-editor"), by: "Modmee", licence: "GPL-3.0", stars: 47, features: 3 },
   { id: "openInteriors", tab: "story", repo: "AvixWinner/open-all-interiors", url: gh("AvixWinner/open-all-interiors"), by: "AvixWinner", licence: "GPL-3.0", stars: 16, features: 2, generic: true },
+  { id: "leonidaMap", tab: "story", repo: "dimouch-design/Leonida-Map-Tracker", url: gh("dimouch-design/Leonida-Map-Tracker"), by: "dimouch-design", licence: "MIT", stars: 25 },
+  { id: "viceGarage", tab: "cars", url: "https://github.com/0x000NULL/vicehook/tree/main/examples/garage", by: "0x000NULL", licence: "MIT", stars: null },
+  { id: "persistentCars", tab: "cars", repo: "affifuddin-hazam/persistent-cars", url: gh("affifuddin-hazam/persistent-cars"), by: "affifuddin-hazam", licence: "GPL-3.0", stars: 6 },
+  { id: "vehicleCare", tab: "cars", repo: "StuartVoid/vehicle-care", url: gh("StuartVoid/vehicle-care"), by: "StuartVoid", licence: "GPL-3.0", stars: 1 },
+  { id: "vehicleUnlock", tab: "cars", repo: "Picerus/all-vehicle-unlock-register", url: gh("Picerus/all-vehicle-unlock-register"), by: "Picerus", licence: "MIT", stars: 2 },
+  { id: "realGarages", tab: "cars", repo: "korpsicle/real-garages-vi", url: gh("korpsicle/real-garages-vi"), by: "korpsicle", licence: "MIT", stars: 3 },
+  { id: "viStance", tab: "cars", repo: "embrayage/VI-Stance", url: gh("embrayage/VI-Stance"), by: "embrayage", licence: "MIT", stars: 7, status: "alpha" },
+  { id: "drivingOverhaul", tab: "cars", repo: "atef1995/gta6-driving-overhaul", url: gh("atef1995/gta6-driving-overhaul"), by: "atef1995", licence: "GPL-3.0", stars: 1 },
+  { id: "villainFps", tab: "cars", repo: "Villain-GH/Villain-FPS", url: gh("Villain-GH/Villain-FPS"), by: "Villain-GH", licence: "GPL-3.0", stars: 5 },
+  { id: "gta6Wheel", tab: "cars", repo: "kipavy/gta6-wheel", url: gh("kipavy/gta6-wheel"), by: "kipavy", licence: "GPL-3.0", stars: 7 },
+  { id: "wheelBridge", tab: "cars", repo: "maruyamajin/wheel-bridge", url: gh("maruyamajin/wheel-bridge"), by: "maruyamajin", licence: "GPL-3.0", stars: 6, status: "beta" },
   { id: "vise", tab: "tools", repo: "letilav0/VISE", url: gh("letilav0/VISE"), by: "letilav0", licence: "MIT", stars: 164, features: 3 },
+  { id: "safeExit", tab: "tools", repo: "hamzahadu/SafeExit", url: gh("hamzahadu/SafeExit"), by: "hamzahadu", licence: "MIT", stars: 9 },
   { id: "sixm", tab: "online", repo: "traidy2222/sixm", url: gh("traidy2222/sixm"), by: "traidy2222", licence: "GPL-3.0", stars: 120, status: "works" },
   { id: "keroseneMulti", tab: "online", repo: "Satanas1275/Kerosene-multiplayer", url: gh("Satanas1275/Kerosene-multiplayer"), by: "Satanas1275", licence: "CC BY-NC-SA 4.0", stars: null, status: "alpha" },
   { id: "viceLink", tab: "online", repo: "git.gtahub.st/NextMP/ViceLink", url: "https://git.gtahub.st/NextMP/ViceLink", by: "NextMP", licence: "GPL-3.0", stars: null, status: "beta" },
@@ -66,6 +78,7 @@ const TABS: { id: Tab; icon: typeof Puzzle }[] = [
   { id: "menus", icon: LayoutGrid },
   { id: "graphics", icon: Palette },
   { id: "story", icon: Sparkles },
+  { id: "cars", icon: Car },
   { id: "tools", icon: Wrench },
   { id: "online", icon: Globe },
   { id: "manager", icon: Gamepad2 },
@@ -78,7 +91,7 @@ export function libraryId(repo: string) {
   return id.replace(/-+$/, "")
 }
 
-const NEED_NAMES: Record<string, string> = { vise: "VISE", vicehook: "ViceHook", viper: "VIper", reshade: "ReShade", kerosene: "Kerosene", scripthookvi: "ScriptHook VI" }
+const NEED_NAMES: Record<string, string> = { vise: "VISE", vicehook: "ViceHook", viper: "VIper", reshade: "ReShade", kerosene: "Kerosene", scripthookvi: "ScriptHook VI", phoneKit: "phone-kit" }
 const VM6_DOWNLOAD = "https://vicemods6.com/download"
 const NO_FILES = ["norelease", "noasset", "nothing", "family", "archive", "nohost", "gone"]
 const BLOCKED = ["patch_exe", "build", "platform", "app"] as const

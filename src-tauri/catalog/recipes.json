@@ -292,6 +292,240 @@
       ]
     },
     {
+      "id": "viceGarage",
+      "repo": "https://github.com/0x000NULL/vicehook",
+      "sums": "{asset}.sha256",
+      "needs": [{ "id": "vicehook", "min": "0.12.0" }],
+      "keep": ["garage.txt"],
+      "plans": [
+        {
+          "families": ["larp", "vodka", "victory", "darner"],
+          "asset": "garage-*.zip",
+          "places": [{ "folder": "scripts/garage/", "to": "mods", "keep_prefix": true }]
+        }
+      ],
+      "marks": [{ "look": "mods", "name": "scripts/garage/main.lua" }]
+    },
+    {
+      "id": "viStance",
+      "repo": "https://github.com/embrayage/VI-Stance",
+      "pre": true,
+      "needs": [{ "id": "vise", "min": "0.5.0" }],
+      "plans": [
+        {
+          "families": ["larp", "vodka"],
+          "asset": "VI-Stance-*-windows-x64.zip",
+          "places": [
+            { "folder": "plugins/", "to": "vise", "keep_prefix": true },
+            { "folder": "scripts/", "to": "vise", "keep_prefix": true, "optional": true }
+          ]
+        }
+      ],
+      "marks": [
+        { "look": "vise", "name": "plugins/vi-stance.asi" },
+        { "look": "vise", "name": "plugins/disabled/vi-stance.asi", "role": "parked" },
+        { "look": "vise", "name": "plugins/.disabled/vi-stance.asi", "role": "parked" },
+        { "look": "vise", "name": "plugins/vi-stance/", "role": "extra" }
+      ]
+    },
+    {
+      "id": "drivingOverhaul",
+      "repo": "https://github.com/atef1995/gta6-driving-overhaul",
+      "needs": [{ "id": "vicehook", "min": "0.10.0" }],
+      "keep": ["DrivingOverhaul.ini"],
+      "plans": [
+        {
+          "families": ["larp", "vodka", "victory", "darner"],
+          "asset": "DrivingOverhaul-*.zip",
+          "places": [{ "file": "DrivingOverhaul.asi", "to": "mods" }]
+        }
+      ],
+      "marks": [{ "look": "mods", "name": "DrivingOverhaul.asi" }]
+    },
+    {
+      "id": "villainFps",
+      "repo": "https://github.com/Villain-GH/Villain-FPS",
+      "sums": "SHA256SUMS.txt",
+      "keep": ["villain_fps.ini", "fp-drivecam.ini"],
+      "plans": [
+        {
+          "families": ["larp", "vodka"],
+          "asset": "villain_fps.dll",
+          "places": [{ "raw": true, "to": "mods", "rename": "villain_fps.dll" }]
+        }
+      ],
+      "marks": [{ "look": "mods", "name": "villain_fps.dll" }]
+    },
+    {
+      "id": "persistentCars",
+      "repo": "https://github.com/affifuddin-hazam/persistent-cars",
+      "sums": "SHA256SUMS-*.txt",
+      "needs": [{ "id": "vicehook", "min": "0.10.0" }],
+      "keep": ["PersistentCars.ini", "kept-cars.tsv", "kept-slots.txt"],
+      "plans": [
+        {
+          "families": ["larp", "vodka", "victory", "darner"],
+          "asset": "PersistentCars-*.zip",
+          "places": [{ "folder": "mods/", "to": "mods" }]
+        }
+      ],
+      "marks": [
+        { "look": "mods", "name": "PersistentCars.asi" },
+        { "look": "mods", "name": "PersistentCars/", "role": "extra" }
+      ]
+    },
+    {
+      "id": "vehicleCare",
+      "repo": "https://github.com/StuartVoid/vehicle-care",
+      "needs": [{ "id": "vicehook" }],
+      "keep": ["vehicle-care.ini"],
+      "plans": [
+        {
+          "families": ["larp", "vodka", "victory", "darner"],
+          "asset": "vehicle-care.asi",
+          "places": [
+            { "raw": true, "to": "mods", "rename": "vehicle-care.asi" },
+            { "raw": true, "asset": "vehicle-care.ini", "to": "mods", "rename": "vehicle-care.ini" }
+          ]
+        }
+      ],
+      "marks": [
+        { "look": "mods", "name": "vehicle-care.asi" },
+        { "look": "mods", "name": "vehicle-care.ini", "role": "extra" }
+      ]
+    },
+    {
+      "id": "vehicleUnlock",
+      "repo": "https://github.com/Picerus/all-vehicle-unlock-register",
+      "needs": [{ "id": "vicehook", "min": "0.9.0" }],
+      "keep": ["settings.txt"],
+      "plans": [
+        {
+          "families": ["larp", "vodka", "victory", "darner"],
+          "asset": "all-vehicle-unlock-register-*.zip",
+          "places": [{ "folder": "mods/", "to": "mods" }]
+        }
+      ],
+      "marks": [
+        { "look": "mods", "name": "AVURKeyless.asi" },
+        { "look": "mods", "name": "scripts/all-vehicle-unlock-register/main.lua", "role": "part" }
+      ]
+    },
+    {
+      "id": "phoneKit",
+      "repo": "https://github.com/dazacode/phone-kit",
+      "sums": "SHA256SUMS.txt",
+      "needs": [{ "id": "vise", "min": "0.5.2" }],
+      "plans": [
+        {
+          "families": ["larp", "vodka"],
+          "asset": "dazacode.phone-kit-*.zip",
+          "places": [
+            { "folder": "plugins/", "to": "vise", "keep_prefix": true },
+            { "folder": "scripts/", "to": "vise", "keep_prefix": true }
+          ]
+        }
+      ],
+      "marks": [
+        { "look": "vise", "name": "plugins/phone-kit.asi" },
+        { "look": "vise", "name": "plugins/disabled/phone-kit.asi", "role": "parked" },
+        { "look": "vise", "name": "plugins/.disabled/phone-kit.asi", "role": "parked" },
+        { "look": "mods", "name": "dazacode.phone-kit/plugins/phone-kit.asi" }
+      ]
+    },
+    {
+      "id": "realGarages",
+      "repo": "https://github.com/korpsicle/real-garages-vi",
+      "needs": [
+        { "id": "vise", "min": "0.6.0" },
+        { "id": "phoneKit", "min": "0.3.0" }
+      ],
+      "keep": ["real_garages.json"],
+      "plans": [
+        {
+          "families": ["larp", "vodka"],
+          "asset": "real-garages-vi-*.zip",
+          "places": [{ "folder": "scripts/", "to": "vise", "keep_prefix": true }]
+        }
+      ],
+      "marks": [
+        { "look": "vise", "name": "scripts/real_garages.luau" },
+        { "look": "vise", "name": "scripts/disabled/real_garages.luau", "role": "parked" },
+        { "look": "vise", "name": "scripts/.disabled/real_garages.luau", "role": "parked" }
+      ]
+    },
+    {
+      "id": "gta6Wheel",
+      "repo": "https://github.com/kipavy/gta6-wheel",
+      "keep": ["gta6_wheel.ini"],
+      "plans": [
+        {
+          "families": ["vodka"],
+          "asset": "gta6_wheel.dll",
+          "places": [{ "raw": true, "to": "mods", "rename": "gta6_wheel.dll" }]
+        }
+      ],
+      "marks": [{ "look": "mods", "name": "gta6_wheel.dll" }]
+    },
+    {
+      "id": "wheelBridge",
+      "repo": "https://github.com/maruyamajin/wheel-bridge",
+      "needs": [{ "id": "vicehook", "min": "0.3.2" }],
+      "keep": ["WheelBridge.ini"],
+      "plans": [
+        {
+          "families": ["vodka"],
+          "asset": "WheelBridge-*.zip",
+          "places": [
+            { "file": "WheelBridge.asi", "to": "mods" },
+            { "file": "WheelBridge.ini", "to": "mods" },
+            { "folder": "WheelBridge/", "to": "mods", "keep_prefix": true }
+          ]
+        }
+      ],
+      "marks": [
+        { "look": "mods", "name": "WheelBridge.asi" },
+        { "look": "mods", "name": "WheelBridge/", "role": "extra" }
+      ]
+    },
+    {
+      "id": "safeExit",
+      "repo": "https://github.com/hamzahadu/SafeExit",
+      "needs": [{ "id": "vicehook" }],
+      "plans": [
+        {
+          "families": ["vodka"],
+          "asset": "SafeExit.dll",
+          "places": [{ "raw": true, "to": "mods", "rename": "SafeExit.dll" }]
+        }
+      ],
+      "marks": [{ "look": "mods", "name": "SafeExit.dll" }]
+    },
+    {
+      "id": "leonidaMap",
+      "repo": "https://github.com/dimouch-design/Leonida-Map-Tracker",
+      "sums": "SHA256SUMS-*.txt",
+      "needs": [{ "id": "vicehook" }],
+      "keep": [
+        "LeonidaNativeMap.ini",
+        "filters.txt",
+        "presets.txt",
+        "progress.json",
+        "learned_items.txt"
+      ],
+      "plans": [
+        {
+          "families": ["vodka"],
+          "asset": "Leonida-Map-Tracker-*.zip",
+          "places": [{ "folder": "mods/", "to": "mods" }]
+        }
+      ],
+      "marks": [
+        { "look": "mods", "name": "LeonidaNativeMap.asi" },
+        { "look": "mods", "name": "LeonidaMap/", "role": "extra" }
+      ]
+    },
+    {
       "id": "viper",
       "repo": "https://github.com/viper-community/viper",
       "plans": [
