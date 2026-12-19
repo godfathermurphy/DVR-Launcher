@@ -1,15 +1,15 @@
 import { sizeText, transferParts } from "@/components/shell/job-progress"
-import { useEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useState } from "react"
 import { create } from "zustand"
 import { AnimatePresence, motion } from "motion/react"
-import { BookOpen, Check, PackageCheck, CircleAlert, CirclePause, Download, ExternalLink, Gamepad2, Globe, Languages, LayoutGrid, Loader2, Palette, Play, Puzzle, RefreshCw, ShieldCheck, Sparkles, Star, Trash2, Undo2, Wrench } from "lucide-react"
+import { Ban, BookOpen, Check, PackageCheck, CircleAlert, CirclePause, Download, ExternalLink, FileQuestionMark, Files, FolderInput, FolderOpen, Gamepad2, Globe, Languages, LayoutGrid, Loader2, Palette, Play, Puzzle, RefreshCw, ShieldCheck, Sparkles, Star, Trash2, Undo2, Upload, Wrench, X } from "lucide-react"
 import { ModsView } from "@/features/library/mods-view"
 import { ReshadeTuning } from "@/features/library/reshade-tuning"
 import { useShallow } from "zustand/react/shallow"
 import { useLocale, useT } from "@/i18n"
-import { act, inTauri, openLink } from "@/lib/api"
+import { act, inTauri, openLink, pickFiles, pickFolder } from "@/lib/api"
 import { allProjects, run, useStore } from "@/lib/store"
-import type { AutoTuneView, DvrDest, DvrFamily, DvrJob, DvrLibMod, DvrLibStep, DvrLibView, DvrManaged, DvrMenuKey, DvrModState, DvrModsView, DvrPreview, DvrProgress, DvrUpdate, GraphicsFit, ReshadeLook } from "@/lib/types"
+import type { AutoTuneView, DvrDest, DvrFamily, DvrJob, DvrLibMod, DvrLibStep, DvrLibView, DvrManaged, DvrMenuKey, DvrModState, DvrModsView, DvrOwnMod, DvrOwnRefused, DvrOwnReview, DvrOwnUnknown, DvrOwnView, DvrPreview, DvrProgress, DvrUpdate, GraphicsFit, ReshadeLook } from "@/lib/types"
 import { BeautyButton } from "./best-settings"
 import { BrandMark, GitHubMark, isGitHub } from "./brands"
 import { cn } from "@/lib/utils"
@@ -545,6 +545,7 @@ function Library({ installedOnly = false, skip = [], hasHub = false }: { install
     <>
       <MenuKeys />
       <p className="mb-4 max-w-[760px] text-[13px] leading-relaxed text-fg-3">{t("dvr.modsHub.library.lead", { count: list.length })}</p>
+      <OwnPanel />
       <div className="mb-4 flex flex-wrap items-center gap-1.5">
         {CATS.filter((c) => c === "all" || counts[c]).map((c) => (
           <button key={c} type="button" aria-pressed={cat === c} onClick={() => setCat(c)} className={cn("flex h-8 items-center gap-1.5 rounded-lg border px-3 text-[12.5px] transition", cat === c ? "border-[rgb(var(--dvr-accent-rgb)/0.55)] bg-[rgb(var(--dvr-accent-rgb)/0.14)] text-fg" : "border-white/[0.08] text-fg-3 hover:border-white/[0.16] hover:text-fg")}>
@@ -1189,24 +1190,383 @@ function Reshade() {
   )
 }
 
+const useOwn = create<{ view: DvrOwnView | null; repo: string | null }>(() => ({ view: null, repo: null }))
+let ownTimer: ReturnType<typeof setTimeout> | undefined
+
+async function refreshOwn(repo: string | null) {
+  const before = useOwn.getState().view?.state?.state
+  try {
+    const view = await act<DvrOwnView>({ type: "dvr_own_view", repo })
+    useOwn.setState({ view, repo })
+    clearTimeout(ownTimer)
+    if (view.state?.state === "running") ownTimer = setTimeout(() => void refreshOwn(repo), 700)
+    else if (before === "running") void refreshLib(repo)
+  } catch {
+    useOwn.setState({ view: null, repo })
+  }
+}
+
+function useOwnView() {
+  const p = usePlayed()
+  const repo = p?.installed ? p.repo : null
+  const view = useOwn((s) => (s.repo === repo ? s.view : null))
+  useEffect(() => void refreshOwn(repo), [repo])
+  return { view, repo }
+}
+
+const OWN_PLAIN = ["notlink", "one_zip", "many", "big", "deep", "empty", "badzip", "sha", "threat", "waiting", "nolink", "notinstalled", "port", "norelease"] as const
+
+function ownError(t: ReturnType<typeof useT>, error: string, names: string[]) {
+  const name = names[0] ?? ""
+  switch (error) {
+    case "programs":
+      return t("dvr.modsHub.own.err.programs", { names: names.join(", ") })
+    case "link":
+      return t("dvr.modsHub.own.err.link", { name })
+    case "unsafe":
+      return name ? t("dvr.modsHub.own.err.unsafe", { name }) : errorText(t, error)
+    case "missing":
+      return t("dvr.modsHub.own.err.missing", { name })
+    case "twice":
+      return t("dvr.modsHub.own.err.twice", { name })
+  }
+  if ((OWN_PLAIN as readonly string[]).includes(error)) return t(`dvr.modsHub.own.err.${error as (typeof OWN_PLAIN)[number]}`)
+  return errorText(t, error)
+}
+
+const OWN_PANEL = "dvr-own-panel"
+
+function fileSize(bytes: number, locale: string) {
+  if (bytes >= 1048576) return sizeText(bytes)
+  const kb = bytes / 1024
+  return new Intl.NumberFormat(locale, { style: "unit", unit: "kilobyte", maximumFractionDigits: kb < 10 ? 1 : 0 }).format(bytes > 0 ? Math.max(kb, 0.1) : 0)
+}
+const CHIP = "rounded bg-white/[0.06] px-1.5 py-0.5 text-[11px] text-fg-2"
+
+function RefusedList({ refused }: { refused: DvrOwnRefused[] }) {
+  const t = useT()
+  if (refused.length === 0) return null
+  return (
+    <div className="rounded-lg bg-[#ff6b7a]/10 px-2.5 py-2">
+      <p className="flex items-center gap-1.5 font-semibold text-[#ffb3bb]"><Ban className="size-3.5 shrink-0" />{t("dvr.modsHub.own.review.refused")}</p>
+      <ul className="mt-1 space-y-0.5 text-[12px] text-fg-2">
+        {refused.map((r) => (
+          <li key={r.name} className="flex min-w-0 flex-wrap gap-x-1.5">
+            <bdi className="truncate" dir="ltr">{r.name}</bdi>
+            <span className="text-fg-3">{t(`dvr.modsHub.own.why.${r.why}`)}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+function OwnReviewPanel({ review, repo, onClose }: { review: DvrOwnReview; repo: string; onClose: () => void }) {
+  const t = useT()
+  const locale = useLocale()
+  const [scan, setScan] = useState(review.scan)
+  const [said, setSaid] = useState<string | null>(null)
+  const reshade = review.deps.includes("reshade")
+  const first = review.deps.filter((d) => d !== "reshade")
+  const trusted = review.check === "sums" || review.check === "github"
+  const install = () => {
+    setSaid(null)
+    void act({ type: "dvr_own_install", repo, scan: review.scan && scan })
+      .then(() => refreshOwn(repo))
+      .catch((error) => setSaid(String(error)))
+  }
+  return (
+    <div className="mt-3 space-y-3 rounded-xl border border-[var(--dvr-accent-line)] bg-black/25 p-3.5 text-[12.5px] text-fg-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <p className="min-w-0 text-[14px] font-semibold text-fg">{t("dvr.modsHub.own.review.title", { name: review.name })}</p>
+        <span className={CHIP}>{t(`dvr.modsHub.own.kind.${review.kind}`)}</span>
+        {review.version && <span className={CHIP} dir="ltr">{review.version}</span>}
+      </div>
+      {review.link && <p className="truncate text-[12px] text-fg-4"><bdi dir="ltr">{review.link}</bdi></p>}
+      {review.check && (
+        <p className={cn("flex items-start gap-1.5", trusted ? "text-[#7ee6bf]" : "text-[#f6cf7f]")}>
+          {trusted ? <ShieldCheck className="mt-0.5 size-3.5 shrink-0" /> : <CircleAlert className="mt-0.5 size-3.5 shrink-0" />}
+          <span>{t(`dvr.modsHub.own.check.${review.check}`)}</span>
+        </p>
+      )}
+      {review.updating && <p className="text-fg-2">{review.updating === review.tag ? t("dvr.modsHub.own.review.same") : review.link ? t("dvr.modsHub.own.review.update", { old: review.updating, tag: review.tag }) : t("dvr.modsHub.own.review.again")}</p>}
+      <div>
+        <p className="mb-1.5 text-fg-3">{t("dvr.modsHub.own.review.count", { count: review.files.length + review.more, size: fileSize(review.size, locale) })}</p>
+        <ul className="max-h-[340px] space-y-1 overflow-auto pe-1">
+          {review.files.map((f) => (
+            <li key={`${f.to}:${f.rel}`} className="rounded-lg bg-white/[0.03] px-2.5 py-1.5">
+              <div className="flex min-w-0 items-center gap-2">
+                <span className="shrink-0 rounded bg-white/[0.06] px-1.5 py-0.5 text-[11px] text-fg-3">{t(`dvr.modsHub.lib.dest.${f.to}`)}</span>
+                <bdi className="min-w-0 flex-1 truncate text-fg" dir="ltr" title={f.rel}>{f.rel}</bdi>
+                <span className="shrink-0 tabular-nums text-[11.5px] text-fg-4">{fileSize(f.size, locale)}</span>
+              </div>
+              <p className="mt-0.5 select-all break-all font-mono text-[10.5px] leading-snug text-fg-4" dir="ltr">SHA-256 {f.sha256}</p>
+              {f.replaces && <p className="mt-0.5 text-[11.5px] text-[#f6cf7f]">{f.owner ? t("dvr.modsHub.own.review.replacesOwned", { name: needName(t, f.owner) }) : t("dvr.modsHub.own.review.replaces")}</p>}
+            </li>
+          ))}
+        </ul>
+        {review.more > 0 && <p className="mt-1 text-fg-4">{t("dvr.modsHub.lib.preview.more", { count: review.more })}</p>}
+      </div>
+      <RefusedList refused={review.refused} />
+      {review.left_out > 0 && <p className="text-fg-4">{t("dvr.modsHub.own.review.leftOut", { count: review.left_out })}</p>}
+      {first.length > 0 && <p className="text-[#f6cf7f]">{t("dvr.modsHub.lib.preview.deps", { names: first.map((d) => needName(t, d)).join(", ") })}</p>}
+      {reshade && <p className="text-[#f6cf7f]">{t("dvr.modsHub.own.review.reshade")}</p>}
+      {review.notes && (
+        <details className="rounded-lg bg-black/20 px-2.5 py-1.5 text-[12px] text-fg-3">
+          <summary className="cursor-pointer select-none text-fg-2">{t("dvr.modsHub.lib.notes", { tag: review.tag })}</summary>
+          <p className="mt-1.5 max-h-48 overflow-auto whitespace-pre-wrap" dir="auto">{review.notes}</p>
+        </details>
+      )}
+      {review.scan && (
+        <label className="flex cursor-pointer items-start gap-2 text-fg-2">
+          <input type="checkbox" checked={scan} onChange={(e) => setScan(e.target.checked)} className="mt-0.5 size-4 shrink-0 accent-[var(--dvr-accent)]" />
+          <span>{t("dvr.modsHub.own.review.scan")}</span>
+        </label>
+      )}
+      {review.scan_error && <p className="text-[#f6cf7f]">{t("dvr.modsHub.own.review.scanFailed", { code: review.scan_error })}</p>}
+      {said && <p className="text-[#ff9aa4]" dir="auto">{ownError(t, said, [])}</p>}
+      <div className="flex gap-2 pt-1">
+        <button type="button" disabled={reshade} onClick={install} className="dvr-primary flex h-9 flex-1 items-center justify-center gap-2 rounded-lg text-[13px] font-semibold disabled:opacity-50"><Download className="size-4" />{t("dvr.modsHub.own.review.install")}</button>
+        <button type="button" onClick={onClose} className="h-9 rounded-lg border border-white/10 px-3 text-[13px] text-fg-3 hover:text-fg">{t("dvr.modsHub.lib.cancel")}</button>
+      </div>
+    </div>
+  )
+}
+
+function OwnUnknownPanel({ unknown, onClose }: { unknown: DvrOwnUnknown; onClose: () => void }) {
+  const t = useT()
+  const locale = useLocale()
+  return (
+    <div className="mt-3 space-y-2.5 rounded-xl border border-[#f2b33d]/30 bg-[#f2b33d]/[0.05] p-3.5 text-[12.5px] text-fg-2">
+      <p className="flex items-center gap-1.5 text-[14px] font-semibold text-[#f6cf7f]"><FileQuestionMark className="size-4 shrink-0" /><span>{t("dvr.modsHub.own.unknown.title", { name: unknown.name })}</span></p>
+      <p>{t("dvr.modsHub.own.unknown.lead")}</p>
+      <ul className="max-h-48 space-y-0.5 overflow-auto rounded-lg bg-black/20 px-2.5 py-2 text-[12px]">
+        {unknown.files.map((f) => (
+          <li key={f.name} className="flex min-w-0 gap-2">
+            <bdi className="min-w-0 flex-1 truncate" dir="ltr">{f.name}</bdi>
+            <span className="shrink-0 tabular-nums text-fg-4">{fileSize(f.size, locale)}</span>
+          </li>
+        ))}
+        {unknown.more > 0 && <li className="text-fg-4">{t("dvr.modsHub.lib.preview.more", { count: unknown.more })}</li>}
+      </ul>
+      <RefusedList refused={unknown.refused} />
+      {unknown.text && unknown.text_of && (
+        <div>
+          <p className="mb-1 text-fg-3">{t("dvr.modsHub.own.unknown.inside", { file: unknown.text_of })}</p>
+          <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-words rounded-lg bg-black/30 p-2.5 font-mono text-[11.5px] leading-relaxed text-fg-2" dir="ltr">{unknown.text}</pre>
+        </div>
+      )}
+      <button type="button" onClick={onClose} className="h-9 rounded-lg border border-white/10 px-3 text-[13px] text-fg-2 hover:text-fg">{t("dvr.modsHub.own.close")}</button>
+    </div>
+  )
+}
+
+function OwnPanel() {
+  const t = useT()
+  const { view, repo } = useOwnView()
+  const windows = useStore((s) => s.snap?.brand.platform === "windows")
+  const [over, setOver] = useState(false)
+  const [link, setLink] = useState("")
+  const [said, setSaid] = useState<string | null>(null)
+  const state = view?.state ?? null
+  const ready = !!repo && windows
+  const send = useCallback(
+    (ask: { paths?: string[]; link?: string }) => {
+      if (!repo) return
+      setSaid(null)
+      void act({ type: "dvr_own_check", repo, ...ask })
+        .then(() => refreshOwn(repo))
+        .catch((error) => setSaid(String(error)))
+    },
+    [repo],
+  )
+  useEffect(() => {
+    if (!inTauri || !ready) return
+    let live = true
+    let stop: (() => void) | undefined
+    void import("@tauri-apps/api/webview")
+      .then(({ getCurrentWebview }) =>
+        getCurrentWebview().onDragDropEvent((event) => {
+          const drag = event.payload
+          if (drag.type === "enter" || drag.type === "over") setOver(true)
+          else if (drag.type === "leave") setOver(false)
+          else if (drag.type === "drop") {
+            setOver(false)
+            if (drag.paths.length > 0) send({ paths: drag.paths })
+          }
+        }),
+      )
+      .then((unlisten) => {
+        if (live) stop = unlisten
+        else unlisten()
+      })
+      .catch(() => {})
+    return () => {
+      live = false
+      stop?.()
+    }
+  }, [ready, send])
+  const close = () => {
+    if (repo) void act({ type: "dvr_own_cancel", repo }).then(() => refreshOwn(repo))
+  }
+  const chooseFiles = async () => {
+    const paths = await pickFiles(t("dvr.modsHub.own.pickFiles"))
+    if (paths.length > 0) send({ paths })
+  }
+  const chooseFolder = async () => {
+    const path = await pickFolder(t("dvr.modsHub.own.pickFolder"))
+    if (path) send({ paths: [path] })
+  }
+  return (
+    <section id={OWN_PANEL} className="mb-4 scroll-mt-4 rounded-2xl border border-white/[0.07] bg-white/[0.025] p-4">
+      <div className="flex items-start gap-3">
+        <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-[var(--dvr-accent-soft)]"><FolderInput className="size-5 text-[var(--dvr-accent-text)]" /></div>
+        <div className="min-w-0 flex-1">
+          <h3 className="font-display text-[16px] font-bold">{t("dvr.modsHub.own.title")}</h3>
+          <p className="mt-0.5 max-w-[760px] text-[12.5px] leading-relaxed text-fg-3">{t("dvr.modsHub.own.lead")}</p>
+        </div>
+      </div>
+      {!ready ? (
+        <p className="mt-3 text-[12px] text-fg-4">{windows ? t("dvr.modsHub.reason.noPort") : t("dvr.modsHub.reason.windows")}</p>
+      ) : state?.state === "running" ? (
+        <div className="mt-3"><ProgressLine p={view?.progress} /></div>
+      ) : state?.state === "review" ? (
+        <OwnReviewPanel key={`${state.review.id}:${state.review.tag}:${state.review.scan_error ?? ""}`} review={state.review} repo={repo} onClose={close} />
+      ) : state?.state === "unknown" ? (
+        <OwnUnknownPanel unknown={state.unknown} onClose={close} />
+      ) : (
+        <>
+          {state?.state === "failed" && (
+            <div className="mt-3 flex items-start gap-2 rounded-lg bg-[#ff6b7a]/10 px-3 py-2 text-[12.5px] text-[#ffb3bb]">
+              <CircleAlert className="mt-0.5 size-4 shrink-0" />
+              <p className="min-w-0 flex-1">{ownError(t, state.error, state.names)}</p>
+              <button type="button" onClick={close} aria-label={t("dvr.modsHub.own.close")} className="grid size-6 shrink-0 place-items-center rounded text-fg-3 hover:text-fg"><X className="size-3.5" /></button>
+            </div>
+          )}
+          {state?.state === "done" && (
+            <div className="mt-3 flex items-start gap-2 rounded-lg bg-[#35d49a]/10 px-3 py-2 text-[12.5px] text-[#8fe9c5]">
+              <Check className="mt-0.5 size-4 shrink-0" />
+              <p className="min-w-0 flex-1">{t("dvr.modsHub.own.done", { name: state.name })}</p>
+              <button type="button" onClick={close} aria-label={t("dvr.modsHub.own.close")} className="grid size-6 shrink-0 place-items-center rounded text-fg-3 hover:text-fg"><X className="size-3.5" /></button>
+            </div>
+          )}
+          {said && <p className="mt-3 text-[12px] text-[#ff9aa4]" dir="auto">{ownError(t, said, [])}</p>}
+          <div className={cn("mt-3 rounded-xl border border-dashed px-4 py-4 transition-colors", over ? "border-[var(--dvr-accent)] bg-[rgb(var(--dvr-accent-rgb)/0.08)]" : "border-white/15 bg-black/15")}>
+            <div className="flex flex-wrap items-center gap-3">
+              <Upload className={cn("size-6 shrink-0", over ? "text-[var(--dvr-accent-text)]" : "text-fg-3")} />
+              <div className="min-w-[200px] flex-1">
+                <p className="text-[13.5px] font-semibold text-fg">{over ? t("dvr.modsHub.own.dropNow") : t("dvr.modsHub.own.drop")}</p>
+                <p className="mt-0.5 text-[12px] text-fg-4">{t("dvr.modsHub.own.kinds")}</p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" onClick={() => void chooseFiles()} className="flex h-9 items-center gap-1.5 rounded-lg border border-white/10 px-3 text-[12.5px] text-fg-2 hover:bg-white/[0.06]"><Files className="size-4" />{t("dvr.modsHub.own.files")}</button>
+                <button type="button" onClick={() => void chooseFolder()} className="flex h-9 items-center gap-1.5 rounded-lg border border-white/10 px-3 text-[12.5px] text-fg-2 hover:bg-white/[0.06]"><FolderOpen className="size-4" />{t("dvr.modsHub.own.folder")}</button>
+              </div>
+            </div>
+          </div>
+          <form
+            className="mt-2.5 flex items-center gap-2"
+            onSubmit={(e) => {
+              e.preventDefault()
+              if (link.trim()) send({ link: link.trim() })
+            }}
+          >
+            <div className="relative min-w-0 flex-1" dir="ltr">
+              <GitHubMark className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-fg-4" />
+              <input type="url" value={link} onChange={(e) => setLink(e.target.value)} placeholder={t("dvr.modsHub.own.linkHint")} aria-label={t("dvr.modsHub.own.link")} spellCheck={false} className="h-9 w-full rounded-lg border border-white/10 bg-[#140d1c] ps-9 pe-3 text-[12.5px] text-fg outline-none placeholder:text-fg-4 focus-visible:border-[var(--dvr-accent)]" />
+            </div>
+            <button type="submit" disabled={!link.trim()} className="dvr-primary h-9 shrink-0 rounded-lg px-4 text-[12.5px] font-semibold disabled:opacity-40">{t("dvr.modsHub.own.fetch")}</button>
+          </form>
+          <p className="mt-2 text-[11.5px] text-fg-4">{t("dvr.modsHub.own.safety")}</p>
+        </>
+      )}
+    </section>
+  )
+}
+
+function OwnCard({ m, state, repo, refresh }: { m: DvrOwnMod; state: DvrLibMod | undefined; repo: string; refresh: () => Promise<void> }) {
+  const t = useT()
+  const locale = useLocale()
+  const [sure, setSure] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const installed = state?.installed ?? null
+  const go = (step: DvrLibStep) => {
+    setSure(false)
+    setError(null)
+    if (step === "install") document.getElementById(OWN_PANEL)?.scrollIntoView({ behavior: "smooth", block: "start" })
+    void act({ type: "dvr_own_run", repo, id: m.id, step })
+      .catch((e) => setError(String(e)))
+      .finally(() => {
+        void refresh()
+        void refreshOwn(repo)
+      })
+  }
+  const added = m.added > 0 ? dayOf(new Date(m.added * 1000).toISOString(), locale) : null
+  return (
+    <div className="flex flex-col rounded-2xl border border-white/[0.07] bg-white/[0.025] p-4">
+      <div className="flex items-start gap-3">
+        <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-white/[0.05] text-fg-3">{m.link ? <GitHubMark className="size-4" /> : <Puzzle className="size-4" />}</div>
+        <div className="min-w-0 flex-1">
+          <div className="truncate text-[15px] font-semibold" dir="auto">{m.name}</div>
+          <div className="mt-0.5 truncate text-[11.5px] text-fg-4">{m.link ? <bdi dir="ltr">{m.link.replace(/^https:\/\/(www\.)?/, "")}</bdi> : t("dvr.modsHub.own.fromFiles")}</div>
+        </div>
+        {m.link && (
+          <button type="button" onClick={() => openLink(m.link!)} title={t("dvr.modsHub.lib.source")} aria-label={t("dvr.modsHub.lib.source")} className="grid size-6 shrink-0 place-items-center rounded-md text-fg-4 hover:bg-white/[0.07] hover:text-fg"><ExternalLink className="size-3.5" /></button>
+        )}
+      </div>
+      <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+        <span className={CHIP}>{t(`dvr.modsHub.own.kind.${m.kind}`)}</span>
+        {m.version && <span className={CHIP} dir="ltr">{m.version}</span>}
+        {added && <span className={CHIP}>{t("dvr.modsHub.own.added", { date: added })}</span>}
+        {installed?.verified && <span className="inline-flex items-center gap-1 rounded bg-[#35d49a]/10 px-1.5 py-0.5 text-[11px] text-[#8fe9c5]"><ShieldCheck className="size-3" />{t("dvr.modsHub.checked")}</span>}
+      </div>
+      <div className="mt-3 space-y-2">
+        {installed && <p className={cn("flex items-center gap-1.5 text-[12px]", installed.off ? "text-[#f6cf7f]" : "text-[#7ee6bf]")}>{installed.off ? <CirclePause className="size-3.5" /> : <Check className="size-3.5" />}{installed.off ? t("dvr.modsHub.own.offNow") : t("dvr.modsHub.own.onNow")}</p>}
+        {error && <p className="text-[12px] text-[#ff9aa4]" dir="auto">{ownError(t, error, [])}</p>}
+        {state?.update && <UpdateNotes update={state.update} />}
+        <ModControls state={state ?? { installed }} go={go} sure={sure} setSure={setSure} />
+      </div>
+    </div>
+  )
+}
+
+function OwnList() {
+  const t = useT()
+  const { view, repo } = useOwnView()
+  const lib = useLibrary()
+  const mods = view?.mods ?? []
+  if (!repo || mods.length === 0) return null
+  return (
+    <section className="mb-4">
+      <h3 className="mb-2 text-[13px] font-semibold text-fg-2">{t("dvr.modsHub.own.mine")}</h3>
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-3">
+        {mods.map((m) => <OwnCard key={m.id} m={m} state={lib.view?.mods.find((s) => s.id === m.id)} repo={repo} refresh={lib.refresh} />)}
+      </div>
+    </section>
+  )
+}
+
 const useTab = create<{ tab: Tab }>(() => ({ tab: "arabic" }))
 export const setModsTab = (tab: Tab) => useTab.setState({ tab })
 
 function Installed() {
   const t = useT()
   const { view, repo, refresh } = useInstallView()
+  const own = useOwn((s) => (s.repo === repo ? (s.view?.mods.length ?? 0) : 0))
   const hub = useMemo(() => MODS.filter((m) => view?.mods.some((s) => s.id === (m.recipe ?? m.id) && s.installed)), [view])
   const skip = useMemo(() => hub.flatMap((m) => (m.repo ? [repoKey(m.repo)] : [])), [hub])
   return (
     <>
       <MenuKeys />
       <p className="mb-4 max-w-[760px] text-[13px] leading-relaxed text-fg-3">{t("dvr.modsHub.installed.lead")}</p>
+      <OwnPanel />
+      <OwnList />
       {hub.length > 0 && (
         <div className="mb-3 grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-3">
           {hub.map((m, i) => <ModCard key={m.id} m={m} i={i} state={view?.mods.find((s) => s.id === (m.recipe ?? m.id))} repo={repo} refresh={refresh} />)}
         </div>
       )}
-      <Library installedOnly skip={skip} hasHub={hub.length > 0} />
+      <Library installedOnly skip={skip} hasHub={hub.length > 0 || own > 0} />
       <ManagedElsewhere groups={view?.managed ?? []} repo={repo} refresh={refresh} />
     </>
   )

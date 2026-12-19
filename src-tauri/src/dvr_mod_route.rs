@@ -94,7 +94,7 @@ fn is_loader(name: &str) -> bool {
     LOADERS.iter().any(|l| leaf(name).eq_ignore_ascii_case(l))
 }
 
-fn is_doc(name: &str) -> bool {
+pub(crate) fn is_doc(name: &str) -> bool {
     let lower = leaf(name).to_ascii_lowercase();
     let stem = lower.split('.').next().unwrap_or("");
     DOCS.contains(&ext(name).as_str())
@@ -174,7 +174,7 @@ pub(crate) fn safe(name: &str) -> Option<String> {
     (!parts.is_empty()).then(|| parts.join("/"))
 }
 
-fn junk(name: &str) -> bool {
+pub(crate) fn junk(name: &str) -> bool {
     name.to_ascii_lowercase()
         .split('/')
         .any(|part| JUNK.contains(&part))

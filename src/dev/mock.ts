@@ -6,6 +6,7 @@ import { mockOnline, mockOnlineBadge } from "./mock-online"
 import { mockBackUp, mockSaveBackups, mockSavePicture, mockSaveRename, mockSaveRestore, mockSaveSlots, mockTransferImport, mockTransferScan, mockWgsImport, mockWgsScan } from "./mock-saves"
 import { mockFrameFix, mockPerfStep, mockPerfView } from "./mock-perf"
 import { mockNeuralFetch, mockNeuralGet, mockNeuralRemove, mockNeuralStop, mockNeuralView } from "./mock-neural"
+import { mockOwnCancel, mockOwnCheck, mockOwnInstall, mockOwnLib, mockOwnRun, mockOwnView } from "./mock-own"
 import { mockCoop, mockStories, mockStoryCreate, mockStoryDelete, mockStoryExport, mockStoryImport, mockStoryPlayed, mockStoryPreview, mockStoryRename } from "./mock-stories"
 import type { FoundBuild, LarpSettingsView, GameOffer } from "@/lib/types"
 import type { Action, ActivityFeed, AutoTuneView, CacheSource, CacheWay, LarpOption, AddonView, ReshadeLook, ReshadePackage, ReshadeView, AgentEvent, AgentEventsView, DevToolView, DownloadFile, DvrFamily, DvrModState, DvrModsView, DvrRuntime, DvrRuntimes, Graphics, HarnessScenarios, HarnessSummary, JobProgress, LinkProbe, LogView, MacRunner, MacRunnerChoice, Project, ProjectVersions, ResponsibilityId, Snapshot, StageKind, StorageView, SwitchGuide, UpdateNotes } from "@/lib/types"
@@ -1361,11 +1362,25 @@ async function act(a: Action): Promise<unknown> {
     case "dvr_mod_open":
       break
     case "dvr_library":
-      return { family: "larp", reshade: false, game: true, mods: [], menus: [{ name: "ViceMenu", key: "F3", moved_from: "F4", clash: null }, { name: "Kerosene", key: "F4", moved_from: null, clash: null }, { name: "VISE Menu", key: "Insert", moved_from: null, clash: null }, { name: "ViceHook", key: "PAUSE", moved_from: "INSERT", clash: null, role: "reload" }] }
+      return { family: "larp", reshade: false, game: true, mods: mockOwnLib(), menus: [{ name: "ViceMenu", key: "F3", moved_from: "F4", clash: null }, { name: "Kerosene", key: "F4", moved_from: null, clash: null }, { name: "VISE Menu", key: "Insert", moved_from: null, clash: null }, { name: "ViceHook", key: "PAUSE", moved_from: "INSERT", clash: null, role: "reload" }] }
     case "dvr_lib_run":
       break
     case "dvr_mod_updates":
       return []
+    case "dvr_own_view":
+      return mockOwnView()
+    case "dvr_own_check":
+      mockOwnCheck(a, changed)
+      break
+    case "dvr_own_install":
+      mockOwnInstall(changed)
+      break
+    case "dvr_own_cancel":
+      mockOwnCancel()
+      break
+    case "dvr_own_run":
+      mockOwnRun(a.id, a.step)
+      break
     case "install_runtime": {
       const id = a.id
       state.runtimeInstalls[id] = { state: "running" }

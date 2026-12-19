@@ -1157,7 +1157,7 @@ export interface DvrPreview {
 export type DvrJob = { state: "running" } | { state: "ready"; preview: DvrPreview } | { state: "done" } | { state: "failed"; error: string }
 
 export interface DvrProgress {
-  phase: "check" | "download" | "write" | "run" | "dep"
+  phase: "check" | "download" | "write" | "run" | "dep" | "read" | "scan"
   done: number
   total: number
   dep: string | null
@@ -1210,6 +1210,74 @@ export interface DvrDirect {
 }
 
 export type DvrLibStep = "install" | "replace" | "confirm" | "cancel" | "remove" | "rollback" | "on" | "off" | "open"
+
+export type DvrOwnKind = "native" | "vise" | "vise_scripts" | "kerosene" | "reshade" | "reshade_addon"
+
+export interface DvrOwnItem {
+  to: DvrDest
+  rel: string
+  size: number
+  sha256: string
+  replaces: boolean
+  owner: string | null
+}
+
+export interface DvrOwnRefused {
+  name: string
+  why: "program" | "script"
+}
+
+export interface DvrOwnReview {
+  id: string
+  name: string
+  link: string | null
+  tag: string
+  version: string | null
+  kind: DvrOwnKind
+  check: "sums" | "github" | "unlisted" | "none" | null
+  files: DvrOwnItem[]
+  more: number
+  refused: DvrOwnRefused[]
+  left_out: number
+  deps: string[]
+  updating: string | null
+  size: number
+  notes: string
+  scan: boolean
+  scan_error: string | null
+}
+
+export interface DvrOwnUnknown {
+  name: string
+  files: { name: string; size: number }[]
+  more: number
+  refused: DvrOwnRefused[]
+  text_of: string | null
+  text: string | null
+}
+
+export type DvrOwnState =
+  | { state: "running" }
+  | { state: "review"; review: DvrOwnReview }
+  | { state: "unknown"; unknown: DvrOwnUnknown }
+  | { state: "failed"; error: string; names: string[] }
+  | { state: "done"; id: string; name: string }
+
+export interface DvrOwnMod {
+  id: string
+  name: string
+  link: string | null
+  kind: DvrOwnKind
+  version: string | null
+  added: number
+}
+
+export interface DvrOwnView {
+  state: DvrOwnState | null
+  progress: DvrProgress | null
+  mods: DvrOwnMod[]
+  scan: boolean
+}
 
 export interface DvrManaged {
   tool: string
@@ -1383,6 +1451,11 @@ export type Action =
   | { type: "dvr_library"; repo: string | null }
   | { type: "dvr_lib_run"; repo: string; source: string; step: DvrLibStep; direct?: DvrDirect | null; needs?: string | null; deps?: string[] }
   | { type: "dvr_mod_updates"; repo: string; force?: boolean }
+  | { type: "dvr_own_view"; repo: string | null }
+  | { type: "dvr_own_check"; repo: string; paths?: string[]; link?: string | null }
+  | { type: "dvr_own_install"; repo: string; scan: boolean }
+  | { type: "dvr_own_cancel"; repo: string }
+  | { type: "dvr_own_run"; repo: string; id: string; step: DvrLibStep }
   | { type: "dvr_arabic"; step: "install" | "menus_arabic" | "menus_english" | "remove"; repo: string }
   | { type: "port_settings"; repo: string }
   | { type: "set_port_setting"; repo: string; key: string; value: string }

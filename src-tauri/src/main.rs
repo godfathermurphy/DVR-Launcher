@@ -26,6 +26,7 @@ mod downloads;
 mod dvr_kits;
 mod dvr_mod_engine;
 mod dvr_mod_install;
+mod dvr_mod_own;
 mod dvr_mod_recipes;
 mod dvr_mod_route;
 mod dvr_mods;

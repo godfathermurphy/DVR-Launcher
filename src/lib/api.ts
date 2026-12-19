@@ -94,6 +94,15 @@ export async function pickFile(title: string, filters: { name: string; extension
   return typeof picked === "string" ? picked : null
 }
 
+export async function pickFiles(title: string): Promise<string[]> {
+  if (!inTauri) return []
+  const picked = await askOrTell(async () => {
+    const { open } = await import("@tauri-apps/plugin-dialog")
+    return open({ title, multiple: true })
+  })
+  return Array.isArray(picked) ? picked : typeof picked === "string" ? [picked] : []
+}
+
 export async function saveFile(title: string, defaultPath: string, filters: { name: string; extensions: string[] }[]) {
   if (!inTauri) return null
   return askOrTell(async () => {

@@ -205,6 +205,29 @@ pub(crate) enum Action {
         #[serde(default)]
         force: bool,
     },
+    DvrOwnView {
+        repo: Option<String>,
+    },
+    DvrOwnCheck {
+        repo: String,
+        #[serde(default)]
+        paths: Vec<String>,
+        #[serde(default)]
+        link: Option<String>,
+    },
+    DvrOwnInstall {
+        repo: String,
+        #[serde(default)]
+        scan: bool,
+    },
+    DvrOwnCancel {
+        repo: String,
+    },
+    DvrOwnRun {
+        repo: String,
+        id: String,
+        step: crate::dvr_mod_engine::Step,
+    },
     DvrArabic {
         step: crate::dvr_mod_install::ArabicStep,
         repo: String,
@@ -1434,6 +1457,48 @@ impl App {
                     .dvr_port(&repo)?
                     .ok_or_else(|| "This port does not load mods.".to_string())?;
                 json!(crate::dvr_mod_engine::check_updates(&port, force))
+            }
+            Action::DvrOwnView { repo } => {
+                let port = match repo {
+                    Some(repo) => self.dvr_port(&repo)?,
+                    None => None,
+                };
+                serde_json::to_value(crate::dvr_mod_own::view(port.as_ref()))
+                    .map_err(|e| e.to_string())?
+            }
+            Action::DvrOwnCheck { repo, paths, link } => {
+                let port = self.dvr_port(&repo)?.ok_or_else(|| {
+                    "This port does not load mods the launcher knows how to install.".to_string()
+                })?;
+                let ask = match link.filter(|l| !l.trim().is_empty()) {
+                    Some(link) => crate::dvr_mod_own::Ask::Link(link),
+                    None => crate::dvr_mod_own::Ask::Files(
+                        paths.into_iter().map(PathBuf::from).collect(),
+                    ),
+                };
+                crate::dvr_mod_own::check(port, ask, &ctx)?;
+                Value::Null
+            }
+            Action::DvrOwnInstall { repo, scan } => {
+                let port = self.dvr_port(&repo)?.ok_or_else(|| {
+                    "This port does not load mods the launcher knows how to install.".to_string()
+                })?;
+                crate::dvr_mod_own::install(port, scan, &ctx)?;
+                Value::Null
+            }
+            Action::DvrOwnCancel { repo } => {
+                if let Some(port) = self.dvr_port(&repo)? {
+                    crate::dvr_mod_own::cancel(&port);
+                }
+                ctx.request_repaint();
+                Value::Null
+            }
+            Action::DvrOwnRun { repo, id, step } => {
+                let port = self.dvr_port(&repo)?.ok_or_else(|| {
+                    "This port does not load mods the launcher knows how to install.".to_string()
+                })?;
+                crate::dvr_mod_own::run(port, &id, step, &ctx)?;
+                Value::Null
             }
             Action::DvrModOpen { id, repo } => {
                 let port = self

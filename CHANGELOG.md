@@ -43,6 +43,15 @@
 ### Installed tab
 - The Mods page opens on an Installed tab: every mod installed on the port in one place, with on/off, update, rollback, remove, the mod's page and which key opens which menu.
 
+### Install a mod yourself
+- A mod that is not in DVR's library installs from the Installed and Mod library tabs: drop its files, its folder or its .zip on the window, pick them with Choose files or Choose a folder, or paste its GitHub link. DVR works out what it is from the files themselves: .asi and .dll mods, VISE scripts and plugins, Kerosene add-ons, ReShade colour presets (.ini with Techniques) and shaders, ReShade add-ons, and archives laid out with mods/, plugins/, scripts/ or a single file. Something it does not know is shown as it is, its file list and the text of a readable file, and nothing is installed.
+- Before anything is written a review lists every file with where it goes, its size and its SHA-256, the files it replaces (a copy of each is kept and put back on remove, with the owning mod named), what was left out and what it needs first. Install or Cancel.
+- Programs, installers and scripts (.exe, .msi, .bat, .cmd, .ps1, .vbs, .scr and the like) are never placed and the review says why. A path that leaves the mod (.., an absolute path or a drive), a symbolic link or junction in a folder, and a link inside a .zip stop the whole install. DVR copies files only and runs nothing from them; the files are read into DVR's own folder first, so what is installed is what was reviewed.
+- From GitHub DVR takes the latest stable release, picks the file made for the port, checks it against the author's SHA256SUMS list when there is one, and says plainly when there is none or when only GitHub's own SHA-256 could be checked. A repository with no release is refused with a plain reason.
+- An option scans the files with Microsoft Defender (MpCmdRun -Scan -ScanType 3 -File) before installing; a threat stops the install, and when Defender cannot scan the review says so. No protection is turned off or changed.
+- Mods installed this way join DVR's own list under Mods you installed yourself on the Installed tab, with on/off, remove and going back to the previous version; one from GitHub updates from the same link, again through the review.
+- The texts are in all 13 languages.
+
 ### A page for every mod
 - Clicking any card in the library opens the mod's page: pictures, description, version, size, dates, game build, type, license, tags, author, the latest changes and the install button. Text from a mod's page is cleaned before it is shown, links open in the browser, and 18+ mods stay behind the 18+ gate.
 

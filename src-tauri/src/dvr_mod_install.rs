@@ -1365,7 +1365,7 @@ fn vice_link_release_sums_are_signed_with_its_own_key() {
     );
 }
 
-fn sums_lookup(text: &str, name: &str) -> Option<String> {
+pub(crate) fn sums_lookup(text: &str, name: &str) -> Option<String> {
     text.lines().find_map(|line| {
         let mut parts = line.split_whitespace();
         let hash = parts.next()?;
@@ -1374,7 +1374,7 @@ fn sums_lookup(text: &str, name: &str) -> Option<String> {
     })
 }
 
-fn from_mod_host(url: &str) -> bool {
+pub(crate) fn from_mod_host(url: &str) -> bool {
     [
         "https://github.com/",
         "https://git.gtahub.st/",

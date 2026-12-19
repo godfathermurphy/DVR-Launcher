@@ -221,7 +221,13 @@ pub(crate) fn progress_of(key: &str) -> Option<Progress> {
     PROGRESS.lock().unwrap().get(key).cloned()
 }
 
-fn set_progress(key: &str, phase: &'static str, done: u64, total: u64, dep: Option<&str>) {
+pub(crate) fn set_progress(
+    key: &str,
+    phase: &'static str,
+    done: u64,
+    total: u64,
+    dep: Option<&str>,
+) {
     RATES.lock().unwrap().remove(key);
     PROGRESS.lock().unwrap().insert(
         key.to_owned(),
@@ -251,7 +257,7 @@ fn pace(rate: &mut Rate, now: Instant, done: u64, total: u64) -> (Option<u64>, O
     (speed.map(|s| s as u64), left)
 }
 
-fn set_download(key: &str, file: &str, done: u64, total: u64, dep: Option<&str>) {
+pub(crate) fn set_download(key: &str, file: &str, done: u64, total: u64, dep: Option<&str>) {
     let now = Instant::now();
     let (speed, left) = {
         let mut rates = RATES.lock().unwrap();
@@ -283,7 +289,7 @@ fn set_download(key: &str, file: &str, done: u64, total: u64, dep: Option<&str>)
     );
 }
 
-fn clear_progress(key: &str) {
+pub(crate) fn clear_progress(key: &str) {
     RATES.lock().unwrap().remove(key);
     PROGRESS.lock().unwrap().remove(key);
 }
@@ -893,7 +899,7 @@ fn run_name(p: &Prepared, entries: &[Entry]) -> String {
     p.main.name.clone()
 }
 
-fn missing_needs(needs: &[Need], port: &Port) -> Result<Vec<String>, String> {
+pub(crate) fn missing_needs(needs: &[Need], port: &Port) -> Result<Vec<String>, String> {
     let order = book::install_order(needs, &needs_of)?;
     Ok(order
         .into_iter()
@@ -943,7 +949,12 @@ fn have(id: &str, port: &Port) -> Have {
     }
 }
 
-fn ensure_needs(needs: &[Need], port: &Port, key: &str, ctx: &Ctx) -> Result<(), String> {
+pub(crate) fn ensure_needs(
+    needs: &[Need],
+    port: &Port,
+    key: &str,
+    ctx: &Ctx,
+) -> Result<(), String> {
     if needs.is_empty() {
         return Ok(());
     }
@@ -1166,7 +1177,7 @@ impl Source<'_> {
     }
 }
 
-fn replace_file(from: &Path, to: &Path) -> std::io::Result<()> {
+pub(crate) fn replace_file(from: &Path, to: &Path) -> std::io::Result<()> {
     match fs::rename(from, to) {
         Ok(()) => Ok(()),
         Err(_) if to.exists() => {
@@ -1254,12 +1265,21 @@ fn move_file(from: &Path, to: &Path) -> Result<(), String> {
 }
 
 fn keep_previous(p: &Prepared, old: &Installed) -> Result<Vec<(PathBuf, PathBuf)>, String> {
-    let dir = previous_dir(&p.port.key(), &p.id);
+    set_aside(&p.port.key(), &p.id, old, &|path| keeps(p, path))
+}
+
+pub(crate) fn set_aside(
+    port_key: &str,
+    id: &str,
+    old: &Installed,
+    keep: &dyn Fn(&Path) -> bool,
+) -> Result<Vec<(PathBuf, PathBuf)>, String> {
+    let dir = previous_dir(port_key, id);
     let _ = fs::remove_dir_all(&dir);
     let files = dir.join("files");
     let mut moved = Vec::new();
     for (n, path) in old.files.iter().enumerate() {
-        if !path.is_file() || keeps(p, path) {
+        if !path.is_file() || keep(path) {
             continue;
         }
         let kept = files.join(n.to_string());
@@ -1279,6 +1299,27 @@ fn restore_moved(moved: &[(PathBuf, PathBuf)]) {
             let _ = move_file(kept, original);
         }
     }
+}
+
+pub(crate) fn remember_previous(
+    port_key: &str,
+    id: &str,
+    old: Installed,
+    moved: Vec<(PathBuf, PathBuf)>,
+) {
+    let kept = Kept {
+        manifest: old,
+        moved,
+    };
+    let path = previous_dir(port_key, id).join("previous.json");
+    if let Ok(text) = serde_json::to_string_pretty(&kept) {
+        let _ = fs::write(path, text);
+    }
+}
+
+pub(crate) fn put_back(port_key: &str, id: &str, moved: &[(PathBuf, PathBuf)]) {
+    restore_moved(moved);
+    let _ = fs::remove_dir_all(previous_dir(port_key, id));
 }
 
 fn loader_conflict(path: &Path, mine: &[PathBuf], others: &[Installed]) -> Option<String> {
@@ -1566,7 +1607,7 @@ fn write_all(
     })
 }
 
-fn prune(file: &Path) {
+pub(crate) fn prune(file: &Path) {
     let mut dir = file.parent();
     while let Some(d) = dir {
         if fs::remove_dir(d).is_err() {
