@@ -440,6 +440,14 @@ pub(crate) fn console_why(f: &Facts) -> Option<&'static str> {
     })
 }
 
+const NIGHT_GAMMA: &str = "30";
+
+fn dark_nights(now: &dyn Fn(&str) -> String) -> bool {
+    let gamma = now("gamma");
+    gamma.eq_ignore_ascii_case(crate::larp_settings::DEFAULT)
+        || gamma.trim().parse::<f64>().is_ok_and(|g| g < 30.0)
+}
+
 pub(crate) fn picks(f: &Facts, defs: &[Def], now: &dyn Fn(&str) -> String) -> Vec<Pick> {
     let mut out: Vec<Pick> = Vec::new();
     let mut want = |key: &str, value: &str, why: &'static str| {
@@ -460,8 +468,12 @@ pub(crate) fn picks(f: &Facts, defs: &[Def], now: &dyn Fn(&str) -> String) -> Ve
     };
     let is = |key: &str, value: &str| now(key).eq_ignore_ascii_case(value);
     let unset = |key: &str| is(key, crate::larp_settings::DEFAULT) || is(key, "off");
+    let night = dark_nights(now);
     let family = family(f);
     let Some(tier) = tier(f.vram_gb) else {
+        if night {
+            want("gamma", NIGHT_GAMMA, "gammaNight");
+        }
         return out;
     };
     if matches!(family, Family::Rtx(_)) && !is("upscaler", "dlss") {
@@ -525,6 +537,9 @@ pub(crate) fn picks(f: &Facts, defs: &[Def], now: &dyn Fn(&str) -> String) -> Ve
         want("traffic_density", "75%", "cpuLight");
         want("draw_scale", "80%", "cpuLight");
     }
+    if night {
+        want("gamma", NIGHT_GAMMA, "gammaNight");
+    }
     out
 }
 
@@ -555,8 +570,12 @@ pub(crate) fn beauty(
     };
     let is = |key: &str, value: &str| now(key).eq_ignore_ascii_case(value);
     let unset = |key: &str| is(key, crate::larp_settings::DEFAULT) || is(key, "off");
+    let night = dark_nights(now);
     let family = family(f);
     let Some(tier) = tier(f.vram_gb) else {
+        if night {
+            want("gamma", NIGHT_GAMMA, "gammaNight");
+        }
         return out;
     };
     let top = f.vram_gb >= TOP_VRAM_GB;
@@ -667,6 +686,9 @@ pub(crate) fn beauty(
         want("crowd_density", "75%", "cpuLight");
         want("traffic_density", "75%", "cpuLight");
         want("draw_scale", "80%", "cpuLight");
+    }
+    if night {
+        want("gamma", NIGHT_GAMMA, "gammaNight");
     }
     out
 }
@@ -2770,5 +2792,68 @@ mod tests {
         assert!(!keys(&advice(&f, None, None, &fresh)).contains(&"res8gb"));
         let big = card("NVIDIA GeForce RTX 4080", Vendor::Nvidia, 16.0);
         assert!(!keys(&advice(&big, None, None, &at_1440)).contains(&"res8gb"));
+    }
+
+    fn with_gamma() -> Vec<Def> {
+        let mut defs = larp();
+        defs.extend(
+            crate::larp_settings::static_defs()
+                .into_iter()
+                .filter(|d| d.key == "gamma"),
+        );
+        defs
+    }
+
+    #[test]
+    fn dark_nights_get_gamma_30_only_where_the_port_has_gamma() {
+        let defs = with_gamma();
+        let f = card("NVIDIA GeForce RTX 4070", Vendor::Nvidia, 12.0);
+        let gamma = |p: Vec<Pick>| {
+            p.into_iter()
+                .find(|p| p.key == "gamma")
+                .map(|p| (p.value, p.why))
+        };
+        let night = Some(("30".to_owned(), "gammaNight"));
+        assert_eq!(gamma(picks(&f, &defs, &fresh)), night);
+        assert_eq!(gamma(picks(&f, &defs, &only("gamma", "15"))), night);
+        assert_eq!(gamma(picks(&f, &defs, &only("gamma", "29"))), night);
+        assert_eq!(gamma(picks(&f, &defs, &only("gamma", "30"))), None);
+        assert_eq!(gamma(beauty(&f, &defs, None, &fresh)), night);
+        assert_eq!(gamma(beauty(&f, &defs, None, &only("gamma", "30"))), None);
+        assert_eq!(gamma(picks(&Facts::default(), &defs, &fresh)), night);
+        assert_eq!(gamma(picks(&f, &larp(), &fresh)), None);
+        assert_eq!(gamma(beauty(&f, &larp(), None, &fresh)), None);
+    }
+
+    #[test]
+    fn undo_puts_the_old_gamma_back() {
+        let defs = with_gamma();
+        let f = card("NVIDIA GeForce RTX 4070", Vendor::Nvidia, 12.0);
+        let dir = std::env::temp_dir().join(format!("dvr-night-gamma-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("settings.ini");
+        let ini = "[picture]\r\ngamma = 15\r\n";
+        std::fs::write(&path, ini).unwrap();
+        let now = |key: &str| crate::larp_settings::current(ini, key);
+        let wanted: Vec<Pick> = changes(&tuned(&f, &defs, None, &now), &now)
+            .into_iter()
+            .map(|(pick, _)| pick)
+            .collect();
+        let mut record = read_record(&path);
+        let (changed, done) = apply_all(ini, &wanted, &mut record, &defs);
+        assert!(done.iter().any(|p| p.key == "gamma" && p.value == "30"));
+        keep_backup(&path, Some(ini)).unwrap();
+        crate::larp_settings::write(&path, &changed).unwrap();
+        write_record(&path, &record).unwrap();
+        let after = std::fs::read_to_string(&path).unwrap();
+        assert_eq!(crate::larp_settings::current(&after, "gamma"), "30");
+        let by_hand = crate::larp_settings::change_from(&after, "gamma", "22", &defs).unwrap();
+        assert_eq!(crate::larp_settings::current(&by_hand, "gamma"), "22");
+        assert!(restore_backup(&path).unwrap());
+        let back = std::fs::read_to_string(&path).unwrap();
+        assert_eq!(back, ini);
+        assert_eq!(crate::larp_settings::current(&back, "gamma"), "15");
+        std::fs::remove_dir_all(&dir).ok();
     }
 }

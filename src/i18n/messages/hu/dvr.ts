@@ -1449,6 +1449,7 @@ export default {
     always: "Mindig",
   },
   larpLaunch: "A következő indításkor érvényes",
+  larpNight: { tip: "Ezzel a gammával nagyon sötétek az éjszakák. 30-ra emelve tiszták lesznek.", set: "Legyen 30" },
   beauty: {
     title: "A legszebb megjelenés a gépedhez",
     lead: "A DVR beolvassa a kártyádat, a memóriát, a processzort és a kijelzőt, megmondja, mely grafikai modok illenek hozzájuk, és beállítja a legélesebb képet, amit a géped stabilan tart. Semmi sem változik, amíg nem alkalmazod, és vissza is vonhatod.",
@@ -1699,6 +1700,7 @@ export default {
       fgOverHz: "A játék már most közel jár a kijelződ frissítési gyakoriságához: a generált képkockák kárba mennének",
       mfgDlss: "Csak a DLSS generál 3x-et és 4x-et",
       fgUnlocker: "Az MFG Unlocker DLSS képkocka-generálást ad ennek a kártyának: a Vodka saját NVIDIA-beállítása 2x-et használ",
+      gammaNight: "Az alap gammával az éjszakák nagyon sötétek voltak a játékban. 30-ra emelve tiszták az éjszakák. Ha a kép túl világos vagy túl sötét, a Kép beállításoknál bármikor módosíthatod",
     },
   },
   tips: {

@@ -1449,6 +1449,7 @@ export default {
     always: "Toujours",
   },
   larpLaunch: "Appliqué au prochain lancement",
+  larpNight: { tip: "Avec ce gamma, les nuits sont très sombres. Le monter à 30 les rend claires.", set: "Mettre à 30" },
   beauty: {
     title: "Le plus beau rendu pour votre PC",
     lead: "DVR lit votre carte, votre mémoire, votre processeur et votre écran, vous dit quels mods graphiques leur conviennent et règle l’image la plus nette que votre PC tient sans à-coups. Rien ne change avant que vous appliquiez, et vous pouvez annuler.",
@@ -1699,6 +1700,7 @@ export default {
       fgOverHz: "Le jeu approche déjà la fréquence de ton écran : les images générées seraient jetées",
       mfgDlss: "Seul DLSS génère en 3x et 4x",
       fgUnlocker: "Le MFG Unlocker donne à cette carte la génération d'images DLSS : le préréglage NVIDIA de Vodka lui-même utilise 2x",
+      gammaNight: "Les nuits du jeu étaient très sombres avec le gamma par défaut. Monté à 30, les nuits sont claires. Si l'image te paraît trop claire ou trop sombre, change-le dans Image quand tu veux",
     },
   },
   tips: {

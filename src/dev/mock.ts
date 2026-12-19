@@ -728,6 +728,7 @@ function autoTuneView(repo: string): AutoTuneView {
           { key: "upscaler_mode", from: "performance", to: "balanced", why: "modeBalanced" },
           { key: "texture_detail", from: "default", to: "1 level down", why: "tex1" },
           { key: "ssro_sample_count", from: "1", to: "default", why: "ssro" },
+          { key: "gamma", from: "default", to: "30", why: "gammaNight" },
         ],
     advice: [
       { key: "update", value: "v1.3.1" },
@@ -1086,11 +1087,13 @@ async function act(a: Action): Promise<unknown> {
     case "apply_auto_tune": {
       const set = state.larpSettings.get(a.repo) ?? new Map()
       set.set("upscaler_mode", "balanced")
+      set.set("gamma", "30")
       state.larpSettings.set(a.repo, set)
       return autoTuneView(a.repo)
     }
     case "undo_auto_tune":
       state.larpSettings.get(a.repo)?.delete("upscaler_mode")
+      state.larpSettings.get(a.repo)?.delete("gamma")
       return autoTuneView(a.repo)
     case "share_export":
       return {

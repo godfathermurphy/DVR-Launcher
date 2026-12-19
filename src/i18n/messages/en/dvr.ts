@@ -1128,6 +1128,7 @@ export default {
   larpGroups: { world: "World", more: "More" },
   larpWords: { borderless: "Borderless", windowed: "Windowed", rcas: "RCAS", cas: "CAS", auto: "Auto", always: "Always" },
   larpLaunch: "Used at the next start",
+  larpNight: { tip: "Nights are very dark at this gamma. Raising it to 30 makes them clear.", set: "Set to 30" },
   beauty: {
     title: "The best look for your PC",
     lead: "DVR reads your card, memory, processor and screen, says which graphics mods suit them, and sets the sharpest picture your PC holds steady. Nothing changes until you apply, and you can undo it.",
@@ -1378,6 +1379,7 @@ export default {
       fgOverHz: "The game already nears your screen's refresh rate: generated frames would be thrown away",
       mfgDlss: "Only DLSS generates 3x and 4x",
       fgUnlocker: "The MFG Unlocker gives this card DLSS frame generation: Vodka's own NVIDIA preset uses 2x",
+      gammaNight: "Nights in the game were very dark on the default gamma. Raised to 30, nights are clear. If the picture looks too bright or too dark, change it in the Picture settings whenever you like",
     },
   },
   tips: {

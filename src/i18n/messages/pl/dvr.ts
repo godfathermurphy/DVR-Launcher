@@ -1449,6 +1449,7 @@ export default {
     always: "Zawsze",
   },
   larpLaunch: "Działa od następnego startu",
+  larpNight: { tip: "Przy tej gammie noce są bardzo ciemne. Podniesienie do 30 je rozjaśnia.", set: "Ustaw 30" },
   beauty: {
     title: "Najpiękniejszy wygląd dla twojego PC",
     lead: "DVR odczytuje twoją kartę, pamięć, procesor i ekran, mówi, które mody graficzne do nich pasują, i ustawia najostrzejszy obraz, jaki twój PC utrzyma stabilnie. Nic się nie zmienia, dopóki nie zastosujesz, i możesz to cofnąć.",
@@ -1699,6 +1700,7 @@ export default {
       fgOverHz: "Gra już zbliża się do odświeżania twojego ekranu: generowane klatki zostałyby odrzucone",
       mfgDlss: "Tylko DLSS generuje 3x i 4x",
       fgUnlocker: "MFG Unlocker daje tej karcie generowanie klatek DLSS: własne ustawienie Vodki dla NVIDII używa 2x",
+      gammaNight: "Noce w grze były bardzo ciemne przy domyślnej gammie. Po podniesieniu do 30 noce są wyraźne. Jeśli obraz wydaje się za jasny lub za ciemny, zmień to w ustawieniach Obraz, kiedy chcesz",
     },
   },
   tips: {

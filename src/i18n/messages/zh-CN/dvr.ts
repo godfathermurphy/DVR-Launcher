@@ -1449,6 +1449,7 @@ export default {
     always: "始终",
   },
   larpLaunch: "下次启动时生效",
+  larpNight: { tip: "这个伽马下夜晚非常暗。调到 30 就能看清夜晚。", set: "设为 30" },
   beauty: {
     title: "最适合你电脑的画面",
     lead: "DVR 会读取你的显卡、内存、处理器和屏幕，告诉你哪些画面模组适合它们，并设置你的电脑能稳定运行的最清晰画面。在你应用之前什么都不会改变，而且可以撤销。",
@@ -1699,6 +1700,7 @@ export default {
       fgOverHz: "游戏帧率已接近你屏幕的刷新率：生成的帧会被丢弃",
       mfgDlss: "只有 DLSS 能生成 3x 和 4x",
       fgUnlocker: "MFG Unlocker 让这张显卡用上 DLSS 帧生成：Vodka 自己的 NVIDIA 预设用的是 2x",
+      gammaNight: "默认伽马下游戏里的夜晚非常暗。调到 30 后夜晚变得清楚。如果画面太亮或太暗，随时可以在画面设置里改",
     },
   },
   tips: {

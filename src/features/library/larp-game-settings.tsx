@@ -1,5 +1,6 @@
-import { ChevronDown, ChevronLeft } from "lucide-react"
+import { ChevronDown, ChevronLeft, Moon } from "lucide-react"
 import { Fragment, useCallback, useEffect, useState } from "react"
+import { Button } from "@/components/ui/button"
 import { Group, Row } from "@/components/ui/group"
 import { Select } from "@/components/ui/select"
 import { useT } from "@/i18n"
@@ -100,6 +101,23 @@ export const PRODUCTS: Record<string, string> = {
   mvfg: "MVFG",
 }
 
+const NIGHT_GAMMA = "30"
+
+const darkNights = (o: LarpOption) => o.key === "gamma" && o.choices.includes(NIGHT_GAMMA) && (o.value.toLowerCase() === "default" || Number.parseFloat(o.value) < 20)
+
+function NightTip({ locked, onSet }: { locked: boolean; onSet(): void }) {
+  const t = useT()
+  return (
+    <span className="mt-2 flex items-center gap-3 rounded-md bg-fill-2 px-3 py-2">
+      <Moon className="size-4 shrink-0 text-fg-3" aria-hidden />
+      <span className="min-w-0 flex-1 text-fg-2">{t("dvr.larpNight.tip")}</span>
+      <Button size="sm" variant="secondary" disabled={locked} onClick={onSet}>
+        {t("dvr.larpNight.set")}
+      </Button>
+    </span>
+  )
+}
+
 export function LarpGameSettings({ project: p, back }: { project: Project; back(): void }) {
   const t = useT()
   const [view, setView] = useState<LarpSettingsView | null>(null)
@@ -177,7 +195,7 @@ export function LarpGameSettings({ project: p, back }: { project: Project; back(
               <Group key={group.id} title={title}>
                 {rows.map((o) => (
                   <Fragment key={o.key}>
-                    <Row label={label(o)} hint={hint(o)}>
+                    <Row label={label(o)} hint={darkNights(o) ? <>{hint(o)}<NightTip locked={locked} onSet={() => void set(o.key, NIGHT_GAMMA)} /></> : hint(o)}>
                       {select(o, label(o))}
                     </Row>
                     {o.key === "neural_rendering" && <NeuralRuntimeRow project={p} />}

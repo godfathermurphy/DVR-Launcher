@@ -1449,6 +1449,7 @@ export default {
     always: "Sempre",
   },
   larpLaunch: "Vale no próximo início",
+  larpNight: { tip: "Com esta gama as noites ficam muito escuras. Subir para 30 deixa as noites claras.", set: "Deixar em 30" },
   beauty: {
     title: "O visual mais bonito para o seu PC",
     lead: "O DVR lê sua placa, memória, processador e tela, diz quais mods gráficos combinam com eles e ajusta a imagem mais nítida que seu PC mantém estável. Nada muda até você aplicar, e dá para desfazer.",
@@ -1699,6 +1700,7 @@ export default {
       fgOverHz: "O jogo já está perto da taxa de atualização da sua tela: quadros gerados seriam descartados",
       mfgDlss: "Só o DLSS gera 3x e 4x",
       fgUnlocker: "O MFG Unlocker dá a esta placa geração de quadros DLSS: a predefinição NVIDIA do próprio Vodka usa 2x",
+      gammaNight: "As noites do jogo ficavam muito escuras com a gama padrão. Subindo para 30, as noites ficam claras. Se a imagem parecer clara ou escura demais, mude em Imagem quando quiser",
     },
   },
   tips: {

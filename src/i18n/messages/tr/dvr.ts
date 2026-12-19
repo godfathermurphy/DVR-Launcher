@@ -1449,6 +1449,7 @@ export default {
     always: "Her zaman",
   },
   larpLaunch: "Sonraki açılışta kullanılır",
+  larpNight: { tip: "Bu gamada geceler çok karanlık. 30'a çıkarmak geceleri netleştirir.", set: "30 yap" },
   beauty: {
     title: "Bilgisayarınız için en güzel görünüm",
     lead: "DVR kartınızı, belleğinizi, işlemcinizi ve ekranınızı okur, hangi grafik modlarının onlara uyduğunu söyler ve bilgisayarınızın kararlı tuttuğu en net görüntüyü ayarlar. Siz uygulayana kadar hiçbir şey değişmez ve geri alabilirsiniz.",
@@ -1699,6 +1700,7 @@ export default {
       fgOverHz: "Oyun zaten ekranının yenileme hızına yakın: üretilen kareler boşa gider",
       mfgDlss: "3x ve 4x'i yalnızca DLSS üretir",
       fgUnlocker: "MFG Unlocker bu karta DLSS kare üretimi verir: Vodka'nın kendi NVIDIA ön ayarı 2x kullanır",
+      gammaNight: "Varsayılan gamayla oyundaki geceler çok karanlıktı. 30'a çıkınca geceler netleşti. Görüntü fazla açık ya da koyu gelirse Görüntü ayarlarından istediğin zaman değiştir",
     },
   },
   tips: {
