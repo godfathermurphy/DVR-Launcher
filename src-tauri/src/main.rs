@@ -32,6 +32,7 @@ mod dvr_mod_recipes;
 mod dvr_mod_route;
 mod dvr_mods;
 mod dvr_runtimes;
+mod dvr_translation;
 mod elevation;
 mod elsewhere;
 mod elsewhere_profiles;

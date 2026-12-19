@@ -9,6 +9,7 @@ use serde_json::{json, Value};
 mod online;
 mod perf;
 mod share;
+mod translation;
 
 const PRO_MARK: &str = "console-pro";
 
@@ -244,6 +245,27 @@ pub(crate) enum Action {
     },
     DvrArabic {
         step: crate::dvr_mod_install::ArabicStep,
+        repo: String,
+    },
+    DvrTranslation {
+        repo: String,
+    },
+    DvrTranslationSource {
+        repo: String,
+        folder: String,
+    },
+    DvrTranslationInstall {
+        repo: String,
+    },
+    DvrTranslationRemove {
+        repo: String,
+    },
+    DvrTranslationSet {
+        repo: String,
+        key: String,
+        value: String,
+    },
+    DvrTranslationOpen {
         repo: String,
     },
     PortSettings {
@@ -1582,6 +1604,19 @@ impl App {
                     PathBuf::from(self.saved.game_dir.trim()),
                     &ctx,
                 )?;
+                Value::Null
+            }
+            Action::DvrTranslation { repo } => self.translation_view(&repo)?,
+            Action::DvrTranslationSource { repo, folder } => {
+                self.translation_source(&repo, &folder)?
+            }
+            Action::DvrTranslationInstall { repo } => self.translation_install(&repo)?,
+            Action::DvrTranslationRemove { repo } => self.translation_remove(&repo)?,
+            Action::DvrTranslationSet { repo, key, value } => {
+                self.translation_set(&repo, &key, &value)?
+            }
+            Action::DvrTranslationOpen { repo } => {
+                self.translation_open(&repo)?;
                 Value::Null
             }
             Action::InstallRuntime { id } => {

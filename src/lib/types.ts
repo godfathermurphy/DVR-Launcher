@@ -1336,6 +1336,61 @@ export interface DvrModsView {
   arabic?: { translated: boolean; ready: boolean; broken?: boolean; menus?: "ar" | "en" }
 }
 
+export type DvrTranslationLevel = "18plus" | "medium" | "clean"
+export type DvrTranslationProblem = "dll_missing" | "dll_bad" | "pack_missing" | "pack_bad" | "folder_missing"
+export type DvrTranslationFlag = "enabled" | "subtitles" | "align" | "labels" | "font" | "font_probe" | "log_movies"
+export type DvrTranslationKey = DvrTranslationFlag | "level" | "subtitle_line_em"
+export type DvrTranslationRefusal = "running" | "missing" | "no_source" | "source_missing" | "source_bad" | "empty_level" | "bad_value" | "files"
+
+export interface DvrTranslationSettings {
+  enabled: boolean
+  level: DvrTranslationLevel
+  subtitles: boolean
+  align: boolean
+  labels: boolean
+  font: boolean
+  font_probe: boolean
+  subtitle_line_em: number
+  log_movies: boolean
+}
+
+export interface DvrTranslationFile {
+  name: string
+  present: boolean
+  size: number
+  modified: number | null
+}
+
+export interface DvrTranslationSource {
+  kind: "folder" | "release"
+  place: string
+  problem: DvrTranslationProblem | null
+  lines: number[]
+  size: number
+  modified: number | null
+  differs: boolean
+  newer: boolean
+}
+
+export interface DvrTranslationView {
+  state: "missing" | "ready" | "broken"
+  problem: DvrTranslationProblem | null
+  folder: string
+  files: DvrTranslationFile[]
+  lines: number[]
+  settings: DvrTranslationSettings
+  own_settings: boolean
+  source: DvrTranslationSource | null
+  running: boolean
+  enma: boolean
+  levels: DvrTranslationLevel[]
+  line_min: number
+  line_max: number
+  line_default: number
+}
+
+export type DvrTranslationAnswer = { ok: true; view: DvrTranslationView } | { ok: false; reason: DvrTranslationRefusal; detail?: string | null; view: DvrTranslationView }
+
 export interface DvrRuntimes {
   windows_build: number
   runtimes: DvrRuntime[]
@@ -1487,6 +1542,12 @@ export type Action =
   | { type: "dvr_own_cancel"; repo: string }
   | { type: "dvr_own_run"; repo: string; id: string; step: DvrLibStep }
   | { type: "dvr_arabic"; step: "install" | "menus_arabic" | "menus_english" | "remove"; repo: string }
+  | { type: "dvr_translation"; repo: string }
+  | { type: "dvr_translation_source"; repo: string; folder: string }
+  | { type: "dvr_translation_install"; repo: string }
+  | { type: "dvr_translation_remove"; repo: string }
+  | { type: "dvr_translation_set"; repo: string; key: DvrTranslationKey; value: string }
+  | { type: "dvr_translation_open"; repo: string }
   | { type: "port_settings"; repo: string }
   | { type: "set_port_setting"; repo: string; key: string; value: string }
   | { type: "install_runtime"; id: string }

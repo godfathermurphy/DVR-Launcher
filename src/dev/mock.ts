@@ -6,6 +6,7 @@ import { mockOnline, mockOnlineBadge } from "./mock-online"
 import { mockBackUp, mockSaveBackups, mockSavePicture, mockSaveRename, mockSaveRestore, mockSaveSlots, mockTransferImport, mockTransferScan, mockWgsImport, mockWgsScan } from "./mock-saves"
 import { mockFrameFix, mockPerfStep, mockPerfView } from "./mock-perf"
 import { mockNeuralFetch, mockNeuralGet, mockNeuralRemove, mockNeuralStop, mockNeuralView } from "./mock-neural"
+import { mockTranslationInstall, mockTranslationRemove, mockTranslationSet, mockTranslationSource, mockTranslationView } from "./mock-translation"
 import { mockOwnCancel, mockOwnCheck, mockOwnInstall, mockOwnLib, mockOwnRun, mockOwnView } from "./mock-own"
 import { mockCoop, mockStories, mockStoryCreate, mockStoryDelete, mockStoryExport, mockStoryImport, mockStoryPlayed, mockStoryPreview, mockStoryRename } from "./mock-stories"
 import type { FoundBuild, LarpSettingsView, GameOffer } from "@/lib/types"
@@ -1066,6 +1067,18 @@ async function act(a: Action): Promise<unknown> {
     case "remove_neural_runtime":
       mockNeuralRemove(a.repo)
       return mockNeuralView(a.repo, state.installed.has(a.repo))
+    case "dvr_translation":
+      return mockTranslationView()
+    case "dvr_translation_source":
+      return mockTranslationSource(a.folder)
+    case "dvr_translation_install":
+      return mockTranslationInstall()
+    case "dvr_translation_remove":
+      return mockTranslationRemove()
+    case "dvr_translation_set":
+      return mockTranslationSet(a.key, a.value)
+    case "dvr_translation_open":
+      break
     case "controls":
       return controlsView(a.repo)
     case "set_controls_preset":

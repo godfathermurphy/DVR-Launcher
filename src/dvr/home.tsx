@@ -18,6 +18,8 @@ import { cn } from "@/lib/utils"
 import type { DvrScreen } from "./shell"
 import type { Project } from "@/lib/types"
 import { Dlss5Card } from "./dlss5-card"
+import { TranslationCard } from "./translation-card"
+import { setModsTab } from "./mods"
 import { LivePanel, MainButton, usePlayed } from "./parts"
 import { ShaderPrep } from "./prep"
 import { CacheCard } from "./cache-offer"
@@ -133,6 +135,15 @@ export function Hero({ onScreen, port, top, onOpen }: { onScreen: (s: DvrScreen)
         {p.installed && <PerfCard p={p} />}
         {p.installed && p.launch_profile === "larp" && <ConsolePicker p={p} />}
         {p.installed && <Dlss5Card p={p} />}
+        {p.installed && (
+          <TranslationCard
+            p={p}
+            onOpenMods={() => {
+              setModsTab("arabic")
+              onScreen("mods")
+            }}
+          />
+        )}
         {p.installed && p.launch_profile === "larp" && <BestSettingsButton p={p} quiet className="mt-3 w-[320px]" />}
         {p.installed && (!!p.launch_profile || !p.standalone) && <ShareSettingsButton p={p} onOpenMods={() => onScreen("mods")} className="mt-3 w-[320px]" />}
         {p.installed && (!!p.launch_profile || !p.standalone) && <PlayWithFriendsButton p={p} className="mt-3 w-[320px]" />}

@@ -2,6 +2,13 @@
 
 ## 0.1.19
 
+### DVR Translation on the port page
+- Every installed port's page has a DVR Translation card for our own Arabic translation, the dvr_arabic mod that goes in the port's mods folder and leaves the game's files alone. It shows whether the translation is on, how many lines each level has (read from the pack's own header), the pack's size and date, and names the missing or damaged file when one is.
+- Install, update and remove from a folder the player picks, such as the translation's own build folder. DVR remembers the folder and says when a newer copy is there. An update keeps the player's settings; Remove moves the files to a backup folder in DVR's data. The code can take GitHub releases as a source later; that source is off for now.
+- Full control over the translation's settings file: on and off, the level (18+, Medium, Clean; a level with no lines yet is locked and says why), cutscene and on-screen subtitles, right-aligned text, menu names and titles, the Arabic font, and the subtitle line size from 20 to 60 (34 by default). The two developer options sit under Advanced. Lines DVR does not know are kept as they are.
+- Nothing changes while the game runs: the card locks and every change is refused with a plain reason, since the mod reads its settings when the game starts. When Enma World's translation is also in the game's files, the card says only one can be on and takes the player to remove it.
+- The texts are in all 13 languages.
+
 ### Car mods in one click
 - The Mods page has a Cars tab: ViceHook's own Garage, Persistent Cars, Vehicle Care, All Vehicle Unlock & Register, Real Garages VI, VI-Stance, Driving Overhaul, Villain-FPS, gta6-wheel and Wheel Bridge. SafeExit joins the Tools tab and Leonida Map Tracker the Story tab. None of them adds a real car brand: they keep, tune and drive the game's own cars.
 - Each one installs with Install on this port, from its author's latest release, read file by file from the release itself: where its files go on each port, what it needs first (ViceHook, VISE, and phone-kit for Real Garages VI, all installed before it and at the version it asks for), and which of the player's files an update keeps (the garage list, kept cars, settings, map progress, wheel calibration). A mod is offered only on the ports its author names.
