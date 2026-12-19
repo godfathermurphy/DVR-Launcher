@@ -53,6 +53,18 @@ function first(): DvrOwnState | null {
   if (mode === "files") return { state: "review", review: FILES }
   if (mode === "github") return { state: "review", review: GITHUB }
   if (mode === "failed") return { state: "failed", error: "programs", names: ["Trainer.exe", "Setup.msi"] }
+  if (mode === "car")
+    return {
+      state: "car",
+      car: {
+        name: "Adder",
+        models: [
+          { name: "Adder/adder_hi.yft", kind: "yft", pictures: true },
+          { name: "Adder/extra/adder_tuned.glb", kind: "glb", pictures: null },
+        ],
+        export: ["Adder/source/adder.blend"],
+      },
+    }
   if (mode === "unknown")
     return {
       state: "unknown",

@@ -7,7 +7,15 @@
 - Each one installs with Install on this port, from its author's latest release, read file by file from the release itself: where its files go on each port, what it needs first (ViceHook, VISE, and phone-kit for Real Garages VI, all installed before it and at the version it asks for), and which of the player's files an update keeps (the garage list, kept cars, settings, map progress, wheel calibration). A mod is offered only on the ports its author names.
 - VI-Stance publishes only alpha releases, so a recipe can now take a mod's newest published release, pre-releases included, for its install and its update check; every other mod still takes the latest stable one.
 - Off now works for Lua mods and phone-kit apps too: a ViceMenu Lua mod is turned off by setting its main.lua aside, and a phone app by setting its app.json aside, so ViceMenu and the phone leave them out until they are turned on again.
-- Not added: Real Car Logos and the Vice Mods VI car packs (real brands, ripped models), Two-Car Garages (its installer changes the saves), AllGarages99 (no source) and the mods that ship only a setup program.
+- Not added: Real Car Logos (real brands, ripped models), Two-Car Garages (its installer changes the saves), AllGarages99 (no source) and the mods that ship only a setup program.
+- The texts are in all 13 languages.
+
+### Car models swapped in with Czft, and a 146-car pack through Vice Mods VI
+- Czft is on the Cars tab and installs in one click: DVR takes Czft-v….zip from its author's latest GitHub release, checks it against the SHA-256 GitHub keeps for it, unpacks it in DVR's own tools folder and opens Czft.exe; nothing of Czft is changed. Opening it from DVR points it at the game folder (when it has none) and at the chosen port.
+- Install a mod yourself knows a car model: a glb, gltf or obj file, a GTA V yft (with its ytd beside it for the pictures), an open dlc.rpf, or a folder or .zip holding them is not installed as a mod. DVR lists the models it found and opens the chosen one in Czft, ready to convert; without Czft it offers to install it first and then opens the file. fbx and blend files are named to be exported as glb first.
+- The Czft card lists the cars swapped on this port from mods\carloader, and Bring back the original car moves that car's zft and ctex files to a backup folder in DVR's data, never while the game runs. Cars Czft wrote inside the game's own levels.rpf are named, with how to undo that in Czft itself.
+- The card warns to leave Czft's "inside the game's own files" off, since it writes into levels.rpf, and says what to press when Windows stops the unsigned program the first time.
+- Ultimate Vehicle Pack (146 cars, alpha, 3.5 GB) has a card that opens it in Vice Mods VI, installing Vice Mods VI first when it is missing. It downloads only there, and it is not tested with DVR's ports.
 - The texts are in all 13 languages.
 
 ### Stories: co-op without touching your own story

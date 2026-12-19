@@ -872,12 +872,12 @@
  {
   "id": "dvr-lqpv-czft",
   "name": "Czft",
-  "summary": "Arabic-first app that turns a car model from Blender (glb, gltf, fbx, obj or blend) into a game car file and swaps it in for one of 129 game cars through a small carloader.dll; only the look changes, handling and sound stay the game car's. Needs Blender 4.2+, your own game files and VODKA, plus a model you have the right to use.",
+  "summary": "Arabic-first app that turns a car model (glb, gltf or obj, or a GTA V car: yft with its ytd, or an open dlc.rpf) into a game car file and swaps it in for one of 129 game cars through a small carloader.dll in mods\\carloader; only the look changes, handling and sound stay the game car's. Needs your own game files and a larp-family port (tested on VODKA), plus a model you have the right to use.",
   "category": "vehicles",
   "license": "Custom: personal use, no redistribution ",
   "repo": "https://github.com/Lqpv/Czft",
   "adult": false,
-  "needs": "Windows 10 or 11, Blender 4.2+, your own game files (the folder with levels.rpf and game_scarlett_master.exe), VODKA's b"
+  "needs": "Windows 10 or 11 and your own game files (the folder with levels.rpf and game_scarlett_master.exe)"
  },
  {
   "id": "dvr-picerus-vicejobs",

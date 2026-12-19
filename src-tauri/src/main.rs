@@ -23,6 +23,7 @@ mod discord;
 mod dlss_nr;
 mod download;
 mod downloads;
+mod dvr_cars;
 mod dvr_kits;
 mod dvr_mod_engine;
 mod dvr_mod_install;

@@ -695,6 +695,13 @@
       "plans": [
         { "families": ["larp", "darner"], "asset": "GTA_VI_Button_Icons_Installer.exe" }
       ]
+    },
+    {
+      "id": "czft",
+      "repo": "https://github.com/Lqpv/Czft",
+      "kind": "tool",
+      "plans": [{ "families": ["larp", "vodka"], "asset": "Czft-v*.zip" }],
+      "run": { "file": "Czft.exe" }
     }
   ],
   "blocked": [

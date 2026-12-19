@@ -737,9 +737,26 @@ mod tests {
             "wheelBridge",
             "safeExit",
             "leonidaMap",
+            "czft",
         ] {
             assert!(recipe(id).is_some(), "{id}");
         }
+        let czft = recipe("czft").unwrap();
+        assert_eq!(czft.kind, Kind::Tool);
+        assert_eq!(
+            czft.run.as_ref().and_then(|r| r.file.as_deref()),
+            Some("Czft.exe")
+        );
+        assert_eq!(czft.families(), [Family::Larp, Family::Vodka]);
+        assert_eq!(
+            pick_index(
+                &["Czft-v1.4.0.zip", "Source code.zip"],
+                &czft.plan_for(Family::Vodka).unwrap().asset,
+                &czft.skip,
+                None
+            ),
+            Some(0)
+        );
     }
 
     #[test]

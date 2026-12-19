@@ -858,12 +858,22 @@ pub(crate) fn point_translation(port: &Port, game: &Path) {
 }
 
 pub(crate) fn open_tool(id: &str, port: &Port) -> Result<(), String> {
+    open_tool_with(id, port, None)
+}
+
+pub(crate) fn open_tool_with(id: &str, port: &Port, file: Option<&Path>) -> Result<(), String> {
     let installed = read_manifest(&port.key(), id).ok_or("Not installed.")?;
     let tool = installed.tool.ok_or("Not a tool.")?;
     if !tool.is_file() {
         return Err("The program is gone: install it again.".into());
     }
+    if id == crate::dvr_cars::TOOL {
+        crate::dvr_cars::point(port, &tool);
+    }
     let mut c = std::process::Command::new(&tool);
+    if let Some(file) = file {
+        c.arg(file);
+    }
     if let Some(dir) = tool.parent() {
         c.current_dir(dir);
     }

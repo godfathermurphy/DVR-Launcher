@@ -7,9 +7,9 @@ import { ModsView } from "@/features/library/mods-view"
 import { ReshadeTuning } from "@/features/library/reshade-tuning"
 import { useShallow } from "zustand/react/shallow"
 import { useLocale, useT } from "@/i18n"
-import { act, inTauri, openLink, pickFiles, pickFolder } from "@/lib/api"
+import { act, inTauri, openLink, pickFile, pickFiles, pickFolder } from "@/lib/api"
 import { allProjects, run, useStore } from "@/lib/store"
-import type { AutoTuneView, DvrDest, DvrFamily, DvrJob, DvrLibMod, DvrLibStep, DvrLibView, DvrManaged, DvrMenuKey, DvrModState, DvrModsView, DvrOwnMod, DvrOwnRefused, DvrOwnReview, DvrOwnUnknown, DvrOwnView, DvrPreview, DvrProgress, DvrUpdate, GraphicsFit, ReshadeLook } from "@/lib/types"
+import type { AutoTuneView, DvrCarsView, DvrDest, DvrFamily, DvrJob, DvrLibMod, DvrLibStep, DvrLibView, DvrManaged, DvrMenuKey, DvrModState, DvrModsView, DvrOwnCar, DvrOwnMod, DvrOwnRefused, DvrOwnReview, DvrOwnUnknown, DvrOwnView, DvrPreview, DvrProgress, DvrUpdate, GraphicsFit, ReshadeLook } from "@/lib/types"
 import { BeautyButton } from "./best-settings"
 import { BrandMark, GitHubMark, isGitHub } from "./brands"
 import { cn } from "@/lib/utils"
@@ -19,7 +19,7 @@ import type { CatalogMod } from "./catalog-types"
 import { ModPage } from "./mod-page"
 
 type Tab = "installed" | "arabic" | "menus" | "graphics" | "story" | "cars" | "tools" | "online" | "manager" | "library"
-type DescKey = "enmaArabic" | "tetn5" | "muarrab" | "kerosene" | "menyoo" | "worldsmith" | "achievements" | "larpTrainer" | "hdrLarp" | "controllerIcons" | "protagonistSwap" | "modmee" | "viceEmotes" | "openInteriors" | "vise" | "mfgUnlocker" | "sixm" | "coop4" | "viceLink" | "keroseneMulti" | "viceGarage" | "persistentCars" | "vehicleCare" | "vehicleUnlock" | "realGarages" | "viStance" | "drivingOverhaul" | "villainFps" | "gta6Wheel" | "wheelBridge" | "safeExit" | "leonidaMap"
+type DescKey = "enmaArabic" | "tetn5" | "muarrab" | "kerosene" | "menyoo" | "worldsmith" | "achievements" | "larpTrainer" | "hdrLarp" | "controllerIcons" | "protagonistSwap" | "modmee" | "viceEmotes" | "openInteriors" | "vise" | "mfgUnlocker" | "sixm" | "coop4" | "viceLink" | "keroseneMulti" | "viceGarage" | "persistentCars" | "vehicleCare" | "vehicleUnlock" | "realGarages" | "viStance" | "drivingOverhaul" | "villainFps" | "gta6Wheel" | "wheelBridge" | "safeExit" | "leonidaMap" | "czft" | "vehiclePack"
 
 interface Mod {
   id: DescKey
@@ -33,6 +33,7 @@ interface Mod {
   status?: "works" | "alpha" | "beta" | "onePc"
   recipe?: string
   generic?: boolean
+  vm6?: { owner: string; slug: string }
 }
 
 const gh = (repo: string) => `https://github.com/${repo}`
@@ -54,6 +55,8 @@ const MODS: Mod[] = [
   { id: "modmee", tab: "story", repo: "Modmee/modmee-character-editor", url: gh("Modmee/modmee-character-editor"), by: "Modmee", licence: "GPL-3.0", stars: 47, features: 3 },
   { id: "openInteriors", tab: "story", repo: "AvixWinner/open-all-interiors", url: gh("AvixWinner/open-all-interiors"), by: "AvixWinner", licence: "GPL-3.0", stars: 16, features: 2, generic: true },
   { id: "leonidaMap", tab: "story", repo: "dimouch-design/Leonida-Map-Tracker", url: gh("dimouch-design/Leonida-Map-Tracker"), by: "dimouch-design", licence: "MIT", stars: 25 },
+  { id: "czft", tab: "cars", repo: "Lqpv/Czft", url: gh("Lqpv/Czft"), by: "Lqpv", licence: "Custom", stars: 1 },
+  { id: "vehiclePack", tab: "cars", url: "https://vicemods6.com/mods/opensource/ultimate-vehicle-pack", by: "OpenSource", licence: "Custom", stars: null, status: "alpha", vm6: { owner: "vicemods", slug: "ultimate-vehicle-pack" } },
   { id: "viceGarage", tab: "cars", url: "https://github.com/0x000NULL/vicehook/tree/main/examples/garage", by: "0x000NULL", licence: "MIT", stars: null },
   { id: "persistentCars", tab: "cars", repo: "affifuddin-hazam/persistent-cars", url: gh("affifuddin-hazam/persistent-cars"), by: "affifuddin-hazam", licence: "GPL-3.0", stars: 6 },
   { id: "vehicleCare", tab: "cars", repo: "StuartVoid/vehicle-care", url: gh("StuartVoid/vehicle-care"), by: "StuartVoid", licence: "GPL-3.0", stars: 1 },
@@ -973,7 +976,7 @@ function ModCard({ m, i, state, repo, refresh }: { m: Mod; i: number; state: Dvr
       className="group relative flex flex-col rounded-2xl bg-white/[0.035] p-4 transition hover:bg-white/[0.055]"
     >
       <div className="relative flex items-start gap-3">
-        <Avatar owner={owner} />
+        {m.vm6 ? <div className="grid size-11 place-items-center rounded-xl bg-[var(--dvr-accent-soft)]"><Car className="size-5 text-[var(--dvr-accent-text)]" /></div> : <Avatar owner={owner} />}
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
             <h3 className="truncate font-display text-[16px] font-bold rtl:text-right" dir="ltr">{t(`dvr.modsHub.names.${m.id}`)}</h3>
@@ -1003,8 +1006,11 @@ function ModCard({ m, i, state, repo, refresh }: { m: Mod; i: number; state: Dvr
           <>
             <InstallBar m={m} state={state} repo={repo} latest={release?.tag ?? null} refresh={refresh} />
             {m.id === "enmaArabic" && state.installed && <ArabicPanel state={state} repo={repo} refresh={refresh} />}
+            {m.id === "czft" && <CzftPanel state={state} repo={repo} />}
             {fit && fit.fit !== "no" && state.installed && played && <BeautyButton p={played} small className="mt-2 w-full justify-center" />}
           </>
+        ) : m.vm6 ? (
+          <PackPanel m={m} />
         ) : m.generic ? (
           <GenericCard m={m} />
         ) : (
@@ -1021,6 +1027,145 @@ function GenericCard({ m }: { m: Mod }) {
   const lib = useLibrary()
   const card: CatalogMod = { id: m.id, name: m.id, summary: "", category: "", kind: "mod", version: null, license: m.licence, repo: m.url, trust: "C", checked: false }
   return <LibraryAction m={card} state={lib.view?.mods.find((s) => s.id === libraryId(m.url))} repo={lib.repo} refresh={lib.refresh} />
+}
+
+const CAR_ERRORS = ["running", "nocar", "locked", "nomodel", "notinstalled", "waiting"] as const
+
+function carError(t: ReturnType<typeof useT>, error: string) {
+  return (CAR_ERRORS as readonly string[]).includes(error) ? t(`dvr.modsHub.cars.err.${error as (typeof CAR_ERRORS)[number]}`) : errorText(t, error)
+}
+
+function Said({ said }: { said: { ok: boolean; text: string } | null }) {
+  if (!said) return null
+  return (
+    <p role="status" className={cn("text-[12px]", said.ok ? "text-[#7ee6bf]" : "text-[#ff9aa4]")} dir="auto">
+      {said.text}
+    </p>
+  )
+}
+
+function CzftPanel({ state, repo }: { state: DvrModState; repo: string | null }) {
+  const t = useT()
+  const [cars, setCars] = useState<DvrCarsView | null>(null)
+  const [said, setSaid] = useState<{ ok: boolean; text: string } | null>(null)
+  const [busy, setBusy] = useState<string | null>(null)
+  const ready = !!state.installed && state.installed.tag !== "found"
+  const load = useCallback(() => {
+    if (!repo) return
+    void act<DvrCarsView>({ type: "dvr_cars", repo })
+      .then(setCars)
+      .catch(() => setCars(null))
+  }, [repo])
+  useEffect(() => {
+    load()
+    window.addEventListener("focus", load)
+    return () => window.removeEventListener("focus", load)
+  }, [load])
+  const pick = async () => {
+    if (!repo) return
+    const path = await pickFile(t("dvr.modsHub.cars.pickTitle"), [{ name: t("dvr.modsHub.cars.pickKinds"), extensions: ["glb", "gltf", "obj", "yft", "rpf"] }])
+    if (!path) return
+    setSaid(null)
+    void act({ type: "dvr_czft_open", repo, path })
+      .then(() => setSaid({ ok: true, text: t("dvr.modsHub.cars.opened") }))
+      .catch((error) => setSaid({ ok: false, text: carError(t, String(error)) }))
+  }
+  const restore = (car: string) => {
+    if (!repo) return
+    setBusy(car)
+    setSaid(null)
+    void act<DvrCarsView>({ type: "dvr_car_restore", repo, car })
+      .then((view) => {
+        setCars(view)
+        setSaid({ ok: true, text: t("dvr.modsHub.cars.restored", { car }) })
+      })
+      .catch((error) => setSaid({ ok: false, text: carError(t, String(error)) }))
+      .finally(() => setBusy(null))
+  }
+  const list = cars?.cars ?? []
+  return (
+    <div className="mt-3 space-y-2.5 rounded-xl bg-black/25 p-3 text-[12.5px] text-fg-2">
+      <p className="flex items-start gap-1.5 rounded-lg bg-[#ff6b7a]/10 px-2.5 py-2 leading-relaxed text-[#ffb3bb]"><CircleAlert className="mt-0.5 size-3.5 shrink-0" /><span>{t("dvr.modsHub.cars.archive")}</span></p>
+      <p className="text-[12px] text-fg-3">{t("dvr.modsHub.cars.smartscreen")}</p>
+      {ready && (
+        <>
+          <p className="leading-relaxed">{t("dvr.modsHub.cars.how")}</p>
+          <button type="button" disabled={!repo} onClick={() => void pick()} className="flex h-9 w-full items-center justify-center gap-2 rounded-lg border border-white/10 text-[12.5px] text-fg-2 hover:bg-white/[0.06] disabled:opacity-40">
+            <FolderOpen className="size-4" />
+            {t("dvr.modsHub.cars.pick")}
+          </button>
+        </>
+      )}
+      <Said said={said} />
+      {(ready || list.length > 0) && cars && (
+        <div className="space-y-1.5 border-t border-white/[0.07] pt-2.5">
+          <p className="font-semibold text-fg">{t("dvr.modsHub.cars.swapped")}</p>
+          {list.length === 0 ? (
+            <p className="text-fg-4">{t("dvr.modsHub.cars.none")}</p>
+          ) : (
+            <ul className="space-y-1">
+              {list.map((c) => (
+                <li key={c.car} className="flex flex-wrap items-center gap-2 rounded-lg bg-white/[0.03] px-2.5 py-1.5">
+                  <bdi className="min-w-0 flex-1 truncate font-medium text-fg" dir="ltr">{c.car}</bdi>
+                  <span className="shrink-0 tabular-nums text-[11.5px] text-fg-4">
+                    {sizeText(c.size)}
+                    {c.pictures && ` · ${t("dvr.modsHub.cars.pictures")}`}
+                  </span>
+                  <button type="button" disabled={cars.running || c.inside || busy !== null} onClick={() => restore(c.car)} title={t("dvr.modsHub.cars.restoreHint")} className="flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-white/10 px-2.5 text-[12px] text-fg-2 hover:bg-white/[0.06] disabled:opacity-40">
+                    {busy === c.car ? <Loader2 className="size-3.5 animate-spin" /> : <Undo2 className="size-3.5" />}
+                    {t("dvr.modsHub.cars.restore")}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {list.length > 0 && <p className="text-[11.5px] text-fg-4">{cars.running ? t("dvr.modsHub.cars.running") : t("dvr.modsHub.cars.restoreHint")}</p>}
+          {cars.inside.length > 0 && <p className="text-[12px] text-[#f6cf7f]" dir="auto">{t("dvr.modsHub.cars.inside", { cars: cars.inside.join(", ") })}</p>}
+        </div>
+      )}
+    </div>
+  )
+}
+
+function PackPanel({ m }: { m: Mod }) {
+  const t = useT()
+  const windows = useStore((s) => s.snap?.brand.platform === "windows")
+  const [said, setSaid] = useState<string | null>(null)
+  const vm6 = m.vm6
+  if (!vm6) return null
+  const go = () => {
+    setSaid(null)
+    void act<"sent" | "installing" | "missing">({ type: "vice_mods_install_mod", owner: vm6.owner, slug: vm6.slug })
+      .then((answer) => {
+        if (answer === "missing") {
+          openLink(VM6_DOWNLOAD)
+          openLink(m.url)
+        }
+        setSaid(answer === "sent" ? t("dvr.modsHub.lib.vm6Sent") : answer === "installing" ? t("dvr.modsHub.lib.vm6Installing") : t("dvr.modsHub.lib.vm6Missing"))
+      })
+      .catch((error) => setSaid(String(error)))
+  }
+  return (
+    <div className="space-y-2">
+      <p className="rounded-lg bg-[#f2b33d]/10 px-2.5 py-1.5 text-[12px] leading-relaxed text-[#f6cf7f]">{t("dvr.modsHub.cars.packWarn")}</p>
+      <div className="flex gap-2">
+        <button type="button" disabled={!windows} onClick={go} className="dvr-primary flex h-10 flex-1 items-center justify-center gap-2 rounded-xl text-[13.5px] font-semibold disabled:opacity-40">
+          <Download className="size-4" />
+          {t("dvr.modsHub.cars.packOpen")}
+        </button>
+        <button type="button" onClick={() => openLink(m.url)} title={t("dvr.modsHub.cars.packPage")} aria-label={t("dvr.modsHub.cars.packPage")} className="grid size-10 place-items-center rounded-xl border border-white/10 text-fg-2 hover:bg-white/[0.06]">
+          <ExternalLink className="size-4" />
+        </button>
+      </div>
+      <p className="text-[11.5px] leading-relaxed text-fg-4">{t("dvr.modsHub.cars.packHint")}</p>
+      {!windows && <p className="text-[11.5px] text-fg-4">{t("dvr.modsHub.reason.windows")}</p>}
+      {said && (
+        <p role="status" className="text-[11.5px] text-fg-3" dir="auto">
+          {said}
+        </p>
+      )}
+    </div>
+  )
 }
 
 function ManagedChip({ mod, repo, refresh }: { mod: DvrManaged["mods"][number]; repo: string | null; refresh: () => Promise<void> }) {
@@ -1374,6 +1519,75 @@ function OwnUnknownPanel({ unknown, onClose }: { unknown: DvrOwnUnknown; onClose
   )
 }
 
+const openCarWhenReady = new Set<string>()
+
+function OwnCarPanel({ car, repo, onClose }: { car: DvrOwnCar; repo: string; onClose: () => void }) {
+  const t = useT()
+  const { view, refresh } = useInstallView()
+  const czft = view?.mods.find((s) => s.id === "czft")
+  const ready = !!czft?.installed && czft.installed.tag !== "found"
+  const busy = czft?.job?.state === "running"
+  const failed = czft?.job?.state === "failed" ? czft.job.error : null
+  const [said, setSaid] = useState<{ ok: boolean; text: string } | null>(null)
+  const open = useCallback(
+    (at: number) => {
+      setSaid(null)
+      void act({ type: "dvr_czft_open", repo, at })
+        .then(() => setSaid({ ok: true, text: t("dvr.modsHub.cars.opened") }))
+        .catch((error) => setSaid({ ok: false, text: carError(t, String(error)) }))
+    },
+    [repo, t],
+  )
+  useEffect(() => {
+    if (!ready || busy || !openCarWhenReady.has(repo)) return
+    openCarWhenReady.delete(repo)
+    if (car.models.length === 1) open(0)
+  }, [ready, busy, repo, car.models.length, open])
+  const install = () => {
+    openCarWhenReady.add(repo)
+    void run({ type: "dvr_mod_run", id: "czft", repo }).then(() => refresh())
+  }
+  return (
+    <div className="mt-3 space-y-2.5 rounded-xl border border-[var(--dvr-accent-line)] bg-black/25 p-3.5 text-[12.5px] text-fg-2">
+      <p className="flex items-center gap-1.5 text-[14px] font-semibold text-fg"><Car className="size-4 shrink-0 text-[var(--dvr-accent-text)]" /><span>{t("dvr.modsHub.cars.dropTitle", { name: car.name })}</span></p>
+      <p className="leading-relaxed">{t("dvr.modsHub.cars.dropLead")}</p>
+      {car.models.length > 0 && (
+        <ul className="max-h-72 space-y-1 overflow-auto pe-1">
+          {car.models.map((model, i) => (
+            <li key={`${i}:${model.name}`} className="flex flex-wrap items-center gap-2 rounded-lg bg-white/[0.03] px-2.5 py-1.5">
+              <span className={cn(CHIP, "shrink-0")}>{t(`dvr.modsHub.cars.kind.${model.kind}`)}</span>
+              <bdi className="min-w-0 flex-1 truncate text-fg" dir="ltr" title={model.name}>{model.name}</bdi>
+              {model.pictures !== null && <span className={cn("text-[11.5px]", model.pictures ? "text-[#7ee6bf]" : "text-[#f6cf7f]")}>{model.pictures ? t("dvr.modsHub.cars.dropPictures") : t("dvr.modsHub.cars.dropNoPictures")}</span>}
+              {ready && (
+                <button type="button" onClick={() => open(i)} className="dvr-primary flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-3 text-[12px] font-semibold">
+                  <Play className="size-3.5" />
+                  {t("dvr.modsHub.cars.dropOpen")}
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {car.export.length > 0 && <p className="leading-relaxed text-[#f6cf7f]">{t("dvr.modsHub.cars.dropExport", { names: car.export.join(", ") })}</p>}
+      {car.models.length > 0 && !ready && (czft && !czft.fits ? (
+        <p className="text-[#f6cf7f]">{t("dvr.modsHub.cars.dropFamily")}</p>
+      ) : busy ? (
+        <ProgressLine p={czft?.progress} />
+      ) : (
+        <button type="button" disabled={!czft} onClick={install} className="dvr-primary flex h-9 w-full items-center justify-center gap-2 rounded-lg text-[13px] font-semibold disabled:opacity-40">
+          <Download className="size-4" />
+          {t("dvr.modsHub.cars.dropInstall")}
+        </button>
+      ))}
+      {failed && !busy && <p className="text-[#ff9aa4]" dir="auto">{errorText(t, failed)}</p>}
+      <Said said={said} />
+      {car.models.length > 0 && <p className="text-[12px] leading-relaxed text-[#ffb3bb]">{t("dvr.modsHub.cars.archive")}</p>}
+      {car.models.length > 0 && <p className="text-[11.5px] text-fg-4">{t("dvr.modsHub.cars.smartscreen")}</p>}
+      <button type="button" onClick={onClose} className="h-9 rounded-lg border border-white/10 px-3 text-[13px] text-fg-2 hover:text-fg">{t("dvr.modsHub.own.close")}</button>
+    </div>
+  )
+}
+
 function OwnPanel() {
   const t = useT()
   const { view, repo } = useOwnView()
@@ -1447,6 +1661,8 @@ function OwnPanel() {
         <OwnReviewPanel key={`${state.review.id}:${state.review.tag}:${state.review.scan_error ?? ""}`} review={state.review} repo={repo} onClose={close} />
       ) : state?.state === "unknown" ? (
         <OwnUnknownPanel unknown={state.unknown} onClose={close} />
+      ) : state?.state === "car" ? (
+        <OwnCarPanel key={state.car.name} car={state.car} repo={repo} onClose={close} />
       ) : (
         <>
           {state?.state === "failed" && (
@@ -1470,6 +1686,7 @@ function OwnPanel() {
               <div className="min-w-[200px] flex-1">
                 <p className="text-[13.5px] font-semibold text-fg">{over ? t("dvr.modsHub.own.dropNow") : t("dvr.modsHub.own.drop")}</p>
                 <p className="mt-0.5 text-[12px] text-fg-4">{t("dvr.modsHub.own.kinds")}</p>
+                <p className="mt-0.5 text-[12px] text-fg-4">{t("dvr.modsHub.own.cars")}</p>
               </div>
               <div className="flex flex-wrap gap-2">
                 <button type="button" onClick={() => void chooseFiles()} className="flex h-9 items-center gap-1.5 rounded-lg border border-white/10 px-3 text-[12.5px] text-fg-2 hover:bg-white/[0.06]"><Files className="size-4" />{t("dvr.modsHub.own.files")}</button>

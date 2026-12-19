@@ -186,6 +186,20 @@ pub(crate) enum Action {
         id: String,
         repo: String,
     },
+    DvrCzftOpen {
+        repo: String,
+        #[serde(default)]
+        at: Option<usize>,
+        #[serde(default)]
+        path: Option<String>,
+    },
+    DvrCars {
+        repo: String,
+    },
+    DvrCarRestore {
+        repo: String,
+        car: String,
+    },
     DvrLibrary {
         repo: Option<String>,
     },
@@ -1512,6 +1526,34 @@ impl App {
                 }
                 crate::dvr_mod_install::open_tool(&id, &port)?;
                 Value::Null
+            }
+            Action::DvrCzftOpen { repo, at, path } => {
+                let port = self
+                    .dvr_port(&repo)?
+                    .ok_or_else(|| "This port does not load mods.".to_string())?;
+                let file = match (at, path.filter(|p| !p.trim().is_empty())) {
+                    (Some(at), _) => {
+                        Some(crate::dvr_mod_own::car_model(&port, at).ok_or("waiting")?)
+                    }
+                    (None, Some(path)) => Some(PathBuf::from(path.trim())),
+                    (None, None) => None,
+                };
+                crate::dvr_cars::open(&port, file.as_deref())?;
+                Value::Null
+            }
+            Action::DvrCars { repo } => {
+                let port = self
+                    .dvr_port(&repo)?
+                    .ok_or_else(|| "This port does not load mods.".to_string())?;
+                let running = self.cars_in_use(&repo, &port);
+                json!(crate::dvr_cars::view(&port, running))
+            }
+            Action::DvrCarRestore { repo, car } => {
+                let port = self
+                    .dvr_port(&repo)?
+                    .ok_or_else(|| "This port does not load mods.".to_string())?;
+                let running = self.cars_in_use(&repo, &port);
+                json!(crate::dvr_cars::restore(&port, &car, running)?)
             }
             Action::PortSettings { repo } => match self.port_own(&repo)? {
                 Some(own) => {
@@ -2983,6 +3025,13 @@ impl App {
         saves::active_data(&project_data(&p.repo))
             .map(|data| data.join(crate::larp_settings::FILE))
             .map_err(|error| msg!("Could not find the game's settings: {error}"))
+    }
+
+    fn cars_in_use(&self, repo: &str, port: &crate::dvr_mod_install::Port) -> bool {
+        self.larp_game_running(repo)
+            || std::iter::once(port.exe_dir())
+                .chain(port.dir(crate::dvr_mod_recipes::Dest::Root))
+                .any(|dir| crate::platform::programs_running_under(&dir))
     }
 
     pub(super) fn larp_game_running(&self, repo: &str) -> bool {

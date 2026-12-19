@@ -1,3 +1,4 @@
+use crate::dvr_cars::CarDrop;
 use crate::dvr_mod_engine::{self as engine, Step};
 use crate::dvr_mod_install::{
     self as inst, read_manifest, save, store, Asset, Family, Installed, Port, Release,
@@ -133,6 +134,7 @@ pub(crate) enum State {
     Running,
     Review { review: Box<Review> },
     Unknown { unknown: Unknown },
+    Car { car: CarDrop },
     Failed { error: String, names: Vec<String> },
     Done { id: String, name: String },
 }
@@ -236,6 +238,7 @@ struct Pending {
 enum Found {
     Review(Box<Pending>),
     Unknown(Unknown),
+    Car(CarDrop),
 }
 
 enum Stop {
@@ -1108,6 +1111,9 @@ fn inspect(port: &Port, ask: &Ask, key: &str) -> Result<Found, Failure> {
         entries,
         payload,
     } = gathered;
+    if meta.is_none() && crate::dvr_cars::looks_like_car(entries.iter().map(|e| e.name.as_str())) {
+        return cars_of(&port_key, &name, &entries, payload).map(Found::Car);
+    }
     let mut reader = Reader::open(payload)?;
     let planned = plan(&entries, port.family, &mut |n| reader.text(n, MAX_PRESET));
     let planned = match planned {
@@ -1235,6 +1241,48 @@ fn inspect(port: &Port, ask: &Ask, key: &str) -> Result<Found, Failure> {
     })))
 }
 
+fn cars_of(
+    port_key: &str,
+    name: &str,
+    entries: &[Entry],
+    payload: Payload,
+) -> Result<CarDrop, Failure> {
+    let files: Vec<(String, PathBuf)> = match payload {
+        Payload::Disk(disk) => disk.into_iter().collect(),
+        Payload::Zip(path) => {
+            let root = own_dir(port_key).join("cars");
+            let _ = fs::remove_dir_all(&root);
+            let dir = root.join(now().to_string());
+            let mut reader = Reader::open(Payload::Zip(path))?;
+            let mut left = MAX_TOTAL;
+            let mut out = Vec::new();
+            for e in entries {
+                let clean =
+                    route::safe(&e.name).ok_or_else(|| Failure::named("unsafe", &*e.name))?;
+                if route::junk(&clean) || refusal(&clean).is_some() {
+                    continue;
+                }
+                let rel =
+                    inst::safe_rel(&clean).ok_or_else(|| Failure::named("unsafe", &*clean))?;
+                let to = dir.join(rel);
+                reader
+                    .copy(&e.name, &to, &mut left)
+                    .map_err(Failure::from)?;
+                out.push((clean, to));
+            }
+            out
+        }
+    };
+    crate::dvr_cars::find(name, &files).ok_or_else(|| "nothing".into())
+}
+
+pub(crate) fn car_model(port: &Port, at: usize) -> Option<PathBuf> {
+    match STATES.lock().unwrap().get(&key_of(port)) {
+        Some(State::Car { car }) => car.models.get(at).map(|m| m.path.clone()),
+        _ => None,
+    }
+}
+
 fn clean(port_key: &str) {
     let own = own_dir(port_key);
     let _ = fs::remove_dir_all(own.join("stage"));
@@ -1268,6 +1316,10 @@ pub(crate) fn check(port: Port, ask: Ask, ctx: &Ctx) -> Result<(), String> {
             Ok(Found::Unknown(unknown)) => {
                 clean(&port_key);
                 State::Unknown { unknown }
+            }
+            Ok(Found::Car(car)) => {
+                clean(&port_key);
+                State::Car { car }
             }
             Err(f) => {
                 clean(&port_key);
@@ -2245,6 +2297,79 @@ mod tests {
             }]
         );
         assert_eq!(u.text_of.as_deref(), Some("drop3/notes.txt"));
+        let _ = fs::remove_dir_all(own_dir(&port.key()));
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn a_car_model_goes_to_czft_and_never_into_the_mods_folder() {
+        let root = scratch("cars");
+        let exe = put(root.join("Vodka").join("vodka.exe"), b"MZ");
+        let port = Port::from_program(exe).unwrap();
+        let key = key_of(&port);
+        let folder = root.join("drop").join("Adder");
+        let model = put(folder.join("adder_hi.yft"), b"yft");
+        put(folder.join("adder.yft"), b"yft");
+        put(folder.join("adder.ytd"), b"ytd");
+        put(folder.join("readme.txt"), b"hello");
+        let Found::Car(car) = inspect(&port, &Ask::Files(vec![folder.clone()]), &key).unwrap()
+        else {
+            panic!("a car model was taken as a mod")
+        };
+        assert_eq!(car.name, "Adder");
+        assert_eq!(car.models.len(), 1);
+        assert_eq!(car.models[0].name, "Adder/adder_hi.yft");
+        assert_eq!(car.models[0].pictures, Some(true));
+        assert_eq!(car.models[0].path, model);
+        assert!(!root.join("Vodka").join("mods").exists());
+
+        let blend = put(root.join("drop2").join("car.blend"), b"blend");
+        let Found::Car(car) = inspect(&port, &Ask::Files(vec![blend]), &key).unwrap() else {
+            panic!("a Blender file was taken as a mod")
+        };
+        assert!(car.models.is_empty());
+        assert_eq!(car.export, ["car.blend"]);
+
+        let archive = root.join("Banshee.zip");
+        {
+            let mut w = zip::ZipWriter::new(File::create(&archive).unwrap());
+            let o = zip::write::SimpleFileOptions::default();
+            for (name, bytes) in [
+                ("Banshee/banshee_hi.yft", &b"yft"[..]),
+                ("Banshee/banshee+hi.ytd", &b"ytd"[..]),
+                ("Banshee/Setup.exe", &b"MZ"[..]),
+            ] {
+                w.start_file(name, o).unwrap();
+                w.write_all(bytes).unwrap();
+            }
+            w.finish().unwrap();
+        }
+        let Found::Car(car) = inspect(&port, &Ask::Files(vec![archive]), &key).unwrap() else {
+            panic!("a zipped car was taken as a mod")
+        };
+        let unpacked = &car.models[0].path;
+        assert!(unpacked.starts_with(own_dir(&port.key()).join("cars")));
+        assert_eq!(fs::read(unpacked).unwrap(), b"yft");
+        assert_eq!(car.models[0].pictures, Some(true));
+        assert!(!unpacked.with_file_name("Setup.exe").exists());
+
+        assert_eq!(car_model(&port, 0), None);
+        STATES
+            .lock()
+            .unwrap()
+            .insert(key.clone(), State::Car { car: car.clone() });
+        assert_eq!(car_model(&port, 0).as_ref(), Some(unpacked));
+        assert_eq!(car_model(&port, 1), None);
+        cancel(&port);
+        assert_eq!(car_model(&port, 0), None);
+
+        let mixed = root.join("drop3");
+        put(mixed.join("Tuner.asi"), b"MZ");
+        put(mixed.join("tuner.glb"), b"glb");
+        assert!(matches!(
+            inspect(&port, &Ask::Files(vec![mixed]), &key).unwrap(),
+            Found::Review(_)
+        ));
         let _ = fs::remove_dir_all(own_dir(&port.key()));
         let _ = fs::remove_dir_all(&root);
     }

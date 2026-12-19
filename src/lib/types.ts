@@ -1256,10 +1256,37 @@ export interface DvrOwnUnknown {
   text: string | null
 }
 
+export interface DvrOwnCarModel {
+  name: string
+  kind: "yft" | "rpf" | "glb" | "gltf" | "obj"
+  pictures: boolean | null
+}
+
+export interface DvrOwnCar {
+  name: string
+  models: DvrOwnCarModel[]
+  export: string[]
+}
+
+export interface DvrSwappedCar {
+  car: string
+  files: number
+  size: number
+  pictures: boolean
+  inside: boolean
+}
+
+export interface DvrCarsView {
+  cars: DvrSwappedCar[]
+  inside: string[]
+  running: boolean
+}
+
 export type DvrOwnState =
   | { state: "running" }
   | { state: "review"; review: DvrOwnReview }
   | { state: "unknown"; unknown: DvrOwnUnknown }
+  | { state: "car"; car: DvrOwnCar }
   | { state: "failed"; error: string; names: string[] }
   | { state: "done"; id: string; name: string }
 
@@ -1448,6 +1475,9 @@ export type Action =
   | { type: "dvr_mod_run"; id: string; repo: string; remove?: boolean }
   | { type: "dvr_managed_remove"; repo: string | null; path: string }
   | { type: "dvr_mod_open"; id: string; repo: string }
+  | { type: "dvr_czft_open"; repo: string; at?: number | null; path?: string | null }
+  | { type: "dvr_cars"; repo: string }
+  | { type: "dvr_car_restore"; repo: string; car: string }
   | { type: "dvr_library"; repo: string | null }
   | { type: "dvr_lib_run"; repo: string; source: string; step: DvrLibStep; direct?: DvrDirect | null; needs?: string | null; deps?: string[] }
   | { type: "dvr_mod_updates"; repo: string; force?: boolean }
