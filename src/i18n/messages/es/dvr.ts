@@ -2009,4 +2009,70 @@ export default {
     },
     logLeftOut: "Líneas omitidas aquí: {count}. El inicio de la sesión está arriba y las líneas más nuevas abajo.",
   },
+  frames: {
+    title: "Qué bajó tus FPS",
+    lead: "De tu última sesión. Nada cambia solo: Aplicar la solución lo deja para tu próximo inicio nada más, y Deshacer lo devuelve.",
+    cause: {
+      frame_generation: {
+        what: "Generación de fotogramas {times} con un límite de {cap} fps: el juego dibuja solo {real} fotogramas reales por segundo y adivina el resto. Por debajo de 40 fotogramas reales la imagen da tirones y responde con retraso.",
+        whatNoCap: "Generación de fotogramas {times} con solo {real} fotogramas reales por segundo: el resto se adivina. Por debajo de 40 fotogramas reales la imagen da tirones y responde con retraso.",
+        fix: "Desactiva la generación de fotogramas, o usa 2x con un límite de 120.",
+      },
+      card_memory: {
+        whatBoth: "La memoria de la tarjeta se llenó: llegó al {peak} y el juego superó su parte {over} veces.",
+        whatPeak: "La memoria de la tarjeta se llenó: llegó al {peak}.",
+        whatOver: "El juego superó su parte de la memoria de la tarjeta {over} veces.",
+        fix: "Baja el detalle de texturas. En tarjetas de 10 GB o menos, desactiva también Neural Rendering y Ray Reconstruction.",
+      },
+      frame_warp: {
+        what: "Frame Warp está activado con generación de fotogramas y solo {real} fotogramas reales: tiene muy poco con qué trabajar, así que la imagen tiembla y se emborrona en los bordes.",
+        fix: "Desactiva Frame Warp, o déjalo para jugar sin generación de fotogramas con FPS altos.",
+      },
+      neural_rendering: {
+        what: "Neural Rendering está activado en una tarjeta con {gb} GB de memoria: cuesta fotogramas y llena la memoria de la tarjeta.",
+        fix: "Desactiva Neural Rendering en esta tarjeta.",
+      },
+      shaders: {
+        what: "{count} fotogramas esperaron un shader que el juego creaba por primera vez: cada espera es un breve parón.",
+        fix: "Sigue jugando: la caché de shaders se llena y estas esperas bajan en cada sesión. Tras una actualización del port, deja que DVR prepare los shaders antes de jugar.",
+      },
+      settings_moved: {
+        what: "Los ajustes del juego cambiaron durante la sesión, así que sus números mezclan dos configuraciones.",
+        fix: "Juega una sesión completa con los mismos ajustes para ver qué da cada configuración.",
+      },
+      unclear: {
+        what: "No hay una causa clara en los números de esta sesión ({fps}, 1% bajo {low}).",
+        whatFps: "No hay una causa clara en los números de esta sesión ({fps}).",
+        whatNone: "No hay una causa clara en los números de esta sesión.",
+        fix: "Puede ser la zona donde jugaste, un mod o algo fuera del juego. El control de FPS compara tus sesiones y puede probar tus mods.",
+      },
+    },
+    setting: {
+      frame_generation: "generación de fotogramas",
+      frame_rate: "límite de FPS",
+      frame_warp: "Frame Warp",
+      neural_rendering: "Neural Rendering",
+      ray_reconstruction: "Ray Reconstruction",
+      texture_detail: "detalle de texturas",
+    },
+    value: {
+      off: "desactivado",
+      on: "activado",
+      oneDown: "un nivel menos",
+      twoDown: "dos niveles menos",
+      default: "el valor del juego",
+    },
+    set: "{setting} en {value}",
+    changes: "Pone {list}.",
+    apply: "Aplicar la solución",
+    applied: "Listo para tu próximo inicio: {list}.",
+    undo: "Deshacer",
+    closeGame: "Cierra el juego primero.",
+    hide: "Ocultar",
+    refused: {
+      playing: "Cierra el juego primero: los ajustes solo cambian antes de un inicio.",
+      gone: "La solución de esta sesión ya no está. Juega de nuevo para un nuevo control.",
+      refused: "El juego no aceptó el ajuste: {detail}",
+    },
+  },
 }

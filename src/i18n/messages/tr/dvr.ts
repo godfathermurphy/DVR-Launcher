@@ -2009,4 +2009,70 @@ export default {
     },
     logLeftOut: "Burada atlanan satırlar: {count}. Oturumun başı yukarıda, en yeni satırlar aşağıda.",
   },
+  frames: {
+    title: "FPS'ini ne düşürdü",
+    lead: "Son oturumundan. Hiçbir şey kendiliğinden değişmez: Çözümü uygula bunu yalnızca bir sonraki başlatma için ayarlar, Geri al eski haline döndürür.",
+    cause: {
+      frame_generation: {
+        what: "{cap} fps sınırıyla {times} kare oluşturma: oyun saniyede yalnızca {real} gerçek kare çiziyor, gerisini tahmin ediyor. 40 gerçek karenin altında görüntü takılır ve gecikir.",
+        whatNoCap: "Saniyede yalnızca {real} gerçek kareyle {times} kare oluşturma: gerisi tahmin. 40 gerçek karenin altında görüntü takılır ve gecikir.",
+        fix: "Kare oluşturmayı kapat ya da 120 sınırıyla 2x kullan.",
+      },
+      card_memory: {
+        whatBoth: "Kartın belleği doldu: {peak} seviyesine ulaştı ve oyun payını {over} kez aştı.",
+        whatPeak: "Kartın belleği doldu: {peak} seviyesine ulaştı.",
+        whatOver: "Oyun kart belleğindeki payını {over} kez aştı.",
+        fix: "Doku ayrıntısını düşür. 10 GB veya daha az bellekli kartlarda Neural Rendering ve Ray Reconstruction'ı da kapat.",
+      },
+      frame_warp: {
+        what: "Frame Warp, kare oluşturmayla ve yalnızca {real} gerçek kareyle açık: üzerinde çalışacağı kare çok az, bu yüzden görüntü titrer ve kenarlarda bulanıklaşır.",
+        fix: "Frame Warp'ı kapat ya da yalnızca kare oluşturma olmadan, yüksek FPS'te kullan.",
+      },
+      neural_rendering: {
+        what: "Neural Rendering {gb} GB bellekli bir kartta açık: kare götürür ve kartın belleğini doldurur.",
+        fix: "Bu kartta Neural Rendering'i kapat.",
+      },
+      shaders: {
+        what: "{count} kare, oyunun ilk kez oluşturduğu bir shader'ı bekledi: her bekleme kısa bir donmadır.",
+        fix: "Oynamaya devam et: shader önbelleği doldukça bu beklemeler her oturumda azalır. Port güncellemesinden sonra DVR'nin shader'ları oyundan önce hazırlamasına izin ver.",
+      },
+      settings_moved: {
+        what: "Oyun ayarları oturum sırasında değişti, bu yüzden sayıları iki ayarı karıştırıyor.",
+        fix: "Her ayarın ne verdiğini görmek için aynı ayarlarla tam bir oturum oyna.",
+      },
+      unclear: {
+        what: "Bu oturumun sayılarında belirgin bir sebep yok ({fps}, %1 low {low}).",
+        whatFps: "Bu oturumun sayılarında belirgin bir sebep yok ({fps}).",
+        whatNone: "Bu oturumun sayılarında belirgin bir sebep yok.",
+        fix: "Oynadığın bölge, bir mod ya da oyun dışında bir şey olabilir. FPS kontrolü oturumlarını karşılaştırır ve modlarını test edebilir.",
+      },
+    },
+    setting: {
+      frame_generation: "kare oluşturma",
+      frame_rate: "FPS sınırı",
+      frame_warp: "Frame Warp",
+      neural_rendering: "Neural Rendering",
+      ray_reconstruction: "Ray Reconstruction",
+      texture_detail: "doku ayrıntısı",
+    },
+    value: {
+      off: "kapalı",
+      on: "açık",
+      oneDown: "bir seviye düşük",
+      twoDown: "iki seviye düşük",
+      default: "oyunun varsayılanı",
+    },
+    set: "{setting}: {value}",
+    changes: "Ayarlar: {list}.",
+    apply: "Çözümü uygula",
+    applied: "Bir sonraki başlatma için ayarlandı: {list}.",
+    undo: "Geri al",
+    closeGame: "Önce oyunu kapat.",
+    hide: "Gizle",
+    refused: {
+      playing: "Önce oyunu kapat: ayarlar yalnızca başlatmadan önce değişir.",
+      gone: "Bu oturumun çözümü artık yok. Yeni bir kontrol için yeniden oyna.",
+      refused: "Oyun ayarı kabul etmedi: {detail}",
+    },
+  },
 }

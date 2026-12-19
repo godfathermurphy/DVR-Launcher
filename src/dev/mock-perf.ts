@@ -1,10 +1,56 @@
-import type { PerfAnswer, PerfMod, PerfSession, PerfStep, PerfTestView, PerfView } from "@/lib/types"
+import type { FrameCauseKind, FrameFixAnswer, PerfAnswer, PerfFrames, PerfMod, PerfSession, PerfStep, PerfTestView, PerfView } from "@/lib/types"
 
 const day = 1_766_000_000
 const vise: PerfMod = { id: "vise", name: "vise", version: "v0.6.2", kind: "dvr", on: true }
 const hook: PerfMod = { id: "vicehook", name: "vicehook", version: "v0.11.0", kind: "dvr", on: true }
 const menu: PerfMod = { id: "file:vicemenu.asi", name: "ViceMenu.asi", version: "6c1f0e2a9b3d", kind: "file", on: true }
 const kerosene: PerfMod = { id: "file:kerosene.asi", name: "Kerosene.asi", version: "a41b77c0d9e5", kind: "file", on: true }
+
+const frames: PerfFrames = {
+  facts: {
+    fps: 20.9,
+    low: 8.8,
+    minutes: 9,
+    generation: 3,
+    cap: 60,
+    cap_in_file: true,
+    caps: [20, 30, 40, 60, 120],
+    frame_warp: true,
+    neural: true,
+    ray_reconstruction: true,
+    textures: "default",
+    card_gb: 8,
+    memory: 0.94,
+    over_budget: 88,
+    pressure: 1,
+    moved: false,
+    waits: 1,
+    settable: true,
+  },
+  causes: [
+    {
+      kind: "frame_generation",
+      weight: 120,
+      fix: [
+        { key: "frame_generation", to: "2x" },
+        { key: "frame_rate", to: "120" },
+      ],
+      applied: false,
+    },
+    {
+      kind: "card_memory",
+      weight: 92,
+      fix: [
+        { key: "texture_detail", to: "1 level down" },
+        { key: "neural_rendering", to: "off" },
+        { key: "ray_reconstruction", to: "off" },
+      ],
+      applied: false,
+    },
+    { kind: "frame_warp", weight: 60, fix: [{ key: "frame_warp", to: "off" }], applied: false },
+    { kind: "neural_rendering", weight: 55, fix: [{ key: "neural_rendering", to: "off" }], applied: false },
+  ],
+}
 
 const sessions: PerfSession[] = [
   {
@@ -28,6 +74,7 @@ const sessions: PerfSession[] = [
       changes: [{ id: "file:kerosene.asi", name: "Kerosene.asi", kind: "file", how: "added", from: null, to: "a41b77c0d9e5" }],
       start_like_before: true,
     },
+    frames,
   },
   {
     at: day + 6000,
@@ -107,5 +154,12 @@ export function mockPerfStep(_repo: string, step: PerfStep): PerfAnswer {
   else if (step === "stop" || step === "dismiss") test = null
   else if (step === "keep_off" && test) test = { ...test, kept_off: true }
   else if (step === "put_back") test = null
+  return { ok: true }
+}
+
+export function mockFrameFix(_repo: string, at: number, kind: FrameCauseKind, undo: boolean): FrameFixAnswer {
+  const cause = sessions.find((s) => s.at === at)?.frames?.causes.find((c) => c.kind === kind)
+  if (!cause || cause.fix.length === 0) return { ok: false, reason: "gone" }
+  cause.applied = !undo
   return { ok: true }
 }

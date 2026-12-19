@@ -58,6 +58,11 @@
 - Test it finds the mod over the next sessions, never during one: before Play DVR switches half of the suspects off through the mod engine, or parks plain files it does not manage in a folder beside mods with the move written down first, asks for about 3 minutes in the open world without mod menus, narrows down, names the mod and puts everything back. The player picks whether to keep it off. The step shows before every Play, Stop the test puts everything back, and after a crash DVR finishes the job at the next Play or start.
 - The session summary counts the frames that waited for a new shader over the whole session; the count read only the newest lines before and missed colored log lines.
 
+### What lowered your frames
+- After every session the port page shows a card under the session line that says in plain words what lowered the frames or made them stutter, most important first, each with its fix. It reads the session's numbers (median fps, 1% low, card memory peak, frames that waited for a new shader), the game's settings and what the game wrote about its card memory (vram-observed.json, only when written during that session), and the card's memory size.
+- It finds frame generation with a low cap (the real frames are the cap divided by the multiplier, so 3x with a 60 cap draws only 20 real frames; under 40 the picture stutters and lags), a full card memory or a game that went over its share many times, Frame Warp with frame generation and few real frames, Neural Rendering on a card with 8 GB or less, settings changed during the session, and shader waits. When none of these shows, it says plainly that the numbers show no clear cause.
+- Nothing changes by itself and nothing is locked. Each fix has an optional Apply the fix button that changes the game's settings for the next start only, never while the game runs, through the same path as the settings page, and Undo puts back each value the player has not changed since. Frame generation goes to 2x with a 120 cap when the port offers that cap, otherwise off. In all 13 languages.
+
 ### The start of a session stays in the log
 - DVR's log of a job keeps the first 400 lines of the session (preload, mods loading and the start of play) with the newest lines, and marks how many lines were left out between them. Paging in the Activity tab, copy and export keep the same line numbers.
 

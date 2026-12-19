@@ -2009,4 +2009,70 @@ export default {
     },
     logLeftOut: "此处省略的行数：{count}。上方是本次游戏的开头，下方是最新的行。",
   },
+  frames: {
+    title: "是什么拉低了你的帧率",
+    lead: "来自你上次的游戏。不会自动改任何东西：“应用修复”只为下次启动设置，“撤销”会改回原样。",
+    cause: {
+      frame_generation: {
+        what: "帧生成 {times}，帧率上限 {cap} fps：游戏每秒实际只画 {real} 帧，其余都是猜出来的。真实帧低于 40 时，画面会卡顿并有延迟。",
+        whatNoCap: "帧生成 {times}，每秒真实帧只有 {real}：其余都是猜出来的。真实帧低于 40 时，画面会卡顿并有延迟。",
+        fix: "关闭帧生成，或改用 2x 加 120 帧上限。",
+      },
+      card_memory: {
+        whatBoth: "显卡显存满了：达到 {peak}，游戏超出自己的份额 {over} 次。",
+        whatPeak: "显卡显存满了：达到 {peak}。",
+        whatOver: "游戏超出自己的显存份额 {over} 次。",
+        fix: "调低纹理细节。显存 10 GB 或更少的显卡，也请关闭神经渲染和 Ray Reconstruction。",
+      },
+      frame_warp: {
+        what: "Frame Warp 与帧生成同时开启，而真实帧只有 {real}：可用的画面太少，所以画面会抖动，边缘会拖影。",
+        fix: "关闭 Frame Warp，或只在不用帧生成、帧率较高时使用它。",
+      },
+      neural_rendering: {
+        what: "神经渲染开在一张 {gb} GB 显存的显卡上：它会吃掉帧数并占满显存。",
+        fix: "在这张显卡上关闭神经渲染。",
+      },
+      shaders: {
+        what: "有 {count} 帧在等游戏第一次生成的着色器：每次等待都是一次短暂停顿。",
+        fix: "继续玩就好：着色器缓存会逐渐填满，这些等待每次都会变少。移植版更新后，先让 DVR 准备好着色器再开始玩。",
+      },
+      settings_moved: {
+        what: "这次游戏中途改过游戏设置，所以数字混合了两套设置。",
+        fix: "用同一套设置完整玩一次，看看每套设置的效果。",
+      },
+      unclear: {
+        what: "这次游戏的数字里没有明显原因（{fps}，1% low {low}）。",
+        whatFps: "这次游戏的数字里没有明显原因（{fps}）。",
+        whatNone: "这次游戏的数字里没有明显原因。",
+        fix: "可能和你玩的区域、某个模组或游戏外的东西有关。帧率检查会比较你的游戏记录，也能测试你的模组。",
+      },
+    },
+    setting: {
+      frame_generation: "帧生成",
+      frame_rate: "帧率上限",
+      frame_warp: "Frame Warp",
+      neural_rendering: "神经渲染",
+      ray_reconstruction: "Ray Reconstruction",
+      texture_detail: "纹理细节",
+    },
+    value: {
+      off: "关",
+      on: "开",
+      oneDown: "降一级",
+      twoDown: "降两级",
+      default: "游戏默认",
+    },
+    set: "{setting}：{value}",
+    changes: "将设置 {list}。",
+    apply: "应用修复",
+    applied: "已为下次启动设置：{list}。",
+    undo: "撤销",
+    closeGame: "请先关闭游戏。",
+    hide: "隐藏",
+    refused: {
+      playing: "请先关闭游戏：设置只在启动前更改。",
+      gone: "这次游戏的修复已不存在。再玩一次以获得新的检查。",
+      refused: "游戏没有接受这个设置：{detail}",
+    },
+  },
 }

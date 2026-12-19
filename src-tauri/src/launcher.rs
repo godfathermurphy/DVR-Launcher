@@ -4038,7 +4038,7 @@ impl App {
                     perf_hooks::before(&job, &p, mod_port.as_ref());
                     let r = play(&job, &ctx, &p, &mut launch, choice);
                     finish_session(&job, &p, &launch, system.as_ref(), preset.as_deref());
-                    perf_hooks::after(&job, &p, mod_port.as_ref());
+                    perf_hooks::after(&job, &p, mod_port.as_ref(), system.as_ref());
                     r
                 }
                 Kind::Uninstall => uninstall(&job, &ctx, &p, &launch),

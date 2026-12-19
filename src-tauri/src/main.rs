@@ -37,6 +37,7 @@ mod env_preset;
 mod fast_start;
 mod find_builds;
 mod found_update;
+mod frame_causes;
 mod fullscreen;
 mod git_locks;
 mod github;

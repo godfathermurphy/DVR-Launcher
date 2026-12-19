@@ -34,10 +34,77 @@ pub(super) fn spawned(j: &mut Job, p: &Project) {
     }
 }
 
-pub(super) fn after(job: &Arc<Mutex<Job>>, p: &Project, port: Option<&Port>) {
-    let (recorder, env) = {
+fn written_since(path: &Path, started: u64) -> bool {
+    std::fs::metadata(path)
+        .and_then(|m| m.modified())
+        .ok()
+        .and_then(|at| at.duration_since(std::time::UNIX_EPOCH).ok())
+        .is_some_and(|at| at.as_secs() + 5 >= started)
+}
+
+fn card_gb(system: Option<&crate::system::SystemInfo>) -> Option<f64> {
+    system
+        .and_then(|s| crate::system::main_gpu(&s.gpus))
+        .and_then(|g| g.vram_gb)
+        .filter(|gb| *gb > 0.0)
+        .or_else(|| {
+            crate::platform::cards()
+                .into_iter()
+                .map(|card| card.memory)
+                .max()
+                .and_then(|bytes| crate::system::vram_gb(bytes as f64))
+        })
+}
+
+struct Ended<'a> {
+    recorder: &'a check::Recorder,
+    session: &'a check::Session,
+    settings: Option<&'a str>,
+    env: &'a [(String, String)],
+    measured: Option<&'a crate::auto_tune::Measured>,
+    system: Option<&'a crate::system::SystemInfo>,
+}
+
+fn frames_of(p: &Project, e: Ended<'_>) -> crate::frame_causes::Frames {
+    let observed = saves::active_data(&project_data(&p.repo))
+        .ok()
+        .map(|data| data.join(crate::frame_causes::OBSERVED))
+        .filter(|path| written_since(path, e.recorder.started))
+        .and_then(|path| std::fs::read_to_string(path).ok());
+    let caps = crate::larp_schema::for_repo(&repo_dir(&p.repo))
+        .map(|defs| crate::frame_causes::caps(&defs))
+        .unwrap_or_default();
+    let stats = e.session.stats.as_ref();
+    crate::frame_causes::frames(crate::frame_causes::Sources {
+        settings: e.settings,
+        observed: observed.as_deref(),
+        env: e.env,
+        caps,
+        fps: stats
+            .map(|s| s.median)
+            .or(e.measured.map(|m| m.fps))
+            .filter(|fps| *fps > 0.0),
+        low: e.measured.and_then(|m| m.low),
+        minutes: e
+            .measured
+            .map(|m| m.minutes)
+            .or(stats.map(|s| f64::from(s.secs) / 60.0)),
+        memory: e.measured.and_then(|m| m.vram),
+        card_gb: card_gb(e.system),
+        waits: e.session.waits,
+        moved: e.session.settings_moved,
+    })
+}
+
+pub(super) fn after(
+    job: &Arc<Mutex<Job>>,
+    p: &Project,
+    port: Option<&Port>,
+    system: Option<&crate::system::SystemInfo>,
+) {
+    let (recorder, env, measured) = {
         let mut j = job.lock().unwrap();
-        (j.perf.take(), j.launch_env.clone())
+        (j.perf.take(), j.launch_env.clone(), j.live.measured())
     };
     let Some(recorder) = recorder else {
         return;
@@ -46,8 +113,9 @@ pub(super) fn after(job: &Arc<Mutex<Job>>, p: &Project, port: Option<&Port>) {
     let mut lines = Vec::new();
     let session = (recorder.spawned && !recorder.rows().is_empty()).then(|| {
         let start = check::settings_print(recorder.settings.as_deref(), &env);
-        let end = check::settings_print(settings_text(p).as_deref(), &env);
-        let session = check::session(
+        let now = settings_text(p);
+        let end = check::settings_print(now.as_deref(), &env);
+        let mut session = check::session(
             check::Facts {
                 port: &p.repo,
                 version: installed_version(&p.repo).or_else(|| build_identity(p)),
@@ -61,8 +129,21 @@ pub(super) fn after(job: &Arc<Mutex<Job>>, p: &Project, port: Option<&Port>) {
             recorder.rows(),
             recorder.waits(),
         );
+        let frames = frames_of(
+            p,
+            Ended {
+                recorder: &recorder,
+                session: &session,
+                settings: now.as_deref().or(recorder.settings.as_deref()),
+                env: &env,
+                measured: measured.as_ref(),
+                system,
+            },
+        );
+        session.frames = Some(frames);
         let session = check::record(&state, session);
         lines.extend(check::said(&session));
+        lines.extend(session.frames.iter().flat_map(crate::frame_causes::said));
         session
     });
     match port {

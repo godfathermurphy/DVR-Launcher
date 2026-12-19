@@ -2009,4 +2009,70 @@ export default {
     },
     logLeftOut: "Linhas omitidas aqui: {count}. O início da sessão está acima, as linhas mais novas abaixo.",
   },
+  frames: {
+    title: "O que derrubou seu FPS",
+    lead: "Da sua última sessão. Nada muda sozinho: Aplicar a solução ajusta só para o próximo início, e Desfazer volta como era.",
+    cause: {
+      frame_generation: {
+        what: "Geração de quadros {times} com limite de {cap} fps: o jogo desenha só {real} quadros reais por segundo e adivinha o resto. Abaixo de 40 quadros reais a imagem engasga e atrasa.",
+        whatNoCap: "Geração de quadros {times} com só {real} quadros reais por segundo: o resto é adivinhado. Abaixo de 40 quadros reais a imagem engasga e atrasa.",
+        fix: "Desligue a geração de quadros, ou use 2x com limite de 120.",
+      },
+      card_memory: {
+        whatBoth: "A memória da placa encheu: chegou a {peak}, e o jogo passou da sua parte {over} vezes.",
+        whatPeak: "A memória da placa encheu: chegou a {peak}.",
+        whatOver: "O jogo passou da sua parte da memória da placa {over} vezes.",
+        fix: "Baixe o detalhe das texturas. Em placas com 10 GB ou menos, desligue também Neural Rendering e Ray Reconstruction.",
+      },
+      frame_warp: {
+        what: "Frame Warp está ligado com geração de quadros e só {real} quadros reais: tem pouco com que trabalhar, então a imagem treme e borra nas bordas.",
+        fix: "Desligue o Frame Warp, ou deixe-o para jogar sem geração de quadros com FPS alto.",
+      },
+      neural_rendering: {
+        what: "Neural Rendering está ligado numa placa com {gb} GB de memória: custa quadros e enche a memória da placa.",
+        fix: "Desligue o Neural Rendering nesta placa.",
+      },
+      shaders: {
+        what: "{count} quadros esperaram por um shader que o jogo criava pela primeira vez: cada espera é uma travadinha.",
+        fix: "Continue jogando: o cache de shaders enche e essas esperas diminuem a cada sessão. Depois de uma atualização do port, deixe o DVR preparar os shaders antes de jogar.",
+      },
+      settings_moved: {
+        what: "As configurações do jogo mudaram durante a sessão, então os números misturam duas configurações.",
+        fix: "Jogue uma sessão inteira com as mesmas configurações para ver o que cada uma dá.",
+      },
+      unclear: {
+        what: "Nenhuma causa clara nos números desta sessão ({fps}, 1% low {low}).",
+        whatFps: "Nenhuma causa clara nos números desta sessão ({fps}).",
+        whatNone: "Nenhuma causa clara nos números desta sessão.",
+        fix: "Pode ser a área onde você jogou, um mod ou algo fora do jogo. A verificação de FPS compara suas sessões e pode testar seus mods.",
+      },
+    },
+    setting: {
+      frame_generation: "geração de quadros",
+      frame_rate: "limite de FPS",
+      frame_warp: "Frame Warp",
+      neural_rendering: "Neural Rendering",
+      ray_reconstruction: "Ray Reconstruction",
+      texture_detail: "detalhe das texturas",
+    },
+    value: {
+      off: "desligado",
+      on: "ligado",
+      oneDown: "um nível abaixo",
+      twoDown: "dois níveis abaixo",
+      default: "o padrão do jogo",
+    },
+    set: "{setting} em {value}",
+    changes: "Deixa {list}.",
+    apply: "Aplicar a solução",
+    applied: "Pronto para o próximo início: {list}.",
+    undo: "Desfazer",
+    closeGame: "Feche o jogo primeiro.",
+    hide: "Ocultar",
+    refused: {
+      playing: "Feche o jogo primeiro: as configurações só mudam antes de um início.",
+      gone: "A solução desta sessão não existe mais. Jogue de novo para uma nova verificação.",
+      refused: "O jogo não aceitou a configuração: {detail}",
+    },
+  },
 }

@@ -4,7 +4,7 @@ import { BUILD_NOW, mockCommunity, mockSessions, mockShare } from "./mock-bench"
 import { MOCK_NO_LOADER, mockChoosePreset, mockViceMods, mockViceModsBuild } from "./mock-vicemods"
 import { mockOnline, mockOnlineBadge } from "./mock-online"
 import { mockBackUp, mockSaveBackups, mockSavePicture, mockSaveRename, mockSaveRestore, mockSaveSlots, mockTransferImport, mockTransferScan, mockWgsImport, mockWgsScan } from "./mock-saves"
-import { mockPerfStep, mockPerfView } from "./mock-perf"
+import { mockFrameFix, mockPerfStep, mockPerfView } from "./mock-perf"
 import { mockNeuralFetch, mockNeuralGet, mockNeuralRemove, mockNeuralStop, mockNeuralView } from "./mock-neural"
 import { mockCoop, mockStories, mockStoryCreate, mockStoryDelete, mockStoryExport, mockStoryImport, mockStoryPlayed, mockStoryPreview, mockStoryRename } from "./mock-stories"
 import type { FoundBuild, LarpSettingsView, GameOffer } from "@/lib/types"
@@ -1147,6 +1147,8 @@ async function act(a: Action): Promise<unknown> {
       return mockPerfView(a.repo)
     case "perf_test":
       return mockPerfStep(a.repo, a.step)
+    case "frame_fix":
+      return mockFrameFix(a.repo, a.at, a.kind, a.undo)
     case "share_setups":
     case "share_setup_save":
     case "share_setup_delete":

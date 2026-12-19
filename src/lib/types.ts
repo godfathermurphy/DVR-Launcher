@@ -1417,6 +1417,7 @@ export type Action =
   | { type: "share_setup_delete"; repo: string; id: string }
   | { type: "perf_check"; repo: string }
   | { type: "perf_test"; repo: string; step: PerfStep }
+  | { type: "frame_fix"; repo: string; at: number; kind: FrameCauseKind; undo: boolean }
   | { type: "share_setup_added"; repo: string; id: string; added: string }
   | { type: "share_restore"; repo: string; id: string }
   | { type: "share_mod_back"; repo: string; id: string }
@@ -1810,7 +1811,51 @@ export interface PerfSession {
   waits: number
   test: number | null
   verdict: PerfVerdict
+  frames?: PerfFrames | null
 }
+
+export type FrameCauseKind = "frame_generation" | "card_memory" | "frame_warp" | "neural_rendering" | "shaders" | "settings_moved" | "unclear"
+
+export interface FrameChange {
+  key: string
+  to: string
+  from?: string | null
+}
+
+export interface FrameCause {
+  kind: FrameCauseKind
+  weight: number
+  fix: FrameChange[]
+  applied: boolean
+}
+
+export interface FrameFacts {
+  fps: number | null
+  low: number | null
+  minutes: number | null
+  generation: number
+  cap: number | null
+  cap_in_file: boolean
+  caps: number[]
+  frame_warp: boolean
+  neural: boolean
+  ray_reconstruction: boolean
+  textures: string
+  card_gb: number | null
+  memory: number | null
+  over_budget: number
+  pressure: number
+  moved: boolean
+  waits: number
+  settable: boolean
+}
+
+export interface PerfFrames {
+  facts: FrameFacts
+  causes: FrameCause[]
+}
+
+export type FrameFixAnswer = { ok: true } | { ok: false; reason: "playing" | "gone" | "refused"; detail?: string }
 
 export interface PerfSuspect {
   id: string

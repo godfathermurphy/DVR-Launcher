@@ -2009,4 +2009,70 @@ export default {
     },
     logLeftOut: "Itt kihagyott sorok: {count}. A munkamenet eleje fent van, a legújabb sorok lent.",
   },
+  frames: {
+    title: "Mi vitte le az FPS-edet",
+    lead: "Az utolsó munkamenetedből. Magától semmi sem változik: a Javítás alkalmazása csak a következő indításra állítja be, a Visszavonás visszaállítja.",
+    cause: {
+      frame_generation: {
+        what: "Képkockagenerálás {times}, {cap} fps korláttal: a játék csak {real} valódi képkockát rajzol másodpercenként, a többit kitalálja. 40 valódi képkocka alatt a kép akad és késik.",
+        whatNoCap: "Képkockagenerálás {times}, csak {real} valódi képkockával másodpercenként: a többi kitalált. 40 valódi képkocka alatt a kép akad és késik.",
+        fix: "Kapcsold ki a képkockagenerálást, vagy használd 2x-szel és 120-as korláttal.",
+      },
+      card_memory: {
+        whatBoth: "Megtelt a kártya memóriája: elérte a(z) {peak} értéket, és a játék {over} alkalommal lépte túl a részét.",
+        whatPeak: "Megtelt a kártya memóriája: elérte a(z) {peak} értéket.",
+        whatOver: "A játék {over} alkalommal lépte túl a részét a kártya memóriájából.",
+        fix: "Vedd lejjebb a textúrarészletességet. 10 GB-os vagy kisebb kártyán a Neural Renderinget és a Ray Reconstructiont is kapcsold ki.",
+      },
+      frame_warp: {
+        what: "A Frame Warp be van kapcsolva képkockagenerálással és csak {real} valódi képkockával: túl kevés az alapanyaga, ezért a kép remeg, és a széleken elkenődik.",
+        fix: "Kapcsold ki a Frame Warpot, vagy csak képkockagenerálás nélkül, magas FPS mellett használd.",
+      },
+      neural_rendering: {
+        what: "A Neural Rendering be van kapcsolva egy {gb} GB memóriájú kártyán: képkockákba kerül, és megtölti a kártya memóriáját.",
+        fix: "Kapcsold ki a Neural Renderinget ezen a kártyán.",
+      },
+      shaders: {
+        what: "{count} képkocka várt egy shaderre, amelyet a játék először készített el: minden várakozás egy rövid megakadás.",
+        fix: "Játssz tovább: a shader-gyorsítótár megtelik, és ezek a várakozások minden munkamenettel ritkulnak. Portfrissítés után hagyd, hogy a DVR játék előtt előkészítse a shadereket.",
+      },
+      settings_moved: {
+        what: "A játék beállításai a munkamenet közben megváltoztak, így a számai két beállítást kevernek.",
+        fix: "Játssz egy teljes munkamenetet ugyanazokkal a beállításokkal, hogy lásd, mit ad mindegyik.",
+      },
+      unclear: {
+        what: "Nincs egyértelmű ok a munkamenet számaiban ({fps}, 1% low {low}).",
+        whatFps: "Nincs egyértelmű ok a munkamenet számaiban ({fps}).",
+        whatNone: "Nincs egyértelmű ok a munkamenet számaiban.",
+        fix: "Lehet a környék, ahol játszottál, egy mod vagy valami a játékon kívül. Az FPS-ellenőrzés összehasonlítja a munkameneteidet, és ki tudja próbálni a modjaidat.",
+      },
+    },
+    setting: {
+      frame_generation: "képkockagenerálás",
+      frame_rate: "FPS-korlát",
+      frame_warp: "Frame Warp",
+      neural_rendering: "Neural Rendering",
+      ray_reconstruction: "Ray Reconstruction",
+      texture_detail: "textúrarészletesség",
+    },
+    value: {
+      off: "ki",
+      on: "be",
+      oneDown: "egy fokkal lejjebb",
+      twoDown: "két fokkal lejjebb",
+      default: "a játék alapértéke",
+    },
+    set: "{setting}: {value}",
+    changes: "Beállítja: {list}.",
+    apply: "Javítás alkalmazása",
+    applied: "Beállítva a következő indításra: {list}.",
+    undo: "Visszavonás",
+    closeGame: "Előbb zárd be a játékot.",
+    hide: "Elrejtés",
+    refused: {
+      playing: "Előbb zárd be a játékot: a beállítások csak indítás előtt változnak.",
+      gone: "Ennek a munkamenetnek a javítása már nincs meg. Játssz újra egy új ellenőrzésért.",
+      refused: "A játék nem fogadta el a beállítást: {detail}",
+    },
+  },
 }

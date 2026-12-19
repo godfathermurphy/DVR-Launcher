@@ -2009,4 +2009,70 @@ export default {
     },
     logLeftOut: "Pominięte tu wiersze: {count}. Początek sesji jest powyżej, najnowsze wiersze poniżej.",
   },
+  frames: {
+    title: "Co obniżyło twój FPS",
+    lead: "Z twojej ostatniej sesji. Nic nie zmienia się samo: Zastosuj poprawkę ustawia to tylko na następne uruchomienie, a Cofnij przywraca.",
+    cause: {
+      frame_generation: {
+        what: "Generowanie klatek {times} z limitem {cap} fps: gra rysuje tylko {real} prawdziwych klatek na sekundę, a resztę zgaduje. Poniżej 40 prawdziwych klatek obraz się zacina i reaguje z opóźnieniem.",
+        whatNoCap: "Generowanie klatek {times} przy tylko {real} prawdziwych klatkach na sekundę: reszta jest zgadywana. Poniżej 40 prawdziwych klatek obraz się zacina i reaguje z opóźnieniem.",
+        fix: "Wyłącz generowanie klatek albo użyj 2x z limitem 120.",
+      },
+      card_memory: {
+        whatBoth: "Pamięć karty była pełna: doszła do {peak}, a gra przekroczyła swój przydział {over} razy.",
+        whatPeak: "Pamięć karty była pełna: doszła do {peak}.",
+        whatOver: "Gra przekroczyła swój przydział pamięci karty {over} razy.",
+        fix: "Obniż szczegółowość tekstur. Na kartach z 10 GB lub mniej wyłącz też Neural Rendering i Ray Reconstruction.",
+      },
+      frame_warp: {
+        what: "Frame Warp jest włączony z generowaniem klatek i tylko {real} prawdziwymi klatkami: ma za mało materiału, więc obraz drży i rozmazuje się na krawędziach.",
+        fix: "Wyłącz Frame Warp albo zostaw go do gry bez generowania klatek przy wysokim FPS.",
+      },
+      neural_rendering: {
+        what: "Neural Rendering jest włączony na karcie z {gb} GB pamięci: kosztuje klatki i zapełnia pamięć karty.",
+        fix: "Wyłącz Neural Rendering na tej karcie.",
+      },
+      shaders: {
+        what: "{count} klatek czekało na shader, który gra tworzyła pierwszy raz: każde czekanie to krótkie zatrzymanie.",
+        fix: "Graj dalej: pamięć shaderów się zapełnia, a tych czekań jest mniej z każdą sesją. Po aktualizacji portu pozwól DVR przygotować shadery przed grą.",
+      },
+      settings_moved: {
+        what: "Ustawienia gry zmieniły się w trakcie sesji, więc jej liczby mieszają dwa zestawy.",
+        fix: "Zagraj całą sesję na tych samych ustawieniach, żeby zobaczyć, co daje każdy zestaw.",
+      },
+      unclear: {
+        what: "Brak wyraźnej przyczyny w liczbach tej sesji ({fps}, 1% low {low}).",
+        whatFps: "Brak wyraźnej przyczyny w liczbach tej sesji ({fps}).",
+        whatNone: "Brak wyraźnej przyczyny w liczbach tej sesji.",
+        fix: "Może to być okolica, w której grałeś, mod albo coś poza grą. Kontrola FPS porównuje twoje sesje i może przetestować twoje mody.",
+      },
+    },
+    setting: {
+      frame_generation: "generowanie klatek",
+      frame_rate: "limit FPS",
+      frame_warp: "Frame Warp",
+      neural_rendering: "Neural Rendering",
+      ray_reconstruction: "Ray Reconstruction",
+      texture_detail: "szczegółowość tekstur",
+    },
+    value: {
+      off: "wyłączone",
+      on: "włączone",
+      oneDown: "o poziom niżej",
+      twoDown: "o dwa poziomy niżej",
+      default: "domyślne gry",
+    },
+    set: "{setting}: {value}",
+    changes: "Ustawia: {list}.",
+    apply: "Zastosuj poprawkę",
+    applied: "Ustawione na następne uruchomienie: {list}.",
+    undo: "Cofnij",
+    closeGame: "Najpierw zamknij grę.",
+    hide: "Ukryj",
+    refused: {
+      playing: "Najpierw zamknij grę: ustawienia zmieniają się tylko przed uruchomieniem.",
+      gone: "Poprawki z tej sesji już nie ma. Zagraj ponownie, żeby zrobić nową kontrolę.",
+      refused: "Gra nie przyjęła ustawienia: {detail}",
+    },
+  },
 }

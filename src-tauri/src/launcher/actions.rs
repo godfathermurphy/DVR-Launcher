@@ -475,6 +475,12 @@ pub(crate) enum Action {
         repo: String,
         step: perf::PerfStep,
     },
+    FrameFix {
+        repo: String,
+        at: u64,
+        kind: crate::frame_causes::Kind,
+        undo: bool,
+    },
     ShareSetupAdded {
         repo: String,
         id: String,
@@ -2088,6 +2094,12 @@ impl App {
             Action::ShareSetupDelete { repo, id } => self.share_setup_delete(&repo, &id)?,
             Action::PerfCheck { repo } => self.perf_check(&repo)?,
             Action::PerfTest { repo, step } => self.perf_test(&repo, step)?,
+            Action::FrameFix {
+                repo,
+                at,
+                kind,
+                undo,
+            } => self.frame_fix(&repo, at, kind, undo)?,
             Action::ShareSetupAdded { repo, id, added } => {
                 self.share_setup_added(&repo, &id, &added)?;
                 Value::Null

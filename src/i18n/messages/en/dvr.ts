@@ -1673,4 +1673,70 @@ export default {
     },
     logLeftOut: "Lines left out here: {count}. The start of the session is above, the newest lines below.",
   },
+  frames: {
+    title: "What lowered your frames",
+    lead: "From your last session. Nothing changes by itself: Apply the fix sets it for your next start only, and Undo puts it back.",
+    cause: {
+      frame_generation: {
+        what: "Frame generation {times} with a {cap} fps cap: the game draws only {real} real frames a second and guesses the rest. Under 40 real frames the picture stutters and lags.",
+        whatNoCap: "Frame generation {times} with only {real} real frames a second: the rest are guessed. Under 40 real frames the picture stutters and lags.",
+        fix: "Turn frame generation off, or use 2x with a 120 cap.",
+      },
+      card_memory: {
+        whatBoth: "The card's memory was full: it reached {peak}, and the game went over its share {over} times.",
+        whatPeak: "The card's memory was full: it reached {peak}.",
+        whatOver: "The game went over its share of the card's memory {over} times.",
+        fix: "Lower the texture detail. On cards with 10 GB or less, also turn off Neural Rendering and Ray Reconstruction.",
+      },
+      frame_warp: {
+        what: "Frame Warp is on with frame generation and only {real} real frames: it has too little to work with, so the picture shakes and smears at the edges.",
+        fix: "Turn Frame Warp off, or keep it for play without frame generation at a high frame rate.",
+      },
+      neural_rendering: {
+        what: "Neural Rendering is on, on a card with {gb} GB of memory: it costs frames and fills the card's memory.",
+        fix: "Turn Neural Rendering off on this card.",
+      },
+      shaders: {
+        what: "{count} frames waited for a shader the game was making for the first time: each wait is a short freeze.",
+        fix: "Keep playing: the shader cache fills and these waits get fewer each session. After a port update, let DVR prepare the shaders before you play.",
+      },
+      settings_moved: {
+        what: "The game's settings changed during the session, so its numbers mix two setups.",
+        fix: "Play one whole session with the same settings to see what each setup gives.",
+      },
+      unclear: {
+        what: "No clear cause in this session's numbers ({fps}, 1% low {low}).",
+        whatFps: "No clear cause in this session's numbers ({fps}).",
+        whatNone: "No clear cause in this session's numbers.",
+        fix: "It may be the area you played in, a mod, or something outside the game. The frame check compares your sessions and can test your mods.",
+      },
+    },
+    setting: {
+      frame_generation: "frame generation",
+      frame_rate: "frame-rate cap",
+      frame_warp: "Frame Warp",
+      neural_rendering: "Neural Rendering",
+      ray_reconstruction: "Ray Reconstruction",
+      texture_detail: "texture detail",
+    },
+    value: {
+      off: "off",
+      on: "on",
+      oneDown: "1 level down",
+      twoDown: "2 levels down",
+      default: "the game's default",
+    },
+    set: "{setting} to {value}",
+    changes: "Sets {list}.",
+    apply: "Apply the fix",
+    applied: "Set for your next start: {list}.",
+    undo: "Undo",
+    closeGame: "Close the game first.",
+    hide: "Hide",
+    refused: {
+      playing: "Close the game first: settings change only before a start.",
+      gone: "This session's fix is no longer there. Play again for a new check.",
+      refused: "The game did not take the setting: {detail}",
+    },
+  },
 } as const

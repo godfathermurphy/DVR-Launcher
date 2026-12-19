@@ -515,6 +515,8 @@ pub(crate) struct Session {
     pub waits: u32,
     pub test: Option<u32>,
     pub verdict: Verdict,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub frames: Option<crate::frame_causes::Frames>,
 }
 
 pub(crate) struct Facts<'a> {
@@ -544,6 +546,7 @@ pub(crate) fn session(facts: Facts<'_>, rows: &[Row], waits: usize) -> Session {
         waits: waits as u32,
         test: facts.test,
         verdict: Verdict::Unmeasured,
+        frames: None,
     }
 }
 
@@ -654,6 +657,11 @@ pub(crate) fn write_atomic(file: &Path, text: &str) -> std::io::Result<()> {
     std::fs::rename(&temp, file).inspect_err(|_| {
         let _ = std::fs::remove_file(&temp);
     })
+}
+
+pub(crate) fn save(state: &Path, all: &[Session]) -> Result<(), String> {
+    let text = serde_json::to_string(all).map_err(|e| e.to_string())?;
+    write_atomic(&path(state), &text).map_err(|e| e.to_string())
 }
 
 pub(crate) fn record(state: &Path, mut now: Session) -> Session {

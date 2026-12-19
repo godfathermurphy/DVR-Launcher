@@ -2009,4 +2009,70 @@ export default {
     },
     logLeftOut: "此處省略的行數：{count}。上方是這次遊玩的開頭，下方是最新的行。",
   },
+  frames: {
+    title: "是什麼拉低了你的影格率",
+    lead: "來自你上次的遊玩。不會自動改任何東西：「套用修正」只為下次啟動設定，「復原」會改回原樣。",
+    cause: {
+      frame_generation: {
+        what: "影格生成 {times}，影格率上限 {cap} fps：遊戲每秒實際只畫 {real} 格，其餘都是猜出來的。真實影格低於 40 時，畫面會卡頓並有延遲。",
+        whatNoCap: "影格生成 {times}，每秒真實影格只有 {real}：其餘都是猜出來的。真實影格低於 40 時，畫面會卡頓並有延遲。",
+        fix: "關閉影格生成，或改用 2x 加 120 上限。",
+      },
+      card_memory: {
+        whatBoth: "顯示卡記憶體滿了：達到 {peak}，遊戲超出自己的份額 {over} 次。",
+        whatPeak: "顯示卡記憶體滿了：達到 {peak}。",
+        whatOver: "遊戲超出自己的顯示卡記憶體份額 {over} 次。",
+        fix: "調低材質細節。記憶體 10 GB 或更少的顯示卡，也請關閉神經渲染和 Ray Reconstruction。",
+      },
+      frame_warp: {
+        what: "Frame Warp 與影格生成同時開啟，而真實影格只有 {real}：可用的畫面太少，所以畫面會晃動，邊緣會拖影。",
+        fix: "關閉 Frame Warp，或只在不用影格生成、影格率較高時使用。",
+      },
+      neural_rendering: {
+        what: "神經渲染開在一張 {gb} GB 記憶體的顯示卡上：它會吃掉影格並佔滿記憶體。",
+        fix: "在這張顯示卡上關閉神經渲染。",
+      },
+      shaders: {
+        what: "有 {count} 格在等遊戲第一次產生的著色器：每次等待都是一次短暫停頓。",
+        fix: "繼續玩就好：著色器快取會逐漸填滿，這些等待每次都會變少。移植版更新後，先讓 DVR 準備好著色器再開始玩。",
+      },
+      settings_moved: {
+        what: "這次遊玩中途改過遊戲設定，所以數字混合了兩套設定。",
+        fix: "用同一套設定完整玩一次，看看每套設定的效果。",
+      },
+      unclear: {
+        what: "這次遊玩的數字裡沒有明顯原因（{fps}，1% low {low}）。",
+        whatFps: "這次遊玩的數字裡沒有明顯原因（{fps}）。",
+        whatNone: "這次遊玩的數字裡沒有明顯原因。",
+        fix: "可能和你玩的區域、某個模組或遊戲外的東西有關。影格率檢查會比較你的遊玩紀錄，也能測試你的模組。",
+      },
+    },
+    setting: {
+      frame_generation: "影格生成",
+      frame_rate: "影格率上限",
+      frame_warp: "Frame Warp",
+      neural_rendering: "神經渲染",
+      ray_reconstruction: "Ray Reconstruction",
+      texture_detail: "材質細節",
+    },
+    value: {
+      off: "關",
+      on: "開",
+      oneDown: "降一級",
+      twoDown: "降兩級",
+      default: "遊戲預設",
+    },
+    set: "{setting}：{value}",
+    changes: "將設定 {list}。",
+    apply: "套用修正",
+    applied: "已為下次啟動設定：{list}。",
+    undo: "復原",
+    closeGame: "請先關閉遊戲。",
+    hide: "隱藏",
+    refused: {
+      playing: "請先關閉遊戲：設定只在啟動前變更。",
+      gone: "這次遊玩的修正已不存在。再玩一次以取得新的檢查。",
+      refused: "遊戲沒有接受這個設定：{detail}",
+    },
+  },
 }

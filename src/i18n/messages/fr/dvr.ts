@@ -2009,4 +2009,70 @@ export default {
     },
     logLeftOut: "Lignes omises ici : {count}. Le début de la session est au-dessus, les lignes les plus récentes en dessous.",
   },
+  frames: {
+    title: "Ce qui a fait baisser tes fps",
+    lead: "D’après ta dernière session. Rien ne change tout seul : Appliquer la solution le règle pour ton prochain lancement seulement, et Annuler le remet.",
+    cause: {
+      frame_generation: {
+        what: "Génération d’images {times} avec une limite de {cap} fps : le jeu ne dessine que {real} vraies images par seconde et devine le reste. Sous 40 vraies images, l’image saccade et réagit en retard.",
+        whatNoCap: "Génération d’images {times} avec seulement {real} vraies images par seconde : le reste est deviné. Sous 40 vraies images, l’image saccade et réagit en retard.",
+        fix: "Désactive la génération d’images, ou utilise 2x avec une limite de 120.",
+      },
+      card_memory: {
+        whatBoth: "La mémoire de la carte était pleine : elle a atteint {peak}, et le jeu a dépassé sa part {over} fois.",
+        whatPeak: "La mémoire de la carte était pleine : elle a atteint {peak}.",
+        whatOver: "Le jeu a dépassé sa part de la mémoire de la carte {over} fois.",
+        fix: "Baisse le détail des textures. Sur les cartes de 10 Go ou moins, désactive aussi Neural Rendering et Ray Reconstruction.",
+      },
+      frame_warp: {
+        what: "Frame Warp est activé avec la génération d’images et seulement {real} vraies images : il a trop peu de matière, donc l’image tremble et bave sur les bords.",
+        fix: "Désactive Frame Warp, ou garde-le pour jouer sans génération d’images avec des fps élevés.",
+      },
+      neural_rendering: {
+        what: "Neural Rendering est activé sur une carte de {gb} Go de mémoire : il coûte des images et remplit la mémoire de la carte.",
+        fix: "Désactive Neural Rendering sur cette carte.",
+      },
+      shaders: {
+        what: "{count} images ont attendu un shader que le jeu créait pour la première fois : chaque attente est un court arrêt.",
+        fix: "Continue à jouer : le cache de shaders se remplit et ces attentes diminuent à chaque session. Après une mise à jour du port, laisse DVR préparer les shaders avant de jouer.",
+      },
+      settings_moved: {
+        what: "Les réglages du jeu ont changé pendant la session, donc ses chiffres mélangent deux configurations.",
+        fix: "Joue une session entière avec les mêmes réglages pour voir ce que donne chaque configuration.",
+      },
+      unclear: {
+        what: "Aucune cause claire dans les chiffres de cette session ({fps}, 1 % bas {low}).",
+        whatFps: "Aucune cause claire dans les chiffres de cette session ({fps}).",
+        whatNone: "Aucune cause claire dans les chiffres de cette session.",
+        fix: "Cela peut venir de la zone où tu as joué, d’un mod ou de quelque chose hors du jeu. Le contrôle des fps compare tes sessions et peut tester tes mods.",
+      },
+    },
+    setting: {
+      frame_generation: "génération d’images",
+      frame_rate: "limite de fps",
+      frame_warp: "Frame Warp",
+      neural_rendering: "Neural Rendering",
+      ray_reconstruction: "Ray Reconstruction",
+      texture_detail: "détail des textures",
+    },
+    value: {
+      off: "désactivé",
+      on: "activé",
+      oneDown: "un niveau de moins",
+      twoDown: "deux niveaux de moins",
+      default: "la valeur du jeu",
+    },
+    set: "{setting} sur {value}",
+    changes: "Met {list}.",
+    apply: "Appliquer la solution",
+    applied: "Réglé pour ton prochain lancement : {list}.",
+    undo: "Annuler",
+    closeGame: "Ferme d’abord le jeu.",
+    hide: "Masquer",
+    refused: {
+      playing: "Ferme d’abord le jeu : les réglages ne changent qu’avant un lancement.",
+      gone: "La solution de cette session n’existe plus. Rejoue pour un nouveau contrôle.",
+      refused: "Le jeu n’a pas accepté le réglage : {detail}",
+    },
+  },
 }

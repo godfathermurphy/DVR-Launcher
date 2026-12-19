@@ -2009,4 +2009,70 @@ export default {
     },
     logLeftOut: "Hier ausgelassene Zeilen: {count}. Der Anfang der Sitzung steht oben, die neuesten Zeilen unten.",
   },
+  frames: {
+    title: "Was deine Bildrate gesenkt hat",
+    lead: "Aus deiner letzten Sitzung. Von selbst ändert sich nichts: Lösung anwenden stellt es nur für deinen nächsten Start ein, Rückgängig stellt es zurück.",
+    cause: {
+      frame_generation: {
+        what: "Frame Generation {times} mit einer Grenze von {cap} fps: Das Spiel zeichnet nur {real} echte Bilder pro Sekunde und errät den Rest. Unter 40 echten Bildern ruckelt das Bild und reagiert verzögert.",
+        whatNoCap: "Frame Generation {times} mit nur {real} echten Bildern pro Sekunde: Der Rest wird erraten. Unter 40 echten Bildern ruckelt das Bild und reagiert verzögert.",
+        fix: "Schalte Frame Generation aus oder nutze 2x mit einer Grenze von 120.",
+      },
+      card_memory: {
+        whatBoth: "Der Grafikspeicher war voll: Er erreichte {peak}, und das Spiel hat seinen Anteil {over}-mal überschritten.",
+        whatPeak: "Der Grafikspeicher war voll: Er erreichte {peak}.",
+        whatOver: "Das Spiel hat seinen Anteil am Grafikspeicher {over}-mal überschritten.",
+        fix: "Senke die Texturdetails. Auf Karten mit 10 GB oder weniger schalte auch Neural Rendering und Ray Reconstruction aus.",
+      },
+      frame_warp: {
+        what: "Frame Warp ist mit Frame Generation und nur {real} echten Bildern an: Es hat zu wenig zum Arbeiten, darum wackelt das Bild und verschmiert an den Rändern.",
+        fix: "Schalte Frame Warp aus oder nutze es nur ohne Frame Generation bei hoher Bildrate.",
+      },
+      neural_rendering: {
+        what: "Neural Rendering ist an, auf einer Karte mit {gb} GB Speicher: Es kostet Bilder und füllt den Grafikspeicher.",
+        fix: "Schalte Neural Rendering auf dieser Karte aus.",
+      },
+      shaders: {
+        what: "{count} Bilder warteten auf einen Shader, den das Spiel zum ersten Mal erstellt hat: Jede Wartezeit ist ein kurzes Stocken.",
+        fix: "Spiel einfach weiter: Der Shader-Cache füllt sich, und die Wartezeiten werden mit jeder Sitzung weniger. Lass DVR nach einem Port-Update die Shader vor dem Spielen vorbereiten.",
+      },
+      settings_moved: {
+        what: "Die Spieleinstellungen haben sich während der Sitzung geändert, daher mischen ihre Zahlen zwei Einstellungen.",
+        fix: "Spiele eine ganze Sitzung mit denselben Einstellungen, um zu sehen, was jede bringt.",
+      },
+      unclear: {
+        what: "Keine klare Ursache in den Zahlen dieser Sitzung ({fps}, 1% low {low}).",
+        whatFps: "Keine klare Ursache in den Zahlen dieser Sitzung ({fps}).",
+        whatNone: "Keine klare Ursache in den Zahlen dieser Sitzung.",
+        fix: "Es kann an der Gegend liegen, in der du gespielt hast, an einem Mod oder an etwas außerhalb des Spiels. Der Bildraten-Check vergleicht deine Sitzungen und kann deine Mods testen.",
+      },
+    },
+    setting: {
+      frame_generation: "Frame Generation",
+      frame_rate: "Bildratengrenze",
+      frame_warp: "Frame Warp",
+      neural_rendering: "Neural Rendering",
+      ray_reconstruction: "Ray Reconstruction",
+      texture_detail: "Texturdetails",
+    },
+    value: {
+      off: "aus",
+      on: "an",
+      oneDown: "eine Stufe niedriger",
+      twoDown: "zwei Stufen niedriger",
+      default: "Standard des Spiels",
+    },
+    set: "{setting} auf {value}",
+    changes: "Setzt {list}.",
+    apply: "Lösung anwenden",
+    applied: "Für den nächsten Start gesetzt: {list}.",
+    undo: "Rückgängig",
+    closeGame: "Schließe zuerst das Spiel.",
+    hide: "Ausblenden",
+    refused: {
+      playing: "Schließe zuerst das Spiel: Einstellungen ändern sich nur vor einem Start.",
+      gone: "Die Lösung dieser Sitzung gibt es nicht mehr. Spiele erneut für einen neuen Check.",
+      refused: "Das Spiel hat die Einstellung nicht angenommen: {detail}",
+    },
+  },
 }
