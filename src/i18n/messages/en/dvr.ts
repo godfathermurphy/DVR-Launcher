@@ -55,6 +55,7 @@ export default {
     step2: "2. Turn it on",
     first: "Get the file first, then turn it on.",
     closed: "Close the game to change it.",
+    inGame: "In the game: press F10, then Upscaling, Neural Rendering (DLSS 5).",
   },
   console: {
     title: "Console mode",

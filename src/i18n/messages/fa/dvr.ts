@@ -55,6 +55,7 @@ export default {
     step2: "۲. روشنش کن",
     first: "اول فایل را بگیر، بعد روشنش کن.",
     closed: "برای تغییرش بازی را ببند.",
+    inGame: "داخل بازی: F10 را بزن، بعد Upscaling و Neural Rendering (DLSS 5).",
   },
   console: {
     title: "حالت کنسول",

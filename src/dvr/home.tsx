@@ -13,7 +13,7 @@ import { matchesCard } from "@/lib/compat"
 import { shortCommit } from "@/lib/format"
 import { allProjects, run, useStore } from "@/lib/store"
 import { act } from "@/lib/api"
-import { BrandChip } from "./brands"
+import { BrandChip, BrandMark } from "./brands"
 import { cn } from "@/lib/utils"
 import type { DvrScreen } from "./shell"
 import type { LarpSettingsView, NeuralRuntimeView, Project } from "@/lib/types"
@@ -278,9 +278,24 @@ function Dlss5Card({ p }: { p: Project }) {
     if (next) setGame(next)
   }
   return (
-    <section className="mt-3 w-full max-w-[560px] rounded-2xl border border-white/[0.09] bg-[rgb(10_8_14/0.62)] px-4 py-3 backdrop-blur-md">
-      <h3 className="font-display text-[15px] font-extrabold" dir="ltr">{t("dvr.dlss5.title")}</h3>
-      <p className="mt-0.5 text-[12px] leading-[17px] text-fg-3">{t("dvr.dlss5.lead")}</p>
+    <section className="mt-3 w-full max-w-[560px] overflow-hidden rounded-2xl border border-white/[0.09] bg-[rgb(10_8_14/0.62)] backdrop-blur-md">
+      <div className="flex items-center gap-4 bg-[linear-gradient(180deg,#26272b,#151518)] px-4 py-3">
+        <div className="relative grid h-[74px] w-[118px] shrink-0 place-items-center rounded-[10px] bg-[#1c1d21] shadow-[inset_0_0_0_1px_rgb(255_255_255/0.06)]">
+          <div className="absolute inset-x-3 top-1.5 flex justify-between">{Array.from({ length: 9 }, (_, i) => <span key={i} className="h-[3px] w-[6px] rounded-[1px] bg-[#9a9ca4]" />)}</div>
+          <div className="absolute inset-x-3 bottom-1.5 flex justify-between">{Array.from({ length: 9 }, (_, i) => <span key={i} className="h-[3px] w-[6px] rounded-[1px] bg-[#9a9ca4]" />)}</div>
+          <div className="absolute inset-y-3 start-1 flex flex-col justify-between">{Array.from({ length: 5 }, (_, i) => <span key={i} className="h-[4px] w-[3px] rounded-[1px] bg-[#9a9ca4]" />)}</div>
+          <div className="absolute inset-y-3 end-1 flex flex-col justify-between">{Array.from({ length: 5 }, (_, i) => <span key={i} className="h-[4px] w-[3px] rounded-[1px] bg-[#9a9ca4]" />)}</div>
+          <div className="flex h-[44px] w-[78px] flex-col items-center justify-center gap-0.5 rounded-[6px] bg-[linear-gradient(160deg,#eceef2,#b9bcc4_55%,#dadde3)] shadow-[0_0_0_2px_#101114,inset_0_1px_0_rgb(255_255_255/0.6)]">
+            <BrandMark brand="nvidia" className="text-[15px] text-[#15161a]" />
+            <span className="font-display text-[11px] font-extrabold tracking-wide text-[#15161a]" dir="ltr">DLSS 5</span>
+          </div>
+        </div>
+        <div className="min-w-0">
+          <h3 className="font-display text-[16px] font-extrabold" dir="ltr">{t("dvr.dlss5.title")}</h3>
+          <p className="mt-0.5 text-[12px] leading-[17px] text-fg-3">{t("dvr.dlss5.lead")}</p>
+        </div>
+      </div>
+      <div className="px-4 pb-3">
       <p className="mt-3 text-[12.5px] font-semibold text-fg-2">{t("dvr.dlss5.step1")}</p>
       <div className="-mx-1"><NeuralRuntimeRow project={p} /></div>
       {option && (
@@ -291,6 +306,8 @@ function Dlss5Card({ p }: { p: Project }) {
       )}
       {option && !ready && !on && <p className="mt-1 text-[11.5px] text-fg-4">{t("dvr.dlss5.first")}</p>}
       {option && game?.running && <p className="mt-1 text-[11.5px] text-fg-4">{t("dvr.dlss5.closed")}</p>}
+      <p className="mt-2 text-[11.5px] text-fg-3">{t("dvr.dlss5.inGame")}</p>
+      </div>
     </section>
   )
 }
@@ -318,13 +335,13 @@ type ConsoleId = (typeof CONSOLES)[number]["id"]
 function ProGlyph({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 48 48" className={className} aria-hidden>
-      <ellipse cx="24" cy="46.6" rx="13" ry="1.5" fill="#000" opacity="0.5" />
-      <polygon points="18,46 13.5,43.4 13.5,6.2 18,8.8" fill="#cfd2da" />
-      <polygon points="18,46 33.5,44 33.5,6.8 18,8.8" fill="#eef0f5" />
-      <polygon points="18,8.8 33.5,6.8 29,4.2 13.5,6.2" fill="#ffffff" />
-      <polygon points="18,24.2 33.5,22.6 33.5,28.6 18,30.2" fill="#15151a" />
-      <polygon points="13.5,21.6 18,24.2 18,30.2 13.5,27.6" fill="#0c0c10" />
-      <circle cx="30.6" cy="41.4" r="0.9" fill="#8fb0ff" />
+      <ellipse cx="24" cy="46.6" rx="12" ry="1.4" fill="#000" opacity="0.5" />
+      <path d="M19.2 45.8 L16.4 44.2 Q15.4 25 16.6 5.6 L19.6 7.2 Z" fill="#0d0d11" />
+      <path d="M19.6 7.2 Q30 5 33.4 6.8 Q34.6 25.6 33.2 43.6 Q27 46 19.2 45.8 Q18.2 26.4 19.6 7.2 Z" fill="#f2f3f7" />
+      <path d="M21.6 7.4 Q26 6.6 30.4 6.9 Q31.4 25.8 30.2 44.2 Q25.6 44.9 21.2 45 Q20.4 26.2 21.6 7.4 Z" fill="#17171c" />
+      <path d="M21.4 21.6 L30.8 21.1 L30.8 22.3 L21.3 22.8 Z M21.3 24.2 L30.8 23.7 L30.8 24.9 L21.3 25.4 Z M21.3 26.8 L30.7 26.3 L30.7 27.5 L21.2 28 Z" fill="#f2f3f7" />
+      <path d="M33.4 6.8 Q35.2 25.6 33.2 43.6" fill="none" stroke="#c9ccd6" strokeWidth="0.6" />
+      <circle cx="26" cy="40.6" r="0.55" fill="#7fa6ff" />
     </svg>
   )
 }

@@ -55,6 +55,7 @@ export default {
     step2: "2. Włącz",
     first: "Najpierw pobierz plik, potem włącz.",
     closed: "Zamknij grę, aby to zmienić.",
+    inGame: "W grze: naciśnij F10, potem Upscaling, Neural Rendering (DLSS 5).",
   },
   console: {
     title: "Tryb konsoli",

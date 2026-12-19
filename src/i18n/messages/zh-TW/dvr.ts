@@ -55,6 +55,7 @@ export default {
     step2: "2. 開啟",
     first: "先取得檔案，再開啟。",
     closed: "請關閉遊戲後再變更。",
+    inGame: "遊戲中：按 F10，然後 Upscaling，Neural Rendering (DLSS 5)。",
   },
   console: {
     title: "主機模式",

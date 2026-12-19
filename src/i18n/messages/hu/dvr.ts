@@ -55,6 +55,7 @@ export default {
     step2: "2. Bekapcsolás",
     first: "Először töltsd le a fájlt, aztán kapcsold be.",
     closed: "A módosításhoz zárd be a játékot.",
+    inGame: "A játékban: nyomd meg az F10-et, majd Upscaling, Neural Rendering (DLSS 5).",
   },
   console: {
     title: "Konzolmód",

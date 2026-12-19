@@ -55,6 +55,7 @@ export default {
     step2: "2. شغّله",
     first: "حمّل الملف أول، وبعدين شغّله.",
     closed: "قفّل اللعبة عشان تغيّره.",
+    inGame: "داخل اللعبة: اضغط F10، وبعدها Upscaling، ثم Neural Rendering (DLSS 5).",
   },
   console: {
     title: "وضع الكونسول",

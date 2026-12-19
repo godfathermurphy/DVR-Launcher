@@ -55,6 +55,7 @@ export default {
     step2: "2. 开启",
     first: "先获取文件，再开启。",
     closed: "请关闭游戏后再更改。",
+    inGame: "游戏中：按 F10，然后 Upscaling，Neural Rendering (DLSS 5)。",
   },
   console: {
     title: "主机模式",

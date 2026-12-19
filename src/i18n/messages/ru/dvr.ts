@@ -55,6 +55,7 @@ export default {
     step2: "2. Включите",
     first: "Сначала скачайте файл, затем включите.",
     closed: "Закройте игру, чтобы изменить.",
+    inGame: "В игре: нажмите F10, затем Upscaling, Neural Rendering (DLSS 5).",
   },
   console: {
     title: "Режим консоли",

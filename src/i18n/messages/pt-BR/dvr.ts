@@ -55,6 +55,7 @@ export default {
     step2: "2. Ative",
     first: "Baixe o arquivo primeiro e depois ative.",
     closed: "Feche o jogo para mudar.",
+    inGame: "No jogo: aperte F10, depois Upscaling, Neural Rendering (DLSS 5).",
   },
   console: {
     title: "Modo de console",

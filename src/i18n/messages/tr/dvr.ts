@@ -55,6 +55,7 @@ export default {
     step2: "2. Aç",
     first: "Önce dosyayı al, sonra aç.",
     closed: "Değiştirmek için oyunu kapat.",
+    inGame: "Oyunda: F10'a bas, sonra Upscaling, Neural Rendering (DLSS 5).",
   },
   console: {
     title: "Konsol modu",
