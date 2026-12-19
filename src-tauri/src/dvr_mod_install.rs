@@ -1428,6 +1428,11 @@ fn content_range_total(header: Option<&str>) -> Option<u64> {
     header?.rsplit('/').next()?.trim().parse().ok()
 }
 
+fn content_range_start(header: Option<&str>) -> Option<u64> {
+    let range = header?.trim().strip_prefix("bytes")?.trim();
+    range.split(['-', '/']).next()?.trim().parse().ok()
+}
+
 fn download(
     url: &str,
     to: &Path,
@@ -1447,10 +1452,7 @@ fn download(
     let mut total: Option<u64> = None;
     let mut resumes = 0u32;
     'request: loop {
-        let mut request = agent
-            .get(url)
-            .set("User-Agent", crate::brand::USER_AGENT)
-            .timeout(Duration::from_secs(3 * 3600));
+        let mut request = agent.get(url).set("User-Agent", crate::brand::USER_AGENT);
         if got > 0 {
             request = request.set("Range", &format!("bytes={got}-"));
         }
@@ -1463,6 +1465,20 @@ fn download(
             }
             Err(e) => return Err(format!("could not download ({e})")),
         };
+        let resumed_here = response.status() == 206
+            && content_range_start(response.header("Content-Range")) == Some(got);
+        if got > 0 && response.status() == 206 && !resumed_here {
+            got = 0;
+            shown = 0;
+            digest = ring::digest::Context::new(&ring::digest::SHA256);
+            out.set_len(0).map_err(|e| e.to_string())?;
+            out.seek(SeekFrom::Start(0)).map_err(|e| e.to_string())?;
+            if resumes >= RESUMES {
+                return Err("the server could not continue the download".into());
+            }
+            resumes += 1;
+            continue;
+        }
         if got > 0 && response.status() != 206 {
             got = 0;
             shown = 0;
@@ -2011,6 +2027,12 @@ mod tests {
         assert_eq!(content_range_total(Some("bytes */1000")), Some(1000));
         assert_eq!(content_range_total(Some("bytes 0-9/*")), None);
         assert_eq!(content_range_total(None), None);
+        assert_eq!(
+            content_range_start(Some("bytes 1048576-547231897/547231898")),
+            Some(1048576)
+        );
+        assert_eq!(content_range_start(Some("bytes 0-9/10")), Some(0));
+        assert_eq!(content_range_start(Some("bytes */1000")), None);
     }
 
     #[test]

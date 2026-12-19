@@ -70,7 +70,7 @@
 - With VISE's menu and ViceHook both installed, opening VISE's menu with Insert also reloaded every plugin. DVR moves ViceHook's reload key to Pause in ViceHook.ini when Insert is DVR's automatic choice, keeps a key the player set by hand, and shows the reload key in the menu keys list.
 
 ### VODKA 0.8
-- Console mode has a third choice, PS5 Pro, next to Series S and Series X, as VODKA 0.8 has it: Series X plus 47 detail settings in the game's settings.ini (ray-traced shadows, high lighting, shadows and water, ultra vehicle textures), with Ray Reconstruction and Reflex Boost on NVIDIA cards. DVR finds it the way VODKA does, when most of those settings match. Leaving it puts back to default only the settings that still have the Pro value, so a value the player changed stays. A card with less than 16 GB gets a warning, never a lock, and nothing changes while the game runs.
+- Console mode has a third choice, PS5 Pro, next to Series S and Series X, as VODKA 0.8 has it: Series X plus 47 detail settings in the game's settings.ini (ray-traced shadows, high lighting, shadows and water, ultra vehicle textures), with Ray Reconstruction and Reflex Boost on NVIDIA cards. DVR shows PS5 Pro only when DVR set it and most of those settings still match, so a player who chose high settings in the game's own menu is never shown Pro, and leaving it puts back to default only the settings that still have the Pro value, so a value the player changed stays. Builds that read the older setting names get them updated in place. Choosing PS5 Pro before the game's first start says why and leaves the console as it was. A card with less than 16 GB gets a warning, never a lock, and nothing changes while the game runs.
 - The frame rate cap offers 120 and the sharpener offers NVIDIA NIS, as VODKA 0.8 does.
 - VODKA 0.8 keeps prepared pipelines per console, so the shader warm-up now gives the build the same console Play uses when the build asks for it.
 
@@ -84,13 +84,13 @@
 
 ### Downloads you can follow
 - Every download shows the real progress: the file's name, how much of it is in, the share done, the speed and the time left, worked out from the bytes that arrive each second. Mods, port releases, single files and NVIDIA's and the graphics card's files all report this way, and the mods page asks for it more often while something downloads.
-- A mod download that stalls no longer waits for hours: it gives up on a silent connection after a minute and carries on from the last byte it got, up to five times, and starts over only when the server cannot continue a download. A download that ends short is reported instead of being kept.
+- A mod download that stalls no longer waits for hours: it gives up on a silent connection after a minute and carries on from the last byte it got, up to five times, checks that the server continued from that byte, and starts over only when the server cannot continue a download. A download that ends short is reported instead of being kept.
 
 ### Missing game files said plainly
 - When the chosen folder lacks game files, the finding lists each missing file by name. When the game's own files are not next to its program, or a file cannot be read as a program, the finding names the file, says to copy it from the player's own copy of the game, and otherwise to download the game again from where they got it: DVR does not download game files. In all 13 languages.
 
 ### Mods
-- A mod another tool put in (Kerosene, Whiskey's add-ons, VIper or a copy by hand) can now be removed from its card: DVR removes its program files, Whiskey's add-on folder with its record, and keeps the mod's settings folders, as it does for its own installs. Mods listed under Managed by another tool get a remove button too, for the listed file or folder only. Both ask for a second press first.
+- A mod another tool put in (Kerosene, Whiskey's add-ons, VIper or a copy by hand) can now be removed from its card: DVR removes its program files, Whiskey's add-on folder with its record, and keeps the mod's settings folders, as it does for its own installs. Mods listed under Managed by another tool get a remove button too, for the listed file or folder only. Both ask for a second press first, every time. A file that DVR installed for another port sharing the same mods folder is never removed this way, and restoring a saved setup leaves mods another tool installed alone.
 - VI-Emotes, the emote wheel with 129 dances and their music, has its card in the Story tab with text in all 13 languages. Its recipe takes the full v1.2.1 release, skips the hotfix and update packages, and keeps vi-emotes-pose.ini and the player's emote settings across updates.
 
 ### Fixes

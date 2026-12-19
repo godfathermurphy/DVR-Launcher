@@ -11499,13 +11499,13 @@ fn apply_finding(
         );
         return Ok(None);
     };
-    job.lock().unwrap().log.push(format!(
-        "Fix and verify: {} {}",
-        finding.title, finding.detail
-    ));
+    say_own(
+        &mut job.lock().unwrap(),
+        format!("Fix and verify: {} {}", finding.title, finding.detail),
+    );
     ctx.request_repaint();
     let logger = |line: String| {
-        job.lock().unwrap().log.push(line);
+        say_own(&mut job.lock().unwrap(), line);
         ctx.request_repaint();
     };
     let done = match id {

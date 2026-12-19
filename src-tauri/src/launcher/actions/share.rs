@@ -1080,7 +1080,9 @@ impl App {
                     .collect();
             let has = |id: &str| now.iter().find(|n| n.0 == id);
             for added in setup.added.iter().rev() {
-                if setup.shared.mods.iter().any(|m| &m.id == added) || has(added).is_none() {
+                if setup.shared.mods.iter().any(|m| &m.id == added)
+                    || has(added).is_none_or(|n| n.3)
+                {
                     continue;
                 }
                 match crate::dvr_mod_engine::uninstall(added, &port) {

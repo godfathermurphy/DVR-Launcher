@@ -10,6 +10,8 @@ mod online;
 mod perf;
 mod share;
 
+const PRO_MARK: &str = "console-pro";
+
 #[derive(Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub(crate) enum Action {
@@ -2947,11 +2949,12 @@ impl App {
     }
 
     fn console_pro(&self, repo: &str) -> Value {
-        let pro = self
-            .larp_settings_file(repo)
-            .ok()
-            .and_then(|path| std::fs::read_to_string(path).ok())
-            .is_some_and(|text| crate::console_pro::is_pro(&text));
+        let pro = super::project_state(repo).join(PRO_MARK).is_file()
+            && self
+                .larp_settings_file(repo)
+                .ok()
+                .and_then(|path| std::fs::read_to_string(path).ok())
+                .is_some_and(|text| crate::console_pro::is_pro(&text));
         json!({ "pro": pro })
     }
 
@@ -2962,10 +2965,25 @@ impl App {
             )
             .into());
         }
+        let mark = super::project_state(repo).join(PRO_MARK);
+        if !on && !mark.is_file() {
+            return Ok(());
+        }
+        let marked = |on: bool| -> Result<(), String> {
+            if on {
+                if let Some(dir) = mark.parent() {
+                    std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+                }
+                std::fs::write(&mark, "1").map_err(|e| e.to_string())
+            } else {
+                let _ = std::fs::remove_file(&mark);
+                Ok(())
+            }
+        };
         let path = self.larp_settings_file(repo)?;
         let text = match std::fs::read_to_string(&path) {
             Ok(text) => text,
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound && !on => return Ok(()),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound && !on => return marked(false),
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
                 return Err(msg_str!(
                     "The game's settings appear after its first start. Play once, then change them here."
@@ -2977,7 +2995,7 @@ impl App {
         let defs = self.larp_schema(repo);
         let changed = crate::console_pro::apply(&text, on, self.has_nvidia_card(), defs.as_deref());
         if changed == text {
-            return Ok(());
+            return marked(on);
         }
         let changed = match self.project(repo).ok().and_then(|p| project_exe(&p).ok()) {
             Some(exe) if crate::larp_settings::reads_old_names(&exe) => {
@@ -2994,7 +3012,7 @@ impl App {
             crate::auto_tune::mark_mine(&path, "ray_reconstruction");
             crate::auto_tune::mark_mine(&path, "reflex");
         }
-        Ok(())
+        marked(on)
     }
 
     fn set_larp_setting(

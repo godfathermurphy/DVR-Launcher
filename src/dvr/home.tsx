@@ -318,9 +318,10 @@ function ConsolePicker({ p }: { p: Project }) {
       setPro(false)
     }
     if (id === "ps5-pro") {
-      await setConsole(false)
       const state = await run<{ pro: boolean }>({ type: "set_console_pro", repo: p.repo, on: true })
-      setPro(!!state?.pro)
+      if (!state?.pro) return
+      await setConsole(false)
+      setPro(true)
       return
     }
     await setConsole(id === "series-s")

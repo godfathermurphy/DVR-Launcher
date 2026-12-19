@@ -882,7 +882,7 @@ function InstallBar({ m, state, repo, latest, refresh }: { m: Mod; state: DvrMod
             <span className="flex h-10 min-w-0 flex-1 items-center justify-center rounded-xl bg-white/[0.04] px-3 text-[13px] text-fg-3">
               <span className="truncate">{installed?.by ? t("dvr.modsHub.managedBy", { tool: installed.by }) : t("dvr.modsHub.managedElsewhere")}</span>
             </span>
-            <button type="button" onClick={() => (sure ? go(true) : setSure(true))} aria-label={t("dvr.modsHub.remove")} className={cn("flex h-10 items-center gap-1.5 rounded-xl border px-3 text-[12px]", sure ? "border-[#ff9aa4]/50 text-[#ff9aa4]" : "border-white/10 text-fg-2 hover:bg-white/[0.06] hover:text-[#ff9aa4]")}><Trash2 className="size-4" />{sure && t("dvr.modsHub.lib.removeSure")}</button>
+            <button type="button" onClick={() => (sure ? (setSure(false), go(true)) : setSure(true))} aria-label={t("dvr.modsHub.remove")} className={cn("flex h-10 items-center gap-1.5 rounded-xl border px-3 text-[12px]", sure ? "border-[#ff9aa4]/50 text-[#ff9aa4]" : "border-white/10 text-fg-2 hover:bg-white/[0.06] hover:text-[#ff9aa4]")}><Trash2 className="size-4" />{sure && t("dvr.modsHub.lib.removeSure")}</button>
           </>
         ) : installed && arabic ? (
           <>
@@ -1017,6 +1017,7 @@ function ManagedChip({ mod, repo, refresh }: { mod: DvrManaged["mods"][number]; 
       setSure(true)
       return
     }
+    setSure(false)
     void run({ type: "dvr_managed_remove", repo, path: mod.path }).then(() => refresh())
   }
   return (

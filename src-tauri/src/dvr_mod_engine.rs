@@ -1948,6 +1948,13 @@ fn remove_found(id: &str, port: &Port) -> Result<(), String> {
     if let Some(d) = dependents(id, port) {
         return Err(format!("needed-by:{d}"));
     }
+    let key = port.key();
+    if found.files.iter().any(|f| shared_elsewhere(f, &key, id)) {
+        return Err(msg_str!(
+            "This mod's files belong to DVR's install on another port that uses the same folder. Remove it from that port."
+        )
+        .into());
+    }
     for file in found.files.iter().filter(|f| f.is_file()) {
         fs::remove_file(file).map_err(|e| {
             format!(
@@ -1968,7 +1975,7 @@ fn remove_found(id: &str, port: &Port) -> Result<(), String> {
             })?;
         }
     }
-    let _ = fs::remove_file(inst::manifest_path(&port.key(), id));
+    let _ = fs::remove_file(inst::manifest_path(&key, id));
     Ok(())
 }
 
@@ -2980,6 +2987,38 @@ mod apply_tests {
         );
         assert!(mods.join("Other.asi").is_file());
         assert!(inst::found_in_place(kerosene, &vodka).is_none());
+
+        put(mods.join("Kerosene.asi"), b"menu");
+        save(
+            "test-found-other-port",
+            Installed {
+                id: "kerosene".into(),
+                tag: "v1".into(),
+                sha256: String::new(),
+                verified: false,
+                family: vodka.family,
+                files: vec![mods.join("Kerosene.asi")],
+                backups: Vec::new(),
+                tool: None,
+                off: false,
+                by: None,
+                version: None,
+                source: None,
+                kind: None,
+                parked: Vec::new(),
+                uninstall: None,
+                needs: Vec::new(),
+                date: None,
+            },
+        )
+        .unwrap();
+        let refused = uninstall("kerosene", &vodka).unwrap_err();
+        assert!(refused.contains("another port"), "{refused}");
+        assert!(
+            mods.join("Kerosene.asi").is_file(),
+            "another port's DVR install keeps its file"
+        );
+        let _ = fs::remove_dir_all(store().join("test-found-other-port"));
         let _ = fs::remove_dir_all(&root);
     }
 

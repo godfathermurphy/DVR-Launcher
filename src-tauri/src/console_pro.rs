@@ -23,14 +23,14 @@ pub(crate) const PRO: &[(&str, &str)] = &[
     ("async_compute_enabled", "on"),
     ("damage_models_enabled", "on"),
     ("decal_quality", "high"),
-    ("decoration_resolution_shift", "0"),
+    ("decoration_texture_shift", "0"),
     ("deepsurface_quality", "high"),
     ("fur_display_quality", "high"),
     ("hair_gpu_memory_budget", "high"),
     ("hair_simulation_quality", "high"),
     ("texture_streaming_quality", "medium"),
-    ("ped_max_texture_quality", "high"),
-    ("ped_prop_max_texture_quality", "high"),
+    ("people_texture_limit", "high"),
+    ("people_props_texture_limit", "high"),
     ("pom_quality", "high"),
     ("shadow_alpha_shadow_quality", "high"),
     ("shadow_alpha_tinted_shadows", "on"),
@@ -38,14 +38,14 @@ pub(crate) const PRO: &[(&str, &str)] = &[
     ("shadow_long_shadows", "on"),
     ("shadow_particle_shadows", "on"),
     ("tree_tessellation_enabled", "off"),
-    ("vehicle_max_texture_quality", "ultra"),
+    ("vehicle_texture_limit", "ultra"),
     ("vehicle_hd_count", "2"),
     ("volumetrics_lighting_quality", "medium"),
     ("volumetrics_raymarch_resolution_unclamped", "on"),
     ("water_lighting_quality", "high"),
     ("water_simulation_quality", "high"),
     ("water_surface_wave_sim_quality", "high"),
-    ("weapon_max_texture_quality", "medium"),
+    ("weapon_texture_limit", "medium"),
     ("map_msaa", "on"),
     ("vrs_enabled", "on"),
     ("timecycle_quality", "medium"),
@@ -123,6 +123,32 @@ mod tests {
             "Reflex stays on under DLSS"
         );
         assert_eq!(larp_settings::current(&back, "upscaler"), "dlss");
+    }
+
+    #[test]
+    fn pro_reads_and_writes_old_key_names_in_place() {
+        let start = "[picture]\nped_max_texture_quality = low\nvehicle_max_texture_quality = low\n";
+        let pro = apply(start, true, false, None);
+        assert_eq!(larp_settings::current(&pro, "people_texture_limit"), "high");
+        assert_eq!(
+            larp_settings::current(&pro, "vehicle_texture_limit"),
+            "ultra"
+        );
+        assert_eq!(
+            pro.matches("texture_limit").count() + pro.matches("max_texture_quality").count(),
+            4,
+            "each of the four texture limits once, the old names updated in place: {pro}"
+        );
+        assert_eq!(
+            apply(&pro, true, false, None),
+            pro,
+            "a second press writes nothing"
+        );
+        let back = apply(&pro, false, false, None);
+        assert_eq!(
+            larp_settings::current(&back, "people_texture_limit"),
+            DEFAULT
+        );
     }
 
     #[test]
