@@ -10,9 +10,32 @@ export function progressShare(p: JobProgress | null | undefined): number | null 
   return Math.min(1, Math.max(0, p.done / p.total))
 }
 
-export function progressLabel(p: JobProgress | null | undefined): string | null {
+export function sizeText(bytes: number): string {
+  const mb = bytes / 1048576
+  if (mb >= 1024) return t("progress.gb", { n: formatNumber(mb / 1024, { maximumFractionDigits: 2 }) })
+  return t("progress.mb", { n: formatNumber(mb, { maximumFractionDigits: mb >= 100 ? 0 : 1 }) })
+}
+
+export function clockText(secs: number): string {
+  const s = Math.max(0, Math.round(secs))
+  const two = (n: number) => String(n).padStart(2, "0")
+  const h = Math.floor(s / 3600)
+  const m = Math.floor((s % 3600) / 60)
+  return h > 0 ? `${h}:${two(m)}:${two(s % 60)}` : `${m}:${two(s % 60)}`
+}
+
+export function transferParts(done: number, total: number | null | undefined, speed?: number | null, left?: number | null): string[] {
+  const parts = [total ? t("progress.amount", { done: sizeText(done), total: sizeText(total) }) : sizeText(done)]
+  if (total) parts.push(formatNumber(Math.floor(Math.min(1, done / total) * 100) / 100, { style: "percent" }))
+  if (speed) parts.push(t("progress.speed", { speed: sizeText(speed) }))
+  if (typeof left === "number" && Number.isFinite(left) && total && done < total) parts.push(t("progress.left", { time: clockText(left) }))
+  return parts
+}
+
+export function progressLabel(p: JobProgress | null | undefined, left?: number | null): string | null {
   if (!p) return null
   const phase = t(`progress.phase.${p.phase}`)
+  if (p.phase === "downloading") return [p.name ? `${phase} ${p.name}` : phase, ...transferParts(p.done, p.total, p.rate, left)].join(" · ")
   const share = progressShare(p)
   if (share !== null && p.total) {
     if (AS_SHARE.includes(p.phase)) return t("progress.percent", { phase, percent: formatNumber(Math.floor(share * 100) / 100, { style: "percent" }) })

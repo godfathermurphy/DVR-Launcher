@@ -79,6 +79,13 @@
 - After a session DVR read its own explanation lines as if the game had written them, so a game that never started could also be told that NVIDIA's shader heap or the graphics driver failed. DVR now leaves its own lines out when it reads the game's output.
 - When a game file cannot be read as a program, the finding names the file to copy again from the player's own copy of the game.
 
+### Downloads you can follow
+- Every download shows the real progress: the file's name, how much of it is in, the share done, the speed and the time left, worked out from the bytes that arrive each second. Mods, port releases, single files and NVIDIA's and the graphics card's files all report this way, and the mods page asks for it more often while something downloads.
+- A mod download that stalls no longer waits for hours: it gives up on a silent connection after a minute and carries on from the last byte it got, up to five times, and starts over only when the server cannot continue a download. A download that ends short is reported instead of being kept.
+
+### Missing game files said plainly
+- When the chosen folder lacks game files, the finding lists each missing file by name. When the game's own files are not next to its program, or a file cannot be read as a program, the finding names the file, says to copy it from the player's own copy of the game, and otherwise to download the game again from where they got it: DVR does not download game files. In all 13 languages.
+
 ### Mods
 - A mod another tool put in (Kerosene, Whiskey's add-ons, VIper or a copy by hand) can now be removed from its card: DVR removes its program files, Whiskey's add-on folder with its record, and keeps the mod's settings folders, as it does for its own installs. Mods listed under Managed by another tool get a remove button too, for the listed file or folder only. Both ask for a second press first.
 - VI-Emotes, the emote wheel with 129 dances and their music, has its card in the Story tab with text in all 13 languages. Its recipe takes the full v1.2.1 release, skips the hotfix and update packages, and keeps vi-emotes-pose.ini and the player's emote settings across updates.

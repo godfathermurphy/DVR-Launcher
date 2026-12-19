@@ -17,6 +17,7 @@ pub enum Phase {
     Pipelines,
     Storing,
     Copying,
+    Downloading,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -25,6 +26,8 @@ pub struct Progress {
     pub done: u64,
     pub total: Option<u64>,
     pub failed: u64,
+    pub name: Option<String>,
+    pub rate: Option<u64>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -292,6 +295,8 @@ impl Eta {
 #[derive(Default)]
 pub struct Tracker {
     now: Option<Progress>,
+    rate_sample: Option<(Instant, u64)>,
+    rate: Option<f64>,
     bar: bool,
     crates: Option<u64>,
     compiled: u64,
@@ -315,11 +320,46 @@ impl Tracker {
     }
 
     pub fn downloaded(&mut self, done: u64, total: u64) -> bool {
+        self.downloading("", done, Some(total))
+    }
+
+    pub fn downloading(&mut self, name: &str, done: u64, total: Option<u64>) -> bool {
+        let now = Instant::now();
+        let fresh = self.now.as_ref().is_none_or(|p| {
+            p.phase != Phase::Downloading
+                || p.name.as_deref().unwrap_or("") != name
+                || done < p.done
+        });
+        if fresh {
+            self.rate_sample = Some((now, done));
+            self.rate = None;
+            self.eta = Eta::default();
+        }
+        if let Some((at, before)) = self.rate_sample {
+            let seconds = now.duration_since(at).as_secs_f64();
+            if seconds >= 1.0 && done >= before {
+                let speed = (done - before) as f64 / seconds;
+                self.rate = Some(self.rate.map_or(speed, |old| old * 0.6 + speed * 0.4));
+                self.rate_sample = Some((now, done));
+            }
+        }
+        let total = total.filter(|&t| t > 0);
+        let done = total.map_or(done, |t| done.min(t));
+        if let Some(total) = total {
+            let at = self
+                .clock
+                .get_or_insert_with(Instant::now)
+                .elapsed()
+                .as_secs_f64();
+            self.eta.note(at, Phase::Downloading, done, total);
+        }
         self.now = Some(Progress {
-            phase: Phase::Receiving,
-            done: done.min(total),
-            total: Some(total),
+            phase: Phase::Downloading,
+            done,
+            total,
             failed: 0,
+            name: (!name.is_empty()).then(|| name.to_owned()),
+            rate: self.rate.filter(|r| *r >= 1.0).map(|r| r as u64),
         });
         let due = self.repainted.is_none_or(|at| at.elapsed() >= REPAINT_GAP);
         if due {
@@ -336,6 +376,8 @@ impl Tracker {
             done,
             total: Some(total),
             failed: 0,
+            name: None,
+            rate: None,
         });
         let at = self
             .clock
@@ -399,6 +441,8 @@ impl Tracker {
                 done: 0,
                 total: None,
                 failed: 0,
+                name: None,
+                rate: None,
             },
         };
         if u.step {
@@ -568,6 +612,8 @@ mod tests {
             done,
             total,
             failed,
+            name: None,
+            rate: None,
         })
     }
 
@@ -772,6 +818,23 @@ mod tests {
         t.observe("500 of 1996, 40 s");
         t.reset();
         assert_eq!(t.view(), None);
+    }
+
+    #[test]
+    fn a_download_names_its_file_and_counts_real_bytes() {
+        let mut t = Tracker::default();
+        t.downloading("vodka-win64.zip", 0, Some(100 << 20));
+        let p = t.view().unwrap();
+        assert_eq!(p.phase, Phase::Downloading);
+        assert_eq!(p.name.as_deref(), Some("vodka-win64.zip"));
+        assert_eq!((p.done, p.total), (0, Some(100 << 20)));
+        assert_eq!(p.rate, None, "no speed before a second has passed");
+        t.downloading("vodka-win64.zip", 150 << 20, Some(100 << 20));
+        assert_eq!(t.view().unwrap().done, 100 << 20, "never past the size");
+        t.downloaded(5, 10);
+        let p = t.view().unwrap();
+        assert_eq!(p.name, None, "a download without a name shows none");
+        assert_eq!((p.done, p.total), (5, Some(10)));
     }
 
     #[test]

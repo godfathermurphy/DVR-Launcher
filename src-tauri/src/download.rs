@@ -1493,7 +1493,12 @@ pub(crate) fn tag_of(file: &Candidate) -> Option<String> {
         .or_else(|| file.sha256.as_ref().map(|sha| sha[..12].to_owned()))
 }
 
-pub(crate) fn fetch(file: &Candidate, to: &Path, say: &dyn Fn(String)) -> Result<String, String> {
+pub(crate) fn fetch(
+    file: &Candidate,
+    to: &Path,
+    say: &dyn Fn(String),
+    watch: &dyn Fn(u64, Option<u64>),
+) -> Result<String, String> {
     checked(&file.url)?;
     let response = agent().get(&file.url).call().map_err(request_error)?;
     let size = file.size.or_else(|| {
@@ -1507,7 +1512,7 @@ pub(crate) fn fetch(file: &Candidate, to: &Path, say: &dyn Fn(String)) -> Result
             "The file is {size} GB, more than the 8 GB the launcher downloads."
         ));
     }
-    let hex = crate::release::save(response, &file.name, size, MAX_BYTES, to, say)?;
+    let hex = crate::release::save_watched(response, &file.name, size, MAX_BYTES, to, say, watch)?;
     if let Some(expected) = &file.sha256 {
         if !sha_matches(expected, &hex) {
             let _ = std::fs::remove_file(to);
@@ -1936,7 +1941,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("vil-download-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let to = dir.join(&file.name);
-        let hex = fetch(file, &to, &|line| eprintln!("{line}")).unwrap();
+        let hex = fetch(file, &to, &|line| eprintln!("{line}"), &|_, _| {}).unwrap();
         eprintln!("sha256 {hex}");
         assert_eq!(
             hex,
@@ -1948,7 +1953,7 @@ mod tests {
         let mut wrong = file.clone();
         wrong.sha256 = Some("0".repeat(64));
         let bad = dir.join("bad.zip");
-        assert!(fetch(&wrong, &bad, &|_| {})
+        assert!(fetch(&wrong, &bad, &|_| {}, &|_, _| {})
             .unwrap_err()
             .contains("SHA-256"));
         assert!(!bad.exists());

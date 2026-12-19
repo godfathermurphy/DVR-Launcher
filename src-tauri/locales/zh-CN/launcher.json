@@ -540,5 +540,12 @@
   "DLSS 5 is not available on this PC. The game settings page says why.": "这台电脑无法使用 DLSS 5。游戏设置页面会说明原因。",
   "DLSS 5 cannot be put in this port's folder. The game settings page says why.": "无法把 DLSS 5 放进这个移植版的文件夹。游戏设置页面会说明原因。",
   "DLSS 5 is already downloading for another port. Wait for it to finish.": "正在为另一个移植版下载 DLSS 5。请等它完成。",
-  "Could not remove DLSS 5: {error}": "无法移除 DLSS 5：{error}"
+  "Could not remove DLSS 5: {error}": "无法移除 DLSS 5：{error}",
+  "The game copy is incomplete: some of its own files are missing.": "游戏副本不完整：缺少它自己的一些文件。",
+  "The game's own files {names} are not next to its program, so it stops at the start. Copy them from your copy of the game into the game folder, then Play again. If your copy does not have them, download the game again from where you got it: DVR does not download game files.": "游戏文件 {names} 不在游戏程序旁边，所以游戏一启动就停止。请从你的游戏副本中把它们复制到游戏文件夹，然后重新开始游戏。如果你的副本里没有这些文件，请从你获取游戏的地方重新下载游戏：DVR 不下载游戏文件。",
+  "The game's program could not be loaded (malformed image).": "无法加载游戏程序（文件已损坏）。",
+  "The game's loader could not read {name} as a program: the file in the game folder is damaged, empty or of another kind. Copy {name} again from your copy of the game into the game folder, then Play again. If your copy has the same file, download the game again from where you got it: DVR does not download game files.": "游戏加载器无法把 {name} 当作程序读取：游戏文件夹中的这个文件已损坏、为空或类型不对。请从你的游戏副本中重新复制 {name} 到游戏文件夹，然后重新开始游戏。如果你的副本里也是同样的文件，请从你获取游戏的地方重新下载游戏：DVR 不下载游戏文件。",
+  "The game's loader found a file it could not read as a program. Copy the game files again from your copy into the game folder, then Play again. If that does not help, download the game again from where you got it: DVR does not download game files.": "游戏加载器发现一个无法当作程序读取的文件。请从你的副本重新复制游戏文件到游戏文件夹，然后重新开始游戏。如果仍然无效，请从你获取游戏的地方重新下载游戏：DVR 不下载游戏文件。",
+  "Some required game files are missing from the chosen folder.": "所选文件夹中缺少一些必需的游戏文件。",
+  "These files are not in the chosen folder: {files}. Fix and verify looks for them under it and on your other drives. If your copy of the game does not have them, download the game again from where you got it: DVR does not download game files.": "所选文件夹中没有这些文件：{files}。“修复并验证”会在该文件夹内和你的其他磁盘上查找它们。如果你的游戏副本里没有这些文件，请从你获取游戏的地方重新下载游戏：DVR 不下载游戏文件。"
 }

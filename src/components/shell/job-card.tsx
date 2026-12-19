@@ -79,7 +79,7 @@ export function JobCard({ onLog }: { onLog?: (repo: string | null) => void }) {
               )}
             </div>
             <p title={job.stage} className="mt-1 break-words ps-6 text-caption tabular-nums text-fg-3">
-              {job.running && !job.failed ? (progressLabel(job.progress) ?? shortStage(job.stage_kind, job.stage)) : job.stage}
+              {job.running && !job.failed ? (progressLabel(job.progress, job.left_secs) ?? shortStage(job.stage_kind, job.stage)) : job.stage}
               {job.running && !!job.progress?.failed && <> · {t("progress.failed", { count: job.progress.failed })}</>}
             </p>
             {builds.length > 1 && (

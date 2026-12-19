@@ -971,13 +971,23 @@ pub(crate) fn preflight_with_permissions(check: &Check, probe_permissions: bool)
                 advice: None,
             });
         } else {
+            let missing = if check.unplugged {
+                Vec::new()
+            } else {
+                crate::launcher::missing_game_files(check.game_dir)
+            };
             found.push(Finding {
                 title: if check.unplugged {
                     "The drive holding your game files is not connected.".to_string()
                 } else {
-                    "Some required game files are missing from the chosen folder.".to_string()
+                    msg_str!("Some required game files are missing from the chosen folder.").to_string()
                 },
-                detail: "Fix and verify looks in the chosen folder, under it, on the other drives and under the same path on a drive that changed letter, and asks for every required file before accepting a folder.".to_string(),
+                detail: if missing.is_empty() {
+                    "Fix and verify looks in the chosen folder, under it, on the other drives and under the same path on a drive that changed letter, and asks for every required file before accepting a folder.".to_string()
+                } else {
+                    let files = missing.join(", ");
+                    msg!("These files are not in the chosen folder: {files}. Fix and verify looks for them under it and on your other drives. If your copy of the game does not have them, download the game again from where you got it: DVR does not download game files.")
+                },
                 fix: Some(FIX_GAME_FILES),
                 heavy: false,
                 data: None,
@@ -1495,13 +1505,14 @@ fn from_log_ids_in<S: AsRef<str>>(
     }
     if has(&["malformed image"]) {
         let detail = match lines.iter().rev().find_map(|line| unreadable_program(line.as_ref())) {
-            Some(name) => format!("The game's loader could not read {name} as a program: the file in the game folder is damaged, empty or of another kind. Copy {name} again from your own copy of the game into the game folder (or copy all the game files again), then press Play."),
-            None => "The game's loader found a file it could not read as a program. Copy the game files again from your own copy into the game folder, then press Play. A file of another kind under the game's name also causes this.".to_string(),
+            Some(name) => msg!("The game's loader could not read {name} as a program: the file in the game folder is damaged, empty or of another kind. Copy {name} again from your copy of the game into the game folder, then Play again. If your copy has the same file, download the game again from where you got it: DVR does not download game files."),
+            None => msg_str!("The game's loader found a file it could not read as a program. Copy the game files again from your copy into the game folder, then Play again. If that does not help, download the game again from where you got it: DVR does not download game files.").to_string(),
         };
         found.push((
             LOG_MALFORMED_IMAGE,
             Finding {
-                title: "The game's program could not be loaded (malformed image).".to_string(),
+                title: msg_str!("The game's program could not be loaded (malformed image).")
+                    .to_string(),
                 detail,
                 fix: None,
                 heavy: false,
@@ -1629,12 +1640,10 @@ fn from_log_ids_in<S: AsRef<str>>(
         .iter()
         .find_map(|line| missing_title_dlls(line.as_ref()))
     {
+        let names = names.join(", ");
         found.push((LOG_TITLE_DLLS, Finding {
-            title: "The game copy is incomplete: some of its own files are missing.".to_string(),
-            detail: format!(
-                "The game's own files {} are not next to its program, so it stops at the start. Copy every file of your game package into the game folder, next to the game's program (not only the .rpf archives), then Play again. The launcher cannot download them.",
-                names.join(", ")
-            ),
+            title: msg_str!("The game copy is incomplete: some of its own files are missing.").to_string(),
+            detail: msg!("The game's own files {names} are not next to its program, so it stops at the start. Copy them from your copy of the game into the game folder, then Play again. If your copy does not have them, download the game again from where you got it: DVR does not download game files."),
             fix: None,
             heavy: false,
             data: None,
@@ -3030,7 +3039,8 @@ mod tests {
             !detail.contains("GTA6"),
             "the folder is not named: {detail}"
         );
-        assert!(detail.contains("Copy every file"));
+        assert!(detail.contains("Copy them from your copy of the game"));
+        assert!(detail.contains("download the game again from where you got it"));
         assert_eq!(found[0].1.fix, None);
         assert!(LOG_TITLE_DLLS.len() <= 64);
         assert_eq!(missing_title_dlls("XboxBvhBuilder.dll not found"), None);

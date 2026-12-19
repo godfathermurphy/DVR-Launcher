@@ -10,6 +10,7 @@ use std::fs::{self, File};
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
+use std::time::Instant;
 
 pub(crate) const MAX_DOWNLOAD: u64 = 2 << 30;
 const MAX_EXPANDED: u64 = 6 << 30;
@@ -163,6 +164,15 @@ pub(crate) struct Progress {
     pub done: u64,
     pub total: u64,
     pub dep: Option<String>,
+    pub file: Option<String>,
+    pub speed: Option<u64>,
+    pub left: Option<u64>,
+}
+
+struct Rate {
+    file: String,
+    sample: (Instant, u64),
+    speed: Option<f64>,
 }
 
 #[derive(Clone, Debug, Serialize, PartialEq)]
@@ -204,6 +214,7 @@ struct Prepared {
 }
 
 static PROGRESS: Mutex<BTreeMap<String, Progress>> = Mutex::new(BTreeMap::new());
+static RATES: Mutex<BTreeMap<String, Rate>> = Mutex::new(BTreeMap::new());
 static PENDING: Mutex<BTreeMap<String, Prepared>> = Mutex::new(BTreeMap::new());
 
 pub(crate) fn progress_of(key: &str) -> Option<Progress> {
@@ -211,6 +222,7 @@ pub(crate) fn progress_of(key: &str) -> Option<Progress> {
 }
 
 fn set_progress(key: &str, phase: &'static str, done: u64, total: u64, dep: Option<&str>) {
+    RATES.lock().unwrap().remove(key);
     PROGRESS.lock().unwrap().insert(
         key.to_owned(),
         Progress {
@@ -218,11 +230,61 @@ fn set_progress(key: &str, phase: &'static str, done: u64, total: u64, dep: Opti
             done,
             total,
             dep: dep.map(str::to_owned),
+            file: None,
+            speed: None,
+            left: None,
+        },
+    );
+}
+
+fn pace(rate: &mut Rate, now: Instant, done: u64, total: u64) -> (Option<u64>, Option<u64>) {
+    let seconds = now.duration_since(rate.sample.0).as_secs_f64();
+    if seconds >= 1.0 && done >= rate.sample.1 {
+        let fresh = (done - rate.sample.1) as f64 / seconds;
+        rate.speed = Some(rate.speed.map_or(fresh, |old| old * 0.6 + fresh * 0.4));
+        rate.sample = (now, done);
+    }
+    let speed = rate.speed.filter(|s| *s >= 1.0);
+    let left = speed
+        .filter(|_| total > done)
+        .map(|s| ((total - done) as f64 / s).ceil() as u64);
+    (speed.map(|s| s as u64), left)
+}
+
+fn set_download(key: &str, file: &str, done: u64, total: u64, dep: Option<&str>) {
+    let now = Instant::now();
+    let (speed, left) = {
+        let mut rates = RATES.lock().unwrap();
+        let rate = rates.entry(key.to_owned()).or_insert_with(|| Rate {
+            file: file.to_owned(),
+            sample: (now, done),
+            speed: None,
+        });
+        if rate.file != file || done < rate.sample.1 {
+            *rate = Rate {
+                file: file.to_owned(),
+                sample: (now, done),
+                speed: None,
+            };
+        }
+        pace(rate, now, done, total)
+    };
+    PROGRESS.lock().unwrap().insert(
+        key.to_owned(),
+        Progress {
+            phase: "download",
+            done,
+            total,
+            dep: dep.map(str::to_owned),
+            file: Some(file.to_owned()),
+            speed,
+            left,
         },
     );
 }
 
 fn clear_progress(key: &str) {
+    RATES.lock().unwrap().remove(key);
     PROGRESS.lock().unwrap().remove(key);
 }
 
@@ -956,7 +1018,7 @@ fn fetch_to(
     let path = dir.join(&f.name);
     let total = f.size.unwrap_or(0);
     let got = inst::download_first(&f.urls, &path, MAX_DOWNLOAD, &|done, all| {
-        set_progress(key, "download", done, all.unwrap_or(total), dep);
+        set_download(key, &f.name, done, all.unwrap_or(total), dep);
     })?;
     if let Some(want) = &f.sha {
         if &got != want {
@@ -2857,6 +2919,30 @@ mod apply_tests {
         );
         assert!(mods.join("GotTwoApplesMP.dll").is_file());
         let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn a_download_shows_its_speed_and_time_left_from_real_bytes() {
+        let start = Instant::now();
+        let mut rate = Rate {
+            file: "VI-Emotes-v1.2.1.zip".into(),
+            sample: (start, 0),
+            speed: None,
+        };
+        assert_eq!(pace(&mut rate, start, 0, 100 << 20), (None, None));
+        let one = start + std::time::Duration::from_secs(2);
+        let (speed, left) = pace(&mut rate, one, 20 << 20, 100 << 20);
+        assert_eq!(speed, Some(10 << 20), "20 MB in 2 seconds");
+        assert_eq!(left, Some(8), "80 MB left at 10 MB a second");
+        let two = one + std::time::Duration::from_secs(1);
+        let (speed, _) = pace(&mut rate, two, 40 << 20, 100 << 20);
+        let speed = speed.unwrap() as i64;
+        assert!(
+            (speed - (14 << 20)).abs() <= 1,
+            "the new second counts for 40 percent: {speed}"
+        );
+        let (_, left) = pace(&mut rate, two, 100 << 20, 100 << 20);
+        assert_eq!(left, None, "nothing left");
     }
 
     #[test]

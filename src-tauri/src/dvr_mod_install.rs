@@ -3,7 +3,7 @@ use crate::notify::Ctx;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::fs::{self, File};
-use std::io::{BufRead, BufReader, Read, Write};
+use std::io::{BufRead, BufReader, Read, Seek, SeekFrom, Write};
 use std::path::{Component, Path, PathBuf};
 use std::sync::Mutex;
 use std::time::Duration;
@@ -1422,6 +1422,12 @@ pub(crate) fn download_first(
     Err(failed)
 }
 
+const RESUMES: u32 = 5;
+
+fn content_range_total(header: Option<&str>) -> Option<u64> {
+    header?.rsplit('/').next()?.trim().parse().ok()
+}
+
 fn download(
     url: &str,
     to: &Path,
@@ -1433,42 +1439,83 @@ fn download(
             "refused a download from outside the mod's host: {url}"
         ));
     }
-    let response = crate::net::agent()
-        .get(url)
-        .set("User-Agent", crate::brand::USER_AGENT)
-        .timeout(Duration::from_secs(3 * 3600))
-        .call()
-        .map_err(|e| format!("could not download ({e})"))?;
-    let total = response
-        .header("Content-Length")
-        .and_then(|n| n.trim().parse::<u64>().ok());
-    if total.is_some_and(|t| t > cap) {
-        return Err("the download is larger than expected".into());
-    }
-    let mut body = response.into_reader();
+    let agent = crate::net::download_agent();
     let mut out = File::create(to).map_err(|e| e.to_string())?;
     let mut digest = ring::digest::Context::new(&ring::digest::SHA256);
     let mut buffer = vec![0u8; 1 << 20];
-    let mut got = 0u64;
-    let mut shown = 0u64;
-    progress(0, total);
-    loop {
-        let read = body
-            .read(&mut buffer)
-            .map_err(|e| format!("the download stopped ({e})"))?;
-        if read == 0 {
-            break;
+    let (mut got, mut shown) = (0u64, 0u64);
+    let mut total: Option<u64> = None;
+    let mut resumes = 0u32;
+    'request: loop {
+        let mut request = agent
+            .get(url)
+            .set("User-Agent", crate::brand::USER_AGENT)
+            .timeout(Duration::from_secs(3 * 3600));
+        if got > 0 {
+            request = request.set("Range", &format!("bytes={got}-"));
         }
-        got += read as u64;
-        if got > cap {
-            return Err("the download is larger than expected".into());
+        let response = match request.call() {
+            Ok(response) => response,
+            Err(_) if got > 0 && resumes < RESUMES => {
+                resumes += 1;
+                std::thread::sleep(Duration::from_secs(2));
+                continue;
+            }
+            Err(e) => return Err(format!("could not download ({e})")),
+        };
+        if got > 0 && response.status() != 206 {
+            got = 0;
+            shown = 0;
+            digest = ring::digest::Context::new(&ring::digest::SHA256);
+            out.set_len(0).map_err(|e| e.to_string())?;
+            out.seek(SeekFrom::Start(0)).map_err(|e| e.to_string())?;
         }
-        digest.update(&buffer[..read]);
-        out.write_all(&buffer[..read]).map_err(|e| e.to_string())?;
-        if got - shown >= 1 << 20 {
-            shown = got;
+        if total.is_none() {
+            total = if response.status() == 206 {
+                content_range_total(response.header("Content-Range"))
+            } else {
+                response
+                    .header("Content-Length")
+                    .and_then(|n| n.trim().parse::<u64>().ok())
+            };
+            if total.is_some_and(|t| t > cap) {
+                return Err("the download is larger than expected".into());
+            }
             progress(got, total);
         }
+        let mut body = response.into_reader();
+        loop {
+            let read = match body.read(&mut buffer) {
+                Ok(0) if total.is_some_and(|t| got < t) && resumes < RESUMES => {
+                    resumes += 1;
+                    continue 'request;
+                }
+                Ok(0) => break 'request,
+                Ok(read) => read,
+                Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
+                Err(_) if resumes < RESUMES => {
+                    resumes += 1;
+                    std::thread::sleep(Duration::from_secs(2));
+                    continue 'request;
+                }
+                Err(e) => return Err(format!("the download stopped ({e})")),
+            };
+            got += read as u64;
+            if got > cap {
+                return Err("the download is larger than expected".into());
+            }
+            digest.update(&buffer[..read]);
+            out.write_all(&buffer[..read]).map_err(|e| e.to_string())?;
+            if got - shown >= 1 << 19 {
+                shown = got;
+                progress(got, total);
+            }
+        }
+    }
+    if let Some(t) = total.filter(|&t| got != t) {
+        return Err(format!(
+            "the download ended at {got} of {t} bytes: try again"
+        ));
     }
     out.flush().map_err(|e| e.to_string())?;
     progress(got, total.or(Some(got)));
@@ -1953,6 +2000,17 @@ mod tests {
         assert!(!bin.join("addons").join("photo-mode").exists());
         assert!(bin.join("addons").join("hud").is_dir());
         let _ = fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn a_resumed_download_reads_its_whole_size_from_content_range() {
+        assert_eq!(
+            content_range_total(Some("bytes 1048576-547231897/547231898")),
+            Some(547231898)
+        );
+        assert_eq!(content_range_total(Some("bytes */1000")), Some(1000));
+        assert_eq!(content_range_total(Some("bytes 0-9/*")), None);
+        assert_eq!(content_range_total(None), None);
     }
 
     #[test]

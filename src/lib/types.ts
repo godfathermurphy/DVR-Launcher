@@ -823,9 +823,11 @@ export interface JobProgress {
   done: number
   total: number | null
   failed: number
+  name?: string | null
+  rate?: number | null
 }
 
-export type ProgressPhase = "receiving" | "resolving" | "checking_out" | "compiling" | "translating" | "pipelines" | "storing" | "copying"
+export type ProgressPhase = "receiving" | "resolving" | "checking_out" | "compiling" | "translating" | "pipelines" | "storing" | "copying" | "downloading"
 
 export type StageKind =
   | "update_failed"
@@ -1129,6 +1131,9 @@ export interface DvrProgress {
   done: number
   total: number
   dep: string | null
+  file?: string | null
+  speed?: number | null
+  left?: number | null
 }
 
 export interface DvrUpdate {

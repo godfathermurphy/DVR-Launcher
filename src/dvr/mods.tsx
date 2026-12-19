@@ -1,3 +1,4 @@
+import { sizeText, transferParts } from "@/components/shell/job-progress"
 import { useEffect, useMemo, useState } from "react"
 import { create } from "zustand"
 import { AnimatePresence, motion } from "motion/react"
@@ -101,7 +102,7 @@ async function refreshLib(repo: string | null) {
     const view = await act<DvrLibView>({ type: "dvr_library", repo })
     useLib.setState({ view, repo })
     clearTimeout(libTimer)
-    if (view.mods.some((m) => m.job?.state === "running")) libTimer = setTimeout(() => void refreshLib(repo), 1200)
+    if (view.mods.some((m) => m.job?.state === "running")) libTimer = setTimeout(() => void refreshLib(repo), 800)
   } catch {
     useLib.setState({ view: null, repo })
   }
@@ -122,21 +123,18 @@ function needName(t: ReturnType<typeof useT>, id: string) {
   return MODS.some((m) => m.id === id) ? t(`dvr.modsHub.names.${id as DescKey}`) : (NEED_NAMES[id] ?? id)
 }
 
-function megabytes(bytes: number) {
-  const mb = bytes / 1048576
-  return `${mb >= 100 ? mb.toFixed(0) : mb.toFixed(1)} MB`
-}
-
 function ProgressLine({ p }: { p: DvrProgress | null | undefined }) {
   const t = useT()
-  const pct = p && p.total > 0 ? Math.min(100, Math.round((p.done / p.total) * 100)) : null
-  const phase = !p ? t("dvr.modsHub.working") : p.phase === "download" ? (p.total > 0 ? t("dvr.modsHub.lib.phase.download", { done: megabytes(p.done), total: megabytes(p.total) }) : t("dvr.modsHub.lib.phase.downloadSome", { done: megabytes(p.done) })) : p.phase === "dep" ? t("dvr.modsHub.lib.phase.dep", { name: needName(t, p.dep ?? "") }) : t(`dvr.modsHub.lib.phase.${p.phase}`)
+  const pct = p && p.total > 0 ? Math.min(100, (p.done / p.total) * 100) : null
+  const downloading = p?.phase === "download"
+  const phase = !p ? t("dvr.modsHub.working") : p.phase === "download" ? [p.total > 0 ? t("dvr.modsHub.lib.phase.download", { done: sizeText(p.done), total: sizeText(p.total) }) : t("dvr.modsHub.lib.phase.downloadSome", { done: sizeText(p.done) }), ...transferParts(p.done, p.total > 0 ? p.total : null, p.speed, p.left).slice(1)].join(" · ") : p.phase === "dep" ? t("dvr.modsHub.lib.phase.dep", { name: needName(t, p.dep ?? "") }) : t(`dvr.modsHub.lib.phase.${p.phase}`)
   return (
     <div className="space-y-1.5" role="status">
       <div className="h-1.5 overflow-hidden rounded-full bg-white/[0.08]">
-        <div className={cn("h-full rounded-full bg-[var(--dvr-accent)] transition-[width] duration-500", pct === null && "w-1/3 animate-pulse")} style={pct === null ? undefined : { width: `${pct}%` }} />
+        <div className={cn("h-full rounded-full bg-[var(--dvr-accent)] transition-[width] duration-300 ease-out", pct === null && "w-1/3 animate-pulse")} style={pct === null ? undefined : { width: `${pct}%` }} />
       </div>
-      <p className="flex items-center gap-1.5 text-[12px] text-fg-3"><Loader2 className="size-3.5 shrink-0 animate-spin" />{p?.dep && p.phase !== "dep" && <span>{t("dvr.modsHub.lib.phase.dep", { name: needName(t, p.dep) })}</span>}<span>{phase}</span>{pct !== null && <span className="tabular-nums text-fg-4">{pct}%</span>}</p>
+      {downloading && p?.file && <p className="truncate text-[12px] font-medium text-fg-2" dir="ltr" title={p.file}>{p.file}</p>}
+      <p className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[12px] tabular-nums text-fg-3"><Loader2 className="size-3.5 shrink-0 animate-spin" />{p?.dep && p.phase !== "dep" && <span>{t("dvr.modsHub.lib.phase.dep", { name: needName(t, p.dep) })}</span>}<span>{phase}</span>{!downloading && pct !== null && <span className="text-fg-4">{Math.round(pct)}%</span>}</p>
     </div>
   )
 }
@@ -158,7 +156,7 @@ function PreviewPanel({ preview, busy, onConfirm, onCancel }: { preview: DvrPrev
       )}
       {preview.deps.length > 0 && <p className="text-[#f6cf7f]">{t("dvr.modsHub.lib.preview.deps", { names: preview.deps.map((d) => needName(t, d)).join(", ") })}</p>}
       {preview.left_out > 0 && <p className="text-fg-4">{t("dvr.modsHub.lib.preview.leftOut", { count: preview.left_out })}</p>}
-      {preview.size != null && preview.size > 0 && <p className="text-fg-4">{t("dvr.modsHub.lib.preview.size", { size: megabytes(preview.size) })}</p>}
+      {preview.size != null && preview.size > 0 && <p className="text-fg-4">{t("dvr.modsHub.lib.preview.size", { size: sizeText(preview.size) })}</p>}
       <div className="flex gap-2 pt-1">
         <button type="button" disabled={busy} onClick={onConfirm} className="dvr-primary flex h-9 flex-1 items-center justify-center gap-2 rounded-lg text-[13px] font-semibold disabled:opacity-50"><Download className="size-4" />{t(preview.kind === "installer" ? "dvr.modsHub.lib.run" : "dvr.modsHub.lib.confirm")}</button>
         <button type="button" onClick={onCancel} className="h-9 rounded-lg border border-white/10 px-3 text-[13px] text-fg-3 hover:text-fg">{t("dvr.modsHub.lib.cancel")}</button>
@@ -673,7 +671,7 @@ async function refreshInstall(repo: string | null, nvidia: boolean) {
     const view = await act<DvrModsView>({ type: "dvr_mods", repo, nvidia })
     useInstall.setState({ view, repo })
     clearTimeout(timer)
-    if (view.mods.some((m) => m.job?.state === "running")) timer = setTimeout(() => void refreshInstall(repo, nvidia), 1500)
+    if (view.mods.some((m) => m.job?.state === "running")) timer = setTimeout(() => void refreshInstall(repo, nvidia), 800)
   } catch {
     useInstall.setState({ view: null, repo })
   }

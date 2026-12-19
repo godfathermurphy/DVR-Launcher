@@ -5186,10 +5186,24 @@ fn install_from_download(
     }
     let path = downloads.join(&file.name);
     stage(job, ctx, msg_str!("Downloading the file"));
-    let hex = download::fetch(&file, &path, &|line| {
-        job.lock().unwrap().log.push(line);
-        ctx.request_repaint();
-    })?;
+    let hex = download::fetch(
+        &file,
+        &path,
+        &|line| {
+            job.lock().unwrap().log.push(line);
+            ctx.request_repaint();
+        },
+        &|done, total| {
+            if job
+                .lock()
+                .unwrap()
+                .progress
+                .downloading(&file.name, done, total)
+            {
+                ctx.request_repaint();
+            }
+        },
+    )?;
     job.lock().unwrap().log.push(format!(
         "Downloaded {} (SHA-256 {hex}{}).",
         file.name,
@@ -5305,10 +5319,24 @@ fn install_from_release(
     crate::ready_update::clear_downloads(&downloads, None);
     let file = downloads.join(&asset.name);
     stage(job, ctx, msg_str!("Downloading the project's release"));
-    release::download(&asset, &file, &|line| {
-        job.lock().unwrap().log.push(line);
-        ctx.request_repaint();
-    })?;
+    release::download_watched(
+        &asset,
+        &file,
+        &|line| {
+            job.lock().unwrap().log.push(line);
+            ctx.request_repaint();
+        },
+        &|done, total| {
+            if job
+                .lock()
+                .unwrap()
+                .progress
+                .downloading(&asset.name, done, total)
+            {
+                ctx.request_repaint();
+            }
+        },
+    )?;
     install_file(
         job,
         ctx,
@@ -5371,10 +5399,24 @@ fn update_found(
     std::fs::create_dir_all(&downloads).map_err(|error| error.to_string())?;
     let file = downloads.join(&asset.name);
     stage(job, ctx, msg_str!("Downloading the project's release"));
-    release::download(&asset, &file, &|line| {
-        job.lock().unwrap().log.push(line);
-        ctx.request_repaint();
-    })?;
+    release::download_watched(
+        &asset,
+        &file,
+        &|line| {
+            job.lock().unwrap().log.push(line);
+            ctx.request_repaint();
+        },
+        &|done, total| {
+            if job
+                .lock()
+                .unwrap()
+                .progress
+                .downloading(&asset.name, done, total)
+            {
+                ctx.request_repaint();
+            }
+        },
+    )?;
     let sums = found.assets.iter().find(|a| {
         let name = a.name.to_ascii_lowercase();
         name.starts_with("sha256sums") || name == "checksums.txt"
@@ -8158,7 +8200,7 @@ fn ensure_replacements(
             .map_err(|error| {
                 NoReplacements::Download(format!("Could not download {}: {error}", prebuilt.asset))
             })?;
-        let digest = release::save(
+        let digest = release::save_watched(
             response,
             prebuilt.asset,
             None,
@@ -8167,6 +8209,16 @@ fn ensure_replacements(
             &|line| {
                 job.lock().unwrap().log.push(line);
                 ctx.request_repaint();
+            },
+            &|done, total| {
+                if job
+                    .lock()
+                    .unwrap()
+                    .progress
+                    .downloading(prebuilt.asset, done, total)
+                {
+                    ctx.request_repaint();
+                }
             },
         )
         .map_err(NoReplacements::Download)?;
@@ -9733,7 +9785,7 @@ fn game_files_ok(dir: &Path) -> bool {
     missing_game_files(dir).is_empty()
 }
 
-fn missing_game_files(dir: &Path) -> Vec<&'static str> {
+pub(crate) fn missing_game_files(dir: &Path) -> Vec<&'static str> {
     REQUIRED
         .iter()
         .copied()

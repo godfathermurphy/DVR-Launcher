@@ -680,6 +680,15 @@ pub(crate) fn build_needs_release(log: &[String]) -> bool {
 }
 
 pub(crate) fn download(asset: &Asset, to: &Path, say: &dyn Fn(String)) -> Result<(), String> {
+    download_watched(asset, to, say, &|_, _| {})
+}
+
+pub(crate) fn download_watched(
+    asset: &Asset,
+    to: &Path,
+    say: &dyn Fn(String),
+    watch: &dyn Fn(u64, Option<u64>),
+) -> Result<(), String> {
     if !asset.url.starts_with("https://github.com/") {
         return Err(format!("{} is not a GitHub download", asset.url));
     }
@@ -702,7 +711,7 @@ pub(crate) fn download(asset: &Asset, to: &Path, say: &dyn Fn(String)) -> Result
             other => format!("Could not download {}: {other}", asset.name),
         })?;
     let size = (asset.size > 0).then_some(asset.size);
-    let hex = save(response, &asset.name, size, MAX_BYTES, to, say)?;
+    let hex = save_watched(response, &asset.name, size, MAX_BYTES, to, say, watch)?;
     if let Some(expected) = asset
         .digest
         .as_deref()
@@ -716,13 +725,14 @@ pub(crate) fn download(asset: &Asset, to: &Path, say: &dyn Fn(String)) -> Result
     Ok(())
 }
 
-pub(crate) fn save(
+pub(crate) fn save_watched(
     response: ureq::Response,
     name: &str,
     size: Option<u64>,
     max: u64,
     to: &Path,
     say: &dyn Fn(String),
+    watch: &dyn Fn(u64, Option<u64>),
 ) -> Result<String, String> {
     let partial = to.with_extension("part");
     let result = (|| {
@@ -730,7 +740,8 @@ pub(crate) fn save(
         let mut reader = response.into_reader().take(size.unwrap_or(max) + 1);
         let mut digest = ring::digest::Context::new(&ring::digest::SHA256);
         let mut buffer = vec![0u8; 1 << 20];
-        let (mut got, mut told) = (0u64, Instant::now());
+        let (mut got, mut told, mut watched) = (0u64, Instant::now(), Instant::now());
+        watch(0, size);
         loop {
             let read = match reader.read(&mut buffer) {
                 Ok(0) => break,
@@ -745,6 +756,10 @@ pub(crate) fn save(
             digest.update(&buffer[..read]);
             file.write_all(&buffer[..read])
                 .map_err(|error| error.to_string())?;
+            if watched.elapsed() >= Duration::from_millis(500) {
+                watched = Instant::now();
+                watch(got, size);
+            }
             if told.elapsed() > Duration::from_secs(2) {
                 told = Instant::now();
                 say(match size {
@@ -753,6 +768,7 @@ pub(crate) fn save(
                 });
             }
         }
+        watch(got, size.or(Some(got)));
         if let Some(size) = size.filter(|&size| got != size) {
             return Err(format!(
                 "The download is {got} bytes, not the {size} the server gives"

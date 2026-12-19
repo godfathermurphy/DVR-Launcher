@@ -1650,7 +1650,7 @@ function mockVersions(repo: string): ProjectVersions {
 }
 
 function mockMods(nvidia: boolean): DvrModsView {
-  const fam: Record<string, DvrFamily[]> = { viceLink: ["larp", "vodka"], enmaArabic: ["larp", "vodka"], kerosene: ["larp", "vodka", "victory", "darner"], worldsmith: ["larp", "vodka", "victory", "darner"], protagonistSwap: ["larp", "vodka", "darner"], achievements: ["larp", "vodka"], mfgUnlocker: ["larp", "vodka", "victory", "darner"], vise: ["larp"], modmee: ["larp"], larpTrainer: ["larp"], controllerIcons: ["larp", "darner"] }
+  const fam: Record<string, DvrFamily[]> = { viceLink: ["larp", "vodka"], enmaArabic: ["larp", "vodka"], kerosene: ["larp", "vodka", "victory", "darner"], worldsmith: ["larp", "vodka", "victory", "darner"], protagonistSwap: ["larp", "vodka", "darner"], achievements: ["larp", "vodka"], mfgUnlocker: ["larp", "vodka", "victory", "darner"], vise: ["larp"], modmee: ["larp"], viceEmotes: ["larp", "vodka"], larpTrainer: ["larp"], controllerIcons: ["larp", "darner"] }
   const shown = params.get("mods") === "found"
   const foundAs = (id: string, off: boolean, by: string | null, version: string | null): DvrModState["installed"] => ({ id, tag: "found", sha256: "", verified: false, family: "larp", files: [], tool: null, off, by, version })
   const found: Record<string, DvrModState["installed"]> = shown
