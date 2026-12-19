@@ -14,7 +14,7 @@ vi.mock("@/lib/store", () => ({
 }))
 vi.mock("@/lib/api", () => ({ act: vi.fn(() => new Promise(() => {})) }))
 
-const { Dlss5View } = await import("./dlss5-card")
+const { Dlss5View, stepText } = await import("./dlss5-card")
 
 const port = { repo: "skuza-oss/vodka" } as Project
 const markup = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#x27;")
@@ -60,7 +60,7 @@ it.each(LOCALES)("explains what it needs, what it costs, the four steps and why 
   setLocale(locale)
   const html = show(view({ last: refused }))
   for (const key of ["dvr.dlss5.lead", "dvr.dlss5.needs", "dvr.dlss5.needCard", "dvr.dlss5.needUpscaler", "dvr.dlss5.cost", "dvr.dlss5.step1", "dvr.dlss5.step2", "dvr.dlss5.step3", "dvr.dlss5.step4", "dvr.dlss5.inGame", "dvr.dlss5.scaleNote", "dvr.dlss5.last.title", "dvr.dlss5.last.failed", "dvr.dlss5.why.driver_offer_rtx50"] as const) {
-    expect(html).toContain(markup(t(key)))
+    expect(html).toContain(markup(key.startsWith("dvr.dlss5.step") ? stepText(t(key)) : t(key)))
   }
   expect(html).toContain(markup(t("dvr.dlss5.needDriver", { min: "610.88" })))
   for (const hint of ["full", "most", "half", "quarter"] as const) expect(html).toContain(markup(t(`dvr.dlss5.scale.${hint}`)))
@@ -69,7 +69,7 @@ it.each(LOCALES)("explains what it needs, what it costs, the four steps and why 
 
 it("marks the picked resolution, with default as 100%, and keeps every choice usable", () => {
   const html = show(view())
-  const checked = [...html.matchAll(/aria-checked="true"[^>]*>.*?<span[^>]*>([^<]+)<\/span>/g)].map((m) => m[1])
+  const checked = [...html.matchAll(/role="radio" aria-checked="true"[^>]*>.*?<span[^>]*>([^<]+)<\/span>/g)].map((m) => m[1])
   expect(checked).toEqual(["100%"])
   expect(show(view(), game({ neural_rendering_scale: "50%" }))).toMatch(/aria-checked="true"[^>]*>.*?50%/)
   expect(html).not.toMatch(/\sdisabled=""/)
