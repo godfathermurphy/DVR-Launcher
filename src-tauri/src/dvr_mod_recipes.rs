@@ -847,6 +847,17 @@ mod tests {
             emotes[pick_index(&emotes, &plan.asset, &r.skip, None).unwrap()],
             "VI-Emotes-v1.1.1.zip"
         );
+        let emotes = [
+            "VI-Emotes-v1.2.1-hotfix.zip",
+            "VI-Emotes-v1.2-update.zip",
+            "VI-Emotes-v1.2.1.zip",
+        ];
+        assert_eq!(
+            emotes[pick_index(&emotes, &plan.asset, &r.skip, None).unwrap()],
+            "VI-Emotes-v1.2.1.zip"
+        );
+        assert!(r.keeps("plugins/vi-emotes-pose.ini"));
+        assert!(r.keeps("scripts/.data/vi_emotes.json"));
     }
 
     #[test]

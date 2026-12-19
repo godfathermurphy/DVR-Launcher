@@ -69,6 +69,20 @@
 ### ViceHook and VISE's menu
 - With VISE's menu and ViceHook both installed, opening VISE's menu with Insert also reloaded every plugin. DVR moves ViceHook's reload key to Pause in ViceHook.ini when Insert is DVR's automatic choice, keeps a key the player set by hand, and shows the reload key in the menu keys list.
 
+### VODKA 0.8
+- Console mode has a third choice, PS5 Pro, next to Series S and Series X, as VODKA 0.8 has it: Series X plus 47 detail settings in the game's settings.ini (ray-traced shadows, high lighting, shadows and water, ultra vehicle textures), with Ray Reconstruction and Reflex Boost on NVIDIA cards. DVR finds it the way VODKA does, when most of those settings match. Leaving it puts back to default only the settings that still have the Pro value, so a value the player changed stays. A card with less than 16 GB gets a warning, never a lock, and nothing changes while the game runs.
+- The frame rate cap offers 120 and the sharpener offers NVIDIA NIS, as VODKA 0.8 does.
+- VODKA 0.8 keeps prepared pipelines per console, so the shader warm-up now gives the build the same console Play uses when the build asks for it.
+
+### Pages and logs
+- The port page no longer fills the window with its picture, so the Graphics, Controls, Launch and Build log tabs show sooner, and shortcuts under the port's numbers jump straight to each of them. The Build log button on the job card opens the port and scrolls to its log.
+- After a session DVR read its own explanation lines as if the game had written them, so a game that never started could also be told that NVIDIA's shader heap or the graphics driver failed. DVR now leaves its own lines out when it reads the game's output.
+- When a game file cannot be read as a program, the finding names the file to copy again from the player's own copy of the game.
+
+### Mods
+- A mod another tool put in (Kerosene, Whiskey's add-ons, VIper or a copy by hand) can now be removed from its card: DVR removes its program files, Whiskey's add-on folder with its record, and keeps the mod's settings folders, as it does for its own installs. Mods listed under Managed by another tool get a remove button too, for the listed file or folder only. Both ask for a second press first.
+- VI-Emotes, the emote wheel with 129 dances and their music, has its card in the Story tab with text in all 13 languages. Its recipe takes the full v1.2.1 release, skips the hotfix and update packages, and keeps vi-emotes-pose.ini and the player's emote settings across updates.
+
 ### Fixes
 - The shader warm-up now runs DVR's Arabic copy of the port when the Arabic translation is on the game, like Play does. Before, a warm-up after a port update ran the plain port, which does not know the translated game's program, and stopped at once.
 - When a port stops because it does not know the copy of the game's program (a translation or another tool changed it), DVR says so in plain words and what to do, in all 13 languages, instead of saying it does not know the error.

@@ -101,7 +101,7 @@ function ProfileGraphics({ project: p }: { project: Project }) {
   )
 }
 
-const FRAME_RATES = [30, 40, 60] as const
+const FRAME_RATES = [30, 40, 60, 120] as const
 
 const CONTROLS: RuntimeControls[] = ["auto", "keyboard", "xbox", "playstation"]
 

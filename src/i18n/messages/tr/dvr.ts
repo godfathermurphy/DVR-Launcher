@@ -52,6 +52,8 @@ export default {
     title: "Konsol modu",
     sHint: "Ekran kartını ve belleğini daha az yorar",
     xHint: "Daha fazla detay, 16 GB ve üzeri kartlar için",
+    proHint: "En fazla detay, 16 GB ve üzeri kartlar için",
+    proVram: "Kartında 16 GB’tan az bellek var, oyun takılabilir ya da kapanabilir.",
     yours: "Bilgisayarın için en iyisi",
   },
   portOptions: {
@@ -735,6 +737,7 @@ export default {
       controllerIcons: "Controller Icons",
       protagonistSwap: "Protagonist Swap",
       modmee: "Modmee Character Editor",
+      viceEmotes: "VI-Emotes",
       openInteriors: "Open All Interiors",
       vise: "VISE",
       coop4: "4 Players Co-op",
@@ -853,6 +856,11 @@ export default {
         b: "Karakterler arasında vücut değişimi",
         c: "VISE üzerinde çalışır",
       },
+      viceEmotes: {
+        a: "129 dans ve ifade",
+        b: "Her dans kendi müziğiyle çalar",
+        c: "VISE üzerinde çalışır",
+      },
       openInteriors: {
         a: "Kilitli tüm iç mekânlar açılır",
         b: "larp-winner için yapılmış",
@@ -882,6 +890,7 @@ export default {
       controllerIcons: "PlayStation, Xbox ve Switch tuşları.",
       protagonistSwap: "Jason ya da Lucia yerine hikâyedeki herhangi bir karakterle oyna.",
       modmee: "Karakter düzenleyici: kıyafet, saç ve görünüşü değiştir.",
+      viceEmotes: "Karakterin için danslar ve ifadeler, müzikleriyle.",
       openInteriors: "Hikâyede kilitli iç mekânları açar.",
       vise: "Diğer modların üzerine kurulduğu betik genişletici.",
       sixm: "Herkese açık sunucular ve arkadaşlar için özel sunucularla çevrim içi çok oyunculu. Bugün çalışan tek çevrim içi mod.",

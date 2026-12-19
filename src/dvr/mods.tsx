@@ -18,7 +18,7 @@ import type { CatalogMod } from "./catalog-types"
 import { ModPage } from "./mod-page"
 
 type Tab = "installed" | "arabic" | "menus" | "graphics" | "story" | "tools" | "online" | "manager" | "library"
-type DescKey = "enmaArabic" | "tetn5" | "muarrab" | "kerosene" | "menyoo" | "worldsmith" | "achievements" | "larpTrainer" | "hdrLarp" | "controllerIcons" | "protagonistSwap" | "modmee" | "openInteriors" | "vise" | "mfgUnlocker" | "sixm" | "coop4" | "viceLink" | "keroseneMulti"
+type DescKey = "enmaArabic" | "tetn5" | "muarrab" | "kerosene" | "menyoo" | "worldsmith" | "achievements" | "larpTrainer" | "hdrLarp" | "controllerIcons" | "protagonistSwap" | "modmee" | "viceEmotes" | "openInteriors" | "vise" | "mfgUnlocker" | "sixm" | "coop4" | "viceLink" | "keroseneMulti"
 
 interface Mod {
   id: DescKey
@@ -50,6 +50,7 @@ const MODS: Mod[] = [
   { id: "achievements", tab: "story", repo: "Sumo1433/SumoNoir-Achievements", url: gh("Sumo1433/SumoNoir-Achievements"), by: "Sumo1433", licence: null, stars: 13, features: 3 },
   { id: "protagonistSwap", tab: "story", repo: "Sweet-Victory/protagonist-swap-mod", url: gh("Sweet-Victory/protagonist-swap-mod"), by: "Sweet-Victory", licence: "GPL-3.0", stars: 104, features: 3 },
   { id: "modmee", tab: "story", repo: "Modmee/modmee-character-editor", url: gh("Modmee/modmee-character-editor"), by: "Modmee", licence: "GPL-3.0", stars: 47, features: 3 },
+  { id: "viceEmotes", tab: "story", repo: "skicarver522/VI-Emotes", url: gh("skicarver522/VI-Emotes"), by: "skicarver522", licence: "MIT", stars: null, features: 3 },
   { id: "openInteriors", tab: "story", repo: "AvixWinner/open-all-interiors", url: gh("AvixWinner/open-all-interiors"), by: "AvixWinner", licence: "GPL-3.0", stars: 16, features: 2, generic: true },
   { id: "vise", tab: "tools", repo: "letilav0/VISE", url: gh("letilav0/VISE"), by: "letilav0", licence: "MIT", stars: 164, features: 3 },
   { id: "sixm", tab: "online", repo: "traidy2222/sixm", url: gh("traidy2222/sixm"), by: "traidy2222", licence: "GPL-3.0", stars: 120, status: "works" },
@@ -193,11 +194,12 @@ function OnOff({ on, onChange }: { on: boolean; onChange: (on: boolean) => void 
 function ModControls({ state, go, sure, setSure }: { state: { installed: DvrModState["installed"]; update?: DvrUpdate | null; previous?: string | null; switchable?: boolean }; go: (step: DvrLibStep) => void; sure: boolean; setSure: (sure: boolean) => void }) {
   const t = useT()
   const installed = state.installed
-  if (!installed || installed.tag === "found") return null
+  if (!installed) return null
+  const found = installed.tag === "found"
   const program = installed.kind === "tool" || installed.kind === "installer"
   return (
     <div className="flex flex-wrap items-center gap-2">
-      {state.update ? (
+      {found ? null : state.update ? (
         <button type="button" onClick={() => go("install")} className="dvr-primary flex h-9 flex-1 items-center justify-center gap-2 rounded-xl px-3 text-[13px] font-semibold"><RefreshCw className="size-4" />{t("dvr.modsHub.lib.update", { tag: state.update.latest })}</button>
       ) : program ? (
         <button type="button" onClick={() => go("open")} className="dvr-primary flex h-9 flex-1 items-center justify-center gap-2 rounded-xl px-3 text-[13px] font-semibold"><Play className="size-4" />{t("dvr.modsHub.lib.open")}</button>
@@ -878,9 +880,12 @@ function InstallBar({ m, state, repo, latest, refresh }: { m: Mod; state: DvrMod
         ) : ready ? (
           <span className="flex-1" />
         ) : found ? (
-          <span className="flex h-10 min-w-0 flex-1 items-center justify-center rounded-xl bg-white/[0.04] px-3 text-[13px] text-fg-3">
-            <span className="truncate">{installed?.by ? t("dvr.modsHub.managedBy", { tool: installed.by }) : t("dvr.modsHub.managedElsewhere")}</span>
-          </span>
+          <>
+            <span className="flex h-10 min-w-0 flex-1 items-center justify-center rounded-xl bg-white/[0.04] px-3 text-[13px] text-fg-3">
+              <span className="truncate">{installed?.by ? t("dvr.modsHub.managedBy", { tool: installed.by }) : t("dvr.modsHub.managedElsewhere")}</span>
+            </span>
+            <button type="button" onClick={() => (sure ? go(true) : setSure(true))} aria-label={t("dvr.modsHub.remove")} className={cn("flex h-10 items-center gap-1.5 rounded-xl border px-3 text-[12px]", sure ? "border-[#ff9aa4]/50 text-[#ff9aa4]" : "border-white/10 text-fg-2 hover:bg-white/[0.06] hover:text-[#ff9aa4]")}><Trash2 className="size-4" />{sure && t("dvr.modsHub.lib.removeSure")}</button>
+          </>
         ) : installed && arabic ? (
           <>
             {outdated && (
@@ -1006,7 +1011,29 @@ function GenericCard({ m }: { m: Mod }) {
   return <LibraryAction m={card} state={lib.view?.mods.find((s) => s.id === libraryId(m.url))} repo={lib.repo} refresh={lib.refresh} />
 }
 
-function ManagedElsewhere({ groups }: { groups: DvrManaged[] }) {
+function ManagedChip({ mod, repo, refresh }: { mod: DvrManaged["mods"][number]; repo: string | null; refresh: () => Promise<void> }) {
+  const t = useT()
+  const [sure, setSure] = useState(false)
+  const remove = () => {
+    if (!sure) {
+      setSure(true)
+      return
+    }
+    void run({ type: "dvr_managed_remove", repo, path: mod.path }).then(() => refresh())
+  }
+  return (
+    <li className={cn("inline-flex items-center gap-1 rounded-md bg-white/[0.06] py-0.5 ps-1.5 pe-0.5 text-[11.5px]", mod.on ? "text-fg-2" : "text-fg-4")}>
+      <bdi>{mod.name}</bdi>
+      {mod.version && <bdi className="text-fg-4">{mod.version}</bdi>}
+      {!mod.on && <span>· {t("dvr.modsHub.managedOff")}</span>}
+      <button type="button" onClick={remove} onBlur={() => setSure(false)} aria-label={t("dvr.modsHub.remove")} title={sure ? t("dvr.modsHub.lib.removeSure") : t("dvr.modsHub.remove")} className={cn("ms-0.5 flex h-5 items-center gap-1 rounded px-1 transition", sure ? "text-[#ff9aa4]" : "text-fg-4 hover:text-[#ff9aa4]")}>
+        <Trash2 className="size-3" />{sure && <span className="text-[11px]">{t("dvr.modsHub.lib.removeSure")}</span>}
+      </button>
+    </li>
+  )
+}
+
+function ManagedElsewhere({ groups, repo, refresh }: { groups: DvrManaged[]; repo: string | null; refresh: () => Promise<void> }) {
   const t = useT()
   if (groups.length === 0) return null
   return (
@@ -1017,13 +1044,7 @@ function ManagedElsewhere({ groups }: { groups: DvrManaged[] }) {
           <span className="text-[12px] text-fg-3">{t("library.mods.count", { count: g.mods.length })}</span>
           {g.mods.length > 0 && (
             <ul className="flex flex-wrap gap-1.5">
-              {g.mods.map((mod, i) => (
-                <li key={`${i}:${mod.name}`} className={cn("inline-flex items-center gap-1 rounded-md bg-white/[0.06] px-1.5 py-0.5 text-[11.5px]", mod.on ? "text-fg-2" : "text-fg-4")}>
-                  <bdi>{mod.name}</bdi>
-                  {mod.version && <bdi className="text-fg-4">{mod.version}</bdi>}
-                  {!mod.on && <span>· {t("dvr.modsHub.managedOff")}</span>}
-                </li>
-              ))}
+              {g.mods.map((mod) => <ManagedChip key={mod.path} mod={mod} repo={repo} refresh={refresh} />)}
             </ul>
           )}
         </section>
@@ -1187,7 +1208,7 @@ function Installed() {
         </div>
       )}
       <Library installedOnly skip={skip} hasHub={hub.length > 0} />
-      <ManagedElsewhere groups={view?.managed ?? []} />
+      <ManagedElsewhere groups={view?.managed ?? []} repo={repo} refresh={refresh} />
     </>
   )
 }
@@ -1228,7 +1249,7 @@ export function DvrMods() {
             <>
               {tab === "online" && <PlayTogether />}
               {tab === "menus" && <MenuKeys />}
-              <ManagedElsewhere groups={view?.managed ?? []} />
+              <ManagedElsewhere groups={view?.managed ?? []} repo={repo} refresh={refresh} />
               <div className="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-3">
                 {tab === "graphics" && <LookForYourPc />}
                 {tab === "graphics" && <Reshade />}

@@ -12,6 +12,7 @@ mod brand;
 mod build_activity;
 mod build_zip;
 mod cli;
+mod console_pro;
 mod controller_keys;
 mod controls_preset;
 mod dev_kit;

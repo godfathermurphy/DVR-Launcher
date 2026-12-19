@@ -175,6 +175,11 @@ pub(crate) enum Action {
         #[serde(default)]
         remove: bool,
     },
+    DvrManagedRemove {
+        #[serde(default)]
+        repo: Option<String>,
+        path: String,
+    },
     DvrModOpen {
         id: String,
         repo: String,
@@ -543,6 +548,13 @@ pub(crate) enum Action {
         repo: String,
         key: String,
         value: String,
+    },
+    ConsolePro {
+        repo: String,
+    },
+    SetConsolePro {
+        repo: String,
+        on: bool,
     },
     Addons {
         repo: String,
@@ -1371,6 +1383,20 @@ impl App {
                 crate::dvr_mod_install::start(&id, port, remove, &ctx)?;
                 Value::Null
             }
+            Action::DvrManagedRemove { repo, path } => {
+                let port = match repo {
+                    Some(repo) => self.dvr_port(&repo)?,
+                    None => None,
+                };
+                let game = PathBuf::from(self.saved.game_dir.trim());
+                crate::dvr_mod_install::remove_managed(
+                    port.as_ref(),
+                    Some(game.as_path()),
+                    Path::new(&path),
+                )?;
+                ctx.request_repaint();
+                Value::Null
+            }
             Action::DvrLibrary { repo } => {
                 let port = match repo {
                     Some(repo) => self.dvr_port(&repo)?,
@@ -2133,6 +2159,11 @@ impl App {
                     }
                     None => json!(self.set_larp_setting(&repo, &key, &value)?),
                 }
+            }
+            Action::ConsolePro { repo } => json!(self.console_pro(&repo)),
+            Action::SetConsolePro { repo, on } => {
+                self.set_console_pro(&repo, on)?;
+                json!(self.console_pro(&repo))
             }
             Action::Addons { repo } => json!(self.addons_for(&repo)?),
             Action::AddonSet {
@@ -2913,6 +2944,57 @@ impl App {
                 dev_program(&self.project(repo)?).as_deref(),
             ),
         })
+    }
+
+    fn console_pro(&self, repo: &str) -> Value {
+        let pro = self
+            .larp_settings_file(repo)
+            .ok()
+            .and_then(|path| std::fs::read_to_string(path).ok())
+            .is_some_and(|text| crate::console_pro::is_pro(&text));
+        json!({ "pro": pro })
+    }
+
+    fn set_console_pro(&self, repo: &str, on: bool) -> Result<(), String> {
+        if self.larp_game_running(repo) {
+            return Err(msg_str!(
+                "Close the game first: its own menu saves the settings it started with, which would undo this change."
+            )
+            .into());
+        }
+        let path = self.larp_settings_file(repo)?;
+        let text = match std::fs::read_to_string(&path) {
+            Ok(text) => text,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound && !on => return Ok(()),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+                return Err(msg_str!(
+                    "The game's settings appear after its first start. Play once, then change them here."
+                )
+                .into())
+            }
+            Err(error) => return Err(msg!("Could not read the game's settings: {error}")),
+        };
+        let defs = self.larp_schema(repo);
+        let changed = crate::console_pro::apply(&text, on, self.has_nvidia_card(), defs.as_deref());
+        if changed == text {
+            return Ok(());
+        }
+        let changed = match self.project(repo).ok().and_then(|p| project_exe(&p).ok()) {
+            Some(exe) if crate::larp_settings::reads_old_names(&exe) => {
+                crate::larp_settings::old_spelling(&changed)
+            }
+            _ => changed,
+        };
+        crate::larp_settings::write(&path, &changed)
+            .map_err(|error| msg!("Could not save the game's settings: {error}"))?;
+        if on {
+            for (key, _) in crate::console_pro::PRO {
+                crate::auto_tune::mark_mine(&path, key);
+            }
+            crate::auto_tune::mark_mine(&path, "ray_reconstruction");
+            crate::auto_tune::mark_mine(&path, "reflex");
+        }
+        Ok(())
     }
 
     fn set_larp_setting(

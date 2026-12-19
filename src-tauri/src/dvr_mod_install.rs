@@ -69,7 +69,7 @@ fn a_ports_family_follows_its_runtime_not_its_front_end() {
 const OFF: [&str; 2] = [".disabled", ".off"];
 const MAX_SNIFF: u64 = 32 << 20;
 const MAX_LISTED: usize = 200;
-const WHISKEY_RECORD: &str = ".whiskey-addon.json";
+pub(crate) const WHISKEY_RECORD: &str = ".whiskey-addon.json";
 
 #[derive(Clone, Serialize, Deserialize, Debug)]
 pub(crate) struct Installed {
@@ -113,6 +113,7 @@ pub(crate) struct ManagedMod {
     pub name: String,
     pub on: bool,
     pub version: Option<String>,
+    pub path: PathBuf,
 }
 
 #[derive(Clone, Serialize, Debug)]
@@ -211,7 +212,7 @@ impl Port {
         }
     }
 
-    fn exe_dir(&self) -> PathBuf {
+    pub(crate) fn exe_dir(&self) -> PathBuf {
         self.exe.parent().map(Path::to_path_buf).unwrap_or_default()
     }
 
@@ -647,6 +648,7 @@ fn mods_in(folder: &Path) -> Vec<ManagedMod> {
                 name: name[..stem].to_owned(),
                 on,
                 version: None,
+                path: entry.path(),
             })
         })
         .take(MAX_LISTED)
@@ -688,6 +690,7 @@ fn whiskey_addons(port: &Port) -> Option<Managed> {
                     .unwrap_or_else(|| entry.file_name().to_string_lossy().into_owned()),
                 on: record.on,
                 version: record.version,
+                path: entry.path(),
             })
         })
         .collect();
@@ -708,6 +711,29 @@ pub(crate) fn managed(port: Option<&Port>, game: Option<&Path>) -> Vec<Managed> 
         .into_iter()
         .flatten()
         .collect()
+}
+
+pub(crate) fn remove_managed(
+    port: Option<&Port>,
+    game: Option<&Path>,
+    path: &Path,
+) -> Result<(), String> {
+    let hit = managed(port, game)
+        .into_iter()
+        .flat_map(|g| g.mods)
+        .find(|m| same_path(&m.path, path))
+        .ok_or("This mod is no longer there.")?;
+    let gone = if hit.path.is_dir() {
+        fs::remove_dir_all(&hit.path)
+    } else {
+        fs::remove_file(&hit.path)
+    };
+    gone.map_err(|e| {
+        format!(
+            "could not remove {} ({e}): is the game running?",
+            hit.path.display()
+        )
+    })
 }
 
 fn job_key(port_key: &str, id: &str) -> String {
@@ -1913,14 +1939,19 @@ mod tests {
                     name: "hud".into(),
                     on: true,
                     version: Some("2.1".into()),
+                    path: bin.join("addons").join("hud"),
                 },
                 ManagedMod {
                     name: "Photo Mode".into(),
                     on: false,
                     version: None,
+                    path: bin.join("addons").join("photo-mode"),
                 },
             ]
         );
+        remove_managed(Some(&port), None, &bin.join("addons").join("photo-mode")).unwrap();
+        assert!(!bin.join("addons").join("photo-mode").exists());
+        assert!(bin.join("addons").join("hud").is_dir());
         let _ = fs::remove_dir_all(root);
     }
 
@@ -1943,20 +1974,32 @@ mod tests {
         assert_eq!(list.len(), 1);
         assert_eq!(list[0].tool, "VIper");
         assert_eq!(list[0].folder, game.join("mods").display().to_string());
-        let mod_named = |name: &str, on: bool| ManagedMod {
+        let mod_named = |name: &str, on: bool, file: &str| ManagedMod {
             name: name.into(),
             on,
             version: None,
+            path: game.join("mods").join(file),
         };
         assert_eq!(
             list[0].mods,
             [
-                mod_named("Camera", false),
-                mod_named("Speed", false),
-                mod_named("trainer", true),
+                mod_named("Camera", false, "Camera.dll.disabled"),
+                mod_named("Speed", false, "Speed.DLL.off"),
+                mod_named("trainer", true, "trainer.dll"),
             ]
         );
         assert!(managed(None, Some(Path::new("relative"))).is_empty());
+        remove_managed(None, Some(&game), &game.join("mods").join("trainer.dll")).unwrap();
+        assert!(!game.join("mods").join("trainer.dll").exists());
+        assert!(
+            game.join("mods").join("trainer.toml").is_file(),
+            "its settings stay"
+        );
+        assert!(
+            remove_managed(None, Some(&game), &game.join("viper.toml")).is_err(),
+            "only a listed mod can be removed"
+        );
+        assert!(game.join("viper.toml").is_file());
         let _ = fs::remove_dir_all(game);
     }
 
@@ -1966,13 +2009,11 @@ mod tests {
         let larp = port_at(root.join("Larp").join("bin").join("larp.exe"));
         put(root.join("Larp/mods/worldsmith.dll.disabled"), b"ws");
         let ctx = Ctx::new(|| {});
-        for remove in [false, true] {
-            let refused = start("worldsmith", larp.clone(), remove, &ctx).unwrap_err();
-            assert!(
-                refused.starts_with("Another tool installed this mod"),
-                "{refused}"
-            );
-        }
+        let refused = start("worldsmith", larp.clone(), false, &ctx).unwrap_err();
+        assert!(
+            refused.starts_with("Another tool installed this mod"),
+            "{refused}"
+        );
         let job = job_key(&larp.key(), "worldsmith");
         assert!(
             !JOBS.lock().unwrap().contains_key(&job),

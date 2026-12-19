@@ -52,6 +52,8 @@ export default {
     title: "Konzolmód",
     sHint: "Kíméli a videokártyát és a memóriáját",
     xHint: "Több részlet, 16 GB-os és nagyobb kártyákhoz",
+    proHint: "A legtöbb részlet, 16 GB-os és nagyobb kártyákhoz",
+    proVram: "A kártyádon kevesebb mint 16 GB van, ezért a játék akadozhat vagy bezáródhat.",
     yours: "A gépedhez a legjobb",
   },
   portOptions: {
@@ -735,6 +737,7 @@ export default {
       controllerIcons: "Controller Icons",
       protagonistSwap: "Protagonist Swap",
       modmee: "Modmee Character Editor",
+      viceEmotes: "VI-Emotes",
       openInteriors: "Open All Interiors",
       vise: "VISE",
       coop4: "4 Players Co-op",
@@ -853,6 +856,11 @@ export default {
         b: "Testcsere karakterek között",
         c: "A VISE-on fut",
       },
+      viceEmotes: {
+        a: "129 tánc és emote",
+        b: "Minden tánchoz szól a zenéje",
+        c: "VISE-on fut",
+      },
       openInteriors: {
         a: "Minden lezárt belső tér megnyitva",
         b: "A larp-winnerhez készült",
@@ -882,6 +890,7 @@ export default {
       controllerIcons: "PlayStation, Xbox és Switch gombok.",
       protagonistSwap: "Játssz bármelyik történetbeli szereplővel Jason vagy Lucia helyett.",
       modmee: "Karakterszerkesztő: ruha, haj és kinézet módosítása.",
+      viceEmotes: "Táncok és emote-ok a karakterednek, zenével.",
       openInteriors: "Megnyitja a történetben lezárt belső tereket.",
       vise: "Szkriptbővítő, amire más modok épülnek.",
       sixm: "Online többjátékos mód nyilvános szerverekkel és privátokkal a barátoknak. Az egyetlen online mod, ami ma működik.",

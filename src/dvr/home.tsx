@@ -3,7 +3,7 @@ import { useBoardPercent, useLeaderboard, useTopForYou } from "./leaderboard"
 import { FAMILY_NAMES, familyOf } from "./port-family"
 import { welcomePicks } from "./welcome-picks"
 import { motion } from "motion/react"
-import { useCallback, useId, useMemo, useState } from "react"
+import { useCallback, useEffect, useId, useMemo, useState } from "react"
 import { Check, Flame, History, Layers, PanelRightOpen, Puzzle, RefreshCw, SlidersHorizontal, Sparkles, Star, TriangleAlert, Trophy, X } from "lucide-react"
 import { Drawer } from "@/components/ui/drawer"
 import { Dialog } from "@/components/ui/dialog"
@@ -12,6 +12,7 @@ import { useT } from "@/i18n"
 import { matchesCard } from "@/lib/compat"
 import { shortCommit } from "@/lib/format"
 import { allProjects, run, useStore } from "@/lib/store"
+import { act } from "@/lib/api"
 import { BrandChip } from "./brands"
 import { cn } from "@/lib/utils"
 import type { DvrScreen } from "./shell"
@@ -23,7 +24,7 @@ import { PortArt } from "./art"
 import { openWhatsNew } from "./updates"
 import { openPortLater } from "./ports"
 import { Kebab } from "@/features/library/library-view"
-import { ProjectTabs } from "@/features/library/project-tabs"
+import { ProjectTabs, SHORTCUT_TABS, jumpToTab, tabLabelKey } from "@/features/library/project-tabs"
 import { PortSettingsGroups, usePortSettings } from "@/features/library/port-settings"
 import { BestSettingsButton } from "./best-settings"
 import { PerfCard } from "./perf-check"
@@ -90,7 +91,7 @@ export function Hero({ onScreen, port, top, onOpen }: { onScreen: (s: DvrScreen)
   const fits = matchesCard(p, system)
   const version = p.release || p.kind === "local" ? p.built : shortCommit(p.built)
   return (
-    <section className="relative flex min-h-[580px] flex-1 items-end overflow-hidden">
+    <section className="relative flex min-h-[580px] items-end overflow-hidden">
       {top && <div className="absolute inset-x-0 top-0 z-20 flex items-center gap-2 px-8 pt-14">{top}</div>}
       <PortArt key={`art-${p.repo}`} p={p} big className="absolute inset-0" avatar={false} />
       <div className="absolute inset-0 bg-[linear-gradient(90deg,rgb(var(--dvr-ground-rgb)/0.92)_0%,rgb(var(--dvr-ground-rgb)/0.55)_45%,transparent_75%)] rtl:bg-[linear-gradient(270deg,rgb(var(--dvr-ground-rgb)/0.92)_0%,rgb(var(--dvr-ground-rgb)/0.55)_45%,transparent_75%)]" />
@@ -119,6 +120,7 @@ export function Hero({ onScreen, port, top, onOpen }: { onScreen: (s: DvrScreen)
           <Stat value={p.listing.stars != null ? String(p.listing.stars) : "—"} label={t("dvr.home.stars")} />
           <Stat value={version ?? "—"} label={t("dvr.home.version")} />
         </div>
+        <TabShortcuts />
         <div className="mt-8 flex items-center gap-2.5">
           <div className="flex w-[320px]"><MainButton p={p} /></div>
           {!port && <button type="button" onClick={() => onScreen("ports")} aria-label={t("dvr.ready.change")} title={t("dvr.ready.change")} className="grid size-14 place-items-center rounded-[14px] bg-white/[0.08] text-fg backdrop-blur transition hover:bg-white/[0.14]"><Layers className="size-5" /></button>}
@@ -254,45 +256,103 @@ function SeriesXGlyph({ className }: { className?: string }) {
   )
 }
 
+function TabShortcuts() {
+  const t = useT()
+  return (
+    <div className="mt-5 flex flex-wrap gap-1.5">
+      {SHORTCUT_TABS.map((id) => (
+        <button key={id} type="button" onClick={() => jumpToTab(id)} className="h-8 rounded-lg bg-white/[0.07] px-3 text-[12.5px] font-medium text-fg-2 backdrop-blur transition hover:bg-white/[0.13] hover:text-fg">
+          {t(tabLabelKey(id))}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+const CONSOLES = [
+  { id: "series-s", name: "Series S", hintKey: "dvr.console.sHint", Glyph: SeriesSGlyph },
+  { id: "series-x", name: "Series X", hintKey: "dvr.console.xHint", Glyph: SeriesXGlyph },
+  { id: "ps5-pro", name: "PS5 Pro", hintKey: "dvr.console.proHint", Glyph: ProGlyph },
+] as const
+type ConsoleId = (typeof CONSOLES)[number]["id"]
+
+function ProGlyph({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 48 48" className={className} aria-hidden>
+      <ellipse cx="24" cy="46.6" rx="13" ry="1.5" fill="#000" opacity="0.5" />
+      <polygon points="18,46 13.5,43.4 13.5,6.2 18,8.8" fill="#cfd2da" />
+      <polygon points="18,46 33.5,44 33.5,6.8 18,8.8" fill="#eef0f5" />
+      <polygon points="18,8.8 33.5,6.8 29,4.2 13.5,6.2" fill="#ffffff" />
+      <polygon points="18,24.2 33.5,22.6 33.5,28.6 18,30.2" fill="#15151a" />
+      <polygon points="13.5,21.6 18,24.2 18,30.2 13.5,27.6" fill="#0c0c10" />
+      <circle cx="30.6" cy="41.4" r="0.9" fill="#8fb0ff" />
+    </svg>
+  )
+}
+
 function ConsolePicker({ p }: { p: Project }) {
   const t = useT()
   const g = p.launch.graphics
   const own = usePortSettings(p)
   const ownConsole = own.view?.fields.find((f) => f.key === "console") ?? null
-  const current = ownConsole ? ownConsole.value === "series-s" : g.series_s
+  const seriesS = ownConsole ? ownConsole.value === "series-s" : g.series_s
+  const [pro, setPro] = useState(false)
+  useEffect(() => {
+    if (!p.installed) return
+    void act<{ pro: boolean }>({ type: "console_pro", repo: p.repo }).then((state) => setPro(!!state?.pro)).catch(() => setPro(false))
+  }, [p.repo, p.installed, seriesS])
+  const current: ConsoleId = seriesS ? "series-s" : pro ? "ps5-pro" : "series-x"
   const vram = useStore((s) => s.snap?.settings.spec_vram_gb ?? Math.max(0, ...(s.snap?.system?.gpus ?? []).map((gpu) => gpu.vram_gb ?? 0)))
-  const suggestS = vram > 0 ? vram * 1024 < 13500 : null
-  const pick = (seriesS: boolean) => {
-    if (seriesS === current) return
-    if (ownConsole) void own.set("console", seriesS ? "series-s" : "series-x")
-    else void run({ type: "set_project_graphics", repo: p.repo, graphics: { ...g, series_s: seriesS } })
+  const small = vram > 0 ? vram * 1024 < 13500 : null
+  const suggest: ConsoleId | null = small === null ? null : small ? "series-s" : "series-x"
+  const setConsole = async (s: boolean) => {
+    if (s === seriesS) return
+    if (ownConsole) await own.set("console", s ? "series-s" : "series-x")
+    else await run({ type: "set_project_graphics", repo: p.repo, graphics: { ...g, series_s: s } })
+  }
+  const pick = async (id: ConsoleId) => {
+    if (id === current) return
+    if (current === "ps5-pro") {
+      const state = await run<{ pro: boolean }>({ type: "set_console_pro", repo: p.repo, on: false })
+      if (!state || state.pro) return
+      setPro(false)
+    }
+    if (id === "ps5-pro") {
+      await setConsole(false)
+      const state = await run<{ pro: boolean }>({ type: "set_console_pro", repo: p.repo, on: true })
+      setPro(!!state?.pro)
+      return
+    }
+    await setConsole(id === "series-s")
   }
   return (
-    <div role="radiogroup" aria-label={t("dvr.console.title")} className="mt-4 flex w-full max-w-[468px] gap-1 rounded-2xl border border-white/[0.09] bg-[rgb(10_8_14/0.62)] p-1.5 backdrop-blur-md">
-      {([true, false] as const).map((seriesS) => {
-        const on = current === seriesS
-        const Glyph = seriesS ? SeriesSGlyph : SeriesXGlyph
-        return (
-          <button
-            key={seriesS ? "s" : "x"}
-            type="button"
-            role="radio"
-            aria-checked={on}
-            onClick={() => pick(seriesS)}
-            className="group relative flex min-w-0 flex-1 items-center gap-3 rounded-xl px-3 py-2.5 text-start outline-none focus-visible:shadow-[0_0_0_2px_var(--color-focus)]"
-          >
-            {suggestS === seriesS && <span className="absolute -top-2.5 end-3 z-10 rounded-full bg-[var(--dvr-accent)] px-2 py-px text-[10px] leading-4 font-bold whitespace-nowrap text-white shadow-[0_2px_8px_rgb(0_0_0/0.45)]">{t("dvr.console.yours")}</span>}
-            {on && <motion.span layoutId={`console-${p.repo}`} transition={{ type: "spring", stiffness: 520, damping: 40 }} className="absolute inset-0 rounded-xl bg-white/[0.085] shadow-[inset_0_0_0_1px_rgb(var(--dvr-accent-rgb)/0.6)]" />}
-            <span className={cn("relative grid size-14 shrink-0 place-items-center rounded-[14px] bg-[linear-gradient(180deg,rgb(255_255_255/0.09),rgb(255_255_255/0.02))] ring-1 transition", on ? "ring-[rgb(var(--dvr-accent-rgb)/0.45)]" : "opacity-90 ring-white/[0.08] group-hover:opacity-100")}>
-              <Glyph className="size-12" />
-            </span>
-            <span className="relative min-w-0 flex-1">
-              <span className={cn("block font-display text-[16px] leading-5 font-extrabold whitespace-nowrap transition-colors", on ? "text-fg" : "text-fg-2")} dir="ltr">{seriesS ? "Series S" : "Series X"}</span>
-              <span className="mt-0.5 line-clamp-2 block text-[11.5px] leading-[15px] text-fg-3">{t(seriesS ? "dvr.console.sHint" : "dvr.console.xHint")}</span>
-            </span>
-          </button>
-        )
-      })}
+    <div className="mt-4 w-full max-w-[560px]">
+      <div role="radiogroup" aria-label={t("dvr.console.title")} className="grid grid-cols-3 gap-1 rounded-2xl border border-white/[0.09] bg-[rgb(10_8_14/0.62)] p-1.5 backdrop-blur-md">
+        {CONSOLES.map(({ id, name, hintKey, Glyph }) => {
+          const on = current === id
+          return (
+            <button
+              key={id}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              onClick={() => void pick(id)}
+              className="group relative flex min-w-0 items-center gap-2.5 rounded-xl px-2.5 py-2.5 text-start outline-none focus-visible:shadow-[0_0_0_2px_var(--color-focus)]"
+            >
+              {suggest === id && <span className="absolute -top-2.5 end-3 z-10 rounded-full bg-[var(--dvr-accent)] px-2 py-px text-[10px] leading-4 font-bold whitespace-nowrap text-white shadow-[0_2px_8px_rgb(0_0_0/0.45)]">{t("dvr.console.yours")}</span>}
+              {on && <motion.span layoutId={`console-${p.repo}`} transition={{ type: "spring", stiffness: 520, damping: 40 }} className="absolute inset-0 rounded-xl bg-white/[0.085] shadow-[inset_0_0_0_1px_rgb(var(--dvr-accent-rgb)/0.6)]" />}
+              <span className={cn("relative grid size-12 shrink-0 place-items-center rounded-[13px] bg-[linear-gradient(180deg,rgb(255_255_255/0.09),rgb(255_255_255/0.02))] ring-1 transition", on ? "ring-[rgb(var(--dvr-accent-rgb)/0.45)]" : "opacity-90 ring-white/[0.08] group-hover:opacity-100")}>
+                <Glyph className="size-10" />
+              </span>
+              <span className="relative min-w-0 flex-1">
+                <span className={cn("block font-display text-[15px] leading-5 font-extrabold whitespace-nowrap transition-colors", on ? "text-fg" : "text-fg-2")} dir="ltr">{name}</span>
+                <span className="mt-0.5 line-clamp-2 block text-[11px] leading-[14px] text-fg-3">{t(hintKey)}</span>
+              </span>
+            </button>
+          )
+        })}
+      </div>
+      {current === "ps5-pro" && small && <p className="mt-2 text-[12px] text-[#f6cf7f]">{t("dvr.console.proVram")}</p>}
     </div>
   )
 }

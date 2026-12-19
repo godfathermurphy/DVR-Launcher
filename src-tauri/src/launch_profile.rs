@@ -170,7 +170,7 @@ impl DlssModel {
     }
 }
 
-pub(crate) const FRAME_RATES: &[u32] = &[30, 40, 60];
+pub(crate) const FRAME_RATES: &[u32] = &[30, 40, 60, 120];
 
 pub(crate) const SMALL_CARD_GB: f64 = 10.0;
 

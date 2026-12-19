@@ -52,6 +52,8 @@ export default {
     title: "Modo de consola",
     sHint: "Más ligero para la tarjeta y su memoria",
     xHint: "Más detalle, para tarjetas de 16 GB o más",
+    proHint: "El máximo detalle, para tarjetas de 16 GB o más",
+    proVram: "Tu tarjeta tiene menos de 16 GB, así que el juego puede trabarse o cerrarse.",
     yours: "Lo mejor para tu PC",
   },
   portOptions: {
@@ -735,6 +737,7 @@ export default {
       controllerIcons: "Controller Icons",
       protagonistSwap: "Protagonist Swap",
       modmee: "Modmee Character Editor",
+      viceEmotes: "VI-Emotes",
       openInteriors: "Open All Interiors",
       vise: "VISE",
       coop4: "4 Players Co-op",
@@ -853,6 +856,11 @@ export default {
         b: "Intercambio de cuerpo entre personajes",
         c: "Funciona sobre VISE",
       },
+      viceEmotes: {
+        a: "129 bailes y gestos",
+        b: "Cada baile suena con su música",
+        c: "Funciona sobre VISE",
+      },
       openInteriors: {
         a: "Todos los interiores cerrados, abiertos",
         b: "Hecho para larp-winner",
@@ -882,6 +890,7 @@ export default {
       controllerIcons: "Botones de PlayStation, Xbox y Switch.",
       protagonistSwap: "Juega con cualquier personaje de la historia en lugar de Jason o Lucia.",
       modmee: "Editor de personajes: cambia ropa, pelo y aspecto.",
+      viceEmotes: "Bailes y gestos para tu personaje, con su música.",
       openInteriors: "Abre interiores que están cerrados en la historia.",
       vise: "Extensor de scripts sobre el que se construyen otros mods.",
       sixm: "Multijugador en línea con servidores públicos y privados para amigos. El único mod en línea que funciona hoy.",

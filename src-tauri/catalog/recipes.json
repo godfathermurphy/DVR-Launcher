@@ -270,10 +270,10 @@
     {
       "id": "viceEmotes",
       "repo": "https://github.com/skicarver522/VI-Emotes",
-      "skip": ["hotfix"],
+      "skip": ["hotfix", "update"],
       "needs": [{ "id": "vise", "min": "0.6.2" }],
       "port_min": { "vodka": "0.7.6" },
-      "keep": ["vi_emotes.json"],
+      "keep": ["vi_emotes.json", "vi-emotes-pose.ini"],
       "plans": [
         {
           "families": ["vodka", "larp"],

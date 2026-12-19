@@ -52,6 +52,8 @@ export default {
     title: "Konsolenmodus",
     sHint: "Schont die Grafikkarte und ihren Speicher",
     xHint: "Mehr Details, für Karten ab 16 GB",
+    proHint: "Die meisten Details, für Karten ab 16 GB",
+    proVram: "Deine Karte hat weniger als 16 GB, das Spiel kann ruckeln oder sich schließen.",
     yours: "Am besten für deinen PC",
   },
   portOptions: {
@@ -735,6 +737,7 @@ export default {
       controllerIcons: "Controller Icons",
       protagonistSwap: "Protagonist Swap",
       modmee: "Modmee Character Editor",
+      viceEmotes: "VI-Emotes",
       openInteriors: "Open All Interiors",
       vise: "VISE",
       coop4: "4 Players Co-op",
@@ -853,6 +856,11 @@ export default {
         b: "Körpertausch zwischen Figuren",
         c: "Läuft auf VISE",
       },
+      viceEmotes: {
+        a: "129 Tänze und Emotes",
+        b: "Zu jedem Tanz läuft seine Musik",
+        c: "Läuft auf VISE",
+      },
       openInteriors: {
         a: "Jedes verschlossene Interieur geöffnet",
         b: "Für larp-winner gemacht",
@@ -882,6 +890,7 @@ export default {
       controllerIcons: "PlayStation-, Xbox- und Switch-Tasten.",
       protagonistSwap: "Spiele jede Story-Figur anstelle von Jason oder Lucia.",
       modmee: "Charaktereditor: Kleidung, Haare und Aussehen ändern.",
+      viceEmotes: "Tänze und Emotes für deine Figur, mit Musik.",
       openInteriors: "Öffnet Interieurs, die in der Story verschlossen sind.",
       vise: "Skript-Erweiterung, auf der andere Mods aufbauen.",
       sixm: "Online-Mehrspieler mit öffentlichen Servern und privaten für Freunde. Der einzige Online-Mod, der heute funktioniert.",

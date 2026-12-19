@@ -114,7 +114,7 @@ pub(crate) const SETTINGS: &[Setting] = &[
             "30",
         ],
     ),
-    picture("upscaler_sharpener", &["rcas", "cas"]),
+    picture("upscaler_sharpener", &["rcas", "cas", "nis"]),
     picture("ray_reconstruction", SWITCH),
     picture("neural_rendering", SWITCH),
     picture("neural_rendering_scale", &["100%", "75%", "50%", "25%"]),

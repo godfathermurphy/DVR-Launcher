@@ -52,6 +52,8 @@ export default {
     title: "حالت کنسول",
     sHint: "سبک‌تر برای کارت گرافیک و حافظه‌اش",
     xHint: "جزئیات بیشتر، برای کارت‌های ۱۶ گیگ و بالاتر",
+    proHint: "بیشترین جزئیات، برای کارت‌های ۱۶ گیگ و بالاتر",
+    proVram: "کارت شما کمتر از ۱۶ گیگ دارد، پس بازی ممکن است لگ بزند یا بسته شود.",
     yours: "بهترین برای کامپیوترت",
   },
   portOptions: {
@@ -735,6 +737,7 @@ export default {
       controllerIcons: "Controller Icons",
       protagonistSwap: "Protagonist Swap",
       modmee: "Modmee Character Editor",
+      viceEmotes: "VI-Emotes",
       openInteriors: "Open All Interiors",
       vise: "VISE",
       coop4: "4 Players Co-op",
@@ -853,6 +856,11 @@ export default {
         b: "تعویض بدن بین شخصیت‌ها",
         c: "روی VISE اجرا می‌شود",
       },
+      viceEmotes: {
+        a: "۱۲۹ رقص و حرکت",
+        b: "هر رقص با موسیقی خودش پخش می‌شود",
+        c: "روی VISE اجرا می‌شود",
+      },
       openInteriors: {
         a: "همهٔ فضاهای داخلی قفل باز می‌شوند",
         b: "ساخته‌شده برای larp-winner",
@@ -882,6 +890,7 @@ export default {
       controllerIcons: "دکمه‌های PlayStation، Xbox و Switch.",
       protagonistSwap: "با هر شخصیت داستان به جای جیسون یا لوسیا بازی کنید.",
       modmee: "ویرایشگر شخصیت: لباس، مو و ظاهر را تغییر دهید.",
+      viceEmotes: "رقص‌ها و حرکت‌ها برای شخصیتت، با موسیقی‌شان.",
       openInteriors: "فضاهای داخلی قفل‌شده در داستان را باز می‌کند.",
       vise: "افزونهٔ اسکریپتی که مادهای دیگر روی آن ساخته می‌شوند.",
       sixm: "چندنفره‌ی آنلاین با سرورهای عمومی و سرورهای خصوصی برای دوستان. تنها ماد آنلاینی که امروز کار می‌کند.",

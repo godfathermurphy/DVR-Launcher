@@ -1660,8 +1660,8 @@ function mockMods(nvidia: boolean): DvrModsView {
     family: "larp",
     managed: shown
       ? [
-          { tool: "VIper", folder: "D:\\Games\\Scarlett\\mods", mods: [{ name: "FreeCam", on: false, version: null }, { name: "NativeTrainer", on: true, version: null }] },
-          { tool: "Whiskey", folder: "D:\\WHISKEY LAUNCHER\\bin\\addons", mods: [{ name: "Photo Mode", on: true, version: "2.1" }] },
+          { tool: "VIper", folder: "D:\\Games\\Scarlett\\mods", mods: [{ name: "FreeCam", on: false, version: null, path: "D:\\Games\\Scarlett\\mods\\FreeCam.dll.off" }, { name: "NativeTrainer", on: true, version: null, path: "D:\\Games\\Scarlett\\mods\\NativeTrainer.dll" }] },
+          { tool: "Whiskey", folder: "D:\\WHISKEY LAUNCHER\\bin\\addons", mods: [{ name: "Photo Mode", on: true, version: "2.1", path: "D:\\WHISKEY LAUNCHER\\bin\\addons\\photo-mode" }] },
         ]
       : [],
     mods: Object.entries(fam).map(([id, families]) => ({

@@ -1,5 +1,6 @@
 import { motion } from "motion/react"
-import { useRef } from "react"
+import { useEffect, useRef } from "react"
+import { create } from "zustand"
 import { type Key, useT } from "@/i18n"
 import { useStore, type ProjectTab } from "@/lib/store"
 import type { Project } from "@/lib/types"
@@ -24,6 +25,22 @@ const TABS = [
 
 const tabId = (id: ProjectTab) => `project-tab-${id}`
 const PANEL = "project-tabpanel"
+const ROOT = "project-tabs"
+
+let pending = false
+const useJump = create<{ n: number }>(() => ({ n: 0 }))
+
+export const SHORTCUT_TABS = ["graphics", "controls", "launch", "activity"] as const satisfies readonly ProjectTab[]
+
+export function tabLabelKey(id: ProjectTab): (typeof TABS)[number]["labelKey"] {
+  return TABS.find((x) => x.id === id)!.labelKey
+}
+
+export function jumpToTab(tab: ProjectTab) {
+  pending = true
+  useStore.getState().setTab(tab)
+  useJump.setState((s) => ({ n: s.n + 1 }))
+}
 
 export function ProjectTabs({ project }: { project: Project }) {
   const t = useT()
@@ -32,6 +49,13 @@ export function ProjectTabs({ project }: { project: Project }) {
   const running = useStore((s) => s.snap?.job.running || (s.snap?.active_builds ?? 0) > 0)
   const screenshot = useStore((s) => s.screenshot)
   const listRef = useRef<HTMLDivElement>(null)
+  const jump = useJump((s) => s.n)
+  useEffect(() => {
+    if (!pending) return
+    pending = false
+    const frame = requestAnimationFrame(() => document.getElementById(ROOT)?.scrollIntoView({ behavior: "smooth", block: "start" }))
+    return () => cancelAnimationFrame(frame)
+  }, [jump, project.repo])
   const hidden = screenshot && (tab === "launch" || tab === "notes" || tab === "activity" || tab === "changes")
 
   const onKey = (e: React.KeyboardEvent) => {
@@ -45,7 +69,7 @@ export function ProjectTabs({ project }: { project: Project }) {
     listRef.current?.querySelector<HTMLElement>(`#${tabId(TABS[next].id)}`)?.focus()
   }
   return (
-    <div className="w-full px-10 pb-16">
+    <div id={ROOT} className="w-full scroll-mt-14 px-10 pb-16">
       <div ref={listRef} role="tablist" aria-label={t("library.tabs.label")} onKeyDown={onKey} className="flex flex-wrap gap-x-8 border-b border-line">
         {TABS.map((x) => (
           <button

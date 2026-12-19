@@ -52,6 +52,8 @@ export default {
     title: "主機模式",
     sHint: "對顯示卡和顯存更輕",
     xHint: "畫面細節更多，適合 16 GB 以上的顯示卡",
+    proHint: "畫面細節最多，適合 16 GB 以上的顯示卡",
+    proVram: "你的顯示卡不到 16 GB，遊戲可能卡頓或關閉。",
     yours: "最適合你的電腦",
   },
   portOptions: {
@@ -735,6 +737,7 @@ export default {
       controllerIcons: "Controller Icons",
       protagonistSwap: "Protagonist Swap",
       modmee: "Modmee Character Editor",
+      viceEmotes: "VI-Emotes",
       openInteriors: "Open All Interiors",
       vise: "VISE",
       coop4: "4 Players Co-op",
@@ -853,6 +856,11 @@ export default {
         b: "角色之間互換身體",
         c: "在 VISE 之上執行",
       },
+      viceEmotes: {
+        a: "129 種舞蹈和表情動作",
+        b: "每段舞蹈都有自己的音樂",
+        c: "以 VISE 執行",
+      },
       openInteriors: {
         a: "開放所有上鎖的室內",
         b: "為 larp-winner 打造",
@@ -882,6 +890,7 @@ export default {
       controllerIcons: "PlayStation、Xbox 與 Switch 按鍵。",
       protagonistSwap: "用劇情中的任一角色取代 Jason 或 Lucia 來玩。",
       modmee: "角色編輯器：更換服裝、髮型與外貌。",
+      viceEmotes: "為你的角色加入舞蹈和表情動作，並附上音樂。",
       openInteriors: "開啟劇情中上鎖的室內。",
       vise: "其他模組賴以建構的腳本擴充。",
       sixm: "線上多人模式，有公開伺服器，也有給朋友的私人伺服器。是目前唯一能用的連線模組。",

@@ -24,6 +24,7 @@ import { imageKey, loadPortImages, PortArt } from "./art"
 import { DISCORD_INVITE, DiscordMark } from "./brands"
 import { DvrHome } from "./home"
 import { DvrPorts, openPortLater } from "./ports"
+import { jumpToTab } from "@/features/library/project-tabs"
 import { DvrPc } from "./pc"
 import { DvrMods } from "./mods"
 import { DvrProgress } from "./progress"
@@ -193,8 +194,10 @@ export function DvrApp() {
     if (repo) {
       openPortLater(repo)
       void run({ type: "select", repo })
+      jumpToTab("activity")
+    } else {
+      useStore.getState().setTab("activity")
     }
-    useStore.getState().setTab("activity")
     goTo("ports")
   }
   const setAside = useStore((s) => s.snap?.settings_set_aside ?? null)

@@ -1179,7 +1179,7 @@ export type DvrLibStep = "install" | "replace" | "confirm" | "cancel" | "remove"
 export interface DvrManaged {
   tool: string
   folder: string
-  mods: { name: string; on: boolean; version: string | null }[]
+  mods: { name: string; on: boolean; version: string | null; path: string }[]
 }
 
 export interface DvrModState {
@@ -1343,6 +1343,7 @@ export type Action =
   | { type: "dvr_runtimes" }
   | { type: "dvr_mods"; repo: string | null; nvidia: boolean }
   | { type: "dvr_mod_run"; id: string; repo: string; remove?: boolean }
+  | { type: "dvr_managed_remove"; repo: string | null; path: string }
   | { type: "dvr_mod_open"; id: string; repo: string }
   | { type: "dvr_library"; repo: string | null }
   | { type: "dvr_lib_run"; repo: string; source: string; step: DvrLibStep; direct?: DvrDirect | null; needs?: string | null; deps?: string[] }
@@ -1434,6 +1435,8 @@ export type Action =
   | { type: "set_auto_tune"; on: boolean }
   | { type: "pc_checks" }
   | { type: "set_larp_setting"; repo: string; key: string; value: string }
+  | { type: "console_pro"; repo: string }
+  | { type: "set_console_pro"; repo: string; on: boolean }
   | { type: "addons"; repo: string }
   | { type: "addon_set"; repo: string; id: string; on: boolean; confirmed?: boolean }
   | { type: "set_project_notes"; repo: string; notes: string }

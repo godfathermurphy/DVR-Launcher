@@ -263,7 +263,10 @@ pub(crate) fn run(target: Target, port: Port, step: Step, ctx: &Ctx) -> Result<(
         _ => {}
     }
     if let Some(r) = target.recipe() {
-        if read_manifest(&port.key(), &r.id).is_none() && inst::found_in_place(r, &port).is_some() {
+        if step != Step::Remove
+            && read_manifest(&port.key(), &r.id).is_none()
+            && inst::found_in_place(r, &port).is_some()
+        {
             return Err(msg_str!(
                 "Another tool installed this mod on this port, so DVR leaves it as it is. Change or remove it with that tool."
             )
@@ -1877,12 +1880,42 @@ fn shared_elsewhere(path: &Path, port_key: &str, id: &str) -> bool {
         .any(|m| m.files.iter().any(|f| inst::same_path(f, path)))
 }
 
+fn remove_found(id: &str, port: &Port) -> Result<(), String> {
+    let recipe = book::recipe(id).ok_or("Not installed.")?;
+    let found = inst::found_in_place(recipe, port).ok_or("Not installed.")?;
+    if let Some(d) = dependents(id, port) {
+        return Err(format!("needed-by:{d}"));
+    }
+    for file in found.files.iter().filter(|f| f.is_file()) {
+        fs::remove_file(file).map_err(|e| {
+            format!(
+                "could not remove {} ({e}): is the game running?",
+                file.display()
+            )
+        })?;
+        prune(file);
+    }
+    if let Some(sub) = recipe.whiskey.as_deref() {
+        let addon = port.exe_dir().join(sub);
+        if addon.join(inst::WHISKEY_RECORD).is_file() {
+            fs::remove_dir_all(&addon).map_err(|e| {
+                format!(
+                    "could not remove {} ({e}): is the game running?",
+                    addon.display()
+                )
+            })?;
+        }
+    }
+    let _ = fs::remove_file(inst::manifest_path(&port.key(), id));
+    Ok(())
+}
+
 pub(crate) fn uninstall(id: &str, port: &Port) -> Result<(), String> {
     let key = port.key();
-    let installed = read_manifest(&key, id).ok_or("Not installed.")?;
-    if installed.tag == "found" {
-        return Err("found:".to_owned() + id);
-    }
+    let installed = match read_manifest(&key, id) {
+        Some(m) if m.tag != "found" => m,
+        _ => return remove_found(id, port),
+    };
     if let Some(d) = dependents(id, port) {
         return Err(format!("needed-by:{d}"));
     }
@@ -2823,6 +2856,44 @@ mod apply_tests {
             b"sealed"
         );
         assert!(mods.join("GotTwoApplesMP.dll").is_file());
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn a_mod_another_tool_put_in_can_be_removed() {
+        let root = scratch("found-remove");
+        let bin = root.join("WHISKEY LAUNCHER").join("bin");
+        let larp = port_at(bin.join("larp.exe"));
+        put(bin.join("mfg").join("MFGUnlocker.dll"), b"mfg");
+        put(
+            bin.join("mfg").join(inst::WHISKEY_RECORD),
+            br#"{"version":"v1.4.0","source":"github"}"#,
+        );
+        let mfg = book::recipe("mfgUnlocker").unwrap();
+        assert!(inst::found_in_place(mfg, &larp).is_some());
+        uninstall("mfgUnlocker", &larp).unwrap();
+        assert!(
+            !bin.join("mfg").exists(),
+            "Whiskey's add-on folder goes with its record"
+        );
+        assert!(inst::found_in_place(mfg, &larp).is_none());
+
+        let vodka = port_at(root.join("Vodka").join("vodka.exe"));
+        let mods = root.join("Vodka").join("mods");
+        put(mods.join("Kerosene.asi"), b"menu");
+        put(mods.join("Kerosene").join("settings.json"), b"mine");
+        put(mods.join("Other.asi"), b"other");
+        let kerosene = book::recipe("kerosene").unwrap();
+        assert!(inst::found_in_place(kerosene, &vodka).is_some());
+        uninstall("kerosene", &vodka).unwrap();
+        assert!(!mods.join("Kerosene.asi").exists());
+        assert_eq!(
+            fs::read(mods.join("Kerosene").join("settings.json")).unwrap(),
+            b"mine",
+            "the mod's own settings folder stays"
+        );
+        assert!(mods.join("Other.asi").is_file());
+        assert!(inst::found_in_place(kerosene, &vodka).is_none());
         let _ = fs::remove_dir_all(&root);
     }
 

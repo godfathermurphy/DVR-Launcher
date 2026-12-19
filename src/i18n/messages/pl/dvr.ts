@@ -52,6 +52,8 @@ export default {
     title: "Tryb konsoli",
     sHint: "Lżejszy dla karty i jej pamięci",
     xHint: "Więcej szczegółów, dla kart od 16 GB",
+    proHint: "Najwięcej szczegółów, dla kart od 16 GB",
+    proVram: "Twoja karta ma mniej niż 16 GB, więc gra może się zacinać lub zamknąć.",
     yours: "Najlepszy dla twojego PC",
   },
   portOptions: {
@@ -735,6 +737,7 @@ export default {
       controllerIcons: "Controller Icons",
       protagonistSwap: "Protagonist Swap",
       modmee: "Modmee Character Editor",
+      viceEmotes: "VI-Emotes",
       openInteriors: "Open All Interiors",
       vise: "VISE",
       coop4: "4 Players Co-op",
@@ -853,6 +856,11 @@ export default {
         b: "Zamiana ciał między postaciami",
         c: "Działa na VISE",
       },
+      viceEmotes: {
+        a: "129 tańców i emotek",
+        b: "Każdy taniec gra ze swoją muzyką",
+        c: "Działa na VISE",
+      },
       openInteriors: {
         a: "Każde zamknięte wnętrze otwarte",
         b: "Zrobiony dla larp-winner",
@@ -882,6 +890,7 @@ export default {
       controllerIcons: "Przyciski PlayStation, Xbox i Switch.",
       protagonistSwap: "Graj dowolną postacią z fabuły zamiast Jasona lub Lucii.",
       modmee: "Edytor postaci: zmień ubrania, fryzurę i wygląd.",
+      viceEmotes: "Tańce i emotki dla twojej postaci, z muzyką.",
       openInteriors: "Otwiera wnętrza zamknięte w fabule.",
       vise: "Rozszerzenie skryptów, na którym opierają się inne mody.",
       sixm: "Gra wieloosobowa online z serwerami publicznymi i prywatnymi dla znajomych. Jedyny mod online, który dziś działa.",

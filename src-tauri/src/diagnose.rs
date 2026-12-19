@@ -1287,6 +1287,18 @@ fn unknown_game_build(line: &str) -> bool {
 
 const TITLE_DLLS_MISSING: &str = "the title's own DLLs are missing:";
 
+fn unreadable_program(line: &str) -> Option<String> {
+    let (_, rest) = line.split_once("preparing ")?;
+    let name = rest.trim().rsplit(['\\', '/']).next()?;
+    let lower = name.to_ascii_lowercase();
+    ((lower.ends_with(".dll") || lower.ends_with(".exe"))
+        && name.len() <= 64
+        && name
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-')))
+    .then(|| name.to_owned())
+}
+
 fn missing_title_dlls(line: &str) -> Option<Vec<String>> {
     let (_, rest) = line.split_once(TITLE_DLLS_MISSING)?;
     let listed = rest.split(" not in ").next().unwrap_or(rest);
@@ -1482,14 +1494,21 @@ fn from_log_ids_in<S: AsRef<str>>(
         }));
     }
     if has(&["malformed image"]) {
-        found.push((LOG_MALFORMED_IMAGE, Finding {
-            title: "The game's program could not be loaded (malformed image).".to_string(),
-            detail: "The game's loader found a file it could not read as a program. Copy the game files again from your own copy into the game folder, then press Play. A file of another kind under the game's name also causes this.".to_string(),
-            fix: None,
-            heavy: false,
-            data: None,
-            advice: None,
-        }));
+        let detail = match lines.iter().rev().find_map(|line| unreadable_program(line.as_ref())) {
+            Some(name) => format!("The game's loader could not read {name} as a program: the file in the game folder is damaged, empty or of another kind. Copy {name} again from your own copy of the game into the game folder (or copy all the game files again), then press Play."),
+            None => "The game's loader found a file it could not read as a program. Copy the game files again from your own copy into the game folder, then press Play. A file of another kind under the game's name also causes this.".to_string(),
+        };
+        found.push((
+            LOG_MALFORMED_IMAGE,
+            Finding {
+                title: "The game's program could not be loaded (malformed image).".to_string(),
+                detail,
+                fix: None,
+                heavy: false,
+                data: None,
+                advice: None,
+            },
+        ));
     }
     let reads_game = lines.iter().any(|line| {
         let line = line.as_ref().to_ascii_lowercase();
@@ -3027,6 +3046,25 @@ mod tests {
             .expect("a malformed image finding");
         assert_eq!(hint.fix, None);
         assert!(hint.detail.contains("Copy the game files again"));
+
+        let lines = [
+            r"Error: preparing D:\gta 6\x\GTA6.Xbox\xboxbvhbuilder.dll",
+            "Caused by:",
+            "    malformed image: Unknown file magic",
+        ];
+        let hint = from_log(&lines)
+            .into_iter()
+            .find(|f| f.title.contains("malformed image"))
+            .unwrap();
+        assert!(
+            hint.detail.contains("Copy xboxbvhbuilder.dll again"),
+            "{}",
+            hint.detail
+        );
+        assert!(
+            !hint.detail.contains("gta 6"),
+            "only the file's name, not the user's path"
+        );
     }
 
     #[test]

@@ -2,7 +2,7 @@ use crate::elsewhere::Carry;
 use crate::launch_profile::Profile;
 use std::path::{Path, PathBuf};
 
-const FRAME_RATES: &[&str] = &["30", "40", "60"];
+const FRAME_RATES: &[&str] = &["30", "40", "60", "120"];
 
 fn without_comment(line: &str, marks: &[char]) -> String {
     let mut out = String::new();

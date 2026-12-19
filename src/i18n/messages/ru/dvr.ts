@@ -52,6 +52,8 @@ export default {
     title: "Режим консоли",
     sHint: "Легче для видеокарты и её памяти",
     xHint: "Больше деталей, для карт от 16 ГБ",
+    proHint: "Максимум деталей, для карт от 16 ГБ",
+    proVram: "У вашей карты меньше 16 ГБ, игра может подтормаживать или закрываться.",
     yours: "Лучше всего для твоего ПК",
   },
   portOptions: {
@@ -735,6 +737,7 @@ export default {
       controllerIcons: "Controller Icons",
       protagonistSwap: "Protagonist Swap",
       modmee: "Modmee Character Editor",
+      viceEmotes: "VI-Emotes",
       openInteriors: "Open All Interiors",
       vise: "VISE",
       coop4: "4 Players Co-op",
@@ -853,6 +856,11 @@ export default {
         b: "Обмен телами между персонажами",
         c: "Работает поверх VISE",
       },
+      viceEmotes: {
+        a: "129 танцев и эмоций",
+        b: "Каждый танец играет со своей музыкой",
+        c: "Работает на VISE",
+      },
       openInteriors: {
         a: "Все закрытые интерьеры открыты",
         b: "Сделан для larp-winner",
@@ -882,6 +890,7 @@ export default {
       controllerIcons: "Кнопки PlayStation, Xbox и Switch.",
       protagonistSwap: "Играйте любым персонажем сюжета вместо Джейсона или Люсии.",
       modmee: "Редактор персонажа: одежда, причёска и внешность.",
+      viceEmotes: "Танцы и эмоции для персонажа, с музыкой.",
       openInteriors: "Открывает интерьеры, закрытые по сюжету.",
       vise: "Расширитель скриптов, на котором строятся другие моды.",
       sixm: "Сетевая игра с публичными серверами и частными для друзей. Единственный сетевой мод, который работает сегодня.",

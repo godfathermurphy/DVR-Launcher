@@ -896,6 +896,7 @@ pub(crate) struct Job {
     log: Vec<String>,
     log_head: Vec<String>,
     omitted_log_lines: usize,
+    own_lines: std::collections::HashSet<String>,
     perf: Option<crate::perf_check::Recorder>,
     imported_project: Option<Project>,
     removed_archive: Option<String>,
@@ -9054,7 +9055,24 @@ fn prepare_command(
     if let Some(jobs) = jobs.filter(|_| help.contains("--jobs")) {
         c.arg("--jobs").arg(jobs.to_string());
     }
+    if let Some(console) = console_of(play).filter(|_| help.contains("--console")) {
+        c.arg("--console").arg(console);
+    }
     c
+}
+
+fn console_of(play: &Command) -> Option<String> {
+    let args: Vec<String> = play
+        .get_args()
+        .map(|a| a.to_string_lossy().into_owned())
+        .collect();
+    args.iter().enumerate().find_map(|(i, arg)| {
+        if arg == "--console" {
+            args.get(i + 1).cloned()
+        } else {
+            arg.strip_prefix("--console=").map(str::to_owned)
+        }
+    })
 }
 
 #[cfg(test)]
@@ -9155,6 +9173,37 @@ fn the_fast_build_runs_the_ports_own_preparation_with_the_games_folders() {
         .map(|a| a.to_string_lossy().into_owned())
         .collect();
     assert_eq!(args, ["prepare-shaders", "G:/game"]);
+
+    let mut play = Command::new("vodka.exe");
+    play.args(["run", "--console", "series-x"]);
+    let keyed = prepare_command(
+        &play,
+        Path::new("vodka.exe"),
+        Path::new("G:/game"),
+        "Usage: prepare-shaders [OPTIONS]\n      --console <CONSOLE>  Offline pipelines are keyed by console",
+        None,
+    );
+    let args: Vec<String> = keyed
+        .get_args()
+        .map(|a| a.to_string_lossy().into_owned())
+        .collect();
+    assert_eq!(
+        args,
+        ["prepare-shaders", "G:/game", "--console", "series-x"]
+    );
+    let mut play = Command::new("vodka.exe");
+    play.arg("--console=series-s");
+    let older = prepare_command(
+        &play,
+        Path::new("vodka.exe"),
+        Path::new("G:/game"),
+        "--jobs",
+        None,
+    );
+    assert!(
+        older.get_args().all(|a| a != "--console"),
+        "a build without --console in its help is not given it"
+    );
 }
 
 #[cfg(test)]
@@ -10146,7 +10195,7 @@ fn heap_for_new_core(job: &Arc<Mutex<Job>>, ctx: &Ctx, l: &Launch, exe: &Path, c
     if !cfg!(windows) || !has_nvidia(l) || !heap {
         return;
     }
-    job.lock().unwrap().log.push(format!(
+    say_own(&mut job.lock().unwrap(), format!(
         "DVR just made {}, and NVIDIA's driver may have no shader heap entry for it yet. Without it the game can lose the graphics device right after the loading screen (0x887A0005), so DVR checks the setting before the first start; Windows asks for administrator rights only if the driver does not have it yet.",
         core.display()
     ));
@@ -11392,10 +11441,10 @@ fn apply_finding(
     finding: &diagnose::Finding,
 ) -> Result<Option<String>, String> {
     let Some(id) = finding.fix else {
-        job.lock()
-            .unwrap()
-            .log
-            .push(format!("Warning: {} {}", finding.title, finding.detail));
+        say_own(
+            &mut job.lock().unwrap(),
+            format!("Warning: {} {}", finding.title, finding.detail),
+        );
         return Ok(None);
     };
     job.lock().unwrap().log.push(format!(
@@ -11497,10 +11546,10 @@ fn run_fixes(
     let without_game = runs_without_game(p, l);
     for finding in &findings {
         if finding.heavy && !all {
-            job.lock().unwrap().log.push(format!(
-                "Left for Fix and verify (heavy): {}",
-                finding.title
-            ));
+            say_own(
+                &mut job.lock().unwrap(),
+                format!("Left for Fix and verify (heavy): {}", finding.title),
+            );
             continue;
         }
         if (without_game && finding.fix == Some(diagnose::FIX_GAME_FILES))
@@ -13149,8 +13198,13 @@ fn report_known_problems(job: &Arc<Mutex<Job>>, p: &Project, l: &Launch, ended: 
             .any(|(vendor, _)| *vendor == Some("nvidia")),
     };
     for finding in diagnose::from_log_in(&lines, context) {
-        j.log.push(found_in_output_line(&finding));
+        say_own(&mut j, found_in_output_line(&finding));
     }
+}
+
+fn say_own(j: &mut Job, line: String) {
+    j.own_lines.insert(line.clone());
+    j.log.push(line);
 }
 
 fn found_in_output_line(finding: &diagnose::Finding) -> String {
@@ -13205,7 +13259,15 @@ fn only_a_quick_fix_is_repaired_before_the_next_play() {
 }
 
 fn known_problem_lines(j: &Job) -> Vec<String> {
-    let tail: Vec<String> = j.log.iter().rev().take(400).rev().cloned().collect();
+    let game: Vec<&String> = j
+        .log
+        .iter()
+        .filter(|line| !j.own_lines.contains(*line))
+        .collect();
+    let tail: Vec<String> = game[game.len().saturating_sub(400)..]
+        .iter()
+        .map(|line| (*line).clone())
+        .collect();
     let mut lines: Vec<String> = j
         .telemetry
         .as_ref()
@@ -13220,6 +13282,27 @@ fn known_problem_lines(j: &Job) -> Vec<String> {
         .unwrap_or_default();
     lines.extend(tail);
     lines
+}
+
+#[cfg(test)]
+#[test]
+fn dvr_own_words_are_not_read_as_the_games_output() {
+    let mut job = Job::default();
+    say_own(
+        &mut job,
+        "DVR just made x.exe. Without it the game can lose the graphics device right after the loading screen (0x887A0005).".into(),
+    );
+    say_own(
+        &mut job,
+        "Warning: The game's program could not be loaded (malformed image).".into(),
+    );
+    job.log
+        .push("Error: preparing D:\\game\\xboxbvhbuilder.dll".into());
+    let lines = known_problem_lines(&job);
+    assert_eq!(lines, ["Error: preparing D:\\game\\xboxbvhbuilder.dll"]);
+    assert!(diagnose::from_log(&lines)
+        .iter()
+        .all(|f| !f.title.contains("graphics driver stopped responding")));
 }
 
 #[cfg(test)]
