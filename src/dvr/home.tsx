@@ -333,17 +333,7 @@ const CONSOLES = [
 type ConsoleId = (typeof CONSOLES)[number]["id"]
 
 function ProGlyph({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 48 48" className={className} aria-hidden>
-      <ellipse cx="24" cy="46.6" rx="12" ry="1.4" fill="#000" opacity="0.5" />
-      <path d="M19.2 45.8 L16.4 44.2 Q15.4 25 16.6 5.6 L19.6 7.2 Z" fill="#0d0d11" />
-      <path d="M19.6 7.2 Q30 5 33.4 6.8 Q34.6 25.6 33.2 43.6 Q27 46 19.2 45.8 Q18.2 26.4 19.6 7.2 Z" fill="#f2f3f7" />
-      <path d="M21.6 7.4 Q26 6.6 30.4 6.9 Q31.4 25.8 30.2 44.2 Q25.6 44.9 21.2 45 Q20.4 26.2 21.6 7.4 Z" fill="#17171c" />
-      <path d="M21.4 21.6 L30.8 21.1 L30.8 22.3 L21.3 22.8 Z M21.3 24.2 L30.8 23.7 L30.8 24.9 L21.3 25.4 Z M21.3 26.8 L30.7 26.3 L30.7 27.5 L21.2 28 Z" fill="#f2f3f7" />
-      <path d="M33.4 6.8 Q35.2 25.6 33.2 43.6" fill="none" stroke="#c9ccd6" strokeWidth="0.6" />
-      <circle cx="26" cy="40.6" r="0.55" fill="#7fa6ff" />
-    </svg>
-  )
+  return <img src="/consoles/ps5-pro.png" alt="" aria-hidden draggable={false} className={cn("object-contain", className)} />
 }
 
 function ConsolePicker({ p }: { p: Project }) {
