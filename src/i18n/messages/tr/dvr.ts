@@ -48,6 +48,14 @@ export default {
     collapse: "Fps {minute}. dakikada düştü ve düşük kalıyor: kart kare başına {wait} ms bekliyor, en iyi anında {best} ms idi. Belleği dolu. Fps'i geri almak için oyunu yeniden başlat.",
     collapseStep: "DVR bir sonraki başlatma için ayarları düşürür.",
   },
+  dlss5: {
+    title: "DLSS 5",
+    lead: "RTX kartlar için NVIDIA'nın sinirsel ışık ve detayı. Kare hızını düşürür ve daha çok video belleği kullanır.",
+    step1: "1. Dosyasını al",
+    step2: "2. Aç",
+    first: "Önce dosyayı al, sonra aç.",
+    closed: "Değiştirmek için oyunu kapat.",
+  },
   console: {
     title: "Konsol modu",
     sHint: "Ekran kartını ve belleğini daha az yorar",

@@ -48,6 +48,14 @@ export default {
     collapse: "幀率在第 {minute} 分鐘下降且沒有恢復：顯示卡每幀等待 {wait} ms，最佳時為 {best} ms。記憶體已滿。重新啟動遊戲即可恢復幀率。",
     collapseStep: "DVR 會為下次啟動降低設定。",
   },
+  dlss5: {
+    title: "DLSS 5",
+    lead: "NVIDIA 為 RTX 顯示卡提供的神經光照與細節。會降低幀率並佔用更多顯示記憶體。",
+    step1: "1. 取得檔案",
+    step2: "2. 開啟",
+    first: "先取得檔案，再開啟。",
+    closed: "請關閉遊戲後再變更。",
+  },
   console: {
     title: "主機模式",
     sHint: "對顯示卡和顯存更輕",

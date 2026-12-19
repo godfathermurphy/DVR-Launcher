@@ -48,6 +48,14 @@ export default {
     collapse: "帧率在第 {minute} 分钟下降且没有恢复：显卡每帧等待 {wait} ms，最佳时为 {best} ms。显存已满。重启游戏即可恢复帧率。",
     collapseStep: "DVR 会为下次启动降低设置。",
   },
+  dlss5: {
+    title: "DLSS 5",
+    lead: "NVIDIA 为 RTX 显卡提供的神经光照与细节。会降低帧率并占用更多显存。",
+    step1: "1. 获取文件",
+    step2: "2. 开启",
+    first: "先获取文件，再开启。",
+    closed: "请关闭游戏后再更改。",
+  },
   console: {
     title: "主机模式",
     sHint: "对显卡和显存更轻",

@@ -48,6 +48,14 @@ export default {
     collapse: "Los fps cayeron en el minuto {minute} y siguen bajos: la tarjeta espera {wait} ms por fotograma, frente a {best} ms en su mejor momento. Su memoria está llena. Reinicia el juego para recuperar los fps.",
     collapseStep: "DVR baja los ajustes para el próximo inicio.",
   },
+  dlss5: {
+    title: "DLSS 5",
+    lead: "Iluminación y detalle neuronales de NVIDIA para tarjetas RTX. Baja los FPS y usa más memoria de vídeo.",
+    step1: "1. Consigue su archivo",
+    step2: "2. Actívalo",
+    first: "Consigue primero el archivo y luego actívalo.",
+    closed: "Cierra el juego para cambiarlo.",
+  },
   console: {
     title: "Modo de consola",
     sHint: "Más ligero para la tarjeta y su memoria",

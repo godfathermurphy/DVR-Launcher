@@ -48,6 +48,14 @@ export default {
     collapse: "O fps caiu no minuto {minute} e continua baixo: a placa espera {wait} ms por quadro, contra {best} ms no melhor momento. A memória dela está cheia. Reinicie o jogo para recuperar o fps.",
     collapseStep: "O DVR reduz as configurações para a próxima vez.",
   },
+  dlss5: {
+    title: "DLSS 5",
+    lead: "Iluminação e detalhes neurais da NVIDIA para placas RTX. Reduz o FPS e usa mais memória de vídeo.",
+    step1: "1. Baixe o arquivo",
+    step2: "2. Ative",
+    first: "Baixe o arquivo primeiro e depois ative.",
+    closed: "Feche o jogo para mudar.",
+  },
   console: {
     title: "Modo de console",
     sHint: "Mais leve para a placa e a memória dela",

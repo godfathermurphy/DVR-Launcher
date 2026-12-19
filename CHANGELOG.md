@@ -74,6 +74,9 @@
 - The frame rate cap offers 120 and the sharpener offers NVIDIA NIS, as VODKA 0.8 does.
 - VODKA 0.8 keeps prepared pipelines per console, so the shader warm-up now gives the build the same console Play uses when the build asks for it.
 
+### DLSS 5 on the port page
+- A DLSS 5 card on the page of every port that can use it: what it does in one line, then the two steps in order, Get its file (with the size, progress and Remove) and a switch to turn it on, which stays off until the file is there and says to close the game first while it runs. Before, the file button sat under the Neural Rendering setting in the Graphics tab. In all 13 languages.
+
 ### Whiskey 0.7
 - Whiskey's DLSS 5 (Neural Rendering) and its resolution show in Whiskey's settings in DVR and reach the game when DVR starts it, as Whiskey's own launcher does; the AMD edition never gets them. A Frame Warp edge pad set in Whiskey's launcher reaches the game too.
 

@@ -48,6 +48,14 @@ export default {
     collapse: "The frame rate fell at minute {minute} and stays down: the card waits {wait} ms a frame, against {best} ms at its best. Its memory is full. Restart the game to get the frame rate back.",
     collapseStep: "DVR lowers the settings for the next start.",
   },
+  dlss5: {
+    title: "DLSS 5",
+    lead: "NVIDIA's neural lighting and detail for RTX cards. It lowers the frame rate and uses more video memory.",
+    step1: "1. Get its file",
+    step2: "2. Turn it on",
+    first: "Get the file first, then turn it on.",
+    closed: "Close the game to change it.",
+  },
   console: {
     title: "Console mode",
     sHint: "Lighter on the card and its memory",

@@ -48,6 +48,14 @@ export default {
     collapse: "Fps spadł w {minute}. minucie i nie wraca: karta czeka {wait} ms na klatkę, wobec {best} ms w najlepszym momencie. Jej pamięć jest pełna. Uruchom grę ponownie, aby odzyskać fps.",
     collapseStep: "DVR obniża ustawienia na następne uruchomienie.",
   },
+  dlss5: {
+    title: "DLSS 5",
+    lead: "Neuronowe oświetlenie i detale NVIDIA dla kart RTX. Obniża liczbę klatek i zużywa więcej pamięci wideo.",
+    step1: "1. Pobierz plik",
+    step2: "2. Włącz",
+    first: "Najpierw pobierz plik, potem włącz.",
+    closed: "Zamknij grę, aby to zmienić.",
+  },
   console: {
     title: "Tryb konsoli",
     sHint: "Lżejszy dla karty i jej pamięci",

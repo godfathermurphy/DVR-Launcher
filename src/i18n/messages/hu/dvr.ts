@@ -48,6 +48,14 @@ export default {
     collapse: "Az fps a(z) {minute}. percben leesett és lent maradt: a kártya képkockánként {wait} ms-ot vár, a legjobb {best} ms helyett. A memóriája megtelt. Indítsd újra a játékot, hogy visszajöjjön az fps.",
     collapseStep: "A DVR a következő indításra lejjebb veszi a beállításokat.",
   },
+  dlss5: {
+    title: "DLSS 5",
+    lead: "Az NVIDIA neurális fényei és részletei RTX kártyákhoz. Csökkenti a képkockasebességet és több videomemóriát használ.",
+    step1: "1. Fájl letöltése",
+    step2: "2. Bekapcsolás",
+    first: "Először töltsd le a fájlt, aztán kapcsold be.",
+    closed: "A módosításhoz zárd be a játékot.",
+  },
   console: {
     title: "Konzolmód",
     sHint: "Kíméli a videokártyát és a memóriáját",

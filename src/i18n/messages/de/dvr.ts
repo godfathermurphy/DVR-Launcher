@@ -48,6 +48,14 @@ export default {
     collapse: "Die Bildrate ist in Minute {minute} gefallen und bleibt unten: Die Karte wartet {wait} ms pro Bild statt {best} ms im besten Fall. Ihr Speicher ist voll. Starte das Spiel neu, um die Bildrate zurückzubekommen.",
     collapseStep: "DVR senkt die Einstellungen für den nächsten Start.",
   },
+  dlss5: {
+    title: "DLSS 5",
+    lead: "NVIDIAs neuronales Licht und Details für RTX-Karten. Senkt die Bildrate und braucht mehr Grafikspeicher.",
+    step1: "1. Datei holen",
+    step2: "2. Einschalten",
+    first: "Hol zuerst die Datei, dann schalte es ein.",
+    closed: "Schließe das Spiel, um es zu ändern.",
+  },
   console: {
     title: "Konsolenmodus",
     sHint: "Schont die Grafikkarte und ihren Speicher",
