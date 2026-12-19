@@ -1290,6 +1290,8 @@ export default {
       mfg_unlocker: "MFG Unlocker",
       frame_warp: "Reflex 2 Frame Warp（測試版）",
       frame_warp_reach: "Frame Warp 幅度（度）",
+      neural_rendering: "神經渲染（DLSS 5）",
+      neural_rendering_scale: "神經渲染解析度",
       perf_overlay: "效能面板",
       panel_corner: "面板位置",
       panel_scale: "面板大小",

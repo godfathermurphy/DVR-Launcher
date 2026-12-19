@@ -1290,6 +1290,8 @@ export default {
       mfg_unlocker: "MFG Unlocker",
       frame_warp: "Reflex 2 Frame Warp (آزمایشی)",
       frame_warp_reach: "دامنهٔ Frame Warp (درجه)",
+      neural_rendering: "رندر عصبی (DLSS 5)",
+      neural_rendering_scale: "وضوح رندر عصبی",
       perf_overlay: "پنل کارایی",
       panel_corner: "گوشهٔ پنل",
       panel_scale: "اندازهٔ پنل",

@@ -41,6 +41,9 @@ pub(crate) struct Config {
     pub mfg_unlocker: bool,
     pub frame_warp: bool,
     pub frame_warp_reach: String,
+    pub frame_warp_edge_pad: String,
+    pub neural_rendering: bool,
+    pub neural_rendering_scale: String,
     pub amd_rt_min_preset: bool,
     pub controls_mode: String,
     pub prompts: String,
@@ -112,6 +115,9 @@ impl Default for Config {
             mfg_unlocker: false,
             frame_warp: false,
             frame_warp_reach: s("1.9"),
+            frame_warp_edge_pad: s("auto"),
+            neural_rendering: false,
+            neural_rendering_scale: s("100%"),
             amd_rt_min_preset: false,
             controls_mode: s("auto"),
             prompts: s("auto"),
@@ -247,6 +253,12 @@ pub(crate) const FIELDS: &[FieldDef] = &[
         "frame_warp_reach",
         "upscaling",
         &["1.0", "1.5", "1.9", "2.5", "3.0", "4.0"],
+    ),
+    field("neural_rendering", "upscaling", SWITCH),
+    field(
+        "neural_rendering_scale",
+        "upscaling",
+        &["100%", "75%", "50%", "25%"],
     ),
     field("perf_overlay", "overlay", &["0", "mini", "1"]),
     field(
@@ -687,6 +699,9 @@ pub(crate) const MANAGED: &[&str] = &[
     "LARP_MFG_UNLOCKER",
     "LARP_FRAME_WARP",
     "LARP_FRAME_WARP_MAX_DEG",
+    "LARP_FRAME_WARP_EDGE_PAD",
+    "LARP_DLSS_NR",
+    "LARP_DLSS_NR_SCALE",
     "LARP_KEEP_WORLD_LOAD",
     "LARP_KEEP_DRAWN_PIPELINES",
     "LARP_QUAD_PREWARM",
@@ -880,6 +895,17 @@ fn launch_for(cfg: &Config, root: &Path, game_dir: &Path, amd: bool) -> Launch {
         set(e, "LARP_FRAME_WARP", "1");
         if !cfg.frame_warp_reach.trim().is_empty() {
             set(e, "LARP_FRAME_WARP_MAX_DEG", cfg.frame_warp_reach.trim());
+        }
+        let pad = cfg.frame_warp_edge_pad.trim();
+        if !pad.is_empty() && !pad.eq_ignore_ascii_case("auto") {
+            set(e, "LARP_FRAME_WARP_EDGE_PAD", pad);
+        }
+    }
+    if !amd && cfg.neural_rendering {
+        set(e, "LARP_DLSS_NR", "1");
+        let scale = cfg.neural_rendering_scale.trim();
+        if matches!(scale, "100%" | "75%" | "50%" | "25%") {
+            set(e, "LARP_DLSS_NR_SCALE", scale);
         }
     }
     if amd && cfg.amd_rt_min_preset {
@@ -1200,6 +1226,9 @@ mod tests {
             frame_gen: "4x".into(),
             mfg_unlocker: true,
             frame_warp: true,
+            frame_warp_edge_pad: "0.1".into(),
+            neural_rendering: true,
+            neural_rendering_scale: "50%".into(),
             amd_rt_min_preset: true,
             ..Config::default()
         };
@@ -1217,7 +1246,15 @@ mod tests {
         assert_eq!(value(&l, "LARP_MFG_UNLOCKER"), Some("1"));
         assert_eq!(value(&l, "LARP_FRAME_WARP"), Some("1"));
         assert_eq!(value(&l, "LARP_FRAME_WARP_MAX_DEG"), Some("1.9"));
+        assert_eq!(value(&l, "LARP_FRAME_WARP_EDGE_PAD"), Some("0.1"));
+        assert_eq!(value(&l, "LARP_DLSS_NR"), Some("1"));
+        assert_eq!(value(&l, "LARP_DLSS_NR_SCALE"), Some("50%"));
         let amd = launch_for(&many, &root, Path::new("E:/Game"), true);
+        assert_eq!(
+            value(&amd, "LARP_DLSS_NR"),
+            None,
+            "the AMD edition has no DLSS 5"
+        );
         assert_eq!(value(&amd, "LARP_FRAME_GENERATION"), Some("2x"));
         assert_eq!(value(&amd, "LARP_FRAME_GENERATOR"), Some("fsr"));
         assert_eq!(value(&amd, "LARP_MFG_UNLOCKER"), Some("0"));

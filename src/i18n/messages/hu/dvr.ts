@@ -1290,6 +1290,8 @@ export default {
       mfg_unlocker: "MFG Unlocker",
       frame_warp: "Reflex 2 Frame Warp (béta)",
       frame_warp_reach: "Frame Warp hatótáv (fok)",
+      neural_rendering: "Neural Rendering (DLSS 5)",
+      neural_rendering_scale: "Neural Rendering felbontás",
       perf_overlay: "Teljesítménypanel",
       panel_corner: "Panel sarka",
       panel_scale: "Panel mérete",

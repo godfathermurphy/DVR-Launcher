@@ -984,6 +984,8 @@ export default {
       mfg_unlocker: "MFG Unlocker",
       frame_warp: "Reflex 2 Frame Warp (beta)",
       frame_warp_reach: "Frame Warp reach (degrees)",
+      neural_rendering: "Neural Rendering (DLSS 5)",
+      neural_rendering_scale: "Neural Rendering resolution",
       perf_overlay: "Performance overlay",
       panel_corner: "Overlay corner",
       panel_scale: "Overlay size",

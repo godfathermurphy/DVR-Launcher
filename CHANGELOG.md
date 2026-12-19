@@ -74,6 +74,9 @@
 - The frame rate cap offers 120 and the sharpener offers NVIDIA NIS, as VODKA 0.8 does.
 - VODKA 0.8 keeps prepared pipelines per console, so the shader warm-up now gives the build the same console Play uses when the build asks for it.
 
+### Whiskey 0.7
+- Whiskey's DLSS 5 (Neural Rendering) and its resolution show in Whiskey's settings in DVR and reach the game when DVR starts it, as Whiskey's own launcher does; the AMD edition never gets them. A Frame Warp edge pad set in Whiskey's launcher reaches the game too.
+
 ### Pages and logs
 - The port page no longer fills the window with its picture, so the Graphics, Controls, Launch and Build log tabs show sooner, and shortcuts under the port's numbers jump straight to each of them. The Build log button on the job card opens the port and scrolls to its log.
 - After a session DVR read its own explanation lines as if the game had written them, so a game that never started could also be told that NVIDIA's shader heap or the graphics driver failed. DVR now leaves its own lines out when it reads the game's output.

@@ -984,6 +984,8 @@ export default {
       mfg_unlocker: "MFG Unlocker",
       frame_warp: "Reflex 2 Frame Warp (تجريبي)",
       frame_warp_reach: "مدى Frame Warp (درجات)",
+      neural_rendering: "العرض العصبي (DLSS 5)",
+      neural_rendering_scale: "دقة العرض العصبي",
       perf_overlay: "لوحة الأداء",
       panel_corner: "زاوية اللوحة",
       panel_scale: "حجم اللوحة",
