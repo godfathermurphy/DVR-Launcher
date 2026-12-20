@@ -2,11 +2,12 @@
 
 ## 0.1.19
 
-### DVR Translation on the port page
-- Every installed port's page has a DVR Translation card for our own Arabic translation, the dvr_arabic mod that goes in the port's mods folder and leaves the game's files alone. It shows whether the translation is on, how many lines each level has (read from the pack's own header), the pack's size and date, and names the missing or damaged file when one is.
-- Install, update and remove from a folder the player picks, such as the translation's own build folder. DVR remembers the folder and says when a newer copy is there. An update keeps the player's settings; Remove moves the files to a backup folder in DVR's data. The code can take GitHub releases as a source later; that source is off for now.
-- Full control over the translation's settings file: on and off, the level (18+, Medium, Clean; a level with no lines yet is locked and says why), cutscene and on-screen subtitles, right-aligned text, menu names and titles, the Arabic font, and the subtitle line size from 20 to 60 (34 by default). The two developer options sit under Advanced. Lines DVR does not know are kept as they are.
-- Nothing changes while the game runs: the card locks and every change is refused with a plain reason, since the mod reads its settings when the game starts. When Enma World's translation is also in the game's files, the card says only one can be on and takes the player to remove it.
+### Full Arabic translation (18+) in Mods
+- A new card at the top of Mods › Arabic, above Enma World's translation: «تعريب كامل +18», a complete Arabic translation of the game for adults, literal and uncensored, with the game's swearing, sexual and racist language exactly as it is. Players who want a clean translation install Enma World's, right below it.
+- It covers the menus, subtitles, missions, phone, help and the people on the street: more than 443,000 Arabic lines in Saudi dialect, and lines said to Lucia or any woman are in the feminine.
+- It installs as a mod in the port's mods folder (dvr_arabic) and leaves the game's files alone. DVR downloads it from this repository's arabic releases and checks every file against the sha256 GitHub gives.
+- Only one Arabic translation can be on: turning ours on while Enma World's is in the game's files shows a warning with a button that removes Enma's first, and installing Enma's turns ours off.
+- Settings: on and off, subtitles, right-aligned text (off by default, so menus keep the game's own layout next to their icons), menu names, the Arabic font, and the subtitle line size from 20 to 60 (25 by default, so the game never rewraps a long subtitle). Nothing changes while the game runs.
 - The texts are in all 13 languages.
 
 ### DVR Cars: a swapped car by its name in the game

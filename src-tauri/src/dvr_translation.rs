@@ -31,7 +31,8 @@ const FLAGS: [&str; 7] = [
     "font_probe",
     "log_movies",
 ];
-pub(crate) const RELEASES: Option<&str> = None;
+pub(crate) const RELEASES: Option<&str> = Some("godfathermurphy/DVR-Launcher");
+const RELEASE_PREFIX: &str = "arabic-";
 const RELEASE_CAP: u64 = 512 << 20;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -497,13 +498,21 @@ fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
 
+fn pick_release(
+    list: Vec<crate::dvr_mod_install::Release>,
+) -> Option<crate::dvr_mod_install::Release> {
+    list.into_iter()
+        .find(|r| r.tag_name.starts_with(RELEASE_PREFIX))
+}
+
 fn fetch(repo: &str, into: &Path) -> Result<PathBuf, Refusal> {
     let body = get(
-        &format!("https://api.github.com/repos/{repo}/releases/latest"),
+        &format!("https://api.github.com/repos/{repo}/releases?per_page=50"),
         4 << 20,
     )?;
-    let release: crate::dvr_mod_install::Release =
+    let list: Vec<crate::dvr_mod_install::Release> =
         serde_json::from_slice(&body).map_err(|_| Refusal::SourceBad)?;
+    let release = pick_release(list).ok_or(Refusal::SourceMissing)?;
     let tag: String = release
         .tag_name
         .chars()
@@ -1091,6 +1100,21 @@ mod tests {
         let gone = view(&mods, Some(&Source::Folder(mods.join("nope"))), false, None);
         assert_eq!(gone.source.unwrap().problem, Some(Problem::FolderMissing));
         let _ = fs::remove_dir_all(&mods);
+    }
+
+    #[test]
+    fn the_newest_arabic_release_is_picked_over_launcher_releases() {
+        let list: Vec<crate::dvr_mod_install::Release> = serde_json::from_str(
+            r#"[{"tag_name":"v0.1.19","assets":[]},{"tag_name":"arabic-2","assets":[]},{"tag_name":"arabic-1","assets":[]}]"#,
+        )
+        .unwrap();
+        assert_eq!(
+            pick_release(list).map(|r| r.tag_name),
+            Some("arabic-2".to_owned())
+        );
+        let none: Vec<crate::dvr_mod_install::Release> =
+            serde_json::from_str(r#"[{"tag_name":"v0.1.19","assets":[]}]"#).unwrap();
+        assert!(pick_release(none).is_none());
     }
 
     #[test]
