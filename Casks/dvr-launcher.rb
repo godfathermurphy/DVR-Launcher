@@ -1,6 +1,6 @@
 cask "dvr-launcher" do
-  version "0.1.20"
-  sha256 "76096673cd437778bde66dd183f15e6d43c22d67c083be021d2a823d55d36627"
+  version "0.1.21"
+  sha256 "011cefd3882095934bc8a551bd23e343f6867bea1333791d1cda5ede74892f49"
 
   url "https://github.com/godfathermurphy/DVR-Launcher/releases/download/v#{version}/DVR-Launcher_#{version}_universal.dmg"
   name "DVR Launcher"
