@@ -6,10 +6,11 @@ import { Dialog } from "@/components/ui/dialog"
 import { useT } from "@/i18n"
 import { act, copyText } from "@/lib/api"
 import { useStore } from "@/lib/store"
-import type { OnlineAdapter, OnlineInvite, OnlineItem, OnlineReady, OnlineSession, OnlineView, OnlineWant, Project } from "@/lib/types"
+import type { DvrHostCar, OnlineAdapter, OnlineInvite, OnlineItem, OnlineReady, OnlineSession, OnlineView, OnlineWant, Project } from "@/lib/types"
 import { cn } from "@/lib/utils"
 import { startPlay } from "@/features/library/primary-action"
 import { canPlay, defaultPicked, errorKey, fixable, pickFor, WANTS } from "./online-logic"
+import { HostCars } from "./host-cars"
 
 const WANT_ICONS: Record<OnlineWant, typeof Users> = { story: BookOpen, servers: Globe, lobby: Zap }
 const NAME_KEY = "dvr.online.name"
@@ -281,14 +282,14 @@ function PlayPanel({ p, view, onChange }: { p: Project; view: OnlineView; onChan
 function JoinPanel({ p, initial, onChange }: { p: Project; initial: string; onChange(): void }) {
   const t = useT()
   const [text, setText] = useState(initial)
-  const [checked, setChecked] = useState<{ invite: OnlineInvite; ready: OnlineReady } | null>(null)
+  const [checked, setChecked] = useState<{ invite: OnlineInvite; ready: OnlineReady; cars?: DvrHostCar[] } | null>(null)
   const [busy, setBusy] = useState(false)
   useEffect(() => setText(initial), [initial])
   const check = useCallback(async (value: string) => {
     if (!value.trim()) return
     setBusy(true)
     try {
-      setChecked(await act<{ invite: OnlineInvite; ready: OnlineReady }>({ type: "online_check", repo: p.repo, text: value }))
+      setChecked(await act<{ invite: OnlineInvite; ready: OnlineReady; cars?: DvrHostCar[] }>({ type: "online_check", repo: p.repo, text: value }))
     } catch (error) {
       setChecked(null)
       toast.error(t(errorKey(error) as "dvr.online.errors.generic"))
@@ -326,6 +327,7 @@ function JoinPanel({ p, initial, onChange }: { p: Project; initial: string; onCh
             {checked.invite.game && <span className="text-fg-3">{t("dvr.online.gameBuild", { build: checked.invite.game })}</span>}
           </div>
           <ReadyList items={checked.ready.items} adapters={[]} readOnly />
+          <HostCars repo={p.repo} cars={checked.cars} className="mt-2 border-t border-white/[0.07] pt-3" />
         </div>
       )}
     </div>
@@ -451,6 +453,7 @@ function SessionPanel({ p, view, s, onChange, onStart }: { p: Project; view: Onl
           <span className="text-[12px] font-medium text-fg-3">{t("dvr.online.invite")}</span>
           {s.invite ? <CopyLine text={s.invite} label={t("dvr.online.copyInvite")} /> : <p className="flex items-center gap-2 text-[12.5px] text-fg-3"><Loader2 className="size-3.5 animate-spin" />{t("dvr.online.inviteWaiting")}</p>}
           {s.invite && <p className="text-[12px] text-fg-3">{t("dvr.online.inviteHint")}</p>}
+          {s.invite && s.base.cars > 0 && <p className="text-[12px] text-fg-3">{t("dvr.modsHub.cars.host.inInvite")}</p>}
           {s.invite && <p className="text-[12px] text-fg-3">{s.discord.listening && s.discord.fits ? t("dvr.online.discordOn") : !s.discord.fits ? t("dvr.online.discordLong") : null}</p>}
           {s.host_line && (
             <div className="grid gap-1.5">
@@ -482,6 +485,7 @@ function SessionPanel({ p, view, s, onChange, onStart }: { p: Project; view: Onl
           )}
         </div>
       )}
+      {!s.hosting && <HostCars repo={p.repo} cars={ready?.cars} className="rounded-2xl bg-white/[0.04] p-4 ring-1 ring-white/10" />}
       {s.switched.length > 0 && <p className="text-[12px] text-fg-3">{t("dvr.online.switched", { mods: s.switched.map((id) => itemName(id, view.adapters)).join(", ") })}</p>}
       {s.players.length > 0 && <p className="text-[12.5px] text-fg-2">{t("dvr.online.players", { count: s.players.length })}: <bdi>{s.players.join(", ")}</bdi></p>}
       {s.players.length === 0 && s.count > 0 && <p className="text-[12.5px] text-fg-2">{t("dvr.online.players", { count: s.count })}</p>}

@@ -1,7 +1,10 @@
+use crate::car_notes::{self, CarNote};
+use crate::dvr_car_menu::{self as menu, Entry, Menu};
 use crate::dvr_mod_install::{self as inst, store, Port};
 use crate::dvr_mod_recipes::Dest;
-use serde::Serialize;
-use serde_json::Value;
+use serde::{Deserialize, Serialize};
+use serde_json::{json, Value};
+use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -14,6 +17,8 @@ const PICTURES: &str = ".ctex";
 const LOADER: &str = "carloader";
 const BACKUP: &str = "Czft-backup";
 const LISTED: usize = 40;
+const NAMES: &str = "car-names.json";
+const NAMES_CAP: u64 = 256 * 1024;
 
 #[derive(Clone, Debug, Serialize, PartialEq)]
 pub(crate) struct Model {
@@ -40,11 +45,51 @@ pub(crate) struct Swapped {
     pub inside: bool,
 }
 
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub(crate) struct Named {
+    #[serde(default)]
+    pub name: String,
+    #[serde(default)]
+    pub latin: String,
+    #[serde(default)]
+    pub link: String,
+    #[serde(default)]
+    pub size: u64,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(crate) struct Names {
+    pub cars: BTreeMap<String, Named>,
+    pub wanted: BTreeMap<String, Named>,
+}
+
+#[derive(Clone, Debug, Serialize, PartialEq)]
+pub(crate) struct Row {
+    #[serde(flatten)]
+    pub swapped: Swapped,
+    pub name: String,
+    pub latin: String,
+    pub link: String,
+    pub fresh: bool,
+    pub draws: bool,
+    pub shown: String,
+    pub suggest: Option<Named>,
+}
+
 #[derive(Clone, Debug, Serialize, PartialEq)]
 pub(crate) struct View {
-    pub cars: Vec<Swapped>,
+    pub cars: Vec<Row>,
     pub inside: Vec<String>,
     pub running: bool,
+    pub menu: Menu,
+}
+
+#[derive(Clone, Debug, Serialize, PartialEq, Eq)]
+pub(crate) struct HostCar {
+    #[serde(flatten)]
+    pub note: CarNote,
+    pub state: &'static str,
+    pub mine: String,
 }
 
 fn leaf(name: &str) -> &str {
@@ -306,13 +351,262 @@ pub(crate) fn swapped(dirs: &[PathBuf], inside: &[String]) -> Vec<Swapped> {
     cars
 }
 
+fn names_path(port: &Port) -> PathBuf {
+    store().join(port.key()).join(NAMES)
+}
+
+fn named_from(value: &Value) -> Option<Named> {
+    let field = |key: &str| value.get(key).and_then(Value::as_str).unwrap_or_default();
+    Some(Named {
+        name: car_notes::clean_name(field("name"))?,
+        latin: car_notes::clean_latin(field("latin"))?,
+        link: car_notes::clean_link(field("link"))?,
+        size: value.get("size").and_then(Value::as_u64).unwrap_or(0),
+    })
+}
+
+fn named_map(value: Option<&Value>) -> BTreeMap<String, Named> {
+    value
+        .and_then(Value::as_object)
+        .into_iter()
+        .flatten()
+        .filter_map(|(car, v)| {
+            let id = car_notes::car_id(car).filter(|id| id == car)?;
+            Some((id, named_from(v)?))
+        })
+        .collect()
+}
+
+pub(crate) fn read_names(path: &Path) -> Names {
+    let value = crate::online::read_capped(path, NAMES_CAP)
+        .and_then(|text| serde_json::from_str::<Value>(text.trim_start_matches('\u{feff}')).ok());
+    let Some(value) = value else {
+        return Names::default();
+    };
+    Names {
+        cars: named_map(value.get("cars")),
+        wanted: named_map(value.get("wanted")),
+    }
+}
+
+pub(crate) fn write_names(path: &Path, names: &Names) -> Result<(), String> {
+    let text = serde_json::to_string_pretty(&json!({
+        "v": 1,
+        "cars": names.cars,
+        "wanted": names.wanted,
+    }))
+    .map_err(|_| "nosave".to_string())?;
+    crate::online::write_atomic(path, text.as_bytes()).map_err(|_| "nosave".to_string())
+}
+
+pub(crate) fn rows(cars: &[Swapped], names: &Names) -> Vec<Row> {
+    cars.iter()
+        .map(|s| {
+            let have = names.cars.get(&s.car);
+            let fresh = match have {
+                None => true,
+                Some(n) => n.size != 0 && n.size != s.size,
+            };
+            let named = have.cloned().unwrap_or_default();
+            Row {
+                draws: named.name.is_empty() || menu::menu_draws(&named.name),
+                shown: menu::shown(&s.car, &named.name, &named.latin),
+                suggest: fresh.then(|| names.wanted.get(&s.car).cloned()).flatten(),
+                fresh,
+                name: named.name,
+                latin: named.latin,
+                link: named.link,
+                swapped: s.clone(),
+            }
+        })
+        .collect()
+}
+
+fn menu_data(rows: &[Row]) -> String {
+    let entries: Vec<Entry> = rows
+        .iter()
+        .map(|r| Entry {
+            car: &r.swapped.car,
+            name: &r.name,
+            latin: &r.latin,
+        })
+        .collect();
+    menu::data(&entries)
+}
+
 pub(crate) fn view(port: &Port, running: bool) -> View {
     let inside = inside_game(port.dir(Dest::Game).as_deref());
+    let names = read_names(&names_path(port));
+    let cars = rows(&swapped(&folders(port), &inside), &names);
+    let candidates = mods_candidates(port);
+    if !running {
+        let _ = menu::sync(&candidates, &menu_data(&cars), false);
+    }
     View {
-        cars: swapped(&folders(port), &inside),
+        cars,
         inside,
         running,
+        menu: menu::state(&candidates),
     }
+}
+
+fn checked_note(car: &str, name: &str, latin: &str, link: &str) -> Result<CarNote, String> {
+    Ok(CarNote {
+        car: car_notes::car_id(car).ok_or("nocar")?,
+        name: car_notes::clean_name(name).ok_or("badname")?,
+        latin: car_notes::clean_latin(latin).ok_or("badlatin")?,
+        link: car_notes::clean_link(link).ok_or("badlink")?,
+    })
+}
+
+fn name_in(
+    path: &Path,
+    cars: &[Swapped],
+    car: &str,
+    name: &str,
+    latin: &str,
+    link: &str,
+) -> Result<Names, String> {
+    let note = checked_note(car, name, latin, link)?;
+    if note.name.is_empty() {
+        return Err("badname".into());
+    }
+    let found = cars.iter().find(|c| c.car == note.car).ok_or("nocar")?;
+    let mut names = read_names(path);
+    names.wanted.remove(&note.car);
+    names.cars.insert(
+        note.car,
+        Named {
+            name: note.name,
+            latin: note.latin,
+            link: note.link,
+            size: found.size,
+        },
+    );
+    write_names(path, &names)?;
+    Ok(names)
+}
+
+pub(crate) fn set_name(
+    port: &Port,
+    car: &str,
+    name: &str,
+    latin: &str,
+    link: &str,
+    running: bool,
+) -> Result<View, String> {
+    if running {
+        return Err("running".into());
+    }
+    let inside = inside_game(port.dir(Dest::Game).as_deref());
+    let cars = swapped(&folders(port), &inside);
+    let names = name_in(&names_path(port), &cars, car, name, latin, link)?;
+    menu::sync(
+        &mods_candidates(port),
+        &menu_data(&rows(&cars, &names)),
+        true,
+    )?;
+    Ok(view(port, running))
+}
+
+fn want(path: &Path, note: &CarNote) -> Result<(), String> {
+    let mut names = read_names(path);
+    names.wanted.insert(
+        note.car.clone(),
+        Named {
+            name: note.name.clone(),
+            latin: note.latin.clone(),
+            link: note.link.clone(),
+            size: 0,
+        },
+    );
+    write_names(path, &names)
+}
+
+pub(crate) fn prepare(
+    port: &Port,
+    car: &str,
+    name: &str,
+    latin: &str,
+    link: &str,
+    running: bool,
+) -> Result<String, String> {
+    if running {
+        return Err("running".into());
+    }
+    let note = checked_note(car, name, latin, link)?;
+    want(&names_path(port), &note)?;
+    let opened = open(port, None);
+    if let Some(link) = car_notes::web_link(&note.link) {
+        crate::platform::open_url(&link)?;
+    }
+    opened.map(|()| note.car)
+}
+
+fn same_name(a: &str, b: &str) -> bool {
+    a.trim().to_lowercase() == b.trim().to_lowercase()
+}
+
+pub(crate) fn compare(theirs: &[CarNote], here: &[(String, String)]) -> Vec<HostCar> {
+    theirs
+        .iter()
+        .map(|t| {
+            let mine = here.iter().find(|(car, _)| *car == t.car);
+            let state = match mine {
+                None => "missing",
+                Some((_, name))
+                    if !name.is_empty() && !t.name.is_empty() && !same_name(name, &t.name) =>
+                {
+                    "other"
+                }
+                Some(_) => "here",
+            };
+            HostCar {
+                note: t.clone(),
+                state,
+                mine: mine.map(|(_, name)| name.clone()).unwrap_or_default(),
+            }
+        })
+        .collect()
+}
+
+fn here_names(port: &Port) -> Vec<(String, String)> {
+    let names = read_names(&names_path(port));
+    swapped(&folders(port), &[])
+        .into_iter()
+        .map(|s| {
+            let name = names
+                .cars
+                .get(&s.car)
+                .map(|n| n.name.clone())
+                .unwrap_or_default();
+            (s.car, name)
+        })
+        .collect()
+}
+
+pub(crate) fn host_cars(port: Option<&Port>, theirs: &[CarNote]) -> Vec<HostCar> {
+    if theirs.is_empty() {
+        return Vec::new();
+    }
+    compare(theirs, &port.map(here_names).unwrap_or_default())
+}
+
+pub(crate) fn notes(port: &Port) -> Vec<CarNote> {
+    let names = read_names(&names_path(port));
+    let list = swapped(&folders(port), &[])
+        .into_iter()
+        .map(|s| {
+            let n = names.cars.get(&s.car).cloned().unwrap_or_default();
+            CarNote {
+                car: s.car,
+                name: n.name,
+                latin: n.latin,
+                link: n.link,
+            }
+        })
+        .collect();
+    car_notes::tidy(list)
 }
 
 fn now() -> u64 {
@@ -375,6 +669,11 @@ pub(crate) fn restore(port: &Port, car: &str, running: bool) -> Result<View, Str
         .join("cars-backup")
         .join(format!("{clean}-{}", now()));
     restore_in(&folders(port), &inside, &clean, &backup)?;
+    let path = names_path(port);
+    let mut names = read_names(&path);
+    if names.cars.remove(&clean).is_some() {
+        let _ = write_names(&path, &names);
+    }
     Ok(view(port, running))
 }
 
@@ -654,6 +953,207 @@ mod tests {
             "\u{feff}{\"cars\":[\"Comet\",\"adder\",\"../x\",\"adder\"],\"tables\":[]}".as_bytes(),
         );
         assert_eq!(inside_game(Some(&root)), ["adder", "comet"]);
+        let _ = fs::remove_dir_all(root);
+    }
+
+    fn port_at(root: &Path) -> Port {
+        Port::from_program(root.join("vodka.exe")).unwrap()
+    }
+
+    fn row<'a>(view: &'a View, car: &str) -> &'a Row {
+        view.cars.iter().find(|r| r.swapped.car == car).unwrap()
+    }
+
+    fn listed_data(mods: &Path) -> Value {
+        let text = fs::read_to_string(mods.join("scripts").join("dvr_cars").join("cars.json"));
+        serde_json::from_str(&text.unwrap()).unwrap()
+    }
+
+    fn note(car: &str, name: &str) -> CarNote {
+        CarNote {
+            car: car.into(),
+            name: name.into(),
+            latin: String::new(),
+            link: String::new(),
+        }
+    }
+
+    #[test]
+    fn a_swapped_car_gets_its_name_and_the_in_game_list_follows() {
+        let root = scratch("names");
+        let port = port_at(&root);
+        let mods = root.join("mods");
+        put(&mods.join(LOADER).join("adder_hi.zft"), &[0; 10]);
+        put(&mods.join(LOADER).join("comet_hi.zft"), &[0; 4]);
+        let first = view(&port, false);
+        assert_eq!(first.menu, Menu::default());
+        assert!(first.cars.iter().all(|r| r.fresh && r.name.is_empty()));
+        let err = |e: &str| Err(e.to_owned());
+        assert_eq!(set_name(&port, "adder", "x", "", "", true), err("running"));
+        assert_eq!(set_name(&port, "nope", "x", "", "", false), err("nocar"));
+        assert_eq!(
+            set_name(&port, "adder", "  ", "", "", false),
+            err("badname")
+        );
+        assert_eq!(
+            set_name(&port, "adder", "x", "bad!", "", false),
+            err("badlatin")
+        );
+        assert_eq!(
+            set_name(&port, "adder", "x", "", "javascript:x", false),
+            err("badlink")
+        );
+        assert!(read_names(&names_path(&port)).cars.is_empty());
+        put(&mods.join("ViceMenu.asi"), b"MZ");
+        put(&mods.join("ViceHook.dll"), b"MZ");
+        let named = set_name(
+            &port,
+            "ADDER",
+            " لمبو  🔥 ",
+            "Lambo",
+            "https://e.com/sian",
+            false,
+        )
+        .unwrap();
+        let adder = row(&named, "adder");
+        assert!(!adder.fresh && !adder.draws);
+        assert_eq!(
+            (
+                adder.name.as_str(),
+                adder.shown.as_str(),
+                adder.link.as_str()
+            ),
+            ("لمبو 🔥", "Lambo", "https://e.com/sian")
+        );
+        assert!(row(&named, "comet").fresh);
+        assert!(named.menu.installed && named.menu.menu && named.menu.hook);
+        let data = listed_data(&mods);
+        assert_eq!(data["cars"][0]["car"], "adder");
+        assert_eq!(data["cars"][0]["name"], "Lambo");
+        assert_eq!(
+            data["cars"][0]["key"],
+            format!("0x{:016X}", menu::model_key("adder"))
+        );
+        assert_eq!(data["cars"][1]["name"], "comet");
+        put(&mods.join(LOADER).join("adder_hi.zft"), &[0; 12]);
+        let changed = view(&port, false);
+        assert!(row(&changed, "adder").fresh);
+        assert_eq!(row(&changed, "adder").name, "لمبو 🔥");
+        set_name(&port, "comet", "Comet", "", "", false).unwrap();
+        assert_eq!(listed_data(&mods)["cars"][1]["name"], "Comet");
+        restore(&port, "adder", false).unwrap();
+        let names = read_names(&names_path(&port));
+        assert!(!names.cars.contains_key("adder") && names.cars.contains_key("comet"));
+        let data = listed_data(&mods);
+        assert_eq!(data["cars"].as_array().map(Vec::len), Some(1));
+        assert_eq!(data["cars"][0]["car"], "comet");
+        let _ = fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn a_friends_car_is_wanted_then_named_when_it_shows_up() {
+        let root = scratch("wanted");
+        let port = port_at(&root);
+        let err = |e: &str| Err(e.to_owned());
+        assert_eq!(
+            prepare(&port, "adder", "لمبو", "", "", true),
+            err("running")
+        );
+        assert_eq!(prepare(&port, "../x", "a", "", "", false), err("nocar"));
+        assert_eq!(
+            prepare(&port, "adder", "a", "", "file:///C:/x", false),
+            err("badlink")
+        );
+        assert_eq!(
+            prepare(&port, "adder", "لمبو", "Lambo", "", false),
+            err("notinstalled")
+        );
+        assert_eq!(
+            read_names(&names_path(&port)).wanted["adder"],
+            Named {
+                name: "لمبو".into(),
+                latin: "Lambo".into(),
+                link: String::new(),
+                size: 0
+            }
+        );
+        put(
+            &root.join("mods").join(LOADER).join("adder_hi.zft"),
+            &[0; 3],
+        );
+        let shown = view(&port, false);
+        let adder = row(&shown, "adder");
+        assert!(adder.fresh);
+        assert_eq!(
+            adder.suggest.as_ref().map(|s| s.latin.as_str()),
+            Some("Lambo")
+        );
+        set_name(&port, "adder", "لمبو", "Lambo", "", false).unwrap();
+        assert!(read_names(&names_path(&port)).wanted.is_empty());
+        assert!(row(&view(&port, false), "adder").suggest.is_none());
+        assert_eq!(
+            notes(&port),
+            [CarNote {
+                car: "adder".into(),
+                name: "لمبو".into(),
+                latin: "Lambo".into(),
+                link: String::new()
+            }]
+        );
+        let host = host_cars(Some(&port), &[note("adder", "لمبو"), note("comet", "")]);
+        let states: Vec<&str> = host.iter().map(|h| h.state).collect();
+        assert_eq!(states, ["here", "missing"]);
+        let _ = fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn host_cars_are_compared_by_the_car_they_replace() {
+        let theirs = [
+            note("adder", "Lambo"),
+            note("comet", "Porsche"),
+            note("banshee", ""),
+            note("bati", "X"),
+        ];
+        let here: Vec<(String, String)> = [
+            ("adder", " lambo "),
+            ("comet", "Ferrari"),
+            ("banshee", "Viper"),
+        ]
+        .iter()
+        .map(|(c, n)| ((*c).to_owned(), (*n).to_owned()))
+        .collect();
+        let list = compare(&theirs, &here);
+        assert_eq!(
+            list.iter().map(|h| h.state).collect::<Vec<_>>(),
+            ["here", "other", "here", "missing"]
+        );
+        assert_eq!(list[1].mine, "Ferrari");
+        assert!(host_cars(None, &[]).is_empty());
+        assert!(host_cars(None, &theirs)
+            .iter()
+            .all(|h| h.state == "missing"));
+        let json = serde_json::to_value(&list[1]).unwrap();
+        assert_eq!(json["car"], "comet");
+        assert_eq!(json["state"], "other");
+    }
+
+    #[test]
+    fn names_on_disk_are_checked_when_read() {
+        let root = scratch("read-names");
+        let path = root.join(NAMES);
+        assert_eq!(read_names(&path), Names::default());
+        put(&path, b"not json");
+        assert_eq!(read_names(&path), Names::default());
+        put(
+            &path,
+            "\u{feff}{\"v\":1,\"cars\":{\"adder\":{\"name\":\"A\",\"size\":5},\"ADDER\":{\"name\":\"B\"},\"comet\":{\"name\":\"C\",\"link\":\"javascript:x\"},\"../x\":{\"name\":\"D\"}},\"wanted\":{\"bati\":{\"name\":\"E\",\"latin\":\"E e\"}}}".as_bytes(),
+        );
+        let names = read_names(&path);
+        assert_eq!(names.cars.keys().collect::<Vec<_>>(), ["adder"]);
+        assert_eq!(names.cars["adder"].size, 5);
+        assert_eq!(names.wanted["bati"].latin, "E e");
+        write_names(&path, &names).unwrap();
+        assert_eq!(read_names(&path), names);
         let _ = fs::remove_dir_all(root);
     }
 

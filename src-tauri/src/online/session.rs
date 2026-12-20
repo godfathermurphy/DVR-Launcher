@@ -42,6 +42,7 @@ pub(crate) struct Base {
     pub family: String,
     pub host: String,
     pub mods: Vec<(String, String)>,
+    pub cars: Vec<crate::car_notes::CarNote>,
 }
 
 #[derive(Clone, Debug)]
@@ -694,9 +695,20 @@ pub(crate) fn adapters_view() -> Value {
     Value::Array(adapter::ADAPTERS.iter().map(adapter_view).collect())
 }
 
+pub(crate) fn invite_text(invite: &Invite, cars: &[crate::car_notes::CarNote]) -> Option<String> {
+    let text = invite::encode(invite).ok()?;
+    let room = invite::MAX_TEXT.saturating_sub(text.len() + 1);
+    Some(match crate::car_notes::encode(cars, room) {
+        Some(block) => format!("{text} {block}"),
+        None => text,
+    })
+}
+
 pub(crate) fn session_view(s: &Session) -> Value {
     let invite = invite_of(s);
-    let text = invite.as_ref().and_then(|i| invite::encode(i).ok());
+    let text = invite
+        .as_ref()
+        .and_then(|i| invite_text(i, if s.hosting { &s.base.cars } else { &[] }));
     let server = (s.hosting && s.adapter.host == HostMethod::SixmServer).then(host::state);
     let host_line = server
         .as_ref()
@@ -728,6 +740,7 @@ pub(crate) fn session_view(s: &Session) -> Value {
             "family": s.base.family,
             "host": s.base.host,
             "mods": s.base.mods.len(),
+            "cars": s.base.cars.len(),
         },
         "discord": {
             "listening": crate::discord::listening(),
@@ -879,5 +892,48 @@ mod tests {
             .unwrap();
         let closed = job.find("crate::online::session::on_game_closed(").unwrap();
         assert!(played < closed);
+    }
+
+    #[test]
+    fn the_invite_carries_the_hosts_cars_beside_it_and_still_reads_alone() {
+        use crate::car_notes::{self, CarNote};
+        let invite = Invite {
+            game_mod: "keroseneMulti",
+            protocol: "p1".into(),
+            version: "1.2.0".into(),
+            token: Token::Lobby {
+                code: "ABC234".into(),
+            },
+            game: "1.0.2.1".into(),
+            family: "larp".into(),
+            host: "Host".into(),
+            mods: Vec::new(),
+        };
+        let cars = vec![CarNote {
+            car: "adder".into(),
+            name: "لمبو".into(),
+            latin: String::new(),
+            link: "https://e.com/a".into(),
+        }];
+        let text = invite_text(&invite, &cars).unwrap();
+        assert_eq!(invite::parse_any(&text).unwrap().invite, invite);
+        assert_eq!(car_notes::find(&text), cars);
+        let plain = invite_text(&invite, &[]).unwrap();
+        assert!(!plain.contains(car_notes::PREFIX));
+        assert_eq!(invite::parse_any(&plain).unwrap().invite, invite);
+        let many: Vec<CarNote> = (0..20)
+            .map(|i| CarNote {
+                car: format!("car{i}"),
+                name: "ب".repeat(40),
+                latin: "x".repeat(40),
+                link: format!("https://example.com/{}", "a".repeat(200)),
+            })
+            .collect();
+        let full = invite_text(&invite, &many).unwrap();
+        assert!(full.len() <= invite::MAX_TEXT);
+        assert_eq!(invite::parse_any(&full).unwrap().invite, invite);
+        let found = car_notes::find(&full);
+        assert!(!found.is_empty() && found.len() < many.len());
+        assert_eq!(found[..], many[..found.len()]);
     }
 }

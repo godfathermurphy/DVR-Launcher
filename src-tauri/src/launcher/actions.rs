@@ -201,6 +201,26 @@ pub(crate) enum Action {
         repo: String,
         car: String,
     },
+    DvrCarName {
+        repo: String,
+        car: String,
+        #[serde(default)]
+        name: String,
+        #[serde(default)]
+        latin: String,
+        #[serde(default)]
+        link: String,
+    },
+    DvrCarPrepare {
+        repo: String,
+        car: String,
+        #[serde(default)]
+        name: String,
+        #[serde(default)]
+        latin: String,
+        #[serde(default)]
+        link: String,
+    },
     DvrLibrary {
         repo: Option<String>,
     },
@@ -484,6 +504,8 @@ pub(crate) enum Action {
         #[serde(default)]
         mods: Vec<String>,
         #[serde(default)]
+        cars: Vec<String>,
+        #[serde(default)]
         setup: Option<String>,
     },
     ShareSave {
@@ -497,6 +519,8 @@ pub(crate) enum Action {
         look: bool,
         #[serde(default)]
         mods: Vec<String>,
+        #[serde(default)]
+        cars: Vec<String>,
         #[serde(default)]
         setup: Option<String>,
     },
@@ -1577,6 +1601,34 @@ impl App {
                 let running = self.cars_in_use(&repo, &port);
                 json!(crate::dvr_cars::restore(&port, &car, running)?)
             }
+            Action::DvrCarName {
+                repo,
+                car,
+                name,
+                latin,
+                link,
+            } => {
+                let port = self
+                    .dvr_port(&repo)?
+                    .ok_or_else(|| "This port does not load mods.".to_string())?;
+                let running = self.cars_in_use(&repo, &port);
+                json!(crate::dvr_cars::set_name(
+                    &port, &car, &name, &latin, &link, running
+                )?)
+            }
+            Action::DvrCarPrepare {
+                repo,
+                car,
+                name,
+                latin,
+                link,
+            } => {
+                let port = self
+                    .dvr_port(&repo)?
+                    .ok_or_else(|| "This port does not load mods.".to_string())?;
+                let running = self.cars_in_use(&repo, &port);
+                json!({ "car": crate::dvr_cars::prepare(&port, &car, &name, &latin, &link, running)? })
+            }
             Action::PortSettings { repo } => match self.port_own(&repo)? {
                 Some(own) => {
                     let g = self.saved.graphics_for(&repo);
@@ -2201,11 +2253,13 @@ impl App {
                 dvr,
                 look,
                 mods,
+                cars,
                 setup,
             } => self.share_export(
                 &repo,
                 share::Parts { game, dvr, look },
                 &mods,
+                &cars,
                 setup.as_deref(),
             )?,
             Action::ShareSave {
@@ -2215,12 +2269,14 @@ impl App {
                 dvr,
                 look,
                 mods,
+                cars,
                 setup,
             } => self.share_save(
                 &repo,
                 &path,
                 share::Parts { game, dvr, look },
                 &mods,
+                &cars,
                 setup.as_deref(),
             )?,
             Action::ShareRead { path } => share::read_code_file(&path)?,

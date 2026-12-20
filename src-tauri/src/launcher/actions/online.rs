@@ -227,6 +227,7 @@ impl App {
             family: ready::invite_family(port.family).to_owned(),
             host: invite::host_name(name),
             mods,
+            cars: crate::dvr_cars::notes(&port),
         };
         s.password = password.to_owned();
         s.place = place(&port, a.id);
@@ -249,9 +250,11 @@ impl App {
             &decoded.skipped,
             &self.online_here(port.as_ref()),
         );
+        let cars = crate::car_notes::find(text);
         Ok(json!({
             "invite": invite_view(&decoded),
             "ready": report_view(&report, port.as_ref()),
+            "cars": crate::dvr_cars::host_cars(port.as_ref(), &cars),
         }))
     }
 
@@ -272,6 +275,7 @@ impl App {
             family: i.family,
             host: i.host,
             mods: i.mods,
+            cars: crate::car_notes::find(text),
         };
         s.token = Some(i.token);
         s.place = place(&port, a.id);
@@ -290,7 +294,9 @@ impl App {
         let invite = session::invite_of(&s).ok_or("online.no_token")?;
         let port = self.dvr_port(repo).ok().flatten();
         let report = ready::check(&invite, &[], &self.online_here(port.as_ref()));
-        Ok(report_view(&report, port.as_ref()))
+        let mut view = report_view(&report, port.as_ref());
+        view["cars"] = json!(crate::dvr_cars::host_cars(port.as_ref(), &s.base.cars));
+        Ok(view)
     }
 
     pub(super) fn online_fix(

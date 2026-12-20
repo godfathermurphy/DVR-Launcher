@@ -1,4 +1,5 @@
 import type { Action, OnlineAdapter, OnlineBadge, OnlineReady, OnlineSession, OnlineView } from "@/lib/types"
+import { HOST_CARS } from "./mock-cars"
 
 const ADAPTERS: OnlineAdapter[] = [
   { id: "sixm", name: "FasterMP (SixM)", story: false, wants: ["servers"], host: "sixm_server", auto_join: "launch_file", automatic: true, reach: "no_router_change", host_port: 30120, verified: ["larp", "vodka"], warning: "", link: false, paste: "console", max_players: 64, in_catalog: true },
@@ -48,7 +49,7 @@ function session(repo: string, id: string, hosting: boolean): OnlineSession {
     game_over: false,
     note: null,
     switched: [],
-    base: { version: "p11.199", protocol: "p11", game: "1.0.2.1", family: "larp", host: "Pilot", mods: 2 },
+    base: { version: "p11.199", protocol: "p11", game: "1.0.2.1", family: "larp", host: "Pilot", mods: 2, cars: hosting ? 1 : HOST_CARS.length },
     discord: { listening: true, fits: true },
   }
 }
@@ -94,7 +95,7 @@ function view(repo?: string | null): OnlineView {
 }
 
 function ready(): OnlineReady {
-  if (online.fixed) return { items: [{ id: "keroseneMulti", what: "unverified", mine: "", theirs: "", required: false, blocks: false, fix: null }], blocked: false, ready: true }
+  if (online.fixed) return { items: [{ id: "keroseneMulti", what: "unverified", mine: "", theirs: "", required: false, blocks: false, fix: null }], blocked: false, ready: true, cars: HOST_CARS }
   return {
     items: [
       { id: "sixm", what: "other_online", mine: "", theirs: "", required: false, blocks: false, fix: null },
@@ -104,6 +105,7 @@ function ready(): OnlineReady {
     ],
     blocked: false,
     ready: false,
+    cars: HOST_CARS,
   }
 }
 
@@ -124,6 +126,7 @@ export function mockOnline(a: Action): unknown {
       return {
         invite: { adapter: "keroseneMulti", name: "Kerosene Multi", protocol: "", version: "1.2.0", line: "ABC234", password: null, auto: true, game: "1.0.2.1", family: "victory", host: "Pilot", mods: [{ id: "vise", version: "0.6.2" }], skipped: [] },
         ready: ready(),
+        cars: HOST_CARS,
       }
     case "online_join":
       online.session = session(a.repo, "keroseneMulti", false)

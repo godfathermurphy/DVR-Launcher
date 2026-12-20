@@ -9,6 +9,15 @@
 - Nothing changes while the game runs: the card locks and every change is refused with a plain reason, since the mod reads its settings when the game starts. When Enma World's translation is also in the game's files, the card says only one can be on and takes the player to remove it.
 - The texts are in all 13 languages.
 
+### DVR Cars: a swapped car by its name in the game
+- After Czft converts a car, DVR finds it in mods\carloader by itself and asks for its name, and the page it came from if the player likes. The name is kept as typed, in DVR's own data for each port. A car whose files change afterwards is asked for again, and bringing a car back forgets its name.
+- DVR Cars, a small Lua mod of DVR's own, goes beside ViceMenu in every mods folder the port reads. In the game, ViceMenu › Lua mods › DVR Cars lists every swapped car by its name, and picking one puts it in front of the player with the player at the wheel. DVR writes the mod and its list itself and keeps them up to date, never while the game runs. When ViceHook or ViceMenu is missing, the Czft card says so and installs it.
+- A name with letters ViceMenu cannot draw (it draws the scripts of its 13 languages) gets a name in English letters for the menu, asked for in the same box; left empty, the menu shows the game car's name. An English names switch on the mod's settings page shows those for every car.
+- The Czft card has five short numbered steps: where to get a car, which file to take, what to pick in Czft, naming it, and where it is in the game, with a warning that every copy of the replaced car on the streets takes its look.
+- Play with friends and Share settings carry the host's cars: the game car each one replaces, its name and its page, never a file. Before joining, the friend's DVR compares them with its own and lists the missing ones with Get it ready (it opens the page and Czft, says which car to pick so it matches, and fills in the name when the car shows up) and Skip. The list rides beside the invite as its own short block, so an older DVR still reads the invite.
+- Pages open only in the browser, and only http and https links are kept or opened.
+- The texts are in all 13 languages.
+
 ### Car mods in one click
 - The Mods page has a Cars tab: ViceHook's own Garage, Persistent Cars, Vehicle Care, All Vehicle Unlock & Register, Real Garages VI, VI-Stance, Driving Overhaul, Villain-FPS, gta6-wheel and Wheel Bridge. SafeExit joins the Tools tab and Leonida Map Tracker the Story tab. None of them adds a real car brand: they keep, tune and drive the game's own cars.
 - Each one installs with Install on this port, from its author's latest release, read file by file from the release itself: where its files go on each port, what it needs first (ViceHook, VISE, and phone-kit for Real Garages VI, all installed before it and at the version it asks for), and which of the player's files an update keeps (the garage list, kept cars, settings, map progress, wheel calibration). A mod is offered only on the ports its author names.

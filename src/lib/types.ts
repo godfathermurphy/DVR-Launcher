@@ -177,7 +177,7 @@ export interface OnlineSession {
   game_over: boolean
   note: string | null
   switched: string[]
-  base: { version: string; protocol: string; game: string; family: string; host: string; mods: number }
+  base: { version: string; protocol: string; game: string; family: string; host: string; mods: number; cars: number }
   discord: { listening: boolean; fits: boolean }
 }
 
@@ -223,6 +223,7 @@ export interface OnlineReady {
   items: OnlineItem[]
   blocked: boolean
   ready: boolean
+  cars?: DvrHostCar[]
 }
 
 export interface OnlineInvite {
@@ -255,6 +256,8 @@ export interface ShareExportView {
   look: boolean
   mods: number
   installed: ShareModNote[]
+  cars: DvrCarNote[]
+  cars_shared: number
   mods_here: boolean
 }
 export interface ShareLine {
@@ -273,6 +276,7 @@ export interface ShareImportView {
   same: number
   skipped: { key: string; why: ShareWhy }[]
   mods: { id: string; version: string; source: string; installed: string | null }[]
+  cars: DvrHostCar[]
   mods_here: boolean
   running: boolean
   undo: boolean
@@ -1268,18 +1272,45 @@ export interface DvrOwnCar {
   export: string[]
 }
 
+export interface DvrCarName {
+  name: string
+  latin: string
+  link: string
+  size: number
+}
+
 export interface DvrSwappedCar {
   car: string
   files: number
   size: number
   pictures: boolean
   inside: boolean
+  name: string
+  latin: string
+  link: string
+  fresh: boolean
+  draws: boolean
+  shown: string
+  suggest: DvrCarName | null
 }
 
 export interface DvrCarsView {
   cars: DvrSwappedCar[]
   inside: string[]
   running: boolean
+  menu: { hook: boolean; menu: boolean; installed: boolean }
+}
+
+export interface DvrCarNote {
+  car: string
+  name: string
+  latin: string
+  link: string
+}
+
+export interface DvrHostCar extends DvrCarNote {
+  state: "here" | "other" | "missing"
+  mine: string
 }
 
 export type DvrOwnState =
@@ -1533,6 +1564,8 @@ export type Action =
   | { type: "dvr_czft_open"; repo: string; at?: number | null; path?: string | null }
   | { type: "dvr_cars"; repo: string }
   | { type: "dvr_car_restore"; repo: string; car: string }
+  | { type: "dvr_car_name"; repo: string; car: string; name: string; latin: string; link: string }
+  | { type: "dvr_car_prepare"; repo: string; car: string; name: string; latin: string; link: string }
   | { type: "dvr_library"; repo: string | null }
   | { type: "dvr_lib_run"; repo: string; source: string; step: DvrLibStep; direct?: DvrDirect | null; needs?: string | null; deps?: string[] }
   | { type: "dvr_mod_updates"; repo: string; force?: boolean }
@@ -1600,8 +1633,8 @@ export type Action =
   | { type: "auto_tune"; repo: string; beauty?: boolean }
   | { type: "apply_auto_tune"; repo: string; beauty?: boolean }
   | { type: "undo_auto_tune"; repo: string }
-  | { type: "share_export"; repo: string; game: boolean; dvr: boolean; look: boolean; mods: string[]; setup?: string | null }
-  | { type: "share_save"; repo: string; path: string; game: boolean; dvr: boolean; look: boolean; mods: string[]; setup?: string | null }
+  | { type: "share_export"; repo: string; game: boolean; dvr: boolean; look: boolean; mods: string[]; cars: string[]; setup?: string | null }
+  | { type: "share_save"; repo: string; path: string; game: boolean; dvr: boolean; look: boolean; mods: string[]; cars: string[]; setup?: string | null }
   | { type: "share_read"; path: string }
   | { type: "share_preview"; repo: string; code: string }
   | { type: "share_apply"; repo: string; code: string; picked: string[]; mods?: string[] }

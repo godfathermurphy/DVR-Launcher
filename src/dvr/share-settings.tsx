@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { create } from "zustand"
 import { AnimatePresence, motion } from "motion/react"
-import { ArrowLeft, ArrowRight, Check, ClipboardPaste, Copy, FolderOpen, Gamepad2, History, Layers, Loader2, Monitor, Palette, Puzzle, RotateCcw, Save, Share2, ShieldCheck, SlidersHorizontal, Sparkles, Trash2, TriangleAlert, Undo2 } from "lucide-react"
+import { ArrowLeft, ArrowRight, Car, Check, ClipboardPaste, Copy, FolderOpen, Gamepad2, History, Layers, Loader2, Monitor, Palette, Puzzle, RotateCcw, Save, Share2, ShieldCheck, SlidersHorizontal, Sparkles, Trash2, TriangleAlert, Undo2 } from "lucide-react"
 import { toast } from "sonner"
 import { Dialog } from "@/components/ui/dialog"
 import { Select } from "@/components/ui/select"
@@ -17,7 +17,9 @@ import { isExtra, isPicture, isUntested, PRODUCTS, WORDS } from "@/features/libr
 import { refreshPortSettings, useValueLabel } from "@/features/library/port-settings"
 import type { CatalogMod } from "./catalog-types"
 import { libraryId, setModsTab } from "./mods"
+import { linkHost } from "./car-names"
 import { FAMILY_NAMES, type Family } from "./port-family"
+import { HostCars } from "./host-cars"
 
 type Tab = "mine" | "friend" | "setups"
 type PartId = "game" | "dvr" | "look" | "mods"
@@ -380,10 +382,14 @@ function MinePanel({ p }: { p: Project }) {
   const installedKey = installed.map((m) => m.id).join("|")
   const chosenMods = parts.mods ? installed.filter((m) => !leftOut.includes(m.id)).map((m) => m.id) : []
   const chosenKey = chosenMods.join("|")
+  const cars = view?.cars ?? []
+  const carsKey = cars.map((c) => c.car).join("|")
+  const chosenCars = parts.mods ? cars.filter((c) => !leftOut.includes(`car:${c.car}`)).map((c) => c.car) : []
+  const chosenCarsKey = chosenCars.join("|")
 
   useEffect(() => {
     let live = true
-    void act<Answer<ShareExportView>>({ type: "share_export", repo: p.repo, game: parts.game, dvr: parts.dvr, look: parts.look, mods: chosenKey ? chosenKey.split("|") : [], setup: from === "now" ? null : from })
+    void act<Answer<ShareExportView>>({ type: "share_export", repo: p.repo, game: parts.game, dvr: parts.dvr, look: parts.look, mods: chosenKey ? chosenKey.split("|") : [], cars: chosenCarsKey ? chosenCarsKey.split("|") : [], setup: from === "now" ? null : from })
       .then((answer) => {
         if (!live) return
         if (isRefusal(answer)) {
@@ -398,10 +404,10 @@ function MinePanel({ p }: { p: Project }) {
     return () => {
       live = false
     }
-  }, [p.repo, parts.game, parts.dvr, parts.look, chosenKey, from, installedKey])
+  }, [p.repo, parts.game, parts.dvr, parts.look, chosenKey, chosenCarsKey, from, installedKey, carsKey])
 
   const preset = PRESETS.find((x) => (Object.keys(x.parts) as PartId[]).every((k) => x.parts[k] === parts[k]))?.id ?? null
-  const counts: Record<PartId, number> = { game: view?.parts.game ?? 0, dvr: view?.parts.dvr ?? 0, look: view?.parts.look ?? 0, mods: installed.length }
+  const counts: Record<PartId, number> = { game: view?.parts.game ?? 0, dvr: view?.parts.dvr ?? 0, look: view?.parts.look ?? 0, mods: installed.length + cars.length }
   const usable = (id: PartId) => counts[id] > 0
   const nothing = !(["game", "dvr", "look", "mods"] as PartId[]).some((id) => parts[id] && usable(id))
   const code = view && !nothing ? view.code : ""
@@ -409,7 +415,7 @@ function MinePanel({ p }: { p: Project }) {
   const save = async () => {
     const path = await saveFile(t("dvr.share.saveTitle"), name, [{ name: t("dvr.share.fileKind"), extensions: ["dvrsettings"] }])
     if (typeof path !== "string") return
-    await run({ type: "share_save", repo: p.repo, path, game: parts.game, dvr: parts.dvr, look: parts.look, mods: chosenMods, setup: from === "now" ? null : from }, t("dvr.share.saved"))
+    await run({ type: "share_save", repo: p.repo, path, game: parts.game, dvr: parts.dvr, look: parts.look, mods: chosenMods, cars: chosenCars, setup: from === "now" ? null : from }, t("dvr.share.saved"))
   }
   const copy = async () => {
     try {
@@ -464,14 +470,14 @@ function MinePanel({ p }: { p: Project }) {
           )
         })}
       </div>
-      {parts.mods && installed.length > 0 && (
+      {parts.mods && (installed.length > 0 || cars.length > 0) && (
         <div>
           <SectionTitle
             icon={Puzzle}
             aside={
               <span className="flex gap-1">
                 <button type="button" onClick={() => setLeftOut([])} className="rounded-md px-2 py-0.5 text-[11.5px] text-fg-3 hover:bg-white/[0.06] hover:text-fg">{t("dvr.share.all")}</button>
-                <button type="button" onClick={() => setLeftOut(installed.map((m) => m.id))} className="rounded-md px-2 py-0.5 text-[11.5px] text-fg-3 hover:bg-white/[0.06] hover:text-fg">{t("dvr.share.none")}</button>
+                <button type="button" onClick={() => setLeftOut([...installed.map((m) => m.id), ...cars.map((c) => `car:${c.car}`)])} className="rounded-md px-2 py-0.5 text-[11.5px] text-fg-3 hover:bg-white/[0.06] hover:text-fg">{t("dvr.share.none")}</button>
               </span>
             }
           >
@@ -494,13 +500,29 @@ function MinePanel({ p }: { p: Project }) {
                 </li>
               )
             })}
+            {cars.map((c) => {
+              const id = `car:${c.car}`
+              const on = !leftOut.includes(id)
+              return (
+                <li key={id} className="flex items-center gap-3 px-3.5 py-2.5">
+                  <Tick on={on} label={c.name || c.car} onChange={(next) => setLeftOut((x) => (next ? x.filter((k) => k !== id) : [...x, id]))} />
+                  <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white/[0.05] text-fg-3"><Car className="size-4" /></span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[13.5px] font-semibold text-fg"><bdi dir="auto">{c.name || c.car}</bdi></span>
+                    <span className="block truncate text-[11.5px] text-fg-4">{t("dvr.modsHub.cars.replaces", { car: c.car })}{c.link && ` · ${linkHost(c.link)}`}</span>
+                  </span>
+                </li>
+              )
+            })}
           </ul>
+          {cars.length > 0 && <p className="mt-2 text-[11.5px] text-fg-4">{t("dvr.modsHub.cars.host.inCode")}</p>}
         </div>
       )}
       <div className="rounded-2xl border border-white/[0.08] bg-black/25 p-4">
         <div className="mb-3 flex flex-wrap items-center gap-1.5">
           <Badge tone="accent"><SlidersHorizontal className="size-3" />{t("dvr.share.settingsCount", { count: nothing ? 0 : (view?.settings ?? 0) })}</Badge>
           <Badge tone="accent"><Puzzle className="size-3" />{t("dvr.share.modsCount", { count: nothing ? 0 : (view?.mods ?? 0) })}</Badge>
+          {!nothing && (view?.cars_shared ?? 0) > 0 && <Badge tone="accent"><Car className="size-3" /><span className="tabular-nums">{view?.cars_shared}</span></Badge>}
           <Badge tone={view?.look && !nothing ? "accent" : "plain"}><Palette className="size-3" />{view?.look && !nothing ? t("dvr.share.lookYes") : t("dvr.share.lookNo")}</Badge>
         </div>
         {nothing ? (
@@ -828,7 +850,9 @@ function FriendPanel({ p, onOpenMods, onSetups }: { p: Project; onOpenMods(): vo
             )
           })}
 
-          {lines.length === 0 && mods.length === 0 && <p className="text-[13px] text-fg-2">{t("dvr.share.nothing")}</p>}
+          <HostCars repo={p.repo} cars={view.cars} />
+
+          {lines.length === 0 && mods.length === 0 && (view.cars?.length ?? 0) === 0 && <p className="text-[13px] text-fg-2">{t("dvr.share.nothing")}</p>}
           {view.same > 0 && <p className="text-[12px] text-fg-3">{t("dvr.share.same", { count: view.same })}</p>}
           {view.skipped.length > 0 && (
             <details className="rounded-xl bg-white/[0.03] px-3.5 py-2.5 text-[12px] text-fg-3">

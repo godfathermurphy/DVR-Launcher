@@ -3,6 +3,7 @@ import type { ControlsFamily, ControlsKind, ControlsView } from "@/lib/types"
 import { BUILD_NOW, mockCommunity, mockSessions, mockShare } from "./mock-bench"
 import { MOCK_NO_LOADER, mockChoosePreset, mockViceMods, mockViceModsBuild } from "./mock-vicemods"
 import { mockOnline, mockOnlineBadge } from "./mock-online"
+import { HOST_CARS, mockCarName, mockCarNotes, mockCarRestore, mockCars } from "./mock-cars"
 import { mockBackUp, mockSaveBackups, mockSavePicture, mockSaveRename, mockSaveRestore, mockSaveSlots, mockTransferImport, mockTransferScan, mockWgsImport, mockWgsScan } from "./mock-saves"
 import { mockFrameFix, mockPerfStep, mockPerfView } from "./mock-perf"
 import { mockNeuralFetch, mockNeuralGet, mockNeuralRemove, mockNeuralStop, mockNeuralView } from "./mock-neural"
@@ -10,7 +11,7 @@ import { mockTranslationInstall, mockTranslationRemove, mockTranslationSet, mock
 import { mockOwnCancel, mockOwnCheck, mockOwnInstall, mockOwnLib, mockOwnRun, mockOwnView } from "./mock-own"
 import { mockCoop, mockStories, mockStoryCreate, mockStoryDelete, mockStoryExport, mockStoryImport, mockStoryPlayed, mockStoryPreview, mockStoryRename } from "./mock-stories"
 import type { FoundBuild, LarpSettingsView, GameOffer } from "@/lib/types"
-import type { Action, ActivityFeed, AutoTuneView, CacheSource, CacheWay, LarpOption, AddonView, ReshadeLook, ReshadePackage, ReshadeView, AgentEvent, AgentEventsView, DevToolView, DownloadFile, DvrCarsView, DvrFamily, DvrModState, DvrModsView, DvrRuntime, DvrRuntimes, Graphics, HarnessScenarios, HarnessSummary, JobProgress, LinkProbe, LogView, MacRunner, MacRunnerChoice, Project, ProjectVersions, ResponsibilityId, Snapshot, StageKind, StorageView, SwitchGuide, UpdateNotes } from "@/lib/types"
+import type { Action, ActivityFeed, AutoTuneView, CacheSource, CacheWay, LarpOption, AddonView, ReshadeLook, ReshadePackage, ReshadeView, AgentEvent, AgentEventsView, DevToolView, DownloadFile, DvrFamily, DvrModState, DvrModsView, DvrRuntime, DvrRuntimes, Graphics, HarnessScenarios, HarnessSummary, JobProgress, LinkProbe, LogView, MacRunner, MacRunnerChoice, Project, ProjectVersions, ResponsibilityId, Snapshot, StageKind, StorageView, SwitchGuide, UpdateNotes } from "@/lib/types"
 
 const CONTROLLER_CONTROLS: { id: string; label: string; default_key: number }[] = [
   { id: "menu", label: "Menu", default_key: 0x1b }, { id: "view", label: "View", default_key: 0x09 },
@@ -114,7 +115,6 @@ const state = {
   autoTuneOff: false,
   nvidiaBusy: false,
   modJobs: {} as Record<string, DvrModState["job"]>,
-  carsBack: new Set<string>(),
   modsInstalled: { worldsmith: { id: "worldsmith", tag: "v2026.12.09", sha256: "", verified: false, family: "larp", files: [], tool: null, off: false, by: null, version: null } } as Record<string, DvrModState["installed"]>,
   nvidiaReady: false,
   job: (mode === "job" || params.get("queue")
@@ -1119,6 +1119,8 @@ async function act(a: Action): Promise<unknown> {
           { id: "lib-github-com-sweetbellly-heavy-weight-kerosene", version: "1.0.1", source: "github.com/sweetbellly/heavy-weight-kerosene", off: false },
           { id: "viper-weather-fix", version: "0.2.1", source: "github.com/viper-mods/mod-weather-fix", off: true },
         ],
+        cars: mockCarNotes(),
+        cars_shared: a.cars.length,
         mods_here: true,
       }
     case "share_save":
@@ -1154,6 +1156,7 @@ async function act(a: Action): Promise<unknown> {
           { id: "mod-nothgm-save-garage", version: "v1.4.0", source: "github.com/nothgm/save-garage", installed: "v1.4.0" },
           { id: "lib-example-gone", version: "2.0", source: "github.com/someone/gone", installed: null },
         ],
+        cars: HOST_CARS,
         mods_here: true,
         running: params.get("larp") === "running",
         undo: applied > 0,
@@ -1382,8 +1385,11 @@ async function act(a: Action): Promise<unknown> {
     case "dvr_cars":
       return mockCars()
     case "dvr_car_restore":
-      state.carsBack.add(a.car)
-      return mockCars()
+      return mockCarRestore(a.car)
+    case "dvr_car_name":
+      return mockCarName(a.car, a.name, a.latin, a.link)
+    case "dvr_car_prepare":
+      return { car: a.car }
     case "dvr_library":
       return { family: "larp", reshade: false, game: true, mods: mockOwnLib(), menus: [{ name: "ViceMenu", key: "F3", moved_from: "F4", clash: null }, { name: "Kerosene", key: "F4", moved_from: null, clash: null }, { name: "VISE Menu", key: "Insert", moved_from: null, clash: null }, { name: "ViceHook", key: "PAUSE", moved_from: "INSERT", clash: null, role: "reload" }] }
     case "dvr_lib_run":
@@ -1689,16 +1695,8 @@ function mockVersions(repo: string): ProjectVersions {
   return { kind: "commits", versions }
 }
 
-function mockCars(): DvrCarsView {
-  const cars = [
-    { car: "meritlx", files: 3, size: 41_943_040, pictures: true, inside: false },
-    { car: "comet", files: 3, size: 28_311_552, pictures: false, inside: false },
-  ].filter((c) => !state.carsBack.has(c.car))
-  return { cars, inside: [], running: false }
-}
-
 function mockMods(nvidia: boolean): DvrModsView {
-  const fam: Record<string, DvrFamily[]> = { viceLink: ["larp", "vodka"], enmaArabic: ["larp", "vodka"], kerosene: ["larp", "vodka", "victory", "darner"], worldsmith: ["larp", "vodka", "victory", "darner"], protagonistSwap: ["larp", "vodka", "darner"], achievements: ["larp", "vodka"], mfgUnlocker: ["larp", "vodka", "victory", "darner"], vise: ["larp"], modmee: ["larp"], viceEmotes: ["larp", "vodka"], larpTrainer: ["larp"], controllerIcons: ["larp", "darner"], viceGarage: ["larp", "vodka", "victory", "darner"], persistentCars: ["larp", "vodka", "victory", "darner"], vehicleCare: ["larp", "vodka", "victory", "darner"], vehicleUnlock: ["larp", "vodka", "victory", "darner"], drivingOverhaul: ["larp", "vodka", "victory", "darner"], realGarages: ["larp", "vodka"], viStance: ["larp", "vodka"], villainFps: ["larp", "vodka"], gta6Wheel: ["vodka"], wheelBridge: ["vodka"], safeExit: ["vodka"], leonidaMap: ["vodka"], czft: ["larp", "vodka"] }
+  const fam: Record<string, DvrFamily[]> = { vicehook: ["larp", "vodka", "victory", "darner"], viceLink: ["larp", "vodka"], enmaArabic: ["larp", "vodka"], kerosene: ["larp", "vodka", "victory", "darner"], worldsmith: ["larp", "vodka", "victory", "darner"], protagonistSwap: ["larp", "vodka", "darner"], achievements: ["larp", "vodka"], mfgUnlocker: ["larp", "vodka", "victory", "darner"], vise: ["larp"], modmee: ["larp"], viceEmotes: ["larp", "vodka"], larpTrainer: ["larp"], controllerIcons: ["larp", "darner"], viceGarage: ["larp", "vodka", "victory", "darner"], persistentCars: ["larp", "vodka", "victory", "darner"], vehicleCare: ["larp", "vodka", "victory", "darner"], vehicleUnlock: ["larp", "vodka", "victory", "darner"], drivingOverhaul: ["larp", "vodka", "victory", "darner"], realGarages: ["larp", "vodka"], viStance: ["larp", "vodka"], villainFps: ["larp", "vodka"], gta6Wheel: ["vodka"], wheelBridge: ["vodka"], safeExit: ["vodka"], leonidaMap: ["vodka"], czft: ["larp", "vodka"] }
   const shown = params.get("mods") === "found"
   const foundAs = (id: string, off: boolean, by: string | null, version: string | null): DvrModState["installed"] => ({ id, tag: "found", sha256: "", verified: false, family: "larp", files: [], tool: null, off, by, version })
   const found: Record<string, DvrModState["installed"]> = shown

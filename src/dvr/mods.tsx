@@ -2,14 +2,14 @@ import { sizeText, transferParts } from "@/components/shell/job-progress"
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { create } from "zustand"
 import { AnimatePresence, motion } from "motion/react"
-import { Ban, BookOpen, Car, Check, PackageCheck, CircleAlert, CirclePause, Download, ExternalLink, FileQuestionMark, Files, FolderInput, FolderOpen, Gamepad2, Globe, Languages, LayoutGrid, Loader2, Palette, Play, Puzzle, RefreshCw, ShieldCheck, Sparkles, Star, Trash2, Undo2, Upload, Wrench, X } from "lucide-react"
+import { Ban, BookOpen, Car, Check, PackageCheck, CircleAlert, CirclePause, Download, ExternalLink, FileQuestionMark, Files, FolderInput, FolderOpen, Gamepad2, Globe, Languages, LayoutGrid, Loader2, Palette, Pencil, Play, Puzzle, RefreshCw, ShieldCheck, Sparkles, Star, Trash2, Undo2, Upload, Wrench, X } from "lucide-react"
 import { ModsView } from "@/features/library/mods-view"
 import { ReshadeTuning } from "@/features/library/reshade-tuning"
 import { useShallow } from "zustand/react/shallow"
 import { useLocale, useT } from "@/i18n"
 import { act, inTauri, openLink, pickFile, pickFiles, pickFolder } from "@/lib/api"
 import { allProjects, run, useStore } from "@/lib/store"
-import type { AutoTuneView, DvrCarsView, DvrDest, DvrFamily, DvrJob, DvrLibMod, DvrLibStep, DvrLibView, DvrManaged, DvrMenuKey, DvrModState, DvrModsView, DvrOwnCar, DvrOwnMod, DvrOwnRefused, DvrOwnReview, DvrOwnUnknown, DvrOwnView, DvrPreview, DvrProgress, DvrUpdate, GraphicsFit, ReshadeLook } from "@/lib/types"
+import type { AutoTuneView, DvrCarsView, DvrSwappedCar, DvrDest, DvrFamily, DvrJob, DvrLibMod, DvrLibStep, DvrLibView, DvrManaged, DvrMenuKey, DvrModState, DvrModsView, DvrOwnCar, DvrOwnMod, DvrOwnRefused, DvrOwnReview, DvrOwnUnknown, DvrOwnView, DvrPreview, DvrProgress, DvrUpdate, GraphicsFit, ReshadeLook } from "@/lib/types"
 import { BeautyButton } from "./best-settings"
 import { BrandMark, GitHubMark, isGitHub } from "./brands"
 import { cn } from "@/lib/utils"
@@ -17,6 +17,7 @@ import { usePlayed } from "./parts"
 import { matchesTerms, modBlurb, modHaystack, type ModTexts, searchTerms, urlKey, useModTexts } from "@/i18n/mod-texts"
 import type { CatalogMod } from "./catalog-types"
 import { ModPage } from "./mod-page"
+import { cleanName, drawsInMenu, latinFits, linkHost, MAX_NAME, nameFits, webLink } from "./car-names"
 
 type Tab = "installed" | "arabic" | "menus" | "graphics" | "story" | "cars" | "tools" | "online" | "manager" | "library"
 type DescKey = "enmaArabic" | "tetn5" | "muarrab" | "kerosene" | "menyoo" | "worldsmith" | "achievements" | "larpTrainer" | "hdrLarp" | "controllerIcons" | "protagonistSwap" | "modmee" | "viceEmotes" | "openInteriors" | "vise" | "mfgUnlocker" | "sixm" | "coop4" | "viceLink" | "keroseneMulti" | "viceGarage" | "persistentCars" | "vehicleCare" | "vehicleUnlock" | "realGarages" | "viStance" | "drivingOverhaul" | "villainFps" | "gta6Wheel" | "wheelBridge" | "safeExit" | "leonidaMap" | "czft" | "vehiclePack"
@@ -1029,10 +1030,11 @@ function GenericCard({ m }: { m: Mod }) {
   return <LibraryAction m={card} state={lib.view?.mods.find((s) => s.id === libraryId(m.url))} repo={lib.repo} refresh={lib.refresh} />
 }
 
-const CAR_ERRORS = ["running", "nocar", "locked", "nomodel", "notinstalled", "waiting"] as const
+const CAR_ERRORS = ["running", "nocar", "locked", "nomodel", "notinstalled", "waiting", "badname", "badlatin", "badlink", "nolist", "nosave"] as const
 
-function carError(t: ReturnType<typeof useT>, error: string) {
-  return (CAR_ERRORS as readonly string[]).includes(error) ? t(`dvr.modsHub.cars.err.${error as (typeof CAR_ERRORS)[number]}`) : errorText(t, error)
+export function carError(t: ReturnType<typeof useT>, error: string) {
+  const code = error.replace(/^Error:\s*/, "")
+  return (CAR_ERRORS as readonly string[]).includes(code) ? t(`dvr.modsHub.cars.err.${code as (typeof CAR_ERRORS)[number]}`) : errorText(t, code)
 }
 
 function Said({ said }: { said: { ok: boolean; text: string } | null }) {
@@ -1044,23 +1046,243 @@ function Said({ said }: { said: { ok: boolean; text: string } | null }) {
   )
 }
 
-function CzftPanel({ state, repo }: { state: DvrModState; repo: string | null }) {
-  const t = useT()
-  const [cars, setCars] = useState<DvrCarsView | null>(null)
-  const [said, setSaid] = useState<{ ok: boolean; text: string } | null>(null)
-  const [busy, setBusy] = useState<string | null>(null)
-  const ready = !!state.installed && state.installed.tag !== "found"
-  const load = useCallback(() => {
-    if (!repo) return
-    void act<DvrCarsView>({ type: "dvr_cars", repo })
-      .then(setCars)
-      .catch(() => setCars(null))
-  }, [repo])
+const useCars = create<{ repo: string | null; view: DvrCarsView | null }>(() => ({ repo: null, view: null }))
+
+function loadCars(repo: string | null) {
+  if (!repo) return
+  void act<DvrCarsView>({ type: "dvr_cars", repo })
+    .then((view) => useCars.setState({ repo, view }))
+    .catch(() => useCars.setState({ repo, view: null }))
+}
+
+function useCarsView(repo: string | null) {
+  const view = useCars((s) => (s.repo === repo ? s.view : null))
   useEffect(() => {
+    const load = () => loadCars(repo)
     load()
     window.addEventListener("focus", load)
     return () => window.removeEventListener("focus", load)
-  }, [load])
+  }, [repo])
+  return view
+}
+
+const STEPS = ["download", "file", "convert", "name", "play"] as const
+
+function CarSteps({ open }: { open: boolean }) {
+  const t = useT()
+  return (
+    <details open={open} className="rounded-lg bg-white/[0.03] px-3 py-2">
+      <summary className="flex cursor-pointer select-none items-center gap-1.5 text-[12.5px] font-semibold text-fg">
+        <BookOpen className="size-3.5 shrink-0 text-[var(--dvr-accent-text)]" />
+        {t("dvr.modsHub.cars.stepsTitle")}
+      </summary>
+      <ol className="mt-2 space-y-1.5">
+        {STEPS.map((step, i) => (
+          <li key={step} className="flex gap-2 leading-relaxed">
+            <span className="mt-px grid size-5 shrink-0 place-items-center rounded-full bg-white/[0.07] text-[11px] font-semibold tabular-nums text-fg-2">{i + 1}</span>
+            <span className="min-w-0 flex-1">{t(`dvr.modsHub.cars.steps.${step}`)}</span>
+          </li>
+        ))}
+      </ol>
+      <p className="mt-2 flex items-start gap-1.5 leading-relaxed text-[#f6cf7f]">
+        <CircleAlert className="mt-0.5 size-3.5 shrink-0" />
+        <span>{t("dvr.modsHub.cars.rare")}</span>
+      </p>
+    </details>
+  )
+}
+
+function CarMenuNeeded({ repo }: { repo: string | null }) {
+  const t = useT()
+  const { view, refresh } = useInstallView()
+  const hook = view?.mods.find((s) => s.id === "vicehook")
+  const busy = hook?.job?.state === "running"
+  const failed = hook?.job?.state === "failed" ? hook.job.error : null
+  const installed = hook?.installed?.tag ?? ""
+  useEffect(() => {
+    if (installed) loadCars(repo)
+  }, [installed, repo])
+  const install = () => {
+    if (repo) void run({ type: "dvr_mod_run", id: "vicehook", repo }).then(() => refresh())
+  }
+  return (
+    <div className="space-y-2 rounded-lg bg-[#f2b33d]/10 px-2.5 py-2 text-[12px] text-[#f6cf7f]">
+      <p className="flex items-start gap-1.5 leading-relaxed">
+        <CircleAlert className="mt-0.5 size-3.5 shrink-0" />
+        <span>{t("dvr.modsHub.cars.menuMissing")}</span>
+      </p>
+      {busy ? (
+        <ProgressLine p={hook?.progress} />
+      ) : (
+        <button type="button" disabled={!repo || !hook?.fits} onClick={install} className="flex h-8 items-center gap-1.5 rounded-lg border border-[#f2b33d]/30 px-3 text-[12px] font-semibold hover:bg-[#f2b33d]/10 disabled:opacity-40">
+          <Download className="size-3.5" />
+          {t("dvr.modsHub.cars.menuInstall")}
+        </button>
+      )}
+      {failed && !busy && <p className="text-[#ff9aa4]" dir="auto">{errorText(t, failed)}</p>}
+    </div>
+  )
+}
+
+const FIELD = "h-9 w-full rounded-lg border border-white/10 bg-black/30 px-3 text-[12.5px] text-fg outline-none placeholder:text-fg-4 focus-visible:border-[var(--dvr-accent)] disabled:opacity-50"
+
+function CarNameForm({ c, repo, running, onSaved, onCancel }: { c: DvrSwappedCar; repo: string; running: boolean; onSaved: (view: DvrCarsView) => void; onCancel?: () => void }) {
+  const t = useT()
+  const start = c.suggest ?? c
+  const [name, setName] = useState(start.name)
+  const [latin, setLatin] = useState(start.latin)
+  const [link, setLink] = useState(start.link)
+  const [error, setError] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
+  const clean = cleanName(name)
+  const needsLatin = clean !== "" && !drawsInMenu(clean)
+  const tooLong = [...clean].length > MAX_NAME
+  const linkBad = link.trim() !== "" && !webLink(link)
+  const latinBad = needsLatin && !latinFits(latin)
+  const save = () => {
+    setSaving(true)
+    setError(null)
+    void act<DvrCarsView>({ type: "dvr_car_name", repo, car: c.car, name: clean, latin: needsLatin ? latin : "", link: link.trim() })
+      .then(onSaved)
+      .catch((e) => setError(carError(t, String(e))))
+      .finally(() => setSaving(false))
+  }
+  return (
+    <form
+      className="space-y-2"
+      onSubmit={(e) => {
+        e.preventDefault()
+        if (nameFits(name) && !latinBad && !linkBad && !running) save()
+      }}
+    >
+      <p className="flex items-center gap-1.5 text-[12.5px] font-semibold text-fg">
+        <Car className="size-3.5 shrink-0 text-[var(--dvr-accent-text)]" />
+        <span className="min-w-0 truncate">{c.fresh ? t("dvr.modsHub.cars.fresh", { car: c.car }) : t("dvr.modsHub.cars.replaces", { car: c.car })}</span>
+      </p>
+      {c.fresh && c.suggest && <p className="text-[11.5px] text-fg-3">{t("dvr.modsHub.cars.suggested")}</p>}
+      <label className="block space-y-1">
+        <span className="text-[11.5px] text-fg-3">{t("dvr.modsHub.cars.name")}</span>
+        <input value={name} onChange={(e) => setName(e.target.value.slice(0, 120))} placeholder={t("dvr.modsHub.cars.namePlaceholder")} disabled={running} dir="auto" spellCheck={false} className={FIELD} />
+      </label>
+      {tooLong && <p className="text-[11.5px] text-[#ff9aa4]">{t("dvr.modsHub.cars.err.badname")}</p>}
+      {needsLatin && (
+        <label className="block space-y-1">
+          <span className="text-[11.5px] text-fg-3">{t("dvr.modsHub.cars.latin")}</span>
+          <input value={latin} onChange={(e) => setLatin(e.target.value.slice(0, 60))} placeholder={c.car} disabled={running} dir="ltr" spellCheck={false} className={FIELD} />
+          <span className={cn("block text-[11.5px] leading-relaxed", latinBad ? "text-[#ff9aa4]" : "text-fg-4")}>{latinBad ? t("dvr.modsHub.cars.err.badlatin") : t("dvr.modsHub.cars.latinHint", { car: c.car })}</span>
+        </label>
+      )}
+      <label className="block space-y-1">
+        <span className="text-[11.5px] text-fg-3">{t("dvr.modsHub.cars.link")}</span>
+        <input type="url" value={link} onChange={(e) => setLink(e.target.value.slice(0, 300))} placeholder={t("dvr.modsHub.cars.linkPlaceholder")} disabled={running} dir="ltr" spellCheck={false} className={FIELD} />
+        {linkBad && <span className="block text-[11.5px] text-[#ff9aa4]">{t("dvr.modsHub.cars.err.badlink")}</span>}
+      </label>
+      {error && <p className="text-[12px] text-[#ff9aa4]" dir="auto">{error}</p>}
+      <div className="flex gap-2">
+        <button type="submit" disabled={running || saving || !nameFits(name) || latinBad || linkBad} className="dvr-primary flex h-9 flex-1 items-center justify-center gap-1.5 rounded-lg text-[12.5px] font-semibold disabled:opacity-40">
+          {saving ? <Loader2 className="size-3.5 animate-spin" /> : <Check className="size-3.5" />}
+          {t("dvr.modsHub.cars.save")}
+        </button>
+        {onCancel && (
+          <button type="button" onClick={onCancel} className="h-9 rounded-lg border border-white/10 px-3 text-[12.5px] text-fg-3 hover:text-fg">
+            {t("dvr.modsHub.lib.cancel")}
+          </button>
+        )}
+      </div>
+    </form>
+  )
+}
+
+function CarItem({ c, repo, running, busy, onRestore, onSaved }: { c: DvrSwappedCar; repo: string; running: boolean; busy: string | null; onRestore: (car: string) => void; onSaved: (view: DvrCarsView) => void }) {
+  const t = useT()
+  const [editing, setEditing] = useState(false)
+  const page = webLink(c.link)
+  if (c.fresh || editing) {
+    return (
+      <li className={cn("rounded-lg px-2.5 py-2.5", c.fresh ? "bg-[rgb(var(--dvr-accent-rgb,140_90_255)/0.08)] ring-1 ring-[rgb(var(--dvr-accent-rgb,140_90_255)/0.35)]" : "bg-white/[0.03]")}>
+        <CarNameForm
+          c={c}
+          repo={repo}
+          running={running}
+          onSaved={(view) => {
+            setEditing(false)
+            onSaved(view)
+          }}
+          onCancel={c.fresh ? undefined : () => setEditing(false)}
+        />
+      </li>
+    )
+  }
+  return (
+    <li className="rounded-lg bg-white/[0.03] px-2.5 py-2">
+      <div className="flex items-start gap-1">
+        <span className="min-w-0 flex-1 pt-0.5">
+          <span className="block truncate font-semibold text-fg"><bdi dir="auto">{c.name || c.car}</bdi></span>
+          <span className="block truncate text-[11.5px] text-fg-4">
+            {t("dvr.modsHub.cars.replaces", { car: c.car })} · <span className="tabular-nums">{sizeText(c.size)}</span>
+            {c.pictures && ` · ${t("dvr.modsHub.cars.pictures")}`}
+          </span>
+          {!c.draws && <span className="block truncate text-[11.5px] text-fg-4">{t("dvr.modsHub.cars.inMenuAs", { name: c.shown })}</span>}
+        </span>
+        {page && (
+          <button type="button" onClick={() => openLink(page)} title={t("dvr.modsHub.cars.openPage", { site: linkHost(page) })} aria-label={t("dvr.modsHub.cars.openPage", { site: linkHost(page) })} className="grid size-8 shrink-0 place-items-center rounded-lg text-fg-3 hover:bg-white/[0.07] hover:text-fg">
+            <ExternalLink className="size-3.5" />
+          </button>
+        )}
+        <button type="button" disabled={running} onClick={() => setEditing(true)} title={t("dvr.modsHub.cars.edit")} aria-label={t("dvr.modsHub.cars.edit")} className="grid size-8 shrink-0 place-items-center rounded-lg text-fg-3 hover:bg-white/[0.07] hover:text-fg disabled:opacity-40">
+          <Pencil className="size-3.5" />
+        </button>
+      </div>
+      <div className="mt-1.5 flex justify-end">
+        <button type="button" disabled={running || c.inside || busy !== null} onClick={() => onRestore(c.car)} title={t("dvr.modsHub.cars.restoreHint")} className="flex h-7 items-center gap-1.5 rounded-md px-2 text-[11.5px] text-fg-3 hover:bg-white/[0.06] hover:text-fg disabled:opacity-40">
+          {busy === c.car ? <Loader2 className="size-3.5 animate-spin" /> : <Undo2 className="size-3.5" />}
+          {t("dvr.modsHub.cars.restore")}
+        </button>
+      </div>
+    </li>
+  )
+}
+
+function savedText(t: ReturnType<typeof useT>, view: DvrCarsView) {
+  return view.menu.installed ? t("dvr.modsHub.cars.ready") : t("dvr.modsHub.cars.savedNoMenu")
+}
+
+function FreshCars({ repo }: { repo: string }) {
+  const t = useT()
+  const cars = useCarsView(repo)
+  const [said, setSaid] = useState<{ ok: boolean; text: string } | null>(null)
+  const fresh = cars?.cars.filter((c) => c.fresh) ?? []
+  if (!cars || (fresh.length === 0 && !said)) return null
+  return (
+    <div className="space-y-2 border-t border-white/[0.07] pt-2.5">
+      <ul className="space-y-1.5">
+        {fresh.map((c) => (
+          <CarItem
+            key={c.car}
+            c={c}
+            repo={repo}
+            running={cars.running}
+            busy={null}
+            onRestore={() => {}}
+            onSaved={(view) => {
+              useCars.setState({ repo, view })
+              setSaid({ ok: true, text: savedText(t, view) })
+            }}
+          />
+        ))}
+      </ul>
+      {cars.running && fresh.length > 0 && <p className="text-[11.5px] text-fg-4">{t("dvr.modsHub.cars.err.running")}</p>}
+      <Said said={said} />
+    </div>
+  )
+}
+
+function CzftPanel({ state, repo }: { state: DvrModState; repo: string | null }) {
+  const t = useT()
+  const cars = useCarsView(repo)
+  const [said, setSaid] = useState<{ ok: boolean; text: string } | null>(null)
+  const [busy, setBusy] = useState<string | null>(null)
+  const ready = !!state.installed && state.installed.tag !== "found"
   const pick = async () => {
     if (!repo) return
     const path = await pickFile(t("dvr.modsHub.cars.pickTitle"), [{ name: t("dvr.modsHub.cars.pickKinds"), extensions: ["glb", "gltf", "obj", "yft", "rpf"] }])
@@ -1076,50 +1298,44 @@ function CzftPanel({ state, repo }: { state: DvrModState; repo: string | null })
     setSaid(null)
     void act<DvrCarsView>({ type: "dvr_car_restore", repo, car })
       .then((view) => {
-        setCars(view)
+        useCars.setState({ repo, view })
         setSaid({ ok: true, text: t("dvr.modsHub.cars.restored", { car }) })
       })
       .catch((error) => setSaid({ ok: false, text: carError(t, String(error)) }))
       .finally(() => setBusy(null))
   }
+  const saved = (view: DvrCarsView) => {
+    useCars.setState({ repo, view })
+    setSaid({ ok: true, text: savedText(t, view) })
+  }
   const list = cars?.cars ?? []
+  const shown = (ready || list.length > 0) && !!cars
   return (
     <div className="mt-3 space-y-2.5 rounded-xl bg-black/25 p-3 text-[12.5px] text-fg-2">
+      <CarSteps open={!!cars && list.length === 0} />
       <p className="flex items-start gap-1.5 rounded-lg bg-[#ff6b7a]/10 px-2.5 py-2 leading-relaxed text-[#ffb3bb]"><CircleAlert className="mt-0.5 size-3.5 shrink-0" /><span>{t("dvr.modsHub.cars.archive")}</span></p>
       <p className="text-[12px] text-fg-3">{t("dvr.modsHub.cars.smartscreen")}</p>
       {ready && (
-        <>
-          <p className="leading-relaxed">{t("dvr.modsHub.cars.how")}</p>
-          <button type="button" disabled={!repo} onClick={() => void pick()} className="flex h-9 w-full items-center justify-center gap-2 rounded-lg border border-white/10 text-[12.5px] text-fg-2 hover:bg-white/[0.06] disabled:opacity-40">
-            <FolderOpen className="size-4" />
-            {t("dvr.modsHub.cars.pick")}
-          </button>
-        </>
+        <button type="button" disabled={!repo} onClick={() => void pick()} className="flex h-9 w-full items-center justify-center gap-2 rounded-lg border border-white/10 text-[12.5px] text-fg-2 hover:bg-white/[0.06] disabled:opacity-40">
+          <FolderOpen className="size-4" />
+          {t("dvr.modsHub.cars.pick")}
+        </button>
       )}
+      {shown && !cars.menu.menu && <CarMenuNeeded repo={repo} />}
       <Said said={said} />
-      {(ready || list.length > 0) && cars && (
+      {shown && repo && (
         <div className="space-y-1.5 border-t border-white/[0.07] pt-2.5">
           <p className="font-semibold text-fg">{t("dvr.modsHub.cars.swapped")}</p>
           {list.length === 0 ? (
             <p className="text-fg-4">{t("dvr.modsHub.cars.none")}</p>
           ) : (
-            <ul className="space-y-1">
+            <ul className="space-y-1.5">
               {list.map((c) => (
-                <li key={c.car} className="flex flex-wrap items-center gap-2 rounded-lg bg-white/[0.03] px-2.5 py-1.5">
-                  <bdi className="min-w-0 flex-1 truncate font-medium text-fg" dir="ltr">{c.car}</bdi>
-                  <span className="shrink-0 tabular-nums text-[11.5px] text-fg-4">
-                    {sizeText(c.size)}
-                    {c.pictures && ` · ${t("dvr.modsHub.cars.pictures")}`}
-                  </span>
-                  <button type="button" disabled={cars.running || c.inside || busy !== null} onClick={() => restore(c.car)} title={t("dvr.modsHub.cars.restoreHint")} className="flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-white/10 px-2.5 text-[12px] text-fg-2 hover:bg-white/[0.06] disabled:opacity-40">
-                    {busy === c.car ? <Loader2 className="size-3.5 animate-spin" /> : <Undo2 className="size-3.5" />}
-                    {t("dvr.modsHub.cars.restore")}
-                  </button>
-                </li>
+                <CarItem key={c.car} c={c} repo={repo} running={cars.running} busy={busy} onRestore={restore} onSaved={saved} />
               ))}
             </ul>
           )}
-          {list.length > 0 && <p className="text-[11.5px] text-fg-4">{cars.running ? t("dvr.modsHub.cars.running") : t("dvr.modsHub.cars.restoreHint")}</p>}
+          {list.length > 0 && <p className="text-[11.5px] text-fg-4">{cars.running ? t("dvr.modsHub.cars.running") : cars.menu.installed ? t("dvr.modsHub.cars.menuWhere") : t("dvr.modsHub.cars.restoreHint")}</p>}
           {cars.inside.length > 0 && <p className="text-[12px] text-[#f6cf7f]" dir="auto">{t("dvr.modsHub.cars.inside", { cars: cars.inside.join(", ") })}</p>}
         </div>
       )}
@@ -1581,6 +1797,7 @@ function OwnCarPanel({ car, repo, onClose }: { car: DvrOwnCar; repo: string; onC
       ))}
       {failed && !busy && <p className="text-[#ff9aa4]" dir="auto">{errorText(t, failed)}</p>}
       <Said said={said} />
+      {said?.ok && <FreshCars repo={repo} />}
       {car.models.length > 0 && <p className="text-[12px] leading-relaxed text-[#ffb3bb]">{t("dvr.modsHub.cars.archive")}</p>}
       {car.models.length > 0 && <p className="text-[11.5px] text-fg-4">{t("dvr.modsHub.cars.smartscreen")}</p>}
       <button type="button" onClick={onClose} className="h-9 rounded-lg border border-white/10 px-3 text-[13px] text-fg-2 hover:text-fg">{t("dvr.modsHub.own.close")}</button>

@@ -76,6 +76,7 @@ struct Here {
     reshade: Option<(PathBuf, PathBuf)>,
     tune: Vec<(&'static str, f64)>,
     mods: Vec<code::ModNote>,
+    cars: Vec<crate::car_notes::CarNote>,
     mods_here: bool,
     exe: Option<PathBuf>,
 }
@@ -560,6 +561,10 @@ impl App {
         }
         let port = self.dvr_port(repo).ok().flatten();
         let mods_here = port.is_some();
+        let cars = port
+            .as_ref()
+            .map(crate::dvr_cars::notes)
+            .unwrap_or_default();
         let mods = port
             .map(|port| crate::dvr_mod_engine::library(Some(&port)).mods)
             .unwrap_or_default()
@@ -584,6 +589,7 @@ impl App {
             reshade,
             tune,
             mods,
+            cars,
             mods_here,
             exe: shown_exe,
         })
@@ -604,7 +610,8 @@ impl App {
             }
             None => {
                 let here = self.share_here(repo)?;
-                let base = code::export(here.made, &here.settings, here.mods);
+                let mut base = code::export(here.made, &here.settings, here.mods);
+                base.cars = here.cars;
                 Ok(Some((base, here.mods_here)))
             }
         }
@@ -615,12 +622,13 @@ impl App {
         repo: &str,
         parts: Parts,
         mods: &[String],
+        cars: &[String],
         setup: Option<&str>,
     ) -> Result<Value, String> {
         let Some((base, mods_here)) = self.share_base(repo, setup)? else {
             return Ok(json!({ "refused": code::Refused::Damaged }));
         };
-        let shared = code::narrow(&base, |g| parts.has(g), mods);
+        let shared = code::with_cars(code::narrow(&base, |g| parts.has(g), mods), cars);
         let text = code::encode(&shared)?;
         let count = |shared: &code::Shared, groups: &[Group]| -> usize {
             groups
@@ -640,6 +648,8 @@ impl App {
             "look": count(&shared, &[Group::Look]) > 0,
             "mods": shared.mods.len(),
             "installed": base.mods,
+            "cars": base.cars,
+            "cars_shared": shared.cars.len(),
             "mods_here": mods_here,
         }))
     }
@@ -650,12 +660,16 @@ impl App {
         path: &str,
         parts: Parts,
         mods: &[String],
+        cars: &[String],
         setup: Option<&str>,
     ) -> Result<Value, String> {
         let Some((base, _)) = self.share_base(repo, setup)? else {
             return Ok(json!({ "refused": code::Refused::Damaged }));
         };
-        let text = code::encode(&code::narrow(&base, |g| parts.has(g), mods))?;
+        let text = code::encode(&code::with_cars(
+            code::narrow(&base, |g| parts.has(g), mods),
+            cars,
+        ))?;
         let mut file = PathBuf::from(path);
         if !file
             .extension()
@@ -719,6 +733,10 @@ impl App {
             "same": plan.same,
             "skipped": skipped,
             "mods": mods,
+            "cars": crate::dvr_cars::host_cars(
+                self.dvr_port(repo).ok().flatten().as_ref(),
+                &decoded.shared.cars,
+            ),
             "mods_here": here.mods_here,
             "running": self.larp_game_running(repo),
             "undo": self.can_undo(repo, here),
@@ -1230,7 +1248,7 @@ mod tests {
 
     #[cfg(windows)]
     fn friends_code(app: &App, console: bool) -> String {
-        let text = app.share_export(REPO, ALL, &[], None).unwrap()["code"]
+        let text = app.share_export(REPO, ALL, &[], &[], None).unwrap()["code"]
             .as_str()
             .unwrap()
             .to_owned();
@@ -1290,7 +1308,7 @@ mod tests {
         let (mut app, settings) = larp_app(&root);
         let graphics = app.saved.graphics_for(REPO);
 
-        let exported = app.share_export(REPO, ALL, &[], None).unwrap();
+        let exported = app.share_export(REPO, ALL, &[], &[], None).unwrap();
         let text = exported["code"].as_str().unwrap().to_owned();
         assert_eq!(exported["parts"]["game"], json!(2), "{exported}");
         let same = app.share_preview(REPO, &text).unwrap();
@@ -1305,6 +1323,7 @@ mod tests {
                     dvr: false,
                     look: false,
                 },
+                &[],
                 &[],
                 None,
             )
@@ -1452,7 +1471,7 @@ mod tests {
         assert_eq!(listed[0]["kind"], json!("mine"));
         let mine = listed[0]["id"].as_str().unwrap().to_owned();
         let from_setup = app
-            .share_export(REPO, ALL, &["lib-a".to_owned()], Some(&setup))
+            .share_export(REPO, ALL, &["lib-a".to_owned()], &[], Some(&setup))
             .unwrap();
         let shared = code::decode(from_setup["code"].as_str().unwrap())
             .unwrap()
@@ -1461,7 +1480,7 @@ mod tests {
         assert_eq!(shared.mods[0].id, "lib-a");
         assert_eq!(shared.values[&Group::Game]["resolution"], "1920x1080");
         assert_eq!(
-            app.share_export(REPO, ALL, &[], Some("../x")).unwrap()["refused"],
+            app.share_export(REPO, ALL, &[], &[], Some("../x")).unwrap()["refused"],
             json!("damaged")
         );
         let listed = app.share_setup_delete(REPO, &setup).unwrap();

@@ -99,6 +99,7 @@ pub(crate) struct Shared {
     pub made: Made,
     pub values: BTreeMap<Group, BTreeMap<String, String>>,
     pub mods: Vec<ModNote>,
+    pub cars: Vec<crate::car_notes::CarNote>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -436,6 +437,9 @@ pub(crate) fn to_json(shared: &Shared) -> Value {
             .collect();
         out.insert("mods".into(), Value::Array(mods));
     }
+    if !shared.cars.is_empty() {
+        out.insert("cars".into(), crate::car_notes::to_json(&shared.cars));
+    }
     Value::Object(out)
 }
 
@@ -516,6 +520,13 @@ pub(crate) fn read(object: &Map<String, Value>) -> Decoded {
             "v" | "app" | "family" | "port" | "launcher" | "vendor" | "vram" | "kind" | "from"
             | "at" | "added" => {}
             "mods" => shared.mods = read_mods(value, &mut skipped),
+            "cars" => match crate::car_notes::from_json(value) {
+                Some(cars) => shared.cars = cars,
+                None => skipped.push(Skip {
+                    key: "cars".into(),
+                    why: Why::Value,
+                }),
+            },
             other => match Group::named(other) {
                 Some(group) => {
                     let Some(entries) = value.as_object() else {
@@ -722,7 +733,13 @@ pub(crate) fn narrow(shared: &Shared, keep: impl Fn(Group) -> bool, mods: &[Stri
             .filter(|m| mods.contains(&m.id))
             .cloned()
             .collect(),
+        cars: shared.cars.clone(),
     }
+}
+
+pub(crate) fn with_cars(mut shared: Shared, cars: &[String]) -> Shared {
+    shared.cars.retain(|c| cars.contains(&c.car));
+    shared
 }
 
 fn collect(made: Made, here: &[Setting], mods: Vec<ModNote>, defaults: bool) -> Shared {
@@ -767,6 +784,7 @@ fn collect(made: Made, here: &[Setting], mods: Vec<ModNote>, defaults: bool) -> 
         made,
         values,
         mods: kept,
+        cars: Vec::new(),
     }
 }
 
@@ -1312,5 +1330,37 @@ mod tests {
                 .collect::<Vec<_>>(),
             vec!["roads"]
         );
+    }
+
+    #[test]
+    fn a_hosts_cars_go_by_name_and_page_and_are_picked_one_by_one() {
+        let car = |car: &str, name: &str, link: &str| crate::car_notes::CarNote {
+            car: car.into(),
+            name: name.into(),
+            latin: String::new(),
+            link: link.into(),
+        };
+        let mut shared = export(made(), &here(), Vec::new());
+        shared.cars = vec![
+            car("adder", "لمبرقيني", "https://e.com/sian"),
+            car("comet", "", ""),
+        ];
+        let back = decode(&encode(&shared).unwrap()).unwrap();
+        assert_eq!(back.shared.cars, shared.cars);
+        assert!(back.skipped.is_empty(), "{:?}", back.skipped);
+        let kept = narrow(&shared, |_| true, &[]);
+        assert_eq!(kept.cars.len(), 2);
+        let one = with_cars(kept, &["comet".to_owned()]);
+        assert_eq!(one.cars, [car("comet", "", "")]);
+        assert!(with_cars(shared, &[]).cars.is_empty());
+        let odd = decode(&code_of(
+            r#"{"v":1,"cars":[["../x","a","",""],["bati","b","","javascript:x"],["bati","B","","https://e.com/b"]]}"#,
+        ))
+        .unwrap();
+        assert_eq!(odd.shared.cars, [car("bati", "B", "https://e.com/b")]);
+        let broken = decode(&code_of(r#"{"v":1,"cars":{"adder":"x"}}"#)).unwrap();
+        assert!(broken.shared.cars.is_empty());
+        assert_eq!(broken.skipped[0].key, "cars");
+        assert_eq!(broken.skipped[0].why, Why::Value);
     }
 }
