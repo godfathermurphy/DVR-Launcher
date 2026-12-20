@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.21
+
+### Fixes
+- A port built from its own source code, such as the VODKA that Americas Launcher builds in its sources folder, starts again. DVR used to give it a data folder inside that source folder, which VODKA refuses (it ended at once with exit code 1). DVR now uses the folder the port picks itself when it runs on its own (`%LOCALAPPDATA%\larp\data`), so saves stay where they would be without DVR, and a cache folder inside a source tree is no longer passed on.
+
 ## 0.1.20
 
 ### Full Arabic translation (18+) in Mods

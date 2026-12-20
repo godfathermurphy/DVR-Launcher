@@ -2384,12 +2384,35 @@ fn fill_cards(list: &mut [Project]) {
 }
 
 pub(crate) fn found_data_dir(program_dir: &Path) -> PathBuf {
-    found_beside(program_dir, "data")
+    let beside = found_beside(program_dir, "data");
+    if in_port_source_tree(&beside) {
+        return port_default_dir("data", |key| std::env::var_os(key)).unwrap_or(beside);
+    }
+    beside
 }
 
 pub(crate) fn found_cache_dir(program_dir: &Path) -> Option<PathBuf> {
     let dir = found_beside(program_dir, "cache");
-    dir.is_dir().then_some(dir)
+    (dir.is_dir() && !in_port_source_tree(&dir)).then_some(dir)
+}
+
+const PORT_ROOT_MARKERS: [&str; 2] = [".larp-root", ".victory-root"];
+
+fn in_port_source_tree(path: &Path) -> bool {
+    path.ancestors()
+        .any(|dir| PORT_ROOT_MARKERS.iter().any(|m| dir.join(m).is_file()))
+}
+
+fn port_default_dir(
+    name: &str,
+    var: impl Fn(&str) -> Option<std::ffi::OsString>,
+) -> Option<PathBuf> {
+    let var = |key: &str| var(key).filter(|v| !v.is_empty());
+    let base = var("LOCALAPPDATA")
+        .or_else(|| var("XDG_CACHE_HOME"))
+        .map(PathBuf::from)
+        .or_else(|| var("HOME").map(|home| PathBuf::from(home).join(".cache")))?;
+    Some(base.join("larp").join(name))
 }
 
 pub(crate) fn found_cache_dirs(program: &Path, game_dir: &Path) -> Vec<PathBuf> {
@@ -8791,6 +8814,36 @@ fn apply_controls_preset(
 }
 
 #[cfg(test)]
+#[test]
+fn a_port_built_from_its_source_keeps_its_data_outside_the_source_tree() {
+    let root = std::env::temp_dir().join(format!("dvr-port-tree-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    let release = root.join("vodka").join("target").join("release");
+    std::fs::create_dir_all(release.join("cache")).unwrap();
+    std::fs::write(root.join("vodka").join(".larp-root"), b"").unwrap();
+    let data = found_data_dir(&release);
+    assert!(!data.starts_with(root.join("vodka")));
+    assert!(data.ends_with(Path::new("larp").join("data")));
+    assert_eq!(found_cache_dir(&release), None);
+    let plain = root.join("plain");
+    std::fs::create_dir_all(plain.join("cache")).unwrap();
+    assert_eq!(found_data_dir(&plain), plain.join("data"));
+    assert_eq!(found_cache_dir(&plain), Some(plain.join("cache")));
+    let fake = |key: &str| {
+        (key == "LOCALAPPDATA").then(|| std::ffi::OsString::from("C:\\Users\\p\\AppData\\Local"))
+    };
+    assert_eq!(
+        port_default_dir("data", fake),
+        Some(
+            PathBuf::from("C:\\Users\\p\\AppData\\Local")
+                .join("larp")
+                .join("data")
+        )
+    );
+    assert_eq!(port_default_dir("data", |_| None), None);
+    let _ = std::fs::remove_dir_all(&root);
+}
+
 #[test]
 fn gta_v_keys_reach_the_port_unless_the_player_set_a_key_file() {
     use crate::controls_preset::Applied;
