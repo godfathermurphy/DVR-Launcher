@@ -10,7 +10,7 @@ const SIZE = 17_035_878
 const AT = 1_766_181_300
 const running = mode === "running"
 
-const fresh = (): DvrTranslationSettings => ({ enabled: true, level: "18plus", subtitles: true, align: false, labels: true, font: true, font_probe: true, subtitle_line_em: 34, log_movies: false })
+const fresh = (): DvrTranslationSettings => ({ enabled: true, level: "18plus", subtitles: true, align: false, labels: true, font: true, font_probe: true, subtitle_line_em: 25, log_movies: false })
 
 const state = {
   installed: mode !== "missing" && mode !== "none",
@@ -36,7 +36,7 @@ function view(): DvrTranslationView {
     levels: LEVELS,
     line_min: 20,
     line_max: 60,
-    line_default: 34,
+    line_default: 25,
   }
 }
 

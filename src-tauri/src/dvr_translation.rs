@@ -19,8 +19,8 @@ const MAX_LEVELS: usize = 8;
 pub(crate) const LEVELS: [&str; 3] = ["18plus", "medium", "clean"];
 pub(crate) const LINE_MIN: u32 = 20;
 pub(crate) const LINE_MAX: u32 = 60;
-pub(crate) const LINE_DEFAULT: u32 = 34;
-pub(crate) const DEFAULT_INI: &str = "enabled=1\r\nlevel=18plus\r\nsubtitles=1\r\nalign=0\r\nlabels=1\r\nfont=1\r\nfont_probe=1\r\nsubtitle_line_em=34\r\nlog_movies=0\r\n";
+pub(crate) const LINE_DEFAULT: u32 = 25;
+pub(crate) const DEFAULT_INI: &str = "enabled=1\r\nlevel=18plus\r\nsubtitles=1\r\nalign=0\r\nlabels=1\r\nfont=1\r\nfont_probe=1\r\nsubtitle_line_em=25\r\nlog_movies=0\r\n";
 const FLAGS: [&str; 7] = [
     "enabled",
     "subtitles",
@@ -845,7 +845,7 @@ mod tests {
         assert_eq!(s.subtitle_line_em, 40.0);
         assert_eq!(parse("level=18+").level, "18plus");
         assert_eq!(parse("level=mid").level, "medium");
-        assert_eq!(parse("subtitle_line_em=500").subtitle_line_em, 34.0);
+        assert_eq!(parse("subtitle_line_em=500").subtitle_line_em, 25.0);
         assert_eq!(parse("level=x\nlevel=medium").level, "medium");
     }
 
