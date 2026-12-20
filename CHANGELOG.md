@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.19
+## 0.1.20
 
 ### Full Arabic translation (18+) in Mods
 - A new card at the top of Mods › Arabic, above Enma World's translation: «تعريب كامل +18», a complete Arabic translation of the game for adults, literal and uncensored, with the game's swearing, sexual and racist language exactly as it is. Players who want a clean translation install Enma World's, right below it.
