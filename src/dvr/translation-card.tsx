@@ -167,7 +167,7 @@ export function TranslationView({ view, busy, actions, advancedOpen = false }: {
         : [t("dvr.translation.lines", { count: source.lines[0] ?? 0 }), sizeText(source.size), day(source.modified)].filter(Boolean).join(" · ")
     : null
   return (
-    <section aria-labelledby="dvr-translation-title" className="mt-3 w-full max-w-[560px] overflow-hidden rounded-2xl border border-white/[0.09] bg-[#0d0b11]/95 shadow-[0_18px_40px_-24px_rgb(0_0_0/0.9)] backdrop-blur-md">
+    <section aria-labelledby="dvr-translation-title" className="w-full overflow-hidden rounded-2xl border border-white/[0.09] bg-[#0d0b11]/95 shadow-[0_18px_40px_-24px_rgb(0_0_0/0.9)] backdrop-blur-md">
       <div className="h-[3px] bg-[var(--dvr-accent)]" />
       <header className="flex items-start gap-3.5 border-b border-white/[0.06] px-5 pb-4 pt-4">
         <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-xl bg-white/[0.05] font-display text-[22px] font-extrabold leading-none text-[var(--dvr-accent-text)] ring-1 ring-white/[0.08]">ع</span>

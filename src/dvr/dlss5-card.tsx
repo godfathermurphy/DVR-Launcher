@@ -122,7 +122,7 @@ export function Dlss5View({ p, view, game, saving, change }: { p: Project; view:
   const offered = SCALE_CHOICES.filter((choice) => !scale || scale.choices.includes(choice))
   const needs = neuralNeeds(view, upscaler ? upscaler.value : null)
   return (
-    <section className="mt-3 w-full max-w-[560px] overflow-hidden rounded-2xl border border-[rgb(118_185_0/0.28)] bg-[#0c0d0f] shadow-[0_18px_40px_-24px_rgb(0_0_0/0.9)]">
+    <section className="w-full overflow-hidden rounded-2xl border border-[rgb(118_185_0/0.28)] bg-[#0c0d0f] shadow-[0_18px_40px_-24px_rgb(0_0_0/0.9)]">
       <div className="h-[3px] bg-[#76b900]" />
       <div className="flex flex-col gap-2.5 border-b border-white/[0.06] bg-[linear-gradient(180deg,#17181b,#0c0d0f)] px-5 pb-4 pt-4">
         <img src="/brands/dlss5.png" alt={t("dvr.dlss5.title")} draggable={false} className="h-[46px] w-auto self-start object-contain" />

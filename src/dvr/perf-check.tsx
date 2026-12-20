@@ -91,7 +91,7 @@ function FallNote({ s }: { s: PerfSession }) {
   return <p className="mt-1.5 text-[12.5px] leading-relaxed text-fg-2">{t("dvr.perf.fall", { time: duration(s.fall.into), before: fps(s.fall.before), after: fps(s.fall.after) })}</p>
 }
 
-const card = "mt-3 w-[min(420px,100%)] rounded-[14px] border p-4"
+const card = "w-full rounded-[14px] border p-4"
 
 async function frameFix(repo: string, at: number, kind: FrameCauseKind, undo: boolean) {
   try {
@@ -342,7 +342,7 @@ export function PerfCard({ p }: { p: Project }) {
   const line = lastLine(t, last)
   return (
     <>
-      <div className="mt-3 flex w-[min(420px,100%)] items-start gap-2.5 text-[12.5px] leading-relaxed text-fg-2">
+      <div className="flex w-full items-start gap-2.5 text-[12.5px] leading-relaxed text-fg-2">
         <Activity className="mt-0.5 size-4 shrink-0 text-fg-3" />
         <div className="min-w-0">
           <span>{line}</span> {historyButton}

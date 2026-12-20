@@ -208,7 +208,7 @@ export function LivePanel({ p }: { p: Project }) {
     </div>
   )
   return (
-    <div className="mt-5 w-full max-w-[560px] rounded-2xl border border-white/[0.09] bg-black/40 p-4 backdrop-blur" role="status" aria-live="off">
+    <div className="w-full rounded-2xl border border-white/[0.09] bg-black/40 p-4 backdrop-blur" role="status" aria-live="off">
       <div className="mb-3 flex items-center justify-between gap-3">
         <span className="inline-flex items-center gap-2 text-[12.5px] font-semibold text-fg"><span className="size-2 animate-pulse rounded-full bg-[#35d49a]" />{t("dvr.live.title")}</span>
         {live.making ? <span className="text-[11.5px] text-fg-3">{t("dvr.live.making", { count: live.making })}</span> : null}
