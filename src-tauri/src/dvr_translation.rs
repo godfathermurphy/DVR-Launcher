@@ -20,7 +20,7 @@ pub(crate) const LEVELS: [&str; 3] = ["18plus", "medium", "clean"];
 pub(crate) const LINE_MIN: u32 = 20;
 pub(crate) const LINE_MAX: u32 = 60;
 pub(crate) const LINE_DEFAULT: u32 = 34;
-pub(crate) const DEFAULT_INI: &str = "enabled=1\r\nlevel=18plus\r\nsubtitles=1\r\nalign=1\r\nlabels=1\r\nfont=1\r\nfont_probe=1\r\nsubtitle_line_em=34\r\nlog_movies=0\r\n";
+pub(crate) const DEFAULT_INI: &str = "enabled=1\r\nlevel=18plus\r\nsubtitles=1\r\nalign=0\r\nlabels=1\r\nfont=1\r\nfont_probe=1\r\nsubtitle_line_em=34\r\nlog_movies=0\r\n";
 const FLAGS: [&str; 7] = [
     "enabled",
     "subtitles",
@@ -177,7 +177,7 @@ impl Default for Settings {
             enabled: true,
             level: LEVELS[0],
             subtitles: true,
-            align: true,
+            align: false,
             labels: true,
             font: true,
             font_probe: true,
@@ -839,7 +839,7 @@ mod tests {
         assert!(!s.enabled);
         assert_eq!(s.level, "clean");
         assert!(!s.subtitles);
-        assert!(s.align);
+        assert!(!s.align);
         assert!(!s.font_probe);
         assert!(s.log_movies);
         assert_eq!(s.subtitle_line_em, 40.0);
@@ -873,9 +873,9 @@ mod tests {
             with_value("; level=clean\r\n", "level", "medium"),
             "; level=clean\r\nlevel=medium\r\n"
         );
-        let all = with_value(DEFAULT_INI, "align", "0");
+        let all = with_value(DEFAULT_INI, "align", "1");
         assert_eq!(all.lines().count(), DEFAULT_INI.lines().count());
-        assert!(!parse(&all).align);
+        assert!(parse(&all).align);
     }
 
     #[test]
