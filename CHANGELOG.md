@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.23
+
+### Fixes
+- A game folder left in Launch options no longer stops the port. VODKA 0.8.1 takes only the game's program after `run`, so a second path made it end at once with exit code 2. DVR already gives the port the game, so it now leaves such a path out and says so in the log.
+- My PC reads the processor, memory, Windows version, screen, motherboard, drives and graphics driver straight from Windows. On many PCs the old reading through a PowerShell script was blocked or too slow, and everything but the graphics card showed as not read yet, which also left Best settings guessing. The script now only fills in what Windows itself does not say.
+- VODKA and Tequila keep their own core placement on the first start after an update, so the game's threads stay on the faster cores. They already build pipelines on every core during the menu hold; other larp builds still get every core for that first build.
+- NVIDIA's DLSS and Streamline files and Microsoft's runtime installers are checked with Windows' own signature check. The old check ran through PowerShell, so on PCs where it was blocked the files were refused and the game fell back to FSR.
+- Two switches the port does not read, FSR auto exposure and smooth shader loading, are no longer passed to VODKA. They changed the port's warm-up identity for nothing.
+- VODKA's render threads setting offers what VODKA accepts (Auto, 5 to 8), and an older value outside that is brought into range.
+- Arabic pack `arabic-2`: distance units such as «قدم» no longer lose a letter next to a three-digit number, and «ليونيدا» stays joined on the map.
+
 ## 0.1.22
 
 ### Fixes

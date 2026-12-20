@@ -637,6 +637,359 @@ pub(super) fn physical_memory() -> Option<(u64, u64)> {
     ))
 }
 
+pub(super) fn hardware_report(cards: &[String]) -> serde_json::Value {
+    use serde_json::{json, Value};
+    let cpu_key = r"HARDWARE\DESCRIPTION\System\CentralProcessor\0";
+    let os_key = r"SOFTWARE\Microsoft\Windows NT\CurrentVersion";
+    let bios_key = r"HARDWARE\DESCRIPTION\System\BIOS";
+    let text = |key: &str, value: &str| {
+        registry_string(true, key, Some(value))
+            .map(|s| s.trim().to_owned())
+            .filter(|s| !s.is_empty())
+    };
+    let build = text(os_key, "CurrentBuildNumber").or_else(|| text(os_key, "CurrentBuild"));
+    let version = build.as_ref().map(|build| {
+        format!(
+            "{}.{}.{build}",
+            registry_dword(true, os_key, "CurrentMajorVersionNumber").unwrap_or(10),
+            registry_dword(true, os_key, "CurrentMinorVersionNumber").unwrap_or(0)
+        )
+    });
+    let firmware = crate::system::smbios(&firmware_table());
+    let board = match (
+        text(bios_key, "BaseBoardManufacturer"),
+        text(bios_key, "BaseBoardProduct"),
+    ) {
+        (None, None) => firmware["board"].clone(),
+        (maker, product) => Value::from(
+            format!(
+                "{} {}",
+                maker.unwrap_or_default(),
+                product.unwrap_or_default()
+            )
+            .trim(),
+        ),
+    };
+    let (physical, logical) = processor_counts();
+    let logical = logical.or_else(|| {
+        std::thread::available_parallelism()
+            .ok()
+            .and_then(|n| u32::try_from(n.get()).ok())
+    });
+    let (ram, installed) = memory_bytes();
+    let present =
+        |name: &str| cards.is_empty() || cards.iter().any(|c| c.eq_ignore_ascii_case(name));
+    let adapters: Vec<_> = display_adapters()
+        .into_iter()
+        .filter(|(name, _, _)| present(name))
+        .collect();
+    let names: Vec<String> = if cards.is_empty() {
+        adapters.iter().map(|(name, _, _)| name.clone()).collect()
+    } else {
+        cards.to_vec()
+    };
+    json!({
+        "gpus": names,
+        "adapters": adapters
+            .iter()
+            .filter_map(|(desc, _, bytes)| bytes.map(|b| json!({ "desc": desc, "bytes": b as f64 })))
+            .collect::<Vec<_>>(),
+        "drivers": adapters
+            .iter()
+            .filter_map(|(name, version, _)| version.as_ref().map(|v| json!({ "name": name, "version": v })))
+            .collect::<Vec<_>>(),
+        "ram": ram,
+        "installed": installed,
+        "cpu": text(cpu_key, "ProcessorNameString"),
+        "cpu_cores": logical,
+        "physical": physical.map_or_else(|| firmware["physical"].clone(), Value::from),
+        "mhz": registry_dword(true, cpu_key, "~MHz")
+            .filter(|mhz| *mhz > 0)
+            .map_or_else(|| firmware["mhz"].clone(), Value::from),
+        "build": build,
+        "version": version,
+        "mem": firmware["mem"].clone(),
+        "disks": disks(),
+        "screen": screen_mode().map_or(Value::Null, |(w, h, hz)| json!({ "w": w, "h": h, "hz": hz })),
+        "board": board,
+    })
+}
+
+fn registry_raw(key: &str, value: &str) -> Option<Vec<u8>> {
+    use windows_sys::Win32::System::Registry::{RegGetValueW, HKEY_LOCAL_MACHINE, RRF_RT_ANY};
+    let wide = |s: &str| s.encode_utf16().chain([0]).collect::<Vec<u16>>();
+    let (subkey, name) = (wide(key), wide(value));
+    let mut buffer = vec![0u8; 64];
+    let mut bytes = buffer.len() as u32;
+    let read = unsafe {
+        RegGetValueW(
+            HKEY_LOCAL_MACHINE,
+            subkey.as_ptr(),
+            name.as_ptr(),
+            RRF_RT_ANY,
+            std::ptr::null_mut(),
+            buffer.as_mut_ptr().cast(),
+            &mut bytes,
+        )
+    };
+    (read == 0).then(|| {
+        buffer.truncate((bytes as usize).min(64));
+        buffer
+    })
+}
+
+fn display_adapters() -> Vec<(String, Option<String>, Option<u64>)> {
+    let class = r"SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}";
+    (0..32)
+        .filter_map(|n| {
+            let key = format!(r"{class}\{n:04}");
+            let desc = registry_string(true, &key, Some("DriverDesc"))?
+                .trim()
+                .to_owned();
+            if desc.is_empty() {
+                return None;
+            }
+            let version = registry_string(true, &key, Some("DriverVersion"))
+                .map(|v| v.trim().to_owned())
+                .filter(|v| !v.is_empty());
+            let bytes = registry_raw(&key, "HardwareInformation.qwMemorySize")
+                .and_then(|raw| crate::system::registry_number(&raw))
+                .or_else(|| {
+                    registry_raw(&key, "HardwareInformation.MemorySize")
+                        .and_then(|raw| crate::system::registry_number(&raw))
+                });
+            Some((desc, version, bytes))
+        })
+        .collect()
+}
+
+fn firmware_table() -> Vec<u8> {
+    use windows_sys::Win32::System::SystemInformation::{GetSystemFirmwareTable, RSMB};
+    let size = unsafe { GetSystemFirmwareTable(RSMB, 0, std::ptr::null_mut(), 0) };
+    if size == 0 {
+        return Vec::new();
+    }
+    let mut buffer = vec![0u8; size as usize];
+    let got = unsafe { GetSystemFirmwareTable(RSMB, 0, buffer.as_mut_ptr(), size) };
+    buffer.truncate(if got <= size { got as usize } else { 0 });
+    buffer
+}
+
+fn processor_counts() -> (Option<u32>, Option<u32>) {
+    use windows_sys::Win32::System::SystemInformation::{
+        GetLogicalProcessorInformationEx, RelationProcessorCore,
+    };
+    let mut len = 0u32;
+    unsafe {
+        GetLogicalProcessorInformationEx(RelationProcessorCore, std::ptr::null_mut(), &mut len)
+    };
+    if len == 0 {
+        return (None, None);
+    }
+    let mut buffer = vec![0u64; (len as usize).div_ceil(8)];
+    let ok = unsafe {
+        GetLogicalProcessorInformationEx(
+            RelationProcessorCore,
+            buffer.as_mut_ptr().cast(),
+            &mut len,
+        )
+    };
+    if ok == 0 {
+        return (None, None);
+    }
+    let bytes = unsafe {
+        std::slice::from_raw_parts(
+            buffer.as_ptr().cast::<u8>(),
+            (len as usize).min(buffer.len() * 8),
+        )
+    };
+    crate::system::core_counts(bytes)
+}
+
+fn memory_bytes() -> (Option<f64>, Option<f64>) {
+    use windows_sys::Win32::System::SystemInformation::{
+        GetPhysicallyInstalledSystemMemory, GlobalMemoryStatusEx, MEMORYSTATUSEX,
+    };
+    let mut kb = 0u64;
+    let installed = (unsafe { GetPhysicallyInstalledSystemMemory(&mut kb) } != 0 && kb > 0)
+        .then_some(kb as f64 * 1024.0);
+    let mut status: MEMORYSTATUSEX = unsafe { std::mem::zeroed() };
+    status.dwLength = std::mem::size_of::<MEMORYSTATUSEX>() as u32;
+    let total = (unsafe { GlobalMemoryStatusEx(&mut status) } != 0 && status.ullTotalPhys > 0)
+        .then_some(status.ullTotalPhys as f64);
+    (total, installed)
+}
+
+fn screen_mode() -> Option<(u32, u32, u32)> {
+    use windows_sys::Win32::Graphics::Gdi::{
+        EnumDisplaySettingsW, DEVMODEW, ENUM_CURRENT_SETTINGS,
+    };
+    let mode = unsafe {
+        let mut mode: DEVMODEW = std::mem::zeroed();
+        mode.dmSize = std::mem::size_of::<DEVMODEW>() as u16;
+        (EnumDisplaySettingsW(std::ptr::null(), ENUM_CURRENT_SETTINGS, &mut mode) != 0)
+            .then_some(mode)
+    }?;
+    let (width, height) = (mode.dmPelsWidth, mode.dmPelsHeight);
+    (width > 0 && height > 0).then_some((width, height, mode.dmDisplayFrequency))
+}
+
+fn disks() -> Vec<serde_json::Value> {
+    use windows_sys::Win32::Foundation::{CloseHandle, INVALID_HANDLE_VALUE};
+    use windows_sys::Win32::Storage::FileSystem::{
+        CreateFileW, FILE_SHARE_READ, FILE_SHARE_WRITE, OPEN_EXISTING,
+    };
+    use windows_sys::Win32::System::IO::DeviceIoControl;
+    const QUERY_PROPERTY: u32 = 0x002D_1400;
+    const DEVICE: u32 = 0;
+    const SEEK_PENALTY: u32 = 7;
+    let mut found = Vec::new();
+    for number in 0..32 {
+        let path: Vec<u16> = format!(r"\\.\PhysicalDrive{number}")
+            .encode_utf16()
+            .chain([0])
+            .collect();
+        let handle = unsafe {
+            CreateFileW(
+                path.as_ptr(),
+                0,
+                FILE_SHARE_READ | FILE_SHARE_WRITE,
+                std::ptr::null(),
+                OPEN_EXISTING,
+                0,
+                std::ptr::null_mut(),
+            )
+        };
+        if handle == INVALID_HANDLE_VALUE || handle.is_null() {
+            continue;
+        }
+        let query = |property: u32, out: &mut [u8]| -> Option<usize> {
+            let mut input = [0u8; 12];
+            input[..4].copy_from_slice(&property.to_le_bytes());
+            let mut returned = 0u32;
+            let ok = unsafe {
+                DeviceIoControl(
+                    handle,
+                    QUERY_PROPERTY,
+                    input.as_ptr().cast(),
+                    input.len() as u32,
+                    out.as_mut_ptr().cast(),
+                    out.len() as u32,
+                    &mut returned,
+                    std::ptr::null_mut(),
+                )
+            };
+            (ok != 0).then_some((returned as usize).min(out.len()))
+        };
+        let mut device = vec![0u8; 1024];
+        let described = query(DEVICE, &mut device);
+        let mut seek = [0u8; 12];
+        let penalty = query(SEEK_PENALTY, &mut seek)
+            .filter(|n| *n >= 9)
+            .map(|_| seek[8] != 0);
+        unsafe { CloseHandle(handle) };
+        if let Some(disk) =
+            described.and_then(|len| crate::system::disk_from_descriptor(&device[..len], penalty))
+        {
+            found.push(disk);
+        }
+    }
+    found
+}
+
+pub(super) fn file_signer(path: &Path) -> Result<String, String> {
+    use std::os::windows::ffi::OsStrExt;
+    use windows_sys::Win32::Foundation::INVALID_HANDLE_VALUE;
+    use windows_sys::Win32::Security::WinTrust::{
+        WinVerifyTrust, WINTRUST_ACTION_GENERIC_VERIFY_V2, WINTRUST_DATA, WINTRUST_DATA_0,
+        WINTRUST_FILE_INFO, WTD_CACHE_ONLY_URL_RETRIEVAL, WTD_CHOICE_FILE, WTD_REVOKE_NONE,
+        WTD_STATEACTION_CLOSE, WTD_STATEACTION_VERIFY, WTD_UI_NONE,
+    };
+    let wide: Vec<u16> = path.as_os_str().encode_wide().chain([0]).collect();
+    let mut file = WINTRUST_FILE_INFO {
+        cbStruct: std::mem::size_of::<WINTRUST_FILE_INFO>() as u32,
+        pcwszFilePath: wide.as_ptr(),
+        hFile: std::ptr::null_mut(),
+        pgKnownSubject: std::ptr::null_mut(),
+    };
+    let mut data: WINTRUST_DATA = unsafe { std::mem::zeroed() };
+    data.cbStruct = std::mem::size_of::<WINTRUST_DATA>() as u32;
+    data.dwUIChoice = WTD_UI_NONE;
+    data.fdwRevocationChecks = WTD_REVOKE_NONE;
+    data.dwUnionChoice = WTD_CHOICE_FILE;
+    data.Anonymous = WINTRUST_DATA_0 { pFile: &mut file };
+    data.dwStateAction = WTD_STATEACTION_VERIFY;
+    data.dwProvFlags = WTD_CACHE_ONLY_URL_RETRIEVAL;
+    let mut action = WINTRUST_ACTION_GENERIC_VERIFY_V2;
+    let status = unsafe {
+        WinVerifyTrust(
+            INVALID_HANDLE_VALUE,
+            &mut action,
+            (&mut data as *mut WINTRUST_DATA).cast(),
+        )
+    };
+    let name = if status == 0 {
+        unsafe { signer_name(data.hWVTStateData) }
+    } else {
+        None
+    };
+    data.dwStateAction = WTD_STATEACTION_CLOSE;
+    unsafe {
+        WinVerifyTrust(
+            INVALID_HANDLE_VALUE,
+            &mut action,
+            (&mut data as *mut WINTRUST_DATA).cast(),
+        )
+    };
+    match (status, name) {
+        (0, Some(name)) => Ok(name),
+        (0, None) => Err("UnknownError".into()),
+        (code, _) => Err(trust_status(code as u32).into()),
+    }
+}
+
+unsafe fn signer_name(state: windows_sys::Win32::Foundation::HANDLE) -> Option<String> {
+    use windows_sys::Win32::Security::Cryptography::{
+        CertGetNameStringW, CERT_NAME_SIMPLE_DISPLAY_TYPE,
+    };
+    use windows_sys::Win32::Security::WinTrust::{
+        WTHelperGetProvSignerFromChain, WTHelperProvDataFromStateData,
+    };
+    let data = WTHelperProvDataFromStateData(state);
+    if data.is_null() {
+        return None;
+    }
+    let signer = WTHelperGetProvSignerFromChain(data, 0, 0, 0);
+    if signer.is_null() || (*signer).csCertChain == 0 || (*signer).pasCertChain.is_null() {
+        return None;
+    }
+    let cert = (*(*signer).pasCertChain).pCert;
+    if cert.is_null() {
+        return None;
+    }
+    let mut name = [0u16; 256];
+    let n = CertGetNameStringW(
+        cert,
+        CERT_NAME_SIMPLE_DISPLAY_TYPE,
+        0,
+        std::ptr::null(),
+        name.as_mut_ptr(),
+        name.len() as u32,
+    ) as usize;
+    (n > 1).then(|| String::from_utf16_lossy(&name[..n - 1]))
+}
+
+fn trust_status(code: u32) -> &'static str {
+    match code {
+        0x800B_0100 => "NotSigned",
+        0x8009_6010 | 0x8009_6019 => "HashMismatch",
+        0x800B_0109 | 0x800B_0111 | 0x800B_010F => "NotTrusted",
+        0x800B_0101 => "Expired",
+        0x800B_010C => "Revoked",
+        _ => "UnknownError",
+    }
+}
+
 pub(super) fn primary_screen() -> Option<(u32, u32)> {
     use windows_sys::Win32::Graphics::Gdi::{
         EnumDisplaySettingsW, DEVMODEW, ENUM_CURRENT_SETTINGS,
@@ -1588,6 +1941,18 @@ pub(super) fn prefer_high_performance_gpu(exe: &Path) -> Result<bool, String> {
 #[cfg(test)]
 mod tests {
     use super::command_line;
+
+    #[test]
+    fn an_unsigned_program_is_not_validly_signed() {
+        let me = std::env::current_exe().unwrap();
+        assert_eq!(super::file_signer(&me), Err("NotSigned".to_string()));
+        assert!(super::file_signer(std::path::Path::new(r"C:\no\such\file.dll")).is_err());
+        if let Some(sample) = std::env::var_os("DVR_SIGNED_SAMPLE") {
+            for path in std::env::split_paths(&sample) {
+                println!("{} -> {:?}", path.display(), super::file_signer(&path));
+            }
+        }
+    }
 
     #[test]
     fn a_command_line_quotes_what_windows_would_split() {

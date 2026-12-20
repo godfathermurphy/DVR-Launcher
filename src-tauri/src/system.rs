@@ -286,6 +286,285 @@ pub(crate) fn parse_hardware(v: &serde_json::Value) -> Hardware {
     }
 }
 
+#[cfg_attr(not(windows), allow(dead_code))]
+pub(crate) fn registry_number(raw: &[u8]) -> Option<u64> {
+    let value = match raw.len() {
+        8.. => u64::from_le_bytes(raw[..8].try_into().ok()?),
+        4..=7 => u64::from(u32::from_le_bytes(raw[..4].try_into().ok()?)),
+        _ => return None,
+    };
+    (value > 0).then_some(value)
+}
+
+#[cfg_attr(not(windows), allow(dead_code))]
+pub(crate) fn core_counts(raw: &[u8]) -> (Option<u32>, Option<u32>) {
+    let word = |at: usize| {
+        raw.get(at..at + 2)
+            .map(|b| u16::from_le_bytes([b[0], b[1]]))
+    };
+    let dword = |at: usize| {
+        raw.get(at..at + 4)
+            .map(|b| u32::from_le_bytes([b[0], b[1], b[2], b[3]]))
+    };
+    let (mut physical, mut logical, mut at) = (0u32, 0u32, 0usize);
+    while let (Some(kind), Some(size)) = (dword(at), dword(at + 4)) {
+        let size = size as usize;
+        if size < 8 || at + size > raw.len() {
+            break;
+        }
+        if kind == 0 {
+            physical += 1;
+            let groups = word(at + 30).unwrap_or(0) as usize;
+            let width = std::mem::size_of::<usize>();
+            for group in 0..groups {
+                let mask = at + 32 + group * (width + 8);
+                if mask + width <= at + size {
+                    let bits = raw[mask..mask + width]
+                        .iter()
+                        .rev()
+                        .fold(0u64, |all, byte| (all << 8) | u64::from(*byte));
+                    logical += bits.count_ones();
+                }
+            }
+        }
+        at += size;
+    }
+    (
+        (physical > 0).then_some(physical),
+        (logical > 0).then_some(logical),
+    )
+}
+
+#[cfg_attr(not(windows), allow(dead_code))]
+pub(crate) fn smbios(raw: &[u8]) -> serde_json::Value {
+    use serde_json::{json, Value};
+    let Some(declared) = raw
+        .get(4..8)
+        .map(|b| u32::from_le_bytes([b[0], b[1], b[2], b[3]]))
+    else {
+        return Value::Null;
+    };
+    let table = &raw[8..(8 + declared as usize).min(raw.len())];
+    let (mut mem, mut board, mut cores, mut mhz) = (Vec::new(), Value::Null, 0u32, None);
+    let mut at = 0usize;
+    while at + 4 <= table.len() {
+        let (kind, len) = (table[at], table[at + 1] as usize);
+        if len < 4 || at + len > table.len() {
+            break;
+        }
+        let formatted = &table[at..at + len];
+        let mut pos = at + len;
+        let mut strings: Vec<String> = Vec::new();
+        loop {
+            let Some(n) = table
+                .get(pos..)
+                .and_then(|rest| rest.iter().position(|&b| b == 0))
+            else {
+                pos = table.len();
+                break;
+            };
+            if n == 0 {
+                pos += if strings.is_empty() { 2 } else { 1 };
+                break;
+            }
+            strings.push(
+                String::from_utf8_lossy(&table[pos..pos + n])
+                    .trim()
+                    .to_owned(),
+            );
+            pos += n + 1;
+        }
+        let byte = |o: usize| formatted.get(o).copied();
+        let word = |o: usize| {
+            formatted
+                .get(o..o + 2)
+                .map(|b| u16::from_le_bytes([b[0], b[1]]))
+        };
+        let dword = |o: usize| {
+            formatted
+                .get(o..o + 4)
+                .map(|b| u32::from_le_bytes([b[0], b[1], b[2], b[3]]))
+        };
+        let text = |o: usize| {
+            byte(o)
+                .filter(|i| *i > 0)
+                .and_then(|i| strings.get(i as usize - 1))
+                .filter(|s| !s.is_empty())
+                .cloned()
+        };
+        match kind {
+            2 => {
+                let name = format!(
+                    "{} {}",
+                    text(4).unwrap_or_default(),
+                    text(5).unwrap_or_default()
+                );
+                if !name.trim().is_empty() {
+                    board = Value::from(name.trim());
+                }
+            }
+            4 => {
+                let count = match byte(0x23) {
+                    Some(0xFF) => word(0x2A).map(u32::from),
+                    other => other.map(u32::from),
+                };
+                cores += count.unwrap_or(0);
+                if let Some(speed) = word(0x14).filter(|s| *s > 0) {
+                    mhz = Some(mhz.map_or(u32::from(speed), |m: u32| m.max(u32::from(speed))));
+                }
+            }
+            17 if word(0x0C).is_some_and(|size| size != 0) => {
+                let speed = match word(0x15) {
+                    Some(0xFFFF) => dword(0x54),
+                    other => other.map(u32::from),
+                };
+                let clock = match word(0x20) {
+                    Some(0xFFFF) => dword(0x58),
+                    other => other.map(u32::from),
+                };
+                mem.push(json!({
+                    "maker": text(0x17).unwrap_or_default(),
+                    "part": text(0x1A).unwrap_or_default(),
+                    "speed": speed.unwrap_or(0),
+                    "clock": clock.unwrap_or(0),
+                    "kind": byte(0x12).unwrap_or(0),
+                    "slot": text(0x10).unwrap_or_default(),
+                }));
+            }
+            127 => break,
+            _ => {}
+        }
+        at = pos;
+    }
+    json!({
+        "mem": mem,
+        "board": board,
+        "physical": (cores > 0).then_some(cores),
+        "mhz": mhz,
+    })
+}
+
+#[cfg_attr(not(windows), allow(dead_code))]
+fn bus_name(code: u32) -> &'static str {
+    match code {
+        1 => "SCSI",
+        2 => "ATAPI",
+        3 => "ATA",
+        4 => "1394",
+        5 => "SSA",
+        6 => "Fibre Channel",
+        7 => "USB",
+        8 => "RAID",
+        9 => "iSCSI",
+        10 => "SAS",
+        11 => "SATA",
+        12 => "SD",
+        13 => "MMC",
+        14 => "Virtual",
+        15 => "File Backed Virtual",
+        16 => "Storage Spaces",
+        17 => "NVMe",
+        18 => "SCM",
+        19 => "UFS",
+        _ => "Unknown",
+    }
+}
+
+#[cfg_attr(not(windows), allow(dead_code))]
+pub(crate) fn disk_from_descriptor(
+    raw: &[u8],
+    seek_penalty: Option<bool>,
+) -> Option<serde_json::Value> {
+    let dword = |at: usize| {
+        raw.get(at..at + 4)
+            .map(|b| u32::from_le_bytes([b[0], b[1], b[2], b[3]]))
+    };
+    let text = |at: usize| {
+        let offset = dword(at).filter(|o| *o > 0)? as usize;
+        let rest = raw.get(offset..)?;
+        let end = rest.iter().position(|&b| b == 0).unwrap_or(rest.len());
+        let value = String::from_utf8_lossy(&rest[..end]).trim().to_owned();
+        (!value.is_empty()).then_some(value)
+    };
+    let product = text(16)?;
+    let vendor = text(12).filter(|v| {
+        !["ATA", "NVME"].contains(&v.to_ascii_uppercase().as_str())
+            && !product
+                .to_ascii_uppercase()
+                .starts_with(&v.to_ascii_uppercase())
+    });
+    let name = match vendor {
+        Some(vendor) => format!("{vendor} {product}"),
+        None => product,
+    };
+    let media = match seek_penalty {
+        Some(false) => "SSD",
+        Some(true) => "HDD",
+        None => "Unspecified",
+    };
+    Some(serde_json::json!({
+        "name": name,
+        "media": media,
+        "bus": bus_name(dword(28).unwrap_or(0)),
+        "size": serde_json::Value::Null,
+    }))
+}
+
+#[cfg_attr(not(windows), allow(dead_code))]
+const REPORT_KEYS: [&str; 13] = [
+    "gpus",
+    "drivers",
+    "ram",
+    "cpu",
+    "cpu_cores",
+    "build",
+    "version",
+    "mem",
+    "physical",
+    "mhz",
+    "disks",
+    "screen",
+    "board",
+];
+
+#[cfg_attr(not(windows), allow(dead_code))]
+fn empty(value: &serde_json::Value) -> bool {
+    match value {
+        serde_json::Value::Null => true,
+        serde_json::Value::String(s) => s.trim().is_empty(),
+        serde_json::Value::Array(items) => items.is_empty(),
+        serde_json::Value::Object(map) => map.is_empty(),
+        serde_json::Value::Number(n) => n.as_f64().is_none_or(|n| n <= 0.0),
+        serde_json::Value::Bool(_) => false,
+    }
+}
+
+#[cfg_attr(not(windows), allow(dead_code))]
+pub(crate) fn report_gaps(report: &serde_json::Value) -> Vec<&'static str> {
+    REPORT_KEYS
+        .iter()
+        .copied()
+        .filter(|key| empty(&report[*key]))
+        .collect()
+}
+
+#[cfg_attr(not(windows), allow(dead_code))]
+pub(crate) fn fill_gaps(
+    mut report: serde_json::Value,
+    other: Option<serde_json::Value>,
+) -> serde_json::Value {
+    let (Some(map), Some(serde_json::Value::Object(other))) = (report.as_object_mut(), other)
+    else {
+        return report;
+    };
+    for (key, value) in other {
+        if map.get(&key).is_none_or(empty) && !empty(&value) {
+            map.insert(key, value);
+        }
+    }
+    report
+}
+
 impl SystemInfo {
     pub(crate) fn driver_of(&self, name: &str) -> Option<String> {
         self.drivers
@@ -565,12 +844,13 @@ pub(crate) fn main_gpu(gpus: &[Gpu]) -> Option<&Gpu> {
 }
 
 pub(crate) fn detect() -> SystemInfo {
-    let mut info = std::panic::catch_unwind(detect_inner).unwrap_or_default();
     let found: Vec<(String, u32, u64)> = std::panic::catch_unwind(crate::platform::cards)
         .unwrap_or_default()
         .into_iter()
         .map(|card| (card.name, card.vendor_id, card.memory))
         .collect();
+    let names: Vec<String> = found.iter().map(|card| card.0.clone()).collect();
+    let mut info = std::panic::catch_unwind(|| detect_inner(&names)).unwrap_or_default();
     merge_cards(&mut info.gpus, &found);
     sort_main_first(&mut info.gpus);
     if let Some(charge) = crate::platform::commit_charge() {
@@ -600,12 +880,12 @@ pub(crate) fn windows_build(version: &str) -> Option<u32> {
 }
 
 #[cfg(windows)]
-fn detect_inner() -> SystemInfo {
-    windows::detect()
+fn detect_inner(cards: &[String]) -> SystemInfo {
+    windows::detect(cards)
 }
 
 #[cfg(target_os = "macos")]
-fn detect_inner() -> SystemInfo {
+fn detect_inner(_cards: &[String]) -> SystemInfo {
     macos::detect()
 }
 
@@ -619,7 +899,7 @@ fn unified_budget(ram_gb: Option<f64>) -> Option<f64> {
 }
 
 #[cfg(all(not(windows), not(target_os = "macos")))]
-fn detect_inner() -> SystemInfo {
+fn detect_inner(_cards: &[String]) -> SystemInfo {
     let ram_gb = std::fs::read_to_string("/proc/meminfo")
         .ok()
         .and_then(|text| meminfo_bytes(&text))
@@ -771,9 +1051,20 @@ fn meminfo_bytes(text: &str) -> Option<f64> {
 }
 
 #[cfg_attr(not(windows), allow(dead_code))]
+fn report_value(json: &str) -> Option<serde_json::Value> {
+    serde_json::from_str(json.trim().trim_start_matches('\u{feff}')).ok()
+}
+
+#[cfg(test)]
 fn parse_report(json: &str) -> Option<SystemInfo> {
-    let v: serde_json::Value =
-        serde_json::from_str(json.trim().trim_start_matches('\u{feff}')).ok()?;
+    parse_value(&report_value(json)?)
+}
+
+#[cfg_attr(not(windows), allow(dead_code))]
+fn parse_value(v: &serde_json::Value) -> Option<SystemInfo> {
+    if !v.is_object() {
+        return None;
+    }
     let list = |v: &serde_json::Value| -> Vec<serde_json::Value> {
         match v {
             serde_json::Value::Array(items) => items.clone(),
@@ -830,7 +1121,7 @@ fn parse_report(json: &str) -> Option<SystemInfo> {
             .filter(|s| !s.is_empty())
             .map(str::to_owned),
         graphics: None,
-        hardware: parse_hardware(&v),
+        hardware: parse_hardware(v),
     })
 }
 
@@ -878,8 +1169,15 @@ $board = ("{0} {1}" -f $bb.Manufacturer, $bb.Product).Trim()
 
     const TIMEOUT: Duration = Duration::from_secs(14);
 
-    pub(super) fn detect() -> SystemInfo {
-        run().and_then(|out| parse_report(&out)).unwrap_or_default()
+    pub(super) fn detect(cards: &[String]) -> SystemInfo {
+        let native = std::panic::catch_unwind(|| crate::platform::hardware_report(cards))
+            .unwrap_or_default();
+        let report = if report_gaps(&native).is_empty() {
+            native
+        } else {
+            fill_gaps(native, run().and_then(|out| report_value(&out)))
+        };
+        parse_value(&report).unwrap_or_default()
     }
 
     pub(crate) fn powershell() -> std::path::PathBuf {
@@ -1436,6 +1734,142 @@ mod tests {
             serde_json::to_string(&info).unwrap(),
             r#"{"gpus":[{"name":"X","vendor":"NVIDIA","vram_gb":null}],"ram_gb":16.0,"cpu":"Y","cpu_cores":8,"translated":false,"commit_limit_gb":null,"commit_used_gb":null,"os_version":null,"graphics":{"mesh_shaders":true,"upload_heaps":null,"shader_model":"6.6","windows_build":22631},"hardware":{"memory":null,"cpu_physical":null,"cpu_mhz":null,"disks":[],"screen":null,"board":null}}"#
         );
+    }
+
+    fn smbios_table() -> Vec<u8> {
+        let mut table: Vec<u8> = Vec::new();
+        table.extend([2, 8, 1, 0, 1, 2, 0, 0]);
+        table.extend(b"ASUSTeK COMPUTER INC.\0PRIME Z690-P D4\0\0");
+        let mut stick = vec![0u8; 0x28];
+        stick[0] = 17;
+        stick[1] = 0x28;
+        stick[0x0C..0x0E].copy_from_slice(&16384u16.to_le_bytes());
+        stick[0x10] = 1;
+        stick[0x11] = 2;
+        stick[0x12] = 26;
+        stick[0x15..0x17].copy_from_slice(&3200u16.to_le_bytes());
+        stick[0x17] = 3;
+        stick[0x1A] = 4;
+        stick[0x20..0x22].copy_from_slice(&2400u16.to_le_bytes());
+        table.extend(&stick);
+        table.extend(b"Controller0-ChannelA-DIMM1\0BANK 0\0Kingston\0KF3200C16D4/16GX\0\0");
+        let mut empty_slot = vec![0u8; 0x28];
+        empty_slot[0] = 17;
+        empty_slot[1] = 0x28;
+        table.extend(&empty_slot);
+        table.extend([0, 0]);
+        let mut cpu = vec![0u8; 0x30];
+        cpu[0] = 4;
+        cpu[1] = 0x30;
+        cpu[0x14..0x16].copy_from_slice(&4900u16.to_le_bytes());
+        cpu[0x23] = 12;
+        table.extend(&cpu);
+        table.extend([0, 0]);
+        table.extend([127, 4, 0, 0, 0, 0]);
+        let mut raw = vec![0, 3, 4, 0];
+        raw.extend((table.len() as u32).to_le_bytes());
+        raw.extend(table);
+        raw
+    }
+
+    #[test]
+    fn the_firmware_table_names_the_memory_the_board_and_the_cores() {
+        let report = smbios(&smbios_table());
+        let mem = report["mem"].as_array().unwrap();
+        assert_eq!(mem.len(), 1, "an empty slot is not a stick");
+        assert_eq!(mem[0]["maker"], "Kingston");
+        assert_eq!(mem[0]["part"], "KF3200C16D4/16GX");
+        assert_eq!(mem[0]["speed"], 3200);
+        assert_eq!(mem[0]["clock"], 2400);
+        assert_eq!(mem[0]["kind"], 26);
+        assert_eq!(mem[0]["slot"], "Controller0-ChannelA-DIMM1");
+        assert_eq!(report["board"], "ASUSTeK COMPUTER INC. PRIME Z690-P D4");
+        assert_eq!(report["physical"], 12);
+        assert_eq!(report["mhz"], 4900);
+        let hardware = parse_hardware(&serde_json::json!({ "mem": report["mem"] }));
+        let memory = hardware.memory.unwrap();
+        assert_eq!(memory.kind.as_deref(), Some("DDR4"));
+        assert_eq!(memory.configured_mhz, Some(2400));
+        assert_eq!(smbios(&[]), serde_json::Value::Null);
+        assert_eq!(
+            smbios(&[0, 3, 4, 0, 200, 0, 0, 0, 17, 2])["mem"],
+            serde_json::json!([])
+        );
+    }
+
+    #[test]
+    fn cores_and_threads_come_from_the_processor_list() {
+        let mut raw = Vec::new();
+        for (efficient, mask) in [(false, 0b11u64), (false, 0b1100), (true, 0b1_0000)] {
+            let mut entry = vec![0u8; 48];
+            entry[4..8].copy_from_slice(&48u32.to_le_bytes());
+            entry[9] = u8::from(!efficient);
+            entry[30..32].copy_from_slice(&1u16.to_le_bytes());
+            entry[32..40].copy_from_slice(&mask.to_le_bytes());
+            raw.extend(entry);
+        }
+        assert_eq!(core_counts(&raw), (Some(3), Some(5)));
+        assert_eq!(core_counts(&[]), (None, None));
+        assert_eq!(core_counts(&raw[..20]), (None, None));
+    }
+
+    #[test]
+    fn a_drive_is_named_and_sorted_from_its_descriptor() {
+        let mut raw = vec![0u8; 40];
+        raw[16..20].copy_from_slice(&40u32.to_le_bytes());
+        raw[28..32].copy_from_slice(&17u32.to_le_bytes());
+        raw.extend(b"Samsung SSD 980 PRO 1TB         \0");
+        let disk = disk_from_descriptor(&raw, Some(false)).unwrap();
+        assert_eq!(disk["name"], "Samsung SSD 980 PRO 1TB");
+        assert_eq!(disk["bus"], "NVMe");
+        assert_eq!(disk["media"], "SSD");
+        let mut sata = vec![0u8; 40];
+        sata[12..16].copy_from_slice(&40u32.to_le_bytes());
+        sata[16..20].copy_from_slice(&45u32.to_le_bytes());
+        sata[28..32].copy_from_slice(&11u32.to_le_bytes());
+        sata.extend(b"WDC\0\0WD10EZEX-08WN4A0\0");
+        let disk = disk_from_descriptor(&sata, Some(true)).unwrap();
+        assert_eq!(disk["name"], "WDC WD10EZEX-08WN4A0");
+        assert_eq!(disk["media"], "HDD");
+        let hardware = parse_hardware(
+            &serde_json::json!({ "disks": [disk_from_descriptor(&raw, Some(false)).unwrap(), disk] }),
+        );
+        let kinds: Vec<&str> = hardware.disks.iter().map(|d| d.kind.as_str()).collect();
+        assert_eq!(kinds, ["NVMe SSD", "HDD"]);
+        assert!(disk_from_descriptor(&[0u8; 40], None).is_none());
+    }
+
+    #[test]
+    fn the_script_only_fills_what_the_native_reading_missed() {
+        let native = serde_json::json!({ "cpu": "Intel(R) Core(TM) i7-12700KF", "ram": 34_359_738_368.0, "mem": [], "board": "" });
+        let gaps = report_gaps(&native);
+        assert!(!gaps.contains(&"cpu") && gaps.contains(&"mem") && gaps.contains(&"board"));
+        let script = serde_json::json!({ "cpu": "Other", "mem": [{ "kind": 26 }], "board": "MSI B660", "screen": null });
+        let merged = fill_gaps(native.clone(), Some(script));
+        assert_eq!(merged["cpu"], "Intel(R) Core(TM) i7-12700KF");
+        assert_eq!(merged["mem"][0]["kind"], 26);
+        assert_eq!(merged["board"], "MSI B660");
+        assert_eq!(fill_gaps(native.clone(), None), native);
+        assert_eq!(
+            registry_number(&8_589_934_592u64.to_le_bytes()),
+            Some(8_589_934_592)
+        );
+        assert_eq!(registry_number(&4096u32.to_le_bytes()), Some(4096));
+        assert_eq!(registry_number(&[1, 2]), None);
+        assert_eq!(registry_number(&[0; 8]), None);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn this_pc_is_read_without_the_script() {
+        let report = crate::platform::hardware_report(&[]);
+        println!("{report:#}");
+        for key in ["cpu", "cpu_cores", "ram", "build", "version"] {
+            assert!(!empty(&report[key]), "{key} missing: {report}");
+        }
+        let info = parse_value(&report).unwrap();
+        assert!(info.cpu_cores.unwrap() >= 1 && info.ram_gb.unwrap() >= 1.0);
+        assert!(windows_build(info.os_version.as_deref().unwrap()).is_some());
     }
 
     #[test]

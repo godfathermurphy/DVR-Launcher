@@ -8362,6 +8362,12 @@ fn profile_command(
         exe.display(),
         profile.id
     ));
+    for at in crate::launch_profile::stray_paths(&l.args) {
+        say(format!(
+            "Left {} out of the launch options: DVR already gives the port the game, and a second path stops it from starting.",
+            l.args[at]
+        ));
+    }
     profile_play_command(profile, l, exe, replacements, cache, data)
 }
 
@@ -9094,6 +9100,13 @@ fn pipelines_pending(cache: &Path, stamp: Option<&str>) -> bool {
             .trim()
             != stamp
     })
+}
+
+fn builds_on_every_core(exe: &Path) -> bool {
+    matches!(
+        crate::controls_preset::family_of(exe),
+        crate::controls_preset::Family::Vodka | crate::controls_preset::Family::Tequila
+    )
 }
 
 fn cores_while_building(c: &mut Command, building: bool) -> bool {
@@ -12829,7 +12842,8 @@ fn play(
     let build_stamp = larp_build
         .then(|| prepared_stamp(&exe, &l.game_dir))
         .flatten();
-    if cores_while_building(&mut c, pipelines_pending(&cache, build_stamp.as_deref())) {
+    let pending = pipelines_pending(&cache, build_stamp.as_deref());
+    if cores_while_building(&mut c, pending && !builds_on_every_core(&exe)) {
         job.lock().unwrap().log.push("This build's pipelines are not made yet: the port may make them on every processor (LARP_CORES=free) instead of the efficiency cores only. Once they are made, later starts keep the faster cores for the game.".to_owned());
     }
     prepare_linux_runner(job, p, l, &exe, &root, &mut c)?;

@@ -622,6 +622,16 @@ pub(crate) fn hdr_on() -> Option<bool> {
     }
 }
 
+#[cfg(windows)]
+pub(crate) fn file_signer(path: &std::path::Path) -> Result<String, String> {
+    windows::file_signer(path)
+}
+
+#[cfg(windows)]
+pub(crate) fn hardware_report(cards: &[String]) -> serde_json::Value {
+    windows::hardware_report(cards)
+}
+
 pub(crate) fn cards() -> Vec<Card> {
     #[cfg(windows)]
     {

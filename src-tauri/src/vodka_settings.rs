@@ -136,7 +136,7 @@ pub(crate) const FIELDS: &[Field] = &[
         "subrender_workers",
         "tuning",
         "launch.subrenderWorkers",
-        Kind::Number(&["0", "2", "4", "6", "8", "12", "16"]),
+        Kind::Number(&["0", "5", "6", "7", "8"]),
     ),
     f("weather_fix", "tuning", "launch.weatherFix", Kind::Switch),
     v("rain_fix", "tuning", "launch.rainFix", Kind::Switch),
@@ -474,7 +474,10 @@ pub(crate) fn launch(
     if preset != "default" && !preset.is_empty() {
         set("LARP_DLSS_PRESET", &preset);
     }
-    let workers = s.number("launch.subrenderWorkers").unwrap_or(0);
+    let workers = match s.number("launch.subrenderWorkers").unwrap_or(0) {
+        0 => 0,
+        n => n.clamp(5, 8),
+    };
     if tequila || workers != 0 {
         set("LARP_SUBRENDER_WORKERS", &workers.to_string());
     }
@@ -644,20 +647,21 @@ mod tests {
         .unwrap();
         save(&path, false, "stream_budget", "3000").unwrap();
         save(&path, false, "vsync", "on").unwrap();
-        save(&path, false, "subrender_workers", "4").unwrap();
+        save(&path, false, "subrender_workers", "6").unwrap();
+        assert!(save(&path, false, "subrender_workers", "16").is_err());
         assert!(save(&path, false, "ultimate_edition", "on").is_err());
         assert!(save(&path, true, "rain_fix", "on").is_err());
         assert!(save(&path, false, "stream_budget", "1234").is_err());
         let after = view(&path, false);
         assert_eq!(get(&after, "stream_budget"), "3000");
         assert_eq!(get(&after, "vsync"), "on");
-        assert_eq!(get(&after, "subrender_workers"), "4");
+        assert_eq!(get(&after, "subrender_workers"), "6");
         save(&path, false, "stream_budget", "auto").unwrap();
         assert_eq!(get(&view(&path, false), "stream_budget"), "auto");
         let kept = stored(&path);
         assert_eq!(kept["paths"]["gameDir"], "C:\\G");
         assert_eq!(kept["theme"]["preset"], "x");
-        assert_eq!(kept["launch"]["subrenderWorkers"], 4);
+        assert_eq!(kept["launch"]["subrenderWorkers"], 6);
         let other = app.join("other").join(CONFIG);
         seed(&other, false, true).unwrap();
         assert_eq!(get(&view(&other, false), "console"), "series-x");

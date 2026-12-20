@@ -3,7 +3,6 @@ use std::fs::{self, File};
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
 #[cfg(windows)]
-use std::process::Command;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -124,45 +123,18 @@ pub(crate) fn verify_and_record(dir: &Path, files: &[&str]) -> Result<(), String
 
 #[cfg(windows)]
 fn signed_by_nvidia(path: &Path) -> Result<(), String> {
-    const SCRIPT: &str = "$s = Get-AuthenticodeSignature -LiteralPath $env:VL_SIGNED_FILE; if ($s.Status -ne 'Valid') { 'status:' + $s.Status } else { 'signer:' + $s.SignerCertificate.GetNameInfo('SimpleName', $false) }";
     let name = path
         .file_name()
         .unwrap_or_default()
         .to_string_lossy()
         .into_owned();
-    let root = std::env::var_os("SystemRoot")
-        .ok_or_else(|| msg!("{name}: the system folder is not known"))?;
-    let powershell = PathBuf::from(root).join(r"System32\WindowsPowerShell\v1.0\powershell.exe");
-    let mut command = Command::new(powershell);
-    command
-        .args([
-            "-NoProfile",
-            "-NonInteractive",
-            "-ExecutionPolicy",
-            "Bypass",
-            "-Command",
-            SCRIPT,
-        ])
-        .env("VL_SIGNED_FILE", path)
-        .stdin(std::process::Stdio::null());
-    crate::launcher::hide_window(&mut command);
-    let output = command
-        .output()
-        .map_err(|error| msg!("{name}: could not run the signature check ({error})"))?;
-    let text = String::from_utf8_lossy(&output.stdout);
-    let line = text.trim();
-    if let Some(signer) = line.strip_prefix("signer:") {
-        let signer = signer.trim();
-        return if signer == SIGNER {
-            Ok(())
-        } else {
-            Err(msg!(
-                "{name} is signed by \"{signer}\", not by NVIDIA Corporation"
-            ))
-        };
+    match crate::platform::file_signer(path) {
+        Ok(signer) if signer == SIGNER => Ok(()),
+        Ok(signer) => Err(msg!(
+            "{name} is signed by \"{signer}\", not by NVIDIA Corporation"
+        )),
+        Err(status) => Err(msg!("{name} is not validly signed ({status})")),
     }
-    let status = line.strip_prefix("status:").unwrap_or("unknown");
-    Err(msg!("{name} is not validly signed ({status})"))
 }
 
 #[cfg(not(windows))]

@@ -432,6 +432,29 @@ pub(crate) fn title_arg(arg: &str) -> bool {
         .any(|profile| profile.skip_intro.contains(&arg))
 }
 
+pub(crate) fn stray_paths(args: &[String]) -> Vec<usize> {
+    let end = args
+        .iter()
+        .position(|arg| arg == "--")
+        .unwrap_or(args.len());
+    let takes_value = |word: &str| {
+        word.starts_with("--") && !word.contains('=') && !matches!(word, "--strict" | "--execute")
+    };
+    (0..end)
+        .filter(|&at| looks_like_path(&args[at]) && (at == 0 || !takes_value(&args[at - 1])))
+        .collect()
+}
+
+fn looks_like_path(word: &str) -> bool {
+    let word = word.trim().trim_matches('"');
+    let bytes = word.as_bytes();
+    let drive = bytes.len() >= 3
+        && bytes[0].is_ascii_alphabetic()
+        && bytes[1] == b':'
+        && matches!(bytes[2], b'\\' | b'/');
+    drive || word.starts_with("\\\\")
+}
+
 pub(crate) fn for_program(exe: &Path) -> Option<&'static Profile> {
     let stem = exe.file_stem()?.to_str()?;
     PROFILES
@@ -744,10 +767,11 @@ impl Profile {
         if let Some(model) = options.dlss_model {
             command.env(self.dlss_model_var, model.letter());
         }
-        if !options.fsr_auto_exposure {
+        let reads = |name: &'static str| !exe.is_file() || mentions(exe, name);
+        if !options.fsr_auto_exposure && reads(self.fsr_exposure_off.0) {
             command.env(self.fsr_exposure_off.0, self.fsr_exposure_off.1);
         }
-        if options.smooth_shaders {
+        if options.smooth_shaders && reads(self.shader_wait.0) {
             command.env(self.shader_wait.0, self.shader_wait.1);
         }
         let dir = exe.parent().unwrap_or(Path::new("."));
@@ -825,10 +849,17 @@ impl Profile {
             .arg(game_exe)
             .arg("--execute")
             .args(["--console", if series_s { "series-s" } else { "series-x" }]);
+        let stray = stray_paths(args);
+        let args: Vec<String> = args
+            .iter()
+            .enumerate()
+            .filter(|(at, _)| !stray.contains(at))
+            .map(|(_, arg)| arg.clone())
+            .collect();
         let split = args.iter().position(|arg| arg == "--");
         let (run_args, title_args) = match split {
             Some(at) => (&args[..at], &args[at + 1..]),
-            None => (args, &[][..]),
+            None => (&args[..], &[][..]),
         };
         let ours = options
             .stream_budget
@@ -1001,6 +1032,64 @@ mod tests {
         );
         assert!(knows_collapse_fix(&knows) && !knows_collapse_fix(&older));
         assert_eq!(for_program(&older).map(|p| p.id), Some("larp"));
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn a_game_path_left_in_the_launch_options_does_not_stop_the_port() {
+        let root = temp("stray-path");
+        let exe = root.join("vodka.exe");
+        let (cache, data) = (root.join("cache"), root.join("data"));
+        let folders = Folders {
+            cache: &cache,
+            data: &data,
+            replacements: &[],
+            kits: None,
+            streamline: None,
+            bindings: None,
+            controls: None,
+            mods: None,
+        };
+        let game = Path::new("C:/GTA6/GTA6.Xbox.v1.0.2.1/title.exe");
+        let given: Vec<String> = [
+            "C:\\GTA6\\GTA6.Xbox.v1.0.2.1",
+            "--card-budget",
+            "8192",
+            "\"D:/Games/GTA6\"",
+            "\\\\box\\games",
+            "--strict",
+            "E:\\GTA6",
+            "-skipToIIS",
+            "F:\\GTA6",
+            "--save-dir",
+            "E:\\saves",
+            "--",
+            "C:\\title-arg",
+        ]
+        .map(str::to_owned)
+        .to_vec();
+        assert_eq!(stray_paths(&given), [0, 3, 4, 6, 8]);
+        let options = Options {
+            skip_intro: false,
+            ..Options::default()
+        };
+        let command = larp().command(&exe, game, false, None, options, &folders, "", &given);
+        assert_eq!(
+            args(&command)[3..],
+            [
+                "--console",
+                "series-x",
+                "--card-budget",
+                "8192",
+                "--strict",
+                "--save-dir",
+                "E:\\saves",
+                "--",
+                "-skipToIIS",
+                "C:\\title-arg"
+            ]
+        );
+        assert!(stray_paths(&["--fast".to_owned(), "series-s".to_owned()]).is_empty());
         let _ = std::fs::remove_dir_all(&root);
     }
 
@@ -1687,6 +1776,21 @@ mod tests {
         );
         let command = start(chosen, "LARP_DLSS_PRESET=L");
         assert_eq!(env(&command, "LARP_DLSS_PRESET"), Some(Some("L".into())));
+        let quiet = root.join("vodka.exe");
+        std::fs::write(&quiet, b"MZ..LARP_DATA_DIR..LARP_DLSS_PRESET..").unwrap();
+        let command = larp().command(
+            &quiet,
+            Path::new("g.exe"),
+            false,
+            None,
+            chosen,
+            &folders,
+            "",
+            &[],
+        );
+        assert!(env(&command, "LARP_FSR_AUTO_EXPOSURE").is_none());
+        assert!(env(&command, "LARP_PIPELINE_WAIT_MS").is_none());
+        assert_eq!(env(&command, "LARP_DLSS_PRESET"), Some(Some("K".into())));
         let old: Options =
             serde_json::from_str(r#"{"frame_rate":30,"stream_budget":true,"skip_intro":true}"#)
                 .unwrap();

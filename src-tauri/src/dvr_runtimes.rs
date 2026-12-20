@@ -685,33 +685,13 @@ fn download(url: &str, to: &Path, max: u64, sha256: Option<&str>) -> Result<(), 
 
 #[cfg(windows)]
 fn signed_by(path: &Path, signer: &str) -> Result<(), String> {
-    const SCRIPT: &str = "$s = Get-AuthenticodeSignature -LiteralPath $env:DVR_SIGNED_FILE; if ($s.Status -ne 'Valid') { 'status:' + $s.Status } else { 'signer:' + $s.SignerCertificate.GetNameInfo('SimpleName', $false) }";
-    let powershell = system32().join(r"WindowsPowerShell\v1.0\powershell.exe");
-    let mut c = Command::new(powershell);
-    c.args([
-        "-NoProfile",
-        "-NonInteractive",
-        "-ExecutionPolicy",
-        "Bypass",
-        "-Command",
-        SCRIPT,
-    ])
-    .env("DVR_SIGNED_FILE", path)
-    .stdin(Stdio::null());
-    crate::platform::configure_background_command(&mut c);
-    let out = c
-        .output()
-        .map_err(|e| format!("the signature check did not run ({e})"))?;
-    let text = String::from_utf8_lossy(&out.stdout);
-    let line = text.trim();
-    match line.strip_prefix("signer:").map(str::trim) {
-        Some(s) if s == signer => Ok(()),
-        Some(s) => Err(format!(
+    match crate::platform::file_signer(path) {
+        Ok(s) if s == signer => Ok(()),
+        Ok(s) => Err(format!(
             "the installer is signed by \"{s}\", not {signer}: not run"
         )),
-        None => Err(format!(
-            "the installer is not validly signed ({}): not run",
-            line.strip_prefix("status:").unwrap_or("unknown")
+        Err(status) => Err(format!(
+            "the installer is not validly signed ({status}): not run"
         )),
     }
 }
