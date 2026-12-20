@@ -82,6 +82,7 @@ pub(crate) struct View {
     pub inside: Vec<String>,
     pub running: bool,
     pub menu: Menu,
+    pub opens: String,
 }
 
 #[derive(Clone, Debug, Serialize, PartialEq, Eq)]
@@ -447,7 +448,16 @@ pub(crate) fn view(port: &Port, running: bool) -> View {
         inside,
         running,
         menu: menu::state(&candidates),
+        opens: vicemenu_key(port),
     }
+}
+
+fn vicemenu_key(port: &Port) -> String {
+    crate::menu_keys::menus_on(port)
+        .into_iter()
+        .find(|m| m.name == "ViceMenu")
+        .map(|m| m.key)
+        .unwrap_or_else(|| "F4".to_owned())
 }
 
 fn checked_note(car: &str, name: &str, latin: &str, link: &str) -> Result<CarNote, String> {

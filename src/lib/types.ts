@@ -1299,6 +1299,7 @@ export interface DvrCarsView {
   inside: string[]
   running: boolean
   menu: { hook: boolean; menu: boolean; installed: boolean }
+  opens: string
 }
 
 export interface DvrCarNote {

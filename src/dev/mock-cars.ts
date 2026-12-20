@@ -32,6 +32,7 @@ export function mockCars(): DvrCarsView {
     inside: [],
     running: params.get("larp") === "running",
     menu,
+    opens: "NEXT",
   }
 }
 

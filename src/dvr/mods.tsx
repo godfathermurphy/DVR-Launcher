@@ -1068,8 +1068,9 @@ function useCarsView(repo: string | null) {
 
 const STEPS = ["download", "file", "convert", "name", "play"] as const
 
-function CarSteps({ open }: { open: boolean }) {
+function CarSteps({ open, opens }: { open: boolean; opens: string }) {
   const t = useT()
+  const key = keyLabel(t, opens)
   return (
     <details open={open} className="rounded-lg bg-white/[0.03] px-3 py-2">
       <summary className="flex cursor-pointer select-none items-center gap-1.5 text-[12.5px] font-semibold text-fg">
@@ -1080,7 +1081,7 @@ function CarSteps({ open }: { open: boolean }) {
         {STEPS.map((step, i) => (
           <li key={step} className="flex gap-2 leading-relaxed">
             <span className="mt-px grid size-5 shrink-0 place-items-center rounded-full bg-white/[0.07] text-[11px] font-semibold tabular-nums text-fg-2">{i + 1}</span>
-            <span className="min-w-0 flex-1">{t(`dvr.modsHub.cars.steps.${step}`)}</span>
+            <span className="min-w-0 flex-1">{t(`dvr.modsHub.cars.steps.${step}`, { key })}</span>
           </li>
         ))}
       </ol>
@@ -1244,7 +1245,7 @@ function CarItem({ c, repo, running, busy, onRestore, onSaved }: { c: DvrSwapped
 }
 
 function savedText(t: ReturnType<typeof useT>, view: DvrCarsView) {
-  return view.menu.installed ? t("dvr.modsHub.cars.ready") : t("dvr.modsHub.cars.savedNoMenu")
+  return view.menu.installed ? t("dvr.modsHub.cars.ready", { key: keyLabel(t, view.opens) }) : t("dvr.modsHub.cars.savedNoMenu")
 }
 
 function FreshCars({ repo }: { repo: string }) {
@@ -1312,7 +1313,7 @@ function CzftPanel({ state, repo }: { state: DvrModState; repo: string | null })
   const shown = (ready || list.length > 0) && !!cars
   return (
     <div className="mt-3 space-y-2.5 rounded-xl bg-black/25 p-3 text-[12.5px] text-fg-2">
-      <CarSteps open={!!cars && list.length === 0} />
+      <CarSteps open={!!cars && list.length === 0} opens={cars?.opens ?? "F4"} />
       <p className="flex items-start gap-1.5 rounded-lg bg-[#ff6b7a]/10 px-2.5 py-2 leading-relaxed text-[#ffb3bb]"><CircleAlert className="mt-0.5 size-3.5 shrink-0" /><span>{t("dvr.modsHub.cars.archive")}</span></p>
       <p className="text-[12px] text-fg-3">{t("dvr.modsHub.cars.smartscreen")}</p>
       {ready && (
@@ -1335,7 +1336,7 @@ function CzftPanel({ state, repo }: { state: DvrModState; repo: string | null })
               ))}
             </ul>
           )}
-          {list.length > 0 && <p className="text-[11.5px] text-fg-4">{cars.running ? t("dvr.modsHub.cars.running") : cars.menu.installed ? t("dvr.modsHub.cars.menuWhere") : t("dvr.modsHub.cars.restoreHint")}</p>}
+          {list.length > 0 && <p className="text-[11.5px] text-fg-4">{cars.running ? t("dvr.modsHub.cars.running") : cars.menu.installed ? t("dvr.modsHub.cars.menuWhere", { key: keyLabel(t, cars.opens) }) : t("dvr.modsHub.cars.restoreHint")}</p>}
           {cars.inside.length > 0 && <p className="text-[12px] text-[#f6cf7f]" dir="auto">{t("dvr.modsHub.cars.inside", { cars: cars.inside.join(", ") })}</p>}
         </div>
       )}
