@@ -697,12 +697,12 @@ pub(crate) fn plan(shared: &Shared, here: &[Setting]) -> Plan {
     plan
 }
 
-pub(crate) fn export(made: Made, here: &[Setting], mods: Vec<ModNote>) -> Shared {
-    collect(made, here, mods, false)
-}
-
-pub(crate) fn snapshot(made: Made, here: &[Setting], mods: Vec<ModNote>) -> Shared {
-    collect(made, here, mods, true)
+pub(crate) fn with_now(mut choices: Vec<String>, now: &str) -> Choices {
+    let now = now.trim();
+    if clean_text(now).is_some() && !choices.iter().any(|c| c.eq_ignore_ascii_case(now)) {
+        choices.push(now.to_owned());
+    }
+    Choices::List(choices)
 }
 
 pub(crate) fn narrow(shared: &Shared, keep: impl Fn(Group) -> bool, mods: &[String]) -> Shared {
@@ -713,11 +713,7 @@ pub(crate) fn narrow(shared: &Shared, keep: impl Fn(Group) -> bool, mods: &[Stri
         }
         let kept: BTreeMap<String, String> = entries
             .iter()
-            .filter(|(key, value)| {
-                !blocked(key)
-                    && !(*group == Group::Game
-                        && value.eq_ignore_ascii_case(crate::larp_settings::DEFAULT))
-            })
+            .filter(|(key, _)| !blocked(key))
             .map(|(k, v)| (k.clone(), v.clone()))
             .collect();
         if !kept.is_empty() {
@@ -742,7 +738,7 @@ pub(crate) fn with_cars(mut shared: Shared, cars: &[String]) -> Shared {
     shared
 }
 
-fn collect(made: Made, here: &[Setting], mods: Vec<ModNote>, defaults: bool) -> Shared {
+pub(crate) fn export(made: Made, here: &[Setting], mods: Vec<ModNote>) -> Shared {
     let mut values: BTreeMap<Group, BTreeMap<String, String>> = BTreeMap::new();
     let look = here
         .iter()
@@ -750,12 +746,6 @@ fn collect(made: Made, here: &[Setting], mods: Vec<ModNote>, defaults: bool) -> 
         .map(|s| s.now.as_str());
     for s in here {
         if blocked(&s.key) {
-            continue;
-        }
-        if !defaults
-            && s.group == Group::Game
-            && s.now.eq_ignore_ascii_case(crate::larp_settings::DEFAULT)
-        {
             continue;
         }
         if s.group == Group::Look && tune_key(&s.key) && look != Some("custom") {
@@ -999,8 +989,47 @@ mod tests {
         let plan = plan(&decoded.shared, &here());
         assert!(plan.lines.is_empty(), "{:?}", plan.lines);
         assert!(plan.skipped.is_empty(), "{:?}", plan.skipped);
-        assert_eq!(plan.same, 8);
-        assert!(!shared.values[&Group::Game].contains_key("upscaler_mode"));
+        assert_eq!(plan.same, 9);
+        assert_eq!(shared.values[&Group::Game]["upscaler_mode"], "default");
+    }
+
+    #[test]
+    fn a_setting_left_on_default_goes_back_to_default_on_the_other_pc() {
+        let code = encode(&export(made(), &here(), Vec::new())).unwrap();
+        let mut theirs = here();
+        theirs[1].now = "quality".into();
+        let plan = plan(&decode(&code).unwrap().shared, &theirs);
+        let lines: Vec<(&str, &str, &str)> = plan
+            .lines
+            .iter()
+            .map(|l| (l.id.as_str(), l.from.as_str(), l.to.as_str()))
+            .collect();
+        assert_eq!(lines, vec![("game.upscaler_mode", "quality", "default")]);
+    }
+
+    #[test]
+    fn a_value_outside_the_list_still_goes_into_the_code() {
+        let mut mine = here();
+        mine[0].choices = with_now(vec!["default".into(), "1920x1080".into()], "3440x1440");
+        mine[0].now = "3440x1440".into();
+        let shared = export(made(), &mine, Vec::new());
+        assert_eq!(shared.values[&Group::Game]["resolution"], "3440x1440");
+        let back = decode(&encode(&shared).unwrap()).unwrap().shared;
+        let same = plan(&back, &mine);
+        assert!(same.lines.is_empty(), "{:?}", same.lines);
+        let other = plan(&back, &here());
+        assert!(other.skipped.contains(&Skip {
+            key: "game.resolution".into(),
+            why: Why::Value,
+        }));
+        assert_eq!(
+            with_now(vec!["a".into()], "C:\\x\\a.exe"),
+            Choices::List(vec!["a".into()])
+        );
+        assert_eq!(
+            with_now(vec!["Uncap".into()], "uncap"),
+            Choices::List(vec!["Uncap".into()])
+        );
     }
 
     #[test]
@@ -1209,7 +1238,7 @@ mod tests {
 
     #[test]
     fn a_snapshot_keeps_defaults_and_narrows_into_a_code() {
-        let all = snapshot(made(), &here(), Vec::new());
+        let all = export(made(), &here(), Vec::new());
         assert_eq!(all.values[&Group::Game]["upscaler_mode"], "default");
         let back = read(to_json(&all).as_object().unwrap());
         assert_eq!(back.shared, all);
@@ -1221,8 +1250,8 @@ mod tests {
         assert_eq!(plan.lines[0].to, "default");
         let only = narrow(&all, |g| g == Group::Game, &[]);
         assert_eq!(only.values.len(), 1);
-        assert!(!only.values[&Group::Game].contains_key("upscaler_mode"));
-        assert_eq!(only.values[&Group::Game].len(), 2);
+        assert_eq!(only.values[&Group::Game]["upscaler_mode"], "default");
+        assert_eq!(only.values[&Group::Game].len(), 3);
     }
 
     #[test]

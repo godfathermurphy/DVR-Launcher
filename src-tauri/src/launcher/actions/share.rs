@@ -468,7 +468,10 @@ impl App {
                 let choices = if choices.is_empty() {
                     Choices::Switch
                 } else {
-                    Choices::list(choices)
+                    code::with_now(
+                        choices.iter().map(|c| (*c).to_owned()).collect(),
+                        &field.value,
+                    )
                 };
                 settings.push(Setting::new(Group::Own, field.key, choices, field.value));
             }
@@ -495,7 +498,7 @@ impl App {
                 settings.push(Setting::new(
                     Group::Game,
                     &d.key,
-                    Choices::List(choices),
+                    code::with_now(choices, &now),
                     now,
                 ));
             }
@@ -1019,7 +1022,7 @@ impl App {
             kind: kind.to_owned(),
             from: code::port_name(from),
             at: now.as_secs(),
-            shared: code::snapshot(here.made.clone(), &here.settings, here.mods.clone()),
+            shared: code::export(here.made.clone(), &here.settings, here.mods.clone()),
             added: Vec::new(),
         };
         write_setup(repo, &setup)?;
@@ -1310,7 +1313,7 @@ mod tests {
 
         let exported = app.share_export(REPO, ALL, &[], &[], None).unwrap();
         let text = exported["code"].as_str().unwrap().to_owned();
-        assert_eq!(exported["parts"]["game"], json!(2), "{exported}");
+        assert_eq!(exported["parts"]["game"], json!(4), "{exported}");
         let same = app.share_preview(REPO, &text).unwrap();
         assert_eq!(same["lines"], json!([]), "{same}");
         assert!(same["same"].as_u64().unwrap() >= 6, "{same}");
@@ -1328,7 +1331,7 @@ mod tests {
                 None,
             )
             .unwrap();
-        assert_eq!(only_game["settings"], json!(2), "{only_game}");
+        assert_eq!(only_game["settings"], json!(4), "{only_game}");
 
         let theirs = friends_code(&app, graphics.series_s);
         let preview = app.share_preview(REPO, &theirs).unwrap();

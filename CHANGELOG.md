@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.22
+
+### Fixes
+- Share settings copies a setup exactly. A code now carries every game setting, also the ones left on the game's default, so a setting the friend never touched goes back to the default on the other PC instead of keeping that PC's own value. Codes made by older versions still open the same way.
+- A setting set to a value outside DVR's list, such as an ultrawide resolution typed into the game's settings file or a number picked in Vodka's own launcher, is no longer left out of the code. On the other PC it applies when that port offers the value, and is listed as skipped with the reason when it does not.
+
 ## 0.1.21
 
 ### Fixes
