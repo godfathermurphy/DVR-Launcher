@@ -873,8 +873,8 @@ mod tests {
 
     #[test]
     fn the_story_goes_in_before_the_join_and_both_are_undone_after_the_game() {
-        let source = include_str!("../launcher.rs");
-        let play = between(source, "\nfn play(\n", "\nfn play_through_vice_mods(");
+        let source = include_str!("../launcher.rs").replace("\r\n", "\n");
+        let play = between(&source, "\nfn play(\n", "\nfn play_through_vice_mods(");
         let pos = |needle: &str| {
             play.find(needle)
                 .unwrap_or_else(|| panic!("play() lost {needle}"))
@@ -886,7 +886,7 @@ mod tests {
         assert!(story_in < join && join < start && start < story_out);
         let standalone = pos("crate::online::session::on_launch(&p.repo, &mut command, false)");
         assert!(standalone < pos("run_with(job, ctx, &mut command, |pid| {"));
-        let job = between(source, "Kind::Play(choice) => {", "let agility_in_place");
+        let job = between(&source, "Kind::Play(choice) => {", "let agility_in_place");
         let played = job
             .find("play(&job, &ctx, &p, &mut launch, choice)")
             .unwrap();

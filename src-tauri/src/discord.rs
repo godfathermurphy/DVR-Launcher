@@ -392,6 +392,7 @@ fn set_value(sub: &str, name: Option<&str>, value: &str) {
 #[cfg(not(windows))]
 fn register_launch() {}
 
+#[cfg(any(windows, test))]
 fn launch_command(exe: &str) -> String {
     format!("\"{exe}\" {JOIN_ARG}")
 }
