@@ -186,7 +186,7 @@ export function Hero({ onScreen, port, top, onOpen }: { onScreen: (s: DvrScreen)
         <div className="absolute inset-0 bg-[linear-gradient(0deg,var(--dvr-ground)_0%,var(--dvr-ground)_16%,transparent_48%)]" />
         <div className="absolute inset-y-0 left-0 hidden w-1/3 bg-[linear-gradient(90deg,rgb(var(--dvr-ground-rgb)/0.9)_0%,rgb(var(--dvr-ground-rgb)/0.45)_45%,transparent_100%)] rtl:block" />
       </div>
-      <motion.div key={`text-${p.repo}`} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease: "easeOut" }} className="relative w-full p-10 pb-12">
+      <motion.div key={`text-${p.repo}`} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease: "easeOut" }} className={cn("relative w-full p-10 pb-12", top && "pt-28")}>
         <div className="max-w-[680px]">
           <div className="flex flex-wrap items-center gap-2 text-[12px]">
             {p.gpu.map((g) => <BrandChip key={g} text={g} className={cn("h-7 rounded-md px-2.5 text-[13px] font-semibold", fits === false ? "bg-[#f2b33d]/15 text-[#f6cf7f] ring-1 ring-[#f2b33d]/35" : "bg-white/10 text-fg")} />)}
