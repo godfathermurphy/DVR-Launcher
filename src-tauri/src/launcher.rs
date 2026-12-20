@@ -1720,13 +1720,17 @@ impl App {
         repo: &str,
     ) -> Result<Option<crate::dvr_mod_install::Port>, String> {
         let p = self.project(repo)?;
-        Ok(dev_program(&p)
+        Ok(self.dvr_port_of(&p))
+    }
+
+    pub(crate) fn dvr_port_of(&self, p: &Project) -> Option<crate::dvr_mod_install::Port> {
+        dev_program(p)
             .and_then(crate::dvr_mod_install::Port::from_program)
             .map(|mut port| {
                 port.mods = self.found_keys_of(&p.repo, Some(&port.exe)).mods;
                 let game = PathBuf::from(self.saved.game_dir.trim());
                 port.game = game.is_absolute().then_some(game);
-                port.reshade = reshade_dir(&p);
+                port.reshade = reshade_dir(p);
                 port.reshade_ready = port.reshade.as_ref().is_some_and(|dir| {
                     crate::reshade::state(dir, &reshade_store(&p.repo)).installed
                 });
@@ -1735,7 +1739,7 @@ impl App {
                 let mods =
                     crate::dvr_mod_install::spot_mods(&self.saved.found_elsewhere, &port.exe);
                 port.with_found_mods(mods)
-            }))
+            })
     }
 }
 

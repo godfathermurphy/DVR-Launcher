@@ -17,6 +17,7 @@ const state = {
   source: mode === "none" ? null : SOURCE,
   newer: mode === "newer",
   settings: fresh(),
+  enma: mode === "enma" ? true : mode === "unknown" ? null : (false as boolean | null),
 }
 
 function view(): DvrTranslationView {
@@ -32,7 +33,7 @@ function view(): DvrTranslationView {
     own_settings: state.installed,
     source: state.source ? { kind: "folder", place: state.source, problem: null, lines: [197_051, 0, 0], size: SIZE, modified: AT + 600, differs: state.newer, newer: state.newer } : null,
     running,
-    enma: mode === "enma",
+    enma: state.enma,
     levels: LEVELS,
     line_min: 20,
     line_max: 60,
@@ -48,6 +49,17 @@ export function mockTranslationView(): DvrTranslationView {
   return view()
 }
 
+export function mockEnmaApplied(): boolean {
+  return state.enma === true
+}
+
+export function mockArabicStep(step: "install" | "menus_arabic" | "menus_english" | "remove") {
+  if (step === "remove") state.enma = false
+  if (step !== "install") return
+  state.enma = true
+  if (state.installed) state.settings = { ...state.settings, enabled: false }
+}
+
 export function mockTranslationSource(folder: string): DvrTranslationAnswer {
   state.source = folder
   return answer()
@@ -58,6 +70,7 @@ export function mockTranslationInstall(): DvrTranslationAnswer {
   if (!state.source) return answer("no_source")
   state.installed = true
   state.newer = false
+  state.settings = { ...state.settings, level: "18plus" }
   return answer()
 }
 
@@ -71,13 +84,10 @@ export function mockTranslationRemove(): DvrTranslationAnswer {
 export function mockTranslationSet(key: DvrTranslationKey, value: string): DvrTranslationAnswer {
   if (running) return answer("running")
   if (!state.installed) return answer("missing")
-  if (key === "level") {
-    if (value !== "18plus") return answer("empty_level")
-    state.settings = { ...state.settings, level: value }
-  } else if (key === "subtitle_line_em") {
-    state.settings = { ...state.settings, subtitle_line_em: Number(value) }
+  if (key === "subtitle_line_em") {
+    state.settings = { ...state.settings, subtitle_line_em: Number(value), level: "18plus" }
   } else {
-    state.settings = { ...state.settings, [key]: value === "1" }
+    state.settings = { ...state.settings, [key]: value === "1", level: "18plus" }
   }
   return answer()
 }

@@ -17,6 +17,7 @@ const LEVEL_RECORD: usize = 20;
 const ENTRY: u64 = 16;
 const MAX_LEVELS: usize = 8;
 pub(crate) const LEVELS: [&str; 3] = ["18plus", "medium", "clean"];
+pub(crate) const LEVEL: &str = LEVELS[0];
 pub(crate) const LINE_MIN: u32 = 20;
 pub(crate) const LINE_MAX: u32 = 60;
 pub(crate) const LINE_DEFAULT: u32 = 25;
@@ -58,7 +59,6 @@ pub(crate) enum Refusal {
     NoSource,
     SourceMissing,
     SourceBad,
-    EmptyLevel,
     BadValue,
     Files(String),
 }
@@ -71,7 +71,6 @@ impl Refusal {
             Refusal::NoSource => "no_source",
             Refusal::SourceMissing => "source_missing",
             Refusal::SourceBad => "source_bad",
-            Refusal::EmptyLevel => "empty_level",
             Refusal::BadValue => "bad_value",
             Refusal::Files(_) => "files",
         }
@@ -301,7 +300,6 @@ pub(crate) fn value_for(key: &str, value: &str) -> Result<String, Refusal> {
             .ok_or(Refusal::BadValue);
     }
     match key {
-        "level" => level_of(value).map(str::to_owned).ok_or(Refusal::BadValue),
         "subtitle_line_em" => value
             .trim()
             .parse::<u32>()
@@ -313,14 +311,6 @@ pub(crate) fn value_for(key: &str, value: &str) -> Result<String, Refusal> {
     }
 }
 
-fn level_lines(lines: &[u64], level: &str) -> u64 {
-    LEVELS
-        .iter()
-        .position(|l| *l == level)
-        .and_then(|at| lines.get(at).copied())
-        .unwrap_or(0)
-}
-
 pub(crate) fn set(mods: &Path, key: &str, value: &str, running: bool) -> Result<(), Refusal> {
     if running {
         return Err(Refusal::Running);
@@ -329,19 +319,27 @@ pub(crate) fn set(mods: &Path, key: &str, value: &str, running: bool) -> Result<
     if !mods.join(DLL).is_file() {
         return Err(Refusal::Missing);
     }
-    if key == "level" {
-        let pack = read_pack(&mods.join(PACK)).map_err(|_| Refusal::Missing)?;
-        if level_lines(&pack.lines, &value) == 0 {
-            return Err(Refusal::EmptyLevel);
-        }
-    }
     let path = mods.join(INI);
     let text = match fs::read_to_string(&path) {
         Ok(text) => text,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => DEFAULT_INI.to_owned(),
         Err(error) => return Err(files(error)),
     };
-    fs::write(&path, with_value(&text, key, &value)).map_err(files)
+    let text = with_value(&with_value(&text, key, &value), "level", LEVEL);
+    fs::write(&path, text).map_err(files)
+}
+
+pub(crate) fn turn_off(dirs: &[PathBuf]) -> Vec<PathBuf> {
+    dirs.iter()
+        .filter(|dir| {
+            dir.join(DLL).is_file()
+                && fs::read_to_string(dir.join(INI))
+                    .map(|text| parse(&text).enabled)
+                    .unwrap_or(true)
+                && set(dir, "enabled", "0", false).is_ok()
+        })
+        .cloned()
+        .collect()
 }
 
 pub(crate) fn check_folder(dir: &Path) -> Result<PackInfo, Refusal> {
@@ -397,12 +395,18 @@ pub(crate) fn install(from: &Path, mods: &Path, running: bool) -> Result<(), Ref
         }
     }
     let ini = mods.join(INI);
-    if !ini.is_file() {
-        let text = fs::read_to_string(from.join(INI))
+    let kept = ini.is_file();
+    let text = if kept {
+        fs::read_to_string(&ini).map_err(files)?
+    } else {
+        fs::read_to_string(from.join(INI))
             .ok()
             .filter(|text| !text.trim().is_empty())
-            .unwrap_or_else(|| DEFAULT_INI.to_owned());
-        fs::write(&ini, text).map_err(files)?;
+            .unwrap_or_else(|| DEFAULT_INI.to_owned())
+    };
+    let fixed = with_value(&text, "level", LEVEL);
+    if !kept || fixed != text {
+        fs::write(&ini, fixed).map_err(files)?;
     }
     Ok(())
 }
@@ -647,7 +651,7 @@ pub(crate) struct View {
     pub own_settings: bool,
     pub source: Option<SourceView>,
     pub running: bool,
-    pub enma: bool,
+    pub enma: Option<bool>,
     pub levels: [&'static str; 3],
     pub line_min: u32,
     pub line_max: u32,
@@ -696,7 +700,12 @@ fn folder_view(dir: &Path, mods: &Path, installed: bool) -> SourceView {
     view
 }
 
-pub(crate) fn view(mods: &Path, source: Option<&Source>, running: bool, enma: bool) -> View {
+pub(crate) fn view(
+    mods: &Path,
+    source: Option<&Source>,
+    running: bool,
+    enma: Option<bool>,
+) -> View {
     let dll = dll_ok(&mods.join(DLL));
     let pack = read_pack(&mods.join(PACK));
     let (state, problem) = match (&dll, &pack) {
@@ -882,7 +891,7 @@ mod tests {
     fn only_values_the_mod_takes_are_written() {
         assert_eq!(value_for("enabled", "off"), Ok("0".into()));
         assert_eq!(value_for("labels", "1"), Ok("1".into()));
-        assert_eq!(value_for("level", "Clean"), Ok("clean".into()));
+        assert_eq!(value_for("level", "18plus"), Err(Refusal::BadValue));
         assert_eq!(value_for("subtitle_line_em", "20"), Ok("20".into()));
         assert_eq!(value_for("subtitle_line_em", "60"), Ok("60".into()));
         assert_eq!(value_for("subtitle_line_em", "19"), Err(Refusal::BadValue));
@@ -896,29 +905,27 @@ mod tests {
     }
 
     #[test]
-    fn a_setting_is_written_to_the_ini_and_an_empty_level_is_refused() {
+    fn a_setting_is_written_to_the_ini_with_the_one_level() {
         let mods = root("set");
         lay(
             &mods,
             [10, 0, 4],
-            Some("enabled=1\r\nlevel=18plus\r\nmine=keep\r\n"),
+            Some("enabled=1\r\nlevel=clean\r\nmine=keep\r\n"),
         );
         set(&mods, "enabled", "0", false).unwrap();
         set(&mods, "subtitle_line_em", "48", false).unwrap();
-        set(&mods, "level", "clean", false).unwrap();
         let text = fs::read_to_string(mods.join(INI)).unwrap();
         assert_eq!(
             text,
-            "enabled=0\r\nlevel=clean\r\nmine=keep\r\nsubtitle_line_em=48\r\n"
+            "enabled=0\r\nlevel=18plus\r\nmine=keep\r\nsubtitle_line_em=48\r\n"
         );
-        assert_eq!(
-            set(&mods, "level", "medium", false),
-            Err(Refusal::EmptyLevel)
-        );
+        assert_eq!(set(&mods, "level", "clean", false), Err(Refusal::BadValue));
+        assert_eq!(fs::read_to_string(mods.join(INI)).unwrap(), text);
         fs::remove_file(mods.join(INI)).unwrap();
         set(&mods, "font", "off", false).unwrap();
         let fresh = parse(&fs::read_to_string(mods.join(INI)).unwrap());
         assert!(!fresh.font && fresh.enabled && fresh.subtitles);
+        assert_eq!(fresh.level, LEVEL);
         fs::remove_file(mods.join(DLL)).unwrap();
         assert_eq!(set(&mods, "font", "on", false), Err(Refusal::Missing));
         let _ = fs::remove_dir_all(&mods);
@@ -957,29 +964,50 @@ mod tests {
         assert_eq!(install(&from, &mods, false), Err(Refusal::SourceBad));
         assert!(!mods.exists());
         lay(&from, [3, 0, 0], Some("enabled=1\r\nlevel=18plus\r\n"));
-        let missing = view(&mods, None, false, false);
+        let missing = view(&mods, None, false, None);
         assert_eq!(missing.state, State::Missing);
         assert_eq!(missing.settings, Settings::default());
+        assert_eq!(missing.enma, None);
         install(&from, &mods, false).unwrap();
-        let ready = view(&mods, Some(&Source::Folder(from.clone())), false, true);
+        let ready = view(
+            &mods,
+            Some(&Source::Folder(from.clone())),
+            false,
+            Some(true),
+        );
         assert_eq!(ready.state, State::Ready);
         assert_eq!(ready.lines, vec![3, 0, 0]);
-        assert!(ready.enma && ready.own_settings);
+        assert_eq!(ready.enma, Some(true));
+        assert!(ready.own_settings);
         assert!(ready.files.iter().all(|f| f.present));
         let source = ready.source.unwrap();
         assert_eq!(source.lines, vec![3, 0, 0]);
         assert!(!source.differs && !source.newer && source.problem.is_none());
         set(&mods, "align", "0", false).unwrap();
+        let ini = fs::read_to_string(mods.join(INI)).unwrap();
+        fs::write(mods.join(INI), with_value(&ini, "level", "medium")).unwrap();
         std::thread::sleep(std::time::Duration::from_millis(1100));
         fs::write(from.join(PACK), pack([9, 2, 0])).unwrap();
-        let later = view(&mods, Some(&Source::Folder(from.clone())), false, false)
-            .source
-            .unwrap();
+        let later = view(
+            &mods,
+            Some(&Source::Folder(from.clone())),
+            false,
+            Some(false),
+        )
+        .source
+        .unwrap();
         assert!(later.differs && later.newer);
         install(&from, &mods, false).unwrap();
-        let updated = view(&mods, Some(&Source::Folder(from.clone())), false, false);
+        let updated = view(
+            &mods,
+            Some(&Source::Folder(from.clone())),
+            false,
+            Some(false),
+        );
         assert_eq!(updated.lines, vec![9, 2, 0]);
         assert!(!updated.settings.align);
+        assert_eq!(updated.settings.level, LEVEL);
+        assert_eq!(updated.enma, Some(false));
         assert!(!updated.source.unwrap().differs);
         assert!(!mods.join(format!("{PACK}.new")).exists());
         fs::write(mods.join(LOG), b"log").unwrap();
@@ -989,8 +1017,15 @@ mod tests {
             assert!(!mods.join(name).exists());
             assert!(kept.join(name).is_file());
         }
-        assert_eq!(view(&mods, None, false, false).state, State::Missing);
+        assert_eq!(view(&mods, None, false, None).state, State::Missing);
         assert_eq!(remove(&mods, &backup, false), Ok(None));
+        install(&from, &mods, false).unwrap();
+        assert_eq!(
+            fs::read_to_string(mods.join(INI)).unwrap(),
+            "enabled=1\r\nlevel=18plus\r\n"
+        );
+        remove(&mods, &backup, false).unwrap();
+        fs::write(from.join(INI), "enabled=1\r\nlevel=clean\r\n").unwrap();
         install(&from, &mods, false).unwrap();
         assert_eq!(
             fs::read_to_string(mods.join(INI)).unwrap(),
@@ -1000,33 +1035,60 @@ mod tests {
     }
 
     #[test]
+    fn enma_turns_ours_off_only_where_it_is_on() {
+        let base = root("off");
+        let (on, off, fresh, none) = (
+            base.join("on"),
+            base.join("off"),
+            base.join("fresh"),
+            base.join("none"),
+        );
+        lay(
+            &on,
+            [4, 0, 0],
+            Some("enabled=1\r\nlevel=18plus\r\nalign=1\r\n"),
+        );
+        lay(&off, [4, 0, 0], Some("enabled=0\r\nlevel=18plus\r\n"));
+        lay(&fresh, [4, 0, 0], None);
+        fs::create_dir_all(&none).unwrap();
+        let before = fs::read(off.join(INI)).unwrap();
+        let done = turn_off(&[on.clone(), off.clone(), fresh.clone(), none.clone()]);
+        assert_eq!(done, vec![on.clone(), fresh.clone()]);
+        assert_eq!(
+            fs::read_to_string(on.join(INI)).unwrap(),
+            "enabled=0\r\nlevel=18plus\r\nalign=1\r\n"
+        );
+        let made = parse(&fs::read_to_string(fresh.join(INI)).unwrap());
+        assert!(!made.enabled && made.subtitles);
+        assert_eq!(fs::read(off.join(INI)).unwrap(), before);
+        assert!(!none.join(INI).exists());
+        assert!(turn_off(&[on]).is_empty());
+        let _ = fs::remove_dir_all(&base);
+    }
+
+    #[test]
     fn a_half_installed_translation_is_broken_and_says_which_file() {
         let mods = root("broken");
         fs::write(mods.join(DLL), b"MZ").unwrap();
-        let v = view(&mods, None, false, false);
+        let v = view(&mods, None, false, None);
         assert_eq!(
             (v.state, v.problem),
             (State::Broken, Some(Problem::PackMissing))
         );
         fs::write(mods.join(PACK), b"DVRAPK01 short").unwrap();
-        let v = view(&mods, None, false, false);
+        let v = view(&mods, None, false, None);
         assert_eq!(
             (v.state, v.problem),
             (State::Broken, Some(Problem::PackBad))
         );
         fs::remove_file(mods.join(DLL)).unwrap();
         fs::write(mods.join(PACK), pack([1, 0, 0])).unwrap();
-        let v = view(&mods, None, false, false);
+        let v = view(&mods, None, false, None);
         assert_eq!(
             (v.state, v.problem),
             (State::Broken, Some(Problem::DllMissing))
         );
-        let gone = view(
-            &mods,
-            Some(&Source::Folder(mods.join("nope"))),
-            false,
-            false,
-        );
+        let gone = view(&mods, Some(&Source::Folder(mods.join("nope"))), false, None);
         assert_eq!(gone.source.unwrap().problem, Some(Problem::FolderMissing));
         let _ = fs::remove_dir_all(&mods);
     }

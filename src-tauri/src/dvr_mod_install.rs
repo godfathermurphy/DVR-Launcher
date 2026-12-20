@@ -997,6 +997,7 @@ pub(crate) fn start_arabic(
     step: ArabicStep,
     port: Port,
     game: PathBuf,
+    ours: Vec<PathBuf>,
     ctx: &Ctx,
 ) -> Result<(), String> {
     let id = "enmaArabic";
@@ -1049,6 +1050,9 @@ pub(crate) fn start_arabic(
             painter.request_repaint();
         };
         let result = run_installer(&tool, &args, &note).and_then(|()| arabic_done(step, &game));
+        if step == ArabicStep::Install && crate::arabic::game_translated(&game) {
+            crate::dvr_translation::turn_off(&ours);
+        }
         if result.is_ok() && step == ArabicStep::Remove {
             crate::arabic::forget_cores(&port.exe);
         }

@@ -1650,10 +1650,16 @@ impl App {
                 let port = self
                     .dvr_port(&repo)?
                     .ok_or_else(|| "This port does not load mods.".to_string())?;
+                let ours = if step == crate::dvr_mod_install::ArabicStep::Install {
+                    self.translation_dirs()
+                } else {
+                    Vec::new()
+                };
                 crate::dvr_mod_install::start_arabic(
                     step,
                     port,
                     PathBuf::from(self.saved.game_dir.trim()),
+                    ours,
                     &ctx,
                 )?;
                 Value::Null

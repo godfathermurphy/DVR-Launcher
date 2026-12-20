@@ -35,9 +35,36 @@ impl App {
             .any(|dir| crate::platform::programs_running_under(dir))
     }
 
-    fn translation_enma(&self) -> bool {
-        let game = self.saved.game_dir.trim();
-        !game.is_empty() && crate::arabic::game_translated(Path::new(game))
+    fn translation_enma(&self) -> Option<bool> {
+        let text = self.saved.game_dir.trim();
+        let game = Path::new(text);
+        if text.is_empty() {
+            None
+        } else if crate::arabic::game_translated(game) {
+            Some(true)
+        } else {
+            game.join(crate::launcher::EXE_NAME)
+                .is_file()
+                .then_some(false)
+        }
+    }
+
+    pub(super) fn translation_dirs(&self) -> Vec<PathBuf> {
+        let mut dirs: Vec<PathBuf> = Vec::new();
+        for p in self.all_projects() {
+            let Some(port) = self.dvr_port_of(&p) else {
+                continue;
+            };
+            if self.translation_busy(&p.repo, &port) {
+                continue;
+            }
+            for dir in port.mods_dirs() {
+                if tr::present(&dir) && !dirs.contains(&dir) {
+                    dirs.push(dir);
+                }
+            }
+        }
+        dirs
     }
 
     fn translation_of(&self, mods: &Path, running: bool) -> tr::View {

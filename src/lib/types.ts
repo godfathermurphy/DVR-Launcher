@@ -1371,8 +1371,8 @@ export interface DvrModsView {
 export type DvrTranslationLevel = "18plus" | "medium" | "clean"
 export type DvrTranslationProblem = "dll_missing" | "dll_bad" | "pack_missing" | "pack_bad" | "folder_missing"
 export type DvrTranslationFlag = "enabled" | "subtitles" | "align" | "labels" | "font" | "font_probe" | "log_movies"
-export type DvrTranslationKey = DvrTranslationFlag | "level" | "subtitle_line_em"
-export type DvrTranslationRefusal = "running" | "missing" | "no_source" | "source_missing" | "source_bad" | "empty_level" | "bad_value" | "files"
+export type DvrTranslationKey = DvrTranslationFlag | "subtitle_line_em"
+export type DvrTranslationRefusal = "running" | "missing" | "no_source" | "source_missing" | "source_bad" | "bad_value" | "files"
 
 export interface DvrTranslationSettings {
   enabled: boolean
@@ -1414,7 +1414,7 @@ export interface DvrTranslationView {
   own_settings: boolean
   source: DvrTranslationSource | null
   running: boolean
-  enma: boolean
+  enma: boolean | null
   levels: DvrTranslationLevel[]
   line_min: number
   line_max: number

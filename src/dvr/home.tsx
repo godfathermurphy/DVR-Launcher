@@ -19,8 +19,6 @@ import { cn } from "@/lib/utils"
 import type { DvrScreen } from "./shell"
 import type { Project } from "@/lib/types"
 import { Dlss5Card } from "./dlss5-card"
-import { TranslationCard } from "./translation-card"
-import { setModsTab } from "./mods"
 import { LivePanel, MainButton, usePlayed } from "./parts"
 import { ShaderPrep } from "./prep"
 import { CacheCard } from "./cache-offer"
@@ -225,18 +223,6 @@ export function Hero({ onScreen, port, top, onOpen }: { onScreen: (s: DvrScreen)
             { id: "perf", className: "space-y-3", node: p.installed && <PerfCard p={p} /> },
             { id: "console", node: p.installed && p.launch_profile === "larp" && <ConsolePicker p={p} /> },
             { id: "dlss5", node: p.installed && <Dlss5Card p={p} /> },
-            {
-              id: "translation",
-              node: p.installed && (
-                <TranslationCard
-                  p={p}
-                  onOpenMods={() => {
-                    setModsTab("arabic")
-                    onScreen("mods")
-                  }}
-                />
-              ),
-            },
             {
               id: "actions",
               className: "grid grid-cols-2 gap-2.5",

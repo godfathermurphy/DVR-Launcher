@@ -18,6 +18,7 @@ import { matchesTerms, modBlurb, modHaystack, type ModTexts, searchTerms, urlKey
 import type { CatalogMod } from "./catalog-types"
 import { ModPage } from "./mod-page"
 import { cleanName, drawsInMenu, latinFits, linkHost, MAX_NAME, nameFits, webLink } from "./car-names"
+import { TranslationCard } from "./translation-card"
 
 type Tab = "installed" | "arabic" | "menus" | "graphics" | "story" | "cars" | "tools" | "online" | "manager" | "library"
 type DescKey = "enmaArabic" | "tetn5" | "muarrab" | "kerosene" | "menyoo" | "worldsmith" | "achievements" | "larpTrainer" | "hdrLarp" | "controllerIcons" | "protagonistSwap" | "modmee" | "viceEmotes" | "openInteriors" | "vise" | "mfgUnlocker" | "sixm" | "coop4" | "viceLink" | "keroseneMulti" | "viceGarage" | "persistentCars" | "vehicleCare" | "vehicleUnlock" | "realGarages" | "viStance" | "drivingOverhaul" | "villainFps" | "gta6Wheel" | "wheelBridge" | "safeExit" | "leonidaMap" | "czft" | "vehiclePack"
@@ -2029,6 +2030,7 @@ export function DvrMods() {
     if (updatesDue(repo)) void act({ type: "dvr_mod_updates", repo }).then(() => Promise.all([refresh(), refreshLib(repo)])).catch(() => {})
   }, [repo, refresh])
   const shown = useMemo(() => MODS.filter((m) => m.tab === tab), [tab])
+  const enmaJob = view?.mods.find((s) => s.id === "enmaArabic")?.job?.state
   return (
     <div className="p-5">
       <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
@@ -2060,6 +2062,16 @@ export function DvrMods() {
               <div className="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-3">
                 {tab === "graphics" && <LookForYourPc />}
                 {tab === "graphics" && <Reshade />}
+                {tab === "arabic" && port?.installed && repo && (
+                  <TranslationCard
+                    key={repo}
+                    p={port}
+                    className="row-span-2"
+                    enmaBusy={enmaJob === "running"}
+                    watch={`${!!view?.arabic?.translated}:${enmaJob ?? ""}`}
+                    onRemoveEnma={() => void run({ type: "dvr_arabic", step: "remove", repo }).then(() => refresh())}
+                  />
+                )}
                 {shown.map((m, i) => <ModCard key={m.id} m={m} i={i} state={view?.mods.find((s) => s.id === (m.recipe ?? m.id))} repo={repo} refresh={refresh} />)}
               </div>
             </>

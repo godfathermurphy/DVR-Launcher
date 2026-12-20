@@ -8,27 +8,19 @@ import { intlLocale, useT } from "@/i18n"
 import { act, pickFolder } from "@/lib/api"
 import { hideHome } from "@/lib/format"
 import { scheduleRefresh, useStore } from "@/lib/store"
-import type { Action, DvrTranslationAnswer, DvrTranslationFlag, DvrTranslationKey, DvrTranslationLevel, DvrTranslationRefusal, DvrTranslationView, Project } from "@/lib/types"
+import type { Action, DvrTranslationAnswer, DvrTranslationFlag, DvrTranslationKey, DvrTranslationRefusal, DvrTranslationView, Project } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
 type T = ReturnType<typeof useT>
 export type TranslationBusy = "install" | "remove" | "source" | DvrTranslationKey | null
 
-export const LEVEL_ORDER: readonly DvrTranslationLevel[] = ["clean", "medium", "18plus"]
-const LEVEL_WORD = { clean: "clean", medium: "medium", "18plus": "full" } as const
 export const MAIN_OPTIONS = ["subtitles", "align", "labels", "font"] as const satisfies readonly DvrTranslationFlag[]
 export const ADVANCED_OPTIONS = ["font_probe", "log_movies"] as const satisfies readonly DvrTranslationFlag[]
 const OPTION_WORD = { subtitles: "subtitles", align: "align", labels: "labels", font: "font", font_probe: "fontProbe", log_movies: "logMovies" } as const
 
-export function levelLines(view: Pick<DvrTranslationView, "lines" | "levels">, level: DvrTranslationLevel): number {
-  const at = view.levels.indexOf(level)
-  return at < 0 ? 0 : (view.lines[at] ?? 0)
-}
-
-export function activeLines(view: DvrTranslationView): { lines: number; fallback: boolean } {
-  const chosen = levelLines(view, view.settings.level)
-  if (chosen > 0 || view.settings.level === "18plus") return { lines: chosen, fallback: false }
-  return { lines: levelLines(view, "18plus"), fallback: true }
+export function fullLines(lines: number[], levels: DvrTranslationView["levels"]): number {
+  const at = levels.indexOf("18plus")
+  return at < 0 ? 0 : (lines[at] ?? 0)
 }
 
 export function primaryStep(view: DvrTranslationView): "pick" | "install" | "reinstall" | "update" | "replace" | null {
@@ -40,6 +32,12 @@ export function primaryStep(view: DvrTranslationView): "pick" | "install" | "rei
   if (source.newer) return "update"
   if (source.differs) return "replace"
   return null
+}
+
+export function enmaNote(view: Pick<DvrTranslationView, "enma" | "state">): "installed" | "before" | "unknown" | null {
+  if (view.enma === null) return "unknown"
+  if (!view.enma) return null
+  return view.state === "missing" ? "before" : "installed"
 }
 
 export function refusalText(t: T, reason: DvrTranslationRefusal, detail?: string | null): string {
@@ -54,8 +52,8 @@ function day(secs: number | null): string | null {
 
 const FOCUS_EVERY = 5000
 const label = "text-[11px] font-semibold uppercase tracking-[0.12em] text-fg-4"
-const quiet = "inline-flex h-9 items-center gap-1.5 rounded-[10px] px-3 text-[12.5px] font-semibold text-fg-2 ring-1 ring-white/[0.08] transition hover:bg-white/[0.06] hover:text-fg disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-transparent"
-const strong = "inline-flex h-9 items-center gap-2 rounded-[10px] bg-[var(--dvr-accent)] px-4 text-[13px] font-semibold text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.18)] transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:brightness-100"
+const quiet = "flex h-10 items-center justify-center gap-1.5 rounded-xl border border-white/10 px-3 text-[12.5px] text-fg-2 transition hover:bg-white/[0.06] disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-transparent"
+const strong = "dvr-primary flex h-10 flex-1 items-center justify-center gap-2 rounded-xl px-3 text-[13.5px] font-semibold disabled:cursor-not-allowed disabled:opacity-40"
 
 function Spin({ on, children }: { on: boolean; children: React.ReactNode }) {
   return on ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <>{children}</>
@@ -66,7 +64,7 @@ function OptionRow({ name, on, disabled, busy, onChange }: { name: DvrTranslatio
   const word = OPTION_WORD[name as keyof typeof OPTION_WORD]
   const title = t(`dvr.translation.options.${word}`)
   return (
-    <div className="flex items-start justify-between gap-4 px-4 py-3">
+    <div className="flex items-start justify-between gap-3 px-3 py-2.5">
       <span className="min-w-0">
         <span className="block text-[13px] font-semibold text-fg">{title}</span>
         <span className="mt-0.5 block text-[11.5px] leading-[16px] text-fg-3">{t(`dvr.translation.options.${word}Hint`)}</span>
@@ -96,8 +94,8 @@ function LineRow({ view, disabled, busy, onChange }: { view: DvrTranslationView;
   }
   const title = t("dvr.translation.options.line")
   return (
-    <div className="px-4 py-3">
-      <div className="flex items-start justify-between gap-4">
+    <div className="px-3 py-2.5">
+      <div className="flex items-start justify-between gap-3">
         <span className="min-w-0">
           <span className="block text-[13px] font-semibold text-fg">{title}</span>
           <span className="mt-0.5 block text-[11.5px] leading-[16px] text-fg-3">{t("dvr.translation.options.lineHint", { value: view.line_default })}</span>
@@ -107,7 +105,7 @@ function LineRow({ view, disabled, busy, onChange }: { view: DvrTranslationView;
           <span className="min-w-[2.5ch] text-end font-display text-[16px] font-bold tabular-nums text-fg" dir="ltr">{value}</span>
         </span>
       </div>
-      <div className="mt-2 flex items-center gap-3">
+      <div className="mt-2 flex items-center gap-2.5">
         <span className="text-[11px] tabular-nums text-fg-4" dir="ltr">{view.line_min}</span>
         <input
           type="range"
@@ -139,24 +137,26 @@ export interface TranslationActions {
   remove: () => void
   pick: () => void
   open: () => void
-  openMods: () => void
+  removeEnma: () => void
 }
 
-export function TranslationView({ view, busy, actions, advancedOpen = false }: { view: DvrTranslationView; busy: TranslationBusy; actions: TranslationActions; advancedOpen?: boolean }) {
+export function TranslationView({ view, busy, actions, enmaBusy = false, advancedOpen = false, className }: { view: DvrTranslationView; busy: TranslationBusy; actions: TranslationActions; enmaBusy?: boolean; advancedOpen?: boolean; className?: string }) {
   const t = useT()
   const [advanced, setAdvanced] = useState(advancedOpen)
   const [sure, setSure] = useState(false)
+  const [sureEnma, setSureEnma] = useState(false)
   const s = view.settings
   const ready = view.state === "ready"
   const locked = view.running || busy !== null
   const pack = view.files.find((f) => f.name.endsWith(".pack"))
-  const { lines, fallback } = activeLines(view)
+  const lines = fullLines(view.lines, view.levels)
   const step = primaryStep(view)
   const source = view.source
+  const enma = enmaNote(view)
+  const clash = enma === "installed" || enma === "before"
   const stateWord = ready ? (s.enabled ? t("dvr.translation.state.on") : t("dvr.translation.state.off")) : view.state === "broken" ? t("dvr.translation.state.broken") : t("dvr.translation.state.missing")
   const tone = ready ? (s.enabled ? "bg-ok" : "bg-white/35") : view.state === "broken" ? "bg-bad" : "bg-white/25"
   const facts = ready ? [t("dvr.translation.lines", { count: lines }), pack?.present ? sizeText(pack.size) : null, day(pack?.modified ?? null)].filter(Boolean) : []
-  const empty = LEVEL_ORDER.filter((level) => levelLines(view, level) === 0)
   const runningTip = view.running ? t("dvr.translation.running") : undefined
   const flip = (key: DvrTranslationFlag, on: boolean) => actions.set(key, on ? "1" : "0")
   const sourceFacts = source
@@ -164,16 +164,24 @@ export function TranslationView({ view, busy, actions, advancedOpen = false }: {
       ? t(`dvr.translation.files.problem.${source.problem}`)
       : source.kind === "release"
         ? t("dvr.translation.files.release")
-        : [t("dvr.translation.lines", { count: source.lines[0] ?? 0 }), sizeText(source.size), day(source.modified)].filter(Boolean).join(" · ")
+        : [t("dvr.translation.lines", { count: fullLines(source.lines, view.levels) }), sizeText(source.size), day(source.modified)].filter(Boolean).join(" · ")
     : null
+  const notes = view.running || clash || enma === "unknown" || (view.state === "broken" && !!view.problem)
   return (
-    <section aria-labelledby="dvr-translation-title" className="w-full overflow-hidden rounded-2xl border border-white/[0.09] bg-[#0d0b11]/95 shadow-[0_18px_40px_-24px_rgb(0_0_0/0.9)] backdrop-blur-md">
-      <div className="h-[3px] bg-[var(--dvr-accent)]" />
-      <header className="flex items-start gap-3.5 border-b border-white/[0.06] px-5 pb-4 pt-4">
-        <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-xl bg-white/[0.05] font-display text-[22px] font-extrabold leading-none text-[var(--dvr-accent-text)] ring-1 ring-white/[0.08]">ع</span>
+    <motion.article
+      aria-labelledby="dvr-translation-title"
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      className={cn("group relative flex flex-col rounded-2xl bg-white/[0.035] p-4 transition hover:bg-white/[0.055]", className)}
+    >
+      <div className="relative flex items-start gap-3">
+        <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-xl bg-[var(--dvr-accent-soft)] font-display text-[20px] font-extrabold leading-none text-[var(--dvr-accent-text)]">ع</span>
         <div className="min-w-0 flex-1">
-          <h2 id="dvr-translation-title" className="font-display text-[17px] font-extrabold leading-6 tracking-tight">{t("dvr.translation.title")}</h2>
-          <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12.5px] leading-[18px] text-fg-3">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <h3 id="dvr-translation-title" className="font-display text-[16px] font-bold leading-5">{t("dvr.translation.title")}</h3>
+            <span className="shrink-0 rounded-md bg-[#ff9aa4]/15 px-1.5 py-0.5 text-[11px] font-bold leading-none text-[#ff9aa4] ring-1 ring-[#ff9aa4]/40">{t("dvr.translation.adult")}</span>
+          </div>
+          <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[12px] text-fg-3">
             <span className={cn("size-[7px] shrink-0 rounded-full", tone)} aria-hidden />
             <span role="status" className="font-semibold text-fg-2">{stateWord}</span>
             {facts.map((fact) => (
@@ -183,93 +191,81 @@ export function TranslationView({ view, busy, actions, advancedOpen = false }: {
               </span>
             ))}
           </p>
-          {!ready && <p className="mt-1.5 text-[12px] leading-[17px] text-fg-3">{t("dvr.translation.lead")}</p>}
         </div>
         {ready && (
-          <span className="mt-1 flex shrink-0 items-center gap-2" title={runningTip}>
+          <span className="mt-0.5 flex shrink-0 items-center gap-2" title={runningTip}>
             {busy === "enabled" && <Loader2 className="size-3.5 animate-spin text-fg-3" aria-hidden />}
             <Switch checked={s.enabled} disabled={locked} onCheckedChange={(on) => flip("enabled", on)} aria-label={t("dvr.translation.enabled")} />
           </span>
         )}
-      </header>
-
-      <div className="space-y-2.5 px-5 pt-4 empty:hidden">
-        {view.running && (
-          <p role="status" className="flex items-start gap-2 rounded-xl bg-warn/[0.09] px-3 py-2.5 text-[12px] leading-[17px] text-warn ring-1 ring-warn/25">
-            <Lock className="mt-px size-3.5 shrink-0" aria-hidden />
-            <span>{t("dvr.translation.running")}</span>
-          </p>
-        )}
-        {ready && view.enma && (
-          <div role="alert" className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-bad/[0.08] px-3 py-2.5 ring-1 ring-bad/30">
-            <CircleAlert className="size-4 shrink-0 text-bad" aria-hidden />
-            <p className="min-w-0 flex-1 text-[12px] leading-[17px] text-fg-2">{t("dvr.translation.enma")}</p>
-            <button type="button" onClick={actions.openMods} className="rounded-[9px] bg-white/[0.1] px-3 py-1.5 text-[12px] font-semibold text-fg transition hover:bg-white/[0.16]">
-              {t("dvr.translation.enmaRemove")}
-            </button>
-          </div>
-        )}
-        {view.state === "broken" && view.problem && (
-          <p role="alert" className="flex items-start gap-2 rounded-xl bg-bad/[0.08] px-3 py-2.5 text-[12px] leading-[17px] text-fg-2 ring-1 ring-bad/30">
-            <CircleAlert className="mt-px size-3.5 shrink-0 text-bad" aria-hidden />
-            <span>{t("dvr.translation.broken", { problem: t(`dvr.translation.files.problem.${view.problem}`) })}</span>
-          </p>
-        )}
       </div>
+      <p className="relative mt-3 text-[13px] text-fg-2">{t("dvr.translation.desc")}</p>
+      {!ready && <p className="relative mt-2 text-[12px] text-fg-3">{t("dvr.translation.lead")}</p>}
+
+      {notes && (
+        <div className="relative mt-3 space-y-2">
+          {view.running && (
+            <p role="status" className="flex items-start gap-2 rounded-xl bg-warn/[0.09] px-3 py-2.5 text-[12px] leading-[17px] text-warn ring-1 ring-warn/25">
+              <Lock className="mt-px size-3.5 shrink-0" aria-hidden />
+              <span>{t("dvr.translation.running")}</span>
+            </p>
+          )}
+          {clash && (
+            <div role="alert" className={cn("space-y-2 rounded-xl px-3 py-2.5 ring-1", enma === "installed" ? "bg-bad/[0.08] ring-bad/30" : "bg-warn/[0.09] ring-warn/25")}>
+              <p className="flex items-start gap-2 text-[12px] leading-[17px] text-fg-2">
+                <CircleAlert className={cn("mt-px size-4 shrink-0", enma === "installed" ? "text-bad" : "text-warn")} aria-hidden />
+                <span>{enma === "installed" ? t("dvr.translation.enma") : t("dvr.translation.enmaBefore")}</span>
+              </p>
+              <button
+                type="button"
+                disabled={enmaBusy || view.running}
+                title={runningTip}
+                onClick={() => {
+                  if (!sureEnma) return setSureEnma(true)
+                  setSureEnma(false)
+                  actions.removeEnma()
+                }}
+                onBlur={() => setSureEnma(false)}
+                className={cn(quiet, "w-full bg-white/[0.06]", sureEnma ? "border-bad/50 text-bad" : "hover:text-bad")}
+              >
+                <Spin on={enmaBusy}><Trash2 className="size-4" aria-hidden /></Spin>
+                {sureEnma ? t("dvr.translation.files.removeSure") : t("dvr.translation.enmaRemove")}
+              </button>
+            </div>
+          )}
+          {enma === "unknown" && (
+            <p role="status" className="flex items-start gap-2 rounded-xl bg-white/[0.04] px-3 py-2.5 text-[12px] leading-[17px] text-fg-3 ring-1 ring-white/[0.06]">
+              <CircleAlert className="mt-px size-3.5 shrink-0 text-warn" aria-hidden />
+              <span>{t("dvr.translation.enmaUnknown")}</span>
+            </p>
+          )}
+          {view.state === "broken" && view.problem && (
+            <p role="alert" className="flex items-start gap-2 rounded-xl bg-bad/[0.08] px-3 py-2.5 text-[12px] leading-[17px] text-fg-2 ring-1 ring-bad/30">
+              <CircleAlert className="mt-px size-3.5 shrink-0 text-bad" aria-hidden />
+              <span>{t("dvr.translation.broken", { problem: t(`dvr.translation.files.problem.${view.problem}`) })}</span>
+            </p>
+          )}
+        </div>
+      )}
 
       {ready && (
-        <div className="px-5 pb-1 pt-4">
-          <p className={label}>{t("dvr.translation.level.title")}</p>
-          <div role="radiogroup" aria-label={t("dvr.translation.level.title")} className="mt-2 grid grid-cols-3 gap-1.5">
-            {LEVEL_ORDER.map((level) => {
-              const n = levelLines(view, level)
-              const none = n === 0
-              const chosen = s.level === level
-              const word = LEVEL_WORD[level]
-              return (
-                <button
-                  key={level}
-                  type="button"
-                  role="radio"
-                  aria-checked={chosen}
-                  disabled={none || locked}
-                  title={none ? t("dvr.translation.level.locked") : runningTip}
-                  onClick={() => !chosen && actions.set("level", level)}
-                  className={cn(
-                    "relative rounded-xl px-3 py-2.5 text-start ring-1 transition disabled:cursor-not-allowed",
-                    chosen ? "bg-[rgb(var(--dvr-accent-rgb)/0.13)] ring-[var(--dvr-accent)]" : "bg-white/[0.04] ring-white/[0.06] hover:bg-white/[0.07] disabled:hover:bg-white/[0.04]",
-                    none && "opacity-55",
-                  )}
-                >
-                  <span className="flex items-center justify-between gap-2">
-                    <span className="font-display text-[15px] font-extrabold leading-5">{t(`dvr.translation.level.${word}`)}</span>
-                    {none ? <Lock className="size-3.5 shrink-0 text-fg-4" aria-hidden /> : busy === "level" && chosen ? <Loader2 className="size-3.5 animate-spin text-fg-3" aria-hidden /> : chosen ? <Check className="size-3.5 shrink-0 text-[var(--dvr-accent-text)]" aria-hidden /> : null}
-                  </span>
-                  <span className="mt-0.5 block text-[11px] leading-[14px] text-fg-3">{t(`dvr.translation.level.${word}Hint`)}</span>
-                  <span className="mt-1.5 block text-[11px] font-semibold tabular-nums text-fg-2">{none ? t("dvr.translation.level.none") : t("dvr.translation.lines", { count: n })}</span>
-                </button>
-              )
-            })}
-          </div>
-          {empty.length > 0 && <p className="mt-1.5 text-[11.5px] leading-[16px] text-fg-4">{t("dvr.translation.level.locked")}</p>}
-          {fallback && <p className="mt-1.5 text-[11.5px] leading-[16px] text-warn">{t("dvr.translation.level.fallback")}</p>}
-
-          <p className={cn(label, "mt-5")}>{t("dvr.translation.options.title")}</p>
-          <div className="mt-2 divide-y divide-white/[0.06] overflow-hidden rounded-xl bg-white/[0.035] ring-1 ring-white/[0.05]">
+        <div className="relative mt-4">
+          <p className={label}>{t("dvr.translation.options.title")}</p>
+          <div className="mt-2 divide-y divide-white/[0.06] overflow-hidden rounded-xl bg-black/25 ring-1 ring-white/[0.05]">
             {MAIN_OPTIONS.map((key) => (
               <OptionRow key={key} name={key} on={s[key]} disabled={locked} busy={busy === key} onChange={(on) => flip(key, on)} />
             ))}
             <LineRow view={view} disabled={locked} busy={busy === "subtitle_line_em"} onChange={(size) => actions.set("subtitle_line_em", String(size))} />
           </div>
 
-          <button type="button" aria-expanded={advanced} onClick={() => setAdvanced(!advanced)} className="mt-3 flex items-center gap-1.5 text-[12px] font-semibold text-fg-3 transition hover:text-fg">
+          <button type="button" aria-expanded={advanced} onClick={() => setAdvanced(!advanced)} className="mt-2.5 flex items-center gap-1.5 text-[12px] font-semibold text-fg-3 transition hover:text-fg">
             <ChevronDown className={cn("size-3.5 transition-transform", advanced && "rotate-180")} aria-hidden />
             {t("dvr.translation.options.advanced")}
           </button>
           <AnimatePresence initial={false}>
             {advanced && (
               <motion.div key="advanced" initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.18 }} className="overflow-hidden">
-                <div className="mt-2 divide-y divide-white/[0.06] overflow-hidden rounded-xl bg-white/[0.025] ring-1 ring-white/[0.05]">
+                <div className="mt-2 divide-y divide-white/[0.06] overflow-hidden rounded-xl bg-black/20 ring-1 ring-white/[0.05]">
                   {ADVANCED_OPTIONS.map((key) => (
                     <OptionRow key={key} name={key} on={s[key]} disabled={locked} busy={busy === key} onChange={(on) => flip(key, on)} />
                   ))}
@@ -280,7 +276,8 @@ export function TranslationView({ view, busy, actions, advancedOpen = false }: {
         </div>
       )}
 
-      <div className="mt-4 border-t border-white/[0.06] bg-black/20 px-5 py-4">
+      <div className="flex-1" />
+      <div className="relative mt-4 rounded-xl bg-black/25 p-3">
         <div className="flex items-center justify-between gap-3">
           <p className={label}>{t("dvr.translation.files.title")}</p>
           {ready && source && !source.problem && (source.newer ? (
@@ -292,7 +289,7 @@ export function TranslationView({ view, busy, actions, advancedOpen = false }: {
           ))}
         </div>
         {source ? (
-          <div className="mt-2 flex items-center gap-2.5 rounded-xl bg-white/[0.04] px-3 py-2 ring-1 ring-white/[0.05]">
+          <div className="mt-2 flex items-center gap-2.5 rounded-lg bg-white/[0.04] px-2.5 py-2 ring-1 ring-white/[0.05]">
             <FolderSearch className="size-4 shrink-0 text-fg-3" aria-hidden />
             <div className="min-w-0 flex-1">
               <p className="truncate font-mono text-[11.5px] text-fg-2" dir="ltr" title={hideHome(source.place)}>{hideHome(source.place)}</p>
@@ -321,7 +318,7 @@ export function TranslationView({ view, busy, actions, advancedOpen = false }: {
             </button>
           )}
           {step === "replace" && (
-            <button type="button" disabled={locked} title={runningTip} onClick={actions.install} className={quiet}>
+            <button type="button" disabled={locked} title={runningTip} onClick={actions.install} className={cn(quiet, "flex-1")}>
               <Spin on={busy === "install"}><Download className="size-4" aria-hidden /></Spin>
               {t("dvr.translation.files.replace")}
             </button>
@@ -337,13 +334,13 @@ export function TranslationView({ view, busy, actions, advancedOpen = false }: {
                 actions.remove()
               }}
               onBlur={() => setSure(false)}
-              className={cn(quiet, sure ? "text-bad ring-bad/50" : "hover:text-bad")}
+              className={cn(quiet, sure ? "border-bad/50 text-bad" : "hover:text-bad")}
             >
               <Spin on={busy === "remove"}><Trash2 className="size-4" aria-hidden /></Spin>
               {sure ? t("dvr.translation.files.removeSure") : t("dvr.translation.files.remove")}
             </button>
           )}
-          <button type="button" onClick={actions.open} aria-label={t("dvr.translation.files.open")} title={t("dvr.translation.files.open")} className={cn(quiet, "ms-auto w-9 justify-center px-0")}>
+          <button type="button" onClick={actions.open} aria-label={t("dvr.translation.files.open")} title={t("dvr.translation.files.open")} className={cn(quiet, "ms-auto w-10 px-0")}>
             <FolderOpen className="size-4" aria-hidden />
           </button>
         </div>
@@ -353,11 +350,11 @@ export function TranslationView({ view, busy, actions, advancedOpen = false }: {
           {t("dvr.translation.files.folder")} <bdi className="font-mono" dir="ltr">{hideHome(view.folder)}</bdi>
         </p>
       </div>
-    </section>
+    </motion.article>
   )
 }
 
-export function TranslationCard({ p, onOpenMods }: { p: Project; onOpenMods: () => void }) {
+export function TranslationCard({ p, enmaBusy = false, watch, onRemoveEnma, className }: { p: Project; enmaBusy?: boolean; watch?: string; onRemoveEnma: () => void; className?: string }) {
   const t = useT()
   const playing = useStore((s) => !!s.snap?.job?.running && s.snap.job.repo === p.repo)
   const [view, setView] = useState<DvrTranslationView | null>(null)
@@ -369,7 +366,7 @@ export function TranslationCard({ p, onOpenMods }: { p: Project; onOpenMods: () 
       .then((next) => setView(next ?? null))
       .catch(() => setView(null))
   }, [p.repo])
-  useEffect(() => load(), [load, playing])
+  useEffect(() => load(), [load, playing, watch])
   useEffect(() => {
     const again = () => {
       if (Date.now() - loaded.current > FOCUS_EVERY) load()
@@ -384,7 +381,11 @@ export function TranslationCard({ p, onOpenMods }: { p: Project; onOpenMods: () 
       const answer = await act<DvrTranslationAnswer>(action)
       setView(answer.view)
       if (!answer.ok) toast.error(refusalText(t, answer.reason, answer.detail))
-      else if (done) toast.success(done)
+      else {
+        if (done) toast.success(done)
+        const on = what === "install" || (what === "enabled" && answer.view.settings.enabled)
+        if (on && answer.view.enma === true) toast.warning(t("dvr.translation.enma"))
+      }
       scheduleRefresh()
     } catch (error) {
       toast.error(String(error))
@@ -401,7 +402,7 @@ export function TranslationCard({ p, onOpenMods }: { p: Project; onOpenMods: () 
         if (folder) void send("source", { type: "dvr_translation_source", repo: p.repo, folder })
       }),
     open: () => void act({ type: "dvr_translation_open", repo: p.repo }).catch((error) => toast.error(String(error))),
-    openMods: onOpenMods,
+    removeEnma: onRemoveEnma,
   }
-  return <TranslationView view={view} busy={busy} actions={actions} />
+  return <TranslationView view={view} busy={busy} actions={actions} enmaBusy={enmaBusy} className={className} />
 }

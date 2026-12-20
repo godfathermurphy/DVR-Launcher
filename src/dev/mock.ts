@@ -7,7 +7,7 @@ import { HOST_CARS, mockCarName, mockCarNotes, mockCarRestore, mockCars } from "
 import { mockBackUp, mockSaveBackups, mockSavePicture, mockSaveRename, mockSaveRestore, mockSaveSlots, mockTransferImport, mockTransferScan, mockWgsImport, mockWgsScan } from "./mock-saves"
 import { mockFrameFix, mockPerfStep, mockPerfView } from "./mock-perf"
 import { mockNeuralFetch, mockNeuralGet, mockNeuralRemove, mockNeuralStop, mockNeuralView } from "./mock-neural"
-import { mockTranslationInstall, mockTranslationRemove, mockTranslationSet, mockTranslationSource, mockTranslationView } from "./mock-translation"
+import { mockArabicStep, mockEnmaApplied, mockTranslationInstall, mockTranslationRemove, mockTranslationSet, mockTranslationSource, mockTranslationView } from "./mock-translation"
 import { mockOwnCancel, mockOwnCheck, mockOwnInstall, mockOwnLib, mockOwnRun, mockOwnView } from "./mock-own"
 import { mockCoop, mockStories, mockStoryCreate, mockStoryDelete, mockStoryExport, mockStoryImport, mockStoryPlayed, mockStoryPreview, mockStoryRename } from "./mock-stories"
 import type { FoundBuild, LarpSettingsView, GameOffer } from "@/lib/types"
@@ -1366,7 +1366,11 @@ async function act(a: Action): Promise<unknown> {
     case "dvr_runtimes":
       return mockRuntimes()
     case "dvr_mods":
-      return { ...mockMods(a.nvidia), runner_dir: "C:\\Users\\player\\AppData\\Local\\DVR Launcher\\target\\skuza-oss_vodka\\release", arabic: { translated: true, ready: false } }
+      return { ...mockMods(a.nvidia), runner_dir: "C:\\Users\\player\\AppData\\Local\\DVR Launcher\\target\\skuza-oss_vodka\\release", arabic: { translated: mockEnmaApplied(), ready: mockEnmaApplied() } }
+    case "dvr_arabic":
+      mockArabicStep(a.step)
+      changed()
+      break
     case "dvr_mod_run": {
       const id = a.id
       const remove = !!a.remove
