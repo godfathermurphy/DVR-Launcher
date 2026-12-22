@@ -167,6 +167,7 @@ export default {
       device: "A placa de vídeo parou durante o jogo (o driver reiniciou). O DVR confere as configurações e os arquivos que causam isso e corrige o que puder.",
       memory: "O PC ficou sem memória. Feche programas pesados; o DVR também confere o arquivo de paginação e as configurações de memória do jogo.",
       game_files: "Faltam arquivos do jogo ou a pasta do jogo está errada. O DVR confere a pasta do jogo e corrige o que puder.",
+      port_files: "Faltam arquivos do port ou eles vêm de duas versões. O botão instala o port de novo; seus saves e ajustes ficam.",
       cache: "Os shaders salvos estão danificados. O DVR apaga a parte quebrada e o jogo cria de novo.",
       permissions: "O DVR ou o jogo não conseguiu gravar numa pasta. O DVR corrige as permissões da pasta.",
       heap: "Falta a configuração de memória de shaders da NVIDIA para o jogo. O DVR ajusta.",
@@ -495,7 +496,12 @@ export default {
   },
   update: {
     bell: "Atualizações",
-    none: "Seus ports estão atualizados",
+    none: "Seus ports e mods estão atualizados",
+    test: "Versão de teste disponível",
+    testNotice: "O criador do port ainda testa esta versão. A sua fica até você escolher.",
+    testNow: "Instalar a versão de teste",
+    ports: "Ports",
+    mods: "Mods",
     available: "Atualização disponível",
     notice: "Atualize quando quiser.",
     whatsNew: "Novidades",
@@ -587,6 +593,10 @@ export default {
     title: "{name} tem uma atualização",
     body: "Seu port atual.",
     open: "Novidades",
+    testTitle: "{name} tem uma versão de teste",
+    modBody: "Em {port}: {from} → {to}",
+    modsTitle: "{n} dos seus mods têm atualização",
+    openMods: "Abrir mods",
   },
   rel: {
     title: "Notas da versão",
@@ -2270,13 +2280,13 @@ export default {
       frame_generation: {
         what: "Geração de quadros {times} com limite de {cap} fps: o jogo desenha só {real} quadros reais por segundo e adivinha o resto. Abaixo de 40 quadros reais a imagem engasga e atrasa.",
         whatNoCap: "Geração de quadros {times} com só {real} quadros reais por segundo: o resto é adivinhado. Abaixo de 40 quadros reais a imagem engasga e atrasa.",
-        fix: "Desligue a geração de quadros, ou use 2x com limite de 120.",
+        fix: "Dê espaço para mais quadros reais: uma imagem mais leve, ou 2x com limite de 120.",
       },
       card_memory: {
         whatBoth: "A memória da placa encheu: chegou a {peak}, e o jogo passou da sua parte {over} vezes.",
         whatPeak: "A memória da placa encheu: chegou a {peak}.",
         whatOver: "O jogo passou da sua parte da memória da placa {over} vezes.",
-        fix: "Baixe o detalhe das texturas. Em placas com 10 GB ou menos, desligue também Neural Rendering e Ray Reconstruction.",
+        fix: "Libere a memória da placa: baixe primeiro o detalhe das texturas, depois a qualidade do upscaler.",
       },
       frame_warp: {
         what: "Frame Warp está ligado com geração de quadros e só {real} quadros reais: tem pouco com que trabalhar, então a imagem treme e borra nas bordas.",
@@ -2308,6 +2318,7 @@ export default {
       neural_rendering: "Neural Rendering",
       ray_reconstruction: "Ray Reconstruction",
       texture_detail: "detalhe das texturas",
+      upscaler_mode: "Qualidade do upscaler",
     },
     value: {
       off: "desligado",

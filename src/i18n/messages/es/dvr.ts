@@ -167,6 +167,7 @@ export default {
       device: "La tarjeta gráfica se detuvo durante el juego (el driver se reinició). DVR revisa los ajustes y archivos que lo causan y arregla lo que puede.",
       memory: "El PC se quedó sin memoria. Cierra programas pesados; DVR también revisa el archivo de paginación y los ajustes de memoria del juego.",
       game_files: "Faltan archivos del juego o la carpeta del juego es incorrecta. DVR revisa la carpeta del juego y arregla lo que puede.",
+      port_files: "Faltan archivos del port o están mezclados de dos versiones. El botón vuelve a instalar el port; tus partidas y ajustes se quedan.",
       cache: "Los shaders guardados están dañados. DVR borra la parte rota y el juego la vuelve a crear.",
       permissions: "DVR o el juego no pudo escribir en una carpeta. DVR arregla los permisos de la carpeta.",
       heap: "Falta el ajuste de memoria de shaders de NVIDIA para el juego. DVR lo pone.",
@@ -495,7 +496,12 @@ export default {
   },
   update: {
     bell: "Actualizaciones",
-    none: "Tus ports están al día",
+    none: "Tus ports y mods están al día",
+    test: "Versión de prueba disponible",
+    testNotice: "El autor del port aún prueba esta versión. La tuya se queda hasta que elijas.",
+    testNow: "Instalar la versión de prueba",
+    ports: "Ports",
+    mods: "Mods",
     available: "Actualización disponible",
     notice: "Actualiza cuando quieras.",
     whatsNew: "Novedades",
@@ -587,6 +593,10 @@ export default {
     title: "{name} tiene una actualización",
     body: "Tu port actual.",
     open: "Novedades",
+    testTitle: "{name} tiene una versión de prueba",
+    modBody: "En {port}: {from} → {to}",
+    modsTitle: "{n} de tus mods tienen actualizaciones",
+    openMods: "Abrir mods",
   },
   rel: {
     title: "Notas de la versión",
@@ -2270,13 +2280,13 @@ export default {
       frame_generation: {
         what: "Generación de fotogramas {times} con un límite de {cap} fps: el juego dibuja solo {real} fotogramas reales por segundo y adivina el resto. Por debajo de 40 fotogramas reales la imagen da tirones y responde con retraso.",
         whatNoCap: "Generación de fotogramas {times} con solo {real} fotogramas reales por segundo: el resto se adivina. Por debajo de 40 fotogramas reales la imagen da tirones y responde con retraso.",
-        fix: "Desactiva la generación de fotogramas, o usa 2x con un límite de 120.",
+        fix: "Da margen para más fotogramas reales: una imagen más ligera, o 2x con un límite de 120.",
       },
       card_memory: {
         whatBoth: "La memoria de la tarjeta se llenó: llegó al {peak} y el juego superó su parte {over} veces.",
         whatPeak: "La memoria de la tarjeta se llenó: llegó al {peak}.",
         whatOver: "El juego superó su parte de la memoria de la tarjeta {over} veces.",
-        fix: "Baja el detalle de texturas. En tarjetas de 10 GB o menos, desactiva también Neural Rendering y Ray Reconstruction.",
+        fix: "Libera la memoria de la tarjeta: baja primero el detalle de texturas y luego la calidad del reescalado.",
       },
       frame_warp: {
         what: "Frame Warp está activado con generación de fotogramas y solo {real} fotogramas reales: tiene muy poco con qué trabajar, así que la imagen tiembla y se emborrona en los bordes.",
@@ -2308,6 +2318,7 @@ export default {
       neural_rendering: "Neural Rendering",
       ray_reconstruction: "Ray Reconstruction",
       texture_detail: "detalle de texturas",
+      upscaler_mode: "Calidad del reescalado",
     },
     value: {
       off: "desactivado",

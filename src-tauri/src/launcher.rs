@@ -33,6 +33,7 @@ mod reshade_actions;
 mod save_guard;
 mod save_import;
 pub(crate) use save_import::keep_stories;
+pub(crate) mod mod_updates;
 mod start_fixes;
 mod version_pick;
 mod vicemods_actions;
@@ -873,6 +874,7 @@ pub(crate) struct Problem {
     pub group: &'static str,
     pub fix: Option<&'static str>,
     pub during: &'static str,
+    pub detail: Option<String>,
 }
 
 #[derive(Default)]
@@ -892,6 +894,7 @@ pub(crate) struct Job {
     in_game_prep: bool,
     live: crate::live_stats::Live,
     collapse_steps: bool,
+    settings_before: Option<(crate::auto_tune::Guard, String)>,
     hold: crate::start_hold::Signals,
     log: Vec<String>,
     log_head: Vec<String>,
@@ -1200,6 +1203,7 @@ pub(crate) struct App {
     finding: FindingSlot,
     repos: Arc<Mutex<std::collections::HashMap<String, RepoState>>>,
     last_auto_check: Option<Instant>,
+    mod_updates: Arc<Mutex<Vec<mod_updates::ModUpdate>>>,
     started: Instant,
     pub(crate) find_error: Option<String>,
     pub(crate) ctx: Ctx,
@@ -1280,8 +1284,38 @@ pub(crate) struct RepoState {
     installed: bool,
     built: Option<String>,
     remote: Option<String>,
+    test: Option<String>,
+    wrong_file: bool,
+    unreachable: bool,
     activity: Option<build_activity::BuildActivity>,
     own_launcher: Option<OwnLauncher>,
+}
+
+impl RepoState {
+    fn offered(mut self, repo: Option<String>) -> RepoState {
+        let Some(repo) = repo else {
+            return self;
+        };
+        match release::offered(&repo, self.built.as_deref()) {
+            Ok(offer) => {
+                self.remote = offer
+                    .tag
+                    .map(|tag| same_version_as(self.built.as_deref(), tag));
+                self.test = offer.test;
+            }
+            Err(error) => self.unreachable = error != release::TAKEN_DOWN,
+        }
+        self
+    }
+
+    fn keeping(mut self, before: Option<&RepoState>) -> RepoState {
+        if let Some(before) = before.filter(|b| self.unreachable && b.built == self.built) {
+            self.remote = self.remote.or_else(|| before.remote.clone());
+            self.test = self.test.or_else(|| before.test.clone());
+            self.own_launcher = self.own_launcher.or_else(|| before.own_launcher.clone());
+        }
+        self
+    }
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
@@ -1814,8 +1848,12 @@ fn own_launcher_of(p: &Project) -> Option<OwnLauncher> {
         return None;
     }
     let repo = release::github_repo(&p.repo)?;
-    let latest = release::latest(&repo).ok().flatten()?;
     let installed_from = release::read(&target).map(|record| record.asset);
+    let latest = release::latest_with(&repo, |assets| {
+        own_launcher::in_release(assets, installed_from.as_deref()).is_some()
+    })
+    .ok()
+    .flatten()?;
     let asset = own_launcher::in_release(&latest.assets, installed_from.as_deref())?;
     Some(OwnLauncher {
         name: launcher_name(&asset.name),
@@ -1832,9 +1870,11 @@ fn open_own_launcher(job: &Arc<Mutex<Job>>, ctx: &Ctx, p: &Project) -> Result<()
         .then(|| release::github_repo(&p.repo))
         .flatten();
     if let Some(repo) = online {
-        match release::latest(&repo) {
+        let installed_from = release::read(&target).map(|record| record.asset);
+        match release::latest_with(&repo, |assets| {
+            own_launcher::in_release(assets, installed_from.as_deref()).is_some()
+        }) {
             Ok(Some(latest)) => {
-                let installed_from = release::read(&target).map(|record| record.asset);
                 let asset = own_launcher::in_release(&latest.assets, installed_from.as_deref());
                 let stale = own_launcher::fetched_tag(&target).is_some_and(|tag| tag != latest.tag);
                 if let Some(asset) = asset.filter(|_| program.is_none() || stale) {
@@ -1924,18 +1964,16 @@ fn repo_state_of_build(p: &Project) -> RepoState {
         let version = installed
             .then(|| crate::found_update::version_of(Path::new(exe)))
             .flatten();
-        let remote = version
+        let repo = version
             .as_ref()
             .filter(|_| !p.off_github() && p.listing.nuked.is_none())
-            .and_then(|_| release::github_repo(&p.repo))
-            .and_then(|repo| release::latest(&repo).ok().flatten())
-            .map(|latest| latest.tag);
+            .and_then(|_| release::github_repo(&p.repo));
         return RepoState {
             installed,
             built: Some(version.unwrap_or_else(|| "local".into())),
-            remote,
             ..RepoState::default()
-        };
+        }
+        .offered(repo);
     }
     if let Some(record) =
         release::read(&target_dir(&p.repo)).filter(|r| r.kind != release::Kind::Repo)
@@ -1943,36 +1981,45 @@ fn repo_state_of_build(p: &Project) -> RepoState {
         let built = std::fs::read_to_string(built_file(&p.repo))
             .ok()
             .map(|s| s.trim().to_string());
-        return RepoState {
-            checking: false,
+        let state = RepoState {
             installed: project_installed(&p.repo),
-            remote: if p.off_github() {
-                None
-            } else if let Some(source) = &record.source {
-                crate::download::current_tag(source)
-            } else {
-                release::github_repo(&p.repo)
-                    .and_then(|repo| release::latest(&repo).ok().flatten())
-                    .map(|latest| same_version_as(built.as_deref(), latest.tag))
-            },
             built,
             activity: build_activity::BuildActivity::read(&target_dir(&p.repo)),
-            own_launcher: None,
+            ..RepoState::default()
+        };
+        return match &record.source {
+            _ if p.off_github() => state,
+            Some(source) => {
+                let remote = crate::download::current_tag(source);
+                RepoState {
+                    unreachable: remote.is_none(),
+                    remote,
+                    ..state
+                }
+            }
+            None => {
+                let repo = release::github_repo(&p.repo);
+                let wrong_file = repo.as_deref().is_some_and(|repo| {
+                    release::took_another_file(repo, &record.tag, &record.asset)
+                });
+                RepoState {
+                    wrong_file,
+                    ..state.offered(repo)
+                }
+            }
         };
     }
+    let looked = !(p.is_source_archive() || p.listing.nuked.is_some() || is_download(p));
+    let remote = looked.then(|| remote_head(p)).flatten();
     RepoState {
-        checking: false,
         installed: project_installed(&p.repo),
         built: std::fs::read_to_string(built_file(&p.repo))
             .ok()
             .map(|s| s.trim().to_string()),
-        remote: if p.is_source_archive() || p.listing.nuked.is_some() || is_download(p) {
-            None
-        } else {
-            remote_head(p)
-        },
+        unreachable: looked && remote.is_none(),
+        remote,
         activity: build_activity::BuildActivity::read(&target_dir(&p.repo)),
-        own_launcher: None,
+        ..RepoState::default()
     }
 }
 
@@ -3462,6 +3509,7 @@ impl App {
             finding: Arc::new(Mutex::new(None)),
             repos: Arc::new(Mutex::new(std::collections::HashMap::new())),
             last_auto_check: None,
+            mod_updates: Default::default(),
             started: Instant::now(),
             find_error: None,
             ctx,
@@ -3686,7 +3734,10 @@ impl App {
         let (repos, ctx, p) = (self.repos.clone(), ctx.clone(), p.clone());
         std::thread::spawn(move || {
             let st = repo_state(&p);
-            repos.lock().unwrap().insert(p.repo.clone(), st);
+            let mut repos = repos.lock().unwrap();
+            let st = st.keeping(repos.get(&p.repo));
+            repos.insert(p.repo.clone(), st);
+            drop(repos);
             ctx.request_repaint();
         });
     }
@@ -3737,13 +3788,25 @@ impl App {
         let built = std::fs::read_to_string(built_file(&p.repo))
             .ok()
             .map(|s| s.trim().to_string());
-        let newer = built.as_deref() != Some(remote.as_str());
+        let newer = built.as_deref() != Some(remote.as_str())
+            || self.state_of(&p.repo).is_some_and(|s| s.wrong_file);
         let later = self
             .saved
             .later
             .iter()
             .any(|(r, c)| r == &p.repo && c == &remote);
         (newer && !later).then_some(remote)
+    }
+
+    fn test_for(&self, p: &Project) -> Option<String> {
+        let state = self.state_of(&p.repo)?;
+        let test = state.test.filter(|_| state.installed)?;
+        let later = self
+            .saved
+            .later
+            .iter()
+            .any(|(r, c)| r == &p.repo && c == &test);
+        (!later && self.versions_source(&p.repo).is_some()).then_some(test)
     }
 
     fn found_keys_of(&self, repo: &str, exe: Option<&Path>) -> crate::elsewhere::Keys {
@@ -4198,8 +4261,36 @@ impl App {
                             _ => None,
                         };
                         j.problem = during.map(|during| {
+                            let app = target_dir(&p.repo).join(release::FOLDER).join("app");
+                            let ours =
+                                p.local_exe.is_none() && installed_exe(&p.repo).starts_with(&app);
+                            let gone = if ours {
+                                crate::ready_update::missing_files(&app)
+                            } else {
+                                Vec::new()
+                            };
+                            let mixed = j.log.iter().any(|line| line.contains(MIXED_BUILD));
+                            let no_program = e.starts_with(FILES_GONE);
+                            if during != "install" && (mixed || no_program || !gone.is_empty()) {
+                                let detail = if gone.is_empty() {
+                                    no_program.then(|| e.clone())
+                                } else {
+                                    Some(files_gone(&gone))
+                                };
+                                return Problem {
+                                    group: "port_files",
+                                    fix: None,
+                                    during,
+                                    detail,
+                                };
+                            }
                             let (group, fix) = diagnose::problem_of(&j.log, agility_in_place);
-                            Problem { group, fix, during }
+                            Problem {
+                                group,
+                                fix,
+                                during,
+                                detail: Some(e.clone()),
+                            }
                         });
                     }
                 }
@@ -4970,7 +5061,12 @@ fn release_for(
     let Some(repo) = release::github_repo(&p.repo) else {
         return Ok(None);
     };
-    let latest = crate::versions::release_wanted(&p.repo, &repo);
+    let pc = release::Pc::this(l.hardware.os_build);
+    let built = match &p.local_exe {
+        Some(exe) => crate::found_update::version_of(Path::new(exe)),
+        None => installed_version(&p.repo),
+    };
+    let latest = crate::versions::release_wanted(&p.repo, &repo, &pc, built.as_deref());
     if latest
         .as_ref()
         .is_err_and(|error| error == release::TAKEN_DOWN)
@@ -4982,7 +5078,6 @@ fn release_for(
         say(format!("{repo} has no GitHub release."));
         return Ok(None);
     };
-    let pc = release::Pc::this(l.hardware.os_build);
     let found = match release::choose(&found.assets, &pc) {
         Some(_) => found,
         None => match release::companion(&repo, &found.tag, &pc) {
@@ -5544,16 +5639,28 @@ fn install_file(
                     ));
                 }
             };
-            if let Err(error) = crate::ready_update::swap(&app) {
+            let was = installed_exe(&p.repo);
+            let port = |path: &Path| crate::dvr_mod_install::Family::of(path).is_some();
+            if was.starts_with(&app) && port(&was) && !port(&exe) {
+                let _ = std::fs::remove_dir_all(&fresh);
+                return Err(msg!(
+                    "{asset_name} holds {program}, not the port, so the version already installed was kept.",
+                    program = exe.display()
+                ));
+            }
+            if let Err(error) = crate::ready_update::swap_patiently(&app) {
                 let _ = std::fs::remove_dir_all(&fresh);
                 return Err(match error {
                     crate::ready_update::SwapError::Busy(error) => {
-                        say(format!("Could not move the old build aside: {error}"));
-                        msg_str!("Close the game first: this port is running, and its files cannot be replaced while it runs.").into()
+                        say(format!(
+                            "Could not put the new build in place of the old one: {error}"
+                        ));
+                        msg_str!("Another program is using this port's files, so they could not be replaced. Close any window open on its folder, wait for the antivirus to finish, then update again.").into()
                     }
                     crate::ready_update::SwapError::Failed(text) => text,
                 });
             }
+            crate::ready_update::remember_files(&app);
             let old = crate::ready_update::old_dir(&app);
             if old.exists() {
                 if crate::ready_update::carry(&old, &app, &mods, &say) == 0 {
@@ -5578,10 +5685,10 @@ fn install_file(
             let fresh = app.join(format!("{asset_name}.new"));
             std::fs::copy(file, &fresh).map_err(|error| error.to_string())?;
             crate::platform::make_executable(&fresh);
-            if let Err(error) = std::fs::rename(&fresh, &program) {
+            if let Err(error) = crate::ready_update::rename_patiently(&fresh, &program) {
                 let _ = std::fs::remove_file(&fresh);
                 say(format!("Could not replace {}: {error}", program.display()));
-                return Err(msg_str!("Close the game first: this port is running, and its files cannot be replaced while it runs.").into());
+                return Err(msg_str!("Another program is using this port's files, so they could not be replaced. Close any window open on its folder, wait for the antivirus to finish, then update again.").into());
             }
             PathBuf::from(asset_name)
         }
@@ -7410,13 +7517,21 @@ fn stop_programs_under(dir: &Path) {
     crate::platform::stop_programs_under(dir);
 }
 
+const MIXED_BUILD: &str = "Incompatible lighting-tile shaders";
+const FILES_GONE: &str = "Files of this port are missing: ";
+
+fn files_gone(files: &[String]) -> String {
+    let mut shown = files.iter().take(4).cloned().collect::<Vec<_>>().join(", ");
+    if files.len() > 4 {
+        shown.push_str(" ...");
+    }
+    msg!("Files of this port are missing: {shown}. An antivirus often removes them after the install: look in Windows Security, Protection history. Then install the port again.")
+}
+
 fn runnable(path: PathBuf) -> Result<PathBuf, String> {
     let bundle = path.extension().is_some_and(|ext| ext == "app") && path.is_dir();
     if !bundle && !path.is_file() {
-        return Err(format!(
-            "{} is missing: install the build again.",
-            path.display()
-        ));
+        return Err(files_gone(&[shown_name(&path)]));
     }
     if !bundle {
         if crate::platform::binary_kind(&path) == crate::platform::Binary::Windows
@@ -8312,16 +8427,23 @@ fn replacement_places(repo: &str, profile: &crate::launch_profile::Profile) -> V
     ]
 }
 
-fn auto_tune_larp(job: &Arc<Mutex<Job>>, l: &mut Launch, facts: crate::auto_tune::Facts) {
+fn auto_tune_larp(
+    job: &Arc<Mutex<Job>>,
+    l: &mut Launch,
+    facts: crate::auto_tune::Facts,
+    measured: Option<&crate::auto_tune::Measured>,
+) {
     if !l.console_auto {
         return;
     }
-    if let Some(series_s) = crate::auto_tune::series_s(&facts) {
+    if let Some(series_s) = crate::auto_tune::series_s_measured(&facts, measured) {
         l.series_s = series_s;
-        let why = if crate::auto_tune::console_why(&facts) == Some("seriesSRadeon") {
-            "Radeon: the ports' own default; Series X hung RX 9000 cards that ran on Series S"
-        } else {
-            "LarpCity's table: Series S up to 12 GB"
+        let why = match crate::auto_tune::console_why_measured(&facts, measured) {
+            Some("seriesSRadeon") => {
+                "Radeon: the ports' own default; Series X hung RX 9000 cards that ran on Series S"
+            }
+            Some("seriesSBusy") => "the card was fully busy in the last measured session",
+            _ => "LarpCity's table: Series S up to 12 GB",
         };
         job.lock().unwrap().log.push(format!(
             "Console for this PC's card: {} ({why}).",
@@ -8559,6 +8681,38 @@ fn play_gets_only_the_small_card_files_the_port_does_not_bring() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+#[test]
+fn only_what_changes_after_the_game_starts_is_the_players_own_choice() {
+    let dir = std::env::temp_dir().join(format!("dvr-own-choice-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("settings.ini");
+    let write = |texture: &str, mode: &str| {
+        std::fs::write(
+            &path,
+            format!("[picture]\r\ntexture_detail = {texture}\r\nupscaler_mode = {mode}\r\n"),
+        )
+        .unwrap();
+    };
+    write("full", "quality");
+    let guard = crate::auto_tune::Guard {
+        facts: Default::default(),
+        defs: crate::larp_settings::static_defs(),
+        path: path.clone(),
+    };
+    let job = Arc::new(Mutex::new(Job::default()));
+    job.lock().unwrap().settings_before = Some((guard, std::fs::read_to_string(&path).unwrap()));
+    write("full", "balanced");
+    note_settings_before(&job);
+    write("1 level down", "balanced");
+    keep_players_changes(&job);
+    let mine = crate::auto_tune::read_record(&path).mine;
+    assert!(mine.contains("texture_detail"), "{mine:?}");
+    assert!(!mine.contains("upscaler_mode"), "{mine:?}");
+    assert!(job.lock().unwrap().settings_before.is_none());
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 fn guard_settings_before_play(job: &Arc<Mutex<Job>>, p: &Project, l: &mut Launch) {
     let Some(guard) = l.dlss_guard.take() else {
         return;
@@ -8576,7 +8730,33 @@ fn guard_settings_before_play(job: &Arc<Mutex<Job>>, p: &Project, l: &mut Launch
     let measured_at = crate::auto_tune::measured_path(&workspace(), &slug(&p.repo));
     step_down_after_collapse(job, &measured_at, &guard);
     let steps = crate::auto_tune::lowers_after_collapse(&guard);
-    job.lock().unwrap().collapse_steps = steps;
+    let mut j = job.lock().unwrap();
+    j.collapse_steps = steps;
+    j.settings_before = std::fs::read_to_string(&guard.path)
+        .ok()
+        .map(|text| (guard, text));
+}
+
+fn note_settings_before(job: &Arc<Mutex<Job>>) {
+    if let Some((guard, text)) = job.lock().unwrap().settings_before.as_mut() {
+        if let Ok(now) = std::fs::read_to_string(&guard.path) {
+            *text = now;
+        }
+    }
+}
+
+fn keep_players_changes(job: &Arc<Mutex<Job>>) {
+    let before = job.lock().unwrap().settings_before.take();
+    let Some((guard, text)) = before else {
+        return;
+    };
+    let changed = crate::auto_tune::note_players_changes(&guard, &text);
+    if !changed.is_empty() {
+        job.lock().unwrap().log.push(format!(
+            "Changed inside the game this session, and kept as the player's own choice: {}.",
+            changed.join(", ")
+        ));
+    }
 }
 
 fn step_down_after_collapse(
@@ -8587,8 +8767,8 @@ fn step_down_after_collapse(
     if !guard.path.is_file() {
         return;
     }
-    let Some(mut measured) = crate::auto_tune::read_measured(measured_at)
-        .filter(|m| m.collapsed.is_some() && !m.stepped)
+    let Some(mut measured) =
+        crate::auto_tune::read_measured(measured_at).filter(crate::auto_tune::wants_a_step)
     else {
         return;
     };
@@ -12755,7 +12935,11 @@ fn play(
     let crash_sizes = crate::harness::crash_sizes(&data);
     if let (Some(profile), Some(facts)) = (profile, l.auto.clone()) {
         if profile.id == "larp" {
-            auto_tune_larp(job, l, facts);
+            let measured = crate::auto_tune::read_measured(&crate::auto_tune::measured_path(
+                &workspace(),
+                &slug(&p.repo),
+            ));
+            auto_tune_larp(job, l, facts, measured.as_ref());
         }
     }
     let mut c = if let Some(profile) = profile {
@@ -12890,6 +13074,7 @@ fn play(
             job.lock().unwrap().pid == Some(pid)
         });
     };
+    note_settings_before(job);
     let result = if let Some(preset) = l.vicemods_preset.as_deref() {
         play_through_vice_mods(job, p, &exe, &c, preset, spawned)
     } else if profile.is_some() {
@@ -12904,6 +13089,7 @@ fn play(
     } else {
         run_until_f1_restart(job, ctx, &mut c, l, spawned)
     };
+    keep_players_changes(job);
     let stopped = {
         let mut j = job.lock().unwrap();
         j.stoppable = false;
@@ -13774,7 +13960,22 @@ fn run_with_output(
     if is_git {
         crate::platform::own_process_group(c);
     }
-    let mut child = match c.spawn() {
+    let mut started = c.spawn();
+    let playing = job.lock().unwrap().session.is_some();
+    if playing
+        && started
+            .as_ref()
+            .is_err_and(crate::platform::needs_elevation)
+    {
+        c.env("__COMPAT_LAYER", "RunAsInvoker");
+        started = c.spawn();
+        if started.is_ok() {
+            job.lock().unwrap().log.push("The program is set to run as administrator. DVR started it without that, because Windows drops the save folder and every setting DVR gives it on an administrator start.".into());
+        } else {
+            c.env_remove("__COMPAT_LAYER");
+        }
+    }
+    let mut child = match started {
         Ok(child) => child,
         Err(error) if crate::platform::needs_elevation(&error) => {
             return run_elevated(job, c, spawned);

@@ -10,12 +10,14 @@ use std::fs::{self, File};
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 pub(crate) const MAX_DOWNLOAD: u64 = 2 << 30;
 const MAX_EXPANDED: u64 = 6 << 30;
 const MAX_SCAN: u64 = 64 << 20;
-const UPDATE_EVERY: u64 = 6 * 60 * 60;
+const UPDATE_EVERY: u64 = 3 * 60 * 60;
+const RETRY_AFTER: u64 = 20 * 60;
+const LOOKUP_KEPT: Duration = Duration::from_secs(10 * 60);
 const MAX_NOTES: usize = 6000;
 const GENERIC: &[&str] = &["*.zip", "*.asi", "*.dll", "*.luau", "*.addon64", "*.exe"];
 const CONFIG_KEEP: &[&str] = &["ini", "json", "cfg", "toml", "yaml", "yml"];
@@ -2259,18 +2261,14 @@ fn updates_path(port_key: &str) -> PathBuf {
 }
 
 pub(crate) fn cached_updates(port_key: &str) -> Vec<Update> {
-    let cache: UpdateCache = fs::read_to_string(updates_path(port_key))
-        .ok()
-        .and_then(|t| serde_json::from_str(&t).ok())
-        .unwrap_or_default();
-    cache
+    read_updates(port_key)
         .list
         .into_iter()
         .filter(|u| read_manifest(port_key, &u.id).is_some_and(|m| m.tag == u.tag))
         .collect()
 }
 
-fn now() -> u64 {
+pub(crate) fn now() -> u64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_secs())
@@ -2281,46 +2279,105 @@ pub(crate) fn due(at: u64, now: u64, force: bool) -> bool {
     force || now.saturating_sub(at) >= UPDATE_EVERY || at > now
 }
 
-pub(crate) fn check_updates(port: &Port, force: bool) -> Vec<Update> {
-    let key = port.key();
-    let cache: UpdateCache = fs::read_to_string(updates_path(&key))
+fn newest_known(host: &book::Host, pre: bool) -> Result<inst::Release, String> {
+    type Kept = std::collections::HashMap<String, (Instant, inst::Release)>;
+    static KEPT: std::sync::LazyLock<Mutex<Kept>> = std::sync::LazyLock::new(Default::default);
+    let key = format!("{host:?} {pre}");
+    if let Some((at, release)) = KEPT.lock().unwrap().get(&key) {
+        if at.elapsed() < LOOKUP_KEPT {
+            return Ok(release.clone());
+        }
+    }
+    let release = match (inst::newest(host, pre), host) {
+        (Err(error), book::Host::GitHub(repo)) if error == "limited" => {
+            let web = crate::release::latest_from_web(repo)
+                .map_err(|_| error)?
+                .ok_or("norelease")?;
+            inst::Release {
+                tag_name: web.tag,
+                body: None,
+                published_at: None,
+                assets: Vec::new(),
+            }
+        }
+        (found, _) => found?,
+    };
+    KEPT.lock()
+        .unwrap()
+        .insert(key, (Instant::now(), release.clone()));
+    Ok(release)
+}
+
+fn read_updates(port_key: &str) -> UpdateCache {
+    fs::read_to_string(updates_path(port_key))
         .ok()
         .and_then(|t| serde_json::from_str(&t).ok())
-        .unwrap_or_default();
-    if !due(cache.at, now(), force) {
-        return cached_updates(&key);
-    }
+        .unwrap_or_default()
+}
+
+fn look_up(
+    mods: &[Installed],
+    before: &[Update],
+    newest: impl Fn(&book::Host, bool) -> Result<inst::Release, String>,
+) -> (Vec<Update>, bool) {
     let mut list = Vec::new();
-    for m in inst::manifests(&key).into_iter().take(60) {
-        if m.tag == "found" {
-            continue;
-        }
-        let source = match book::recipe(&m.id) {
-            Some(r) => r.repo.clone(),
-            None => match &m.source {
-                Some(s) => format!("https://{s}"),
-                None => continue,
-            },
+    let mut missed = false;
+    for m in mods.iter().filter(|m| m.tag != "found") {
+        let recipe = book::recipe(&m.id);
+        let source = match (recipe, &m.source) {
+            (Some(r), _) => r.repo.clone(),
+            (None, Some(s)) => format!("https://{s}"),
+            (None, None) => continue,
         };
         let Some(host) = book::host_of(&source) else {
             continue;
         };
-        let pre = book::recipe(&m.id).is_some_and(|r| r.pre);
-        let Ok(release) = inst::newest(&host, pre) else {
-            continue;
-        };
-        if book::newer(&release.tag_name, &m.tag) {
-            list.push(Update {
+        match newest(&host, recipe.is_some_and(|r| r.pre)) {
+            Ok(release) if book::newer(&release.tag_name, &m.tag) => list.push(Update {
                 id: m.id.clone(),
                 key: crate::dvr_mods::url_key(&source),
                 tag: m.tag.clone(),
                 latest: release.tag_name.clone(),
                 notes: plain_notes(release.body.as_deref().unwrap_or_default()),
                 date: release.published_at.clone(),
-            });
+            }),
+            Ok(_) => {}
+            Err(error) if error == "norelease" || error == "gone" => {}
+            Err(_) => {
+                missed = true;
+                list.extend(
+                    before
+                        .iter()
+                        .find(|u| u.id == m.id && u.tag == m.tag)
+                        .cloned(),
+                );
+            }
         }
     }
-    let cache = UpdateCache { at: now(), list };
+    (list, missed)
+}
+
+pub(crate) fn check_updates(port: &Port, force: bool) -> Vec<Update> {
+    static TURN: Mutex<()> = Mutex::new(());
+    let _turn = TURN
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let key = port.key();
+    let cache = read_updates(&key);
+    if !due(cache.at, now(), force) {
+        return cached_updates(&key);
+    }
+    let mods = inst::manifests(&key);
+    if mods.is_empty() {
+        return Vec::new();
+    }
+    let (list, missed) = look_up(&mods, &cache.list, newest_known);
+    let at = if missed {
+        now().saturating_sub(UPDATE_EVERY - RETRY_AFTER)
+    } else {
+        now()
+    };
+    let cache = UpdateCache { at, list };
     if let Some(parent) = updates_path(&key).parent() {
         let _ = fs::create_dir_all(parent);
     }
@@ -2421,6 +2478,53 @@ pub(crate) fn library(port: Option<&Port>) -> LibView {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_failed_lookup_keeps_the_update_already_known() {
+        let mods: Vec<Installed> = [
+            ("lib-a", "github.com/a/one", "v1.0.0"),
+            ("lib-b", "github.com/b/two", "v1.0.8-beta-2"),
+            ("lib-c", "github.com/c/three", "v3"),
+            ("lib-d", "github.com/d/four", "found"),
+        ]
+        .into_iter()
+        .map(|(id, source, tag)| {
+            serde_json::from_value(serde_json::json!({
+                "id": id, "tag": tag, "source": source, "family": "larp", "files": [],
+                "sha256": "", "verified": false, "backups": [], "tool": null
+            }))
+            .unwrap()
+        })
+        .collect();
+        let release = |tag: &str| {
+            Ok(inst::Release {
+                tag_name: tag.into(),
+                body: Some("Fixes".into()),
+                published_at: None,
+                assets: Vec::new(),
+            })
+        };
+        let online = |host: &book::Host, _: bool| match host {
+            book::Host::GitHub(repo) if repo == "a/one" => release("v1.1.0"),
+            book::Host::GitHub(repo) if repo == "b/two" => release("v1.0.8-beta-3"),
+            book::Host::GitHub(repo) if repo == "c/three" => Err("norelease".into()),
+            _ => panic!("a mod found elsewhere is not looked up"),
+        };
+        let (known, missed) = look_up(&mods, &[], online);
+        assert!(!missed);
+        let seen: Vec<_> = known
+            .iter()
+            .map(|u| (u.id.as_str(), u.latest.as_str()))
+            .collect();
+        assert_eq!(seen, [("lib-a", "v1.1.0"), ("lib-b", "v1.0.8-beta-3")]);
+        let (kept, missed) = look_up(&mods, &known, |_, _| Err("limited".into()));
+        assert!(missed);
+        assert_eq!(kept, known);
+        let mut updated = mods.clone();
+        updated[0].tag = "v1.1.0".into();
+        let (kept, _) = look_up(&updated, &known, |_, _| Err("limited".into()));
+        assert_eq!(kept.len(), 1);
+    }
 
     #[test]
     fn library_ids_are_stable_and_plain() {

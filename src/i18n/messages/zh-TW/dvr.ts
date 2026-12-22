@@ -167,6 +167,7 @@ export default {
       device: "顯示卡在遊戲中停止了（驅動程式被重設）。DVR 會檢查導致這個問題的設定和檔案，並修復能修的部分。",
       memory: "電腦記憶體用完了。請關閉占用大的程式；DVR 也會檢查分頁檔和遊戲的記憶體設定。",
       game_files: "遊戲檔案缺失或遊戲資料夾不對。DVR 會檢查遊戲資料夾並修復能修的部分。",
+      port_files: "移植版的檔案遺失，或混有兩個版本的檔案。按下按鈕會重新安裝移植版，存檔和設定都會保留。",
       cache: "儲存的著色器已損壞。DVR 會刪除損壞的部分，遊戲會重新產生。",
       permissions: "DVR 或遊戲無法寫入某個資料夾。DVR 會修復這個資料夾的權限。",
       heap: "遊戲缺少 NVIDIA 著色器記憶體設定。DVR 會設定它。",
@@ -495,7 +496,12 @@ export default {
   },
   update: {
     bell: "更新",
-    none: "你的移植版都是最新的",
+    none: "你的移植版和模組都是最新的",
+    test: "有測試版可用",
+    testNotice: "移植版作者仍在測試這個版本。在你選擇之前，目前的版本會保持不變。",
+    testNow: "安裝測試版",
+    ports: "移植版",
+    mods: "模組",
     available: "有可用的更新",
     notice: "想更新時再更新。",
     whatsNew: "新內容",
@@ -587,6 +593,10 @@ export default {
     title: "{name} 有更新",
     body: "你目前的移植版。",
     open: "新內容",
+    testTitle: "{name} 有測試版了",
+    modBody: "{port}：{from} → {to}",
+    modsTitle: "你有 {n} 個模組可以更新",
+    openMods: "開啟模組",
   },
   rel: {
     title: "發行說明",
@@ -2270,13 +2280,13 @@ export default {
       frame_generation: {
         what: "影格生成 {times}，影格率上限 {cap} fps：遊戲每秒實際只畫 {real} 格，其餘都是猜出來的。真實影格低於 40 時，畫面會卡頓並有延遲。",
         whatNoCap: "影格生成 {times}，每秒真實影格只有 {real}：其餘都是猜出來的。真實影格低於 40 時，畫面會卡頓並有延遲。",
-        fix: "關閉影格生成，或改用 2x 加 120 上限。",
+        fix: "給真實影格留出空間：降低畫面負擔，或用 2x 並把上限設為 120。",
       },
       card_memory: {
         whatBoth: "顯示卡記憶體滿了：達到 {peak}，遊戲超出自己的份額 {over} 次。",
         whatPeak: "顯示卡記憶體滿了：達到 {peak}。",
         whatOver: "遊戲超出自己的顯示卡記憶體份額 {over} 次。",
-        fix: "調低材質細節。記憶體 10 GB 或更少的顯示卡，也請關閉神經渲染和 Ray Reconstruction。",
+        fix: "釋放顯示記憶體：先降低紋理細節，再降低升頻品質。",
       },
       frame_warp: {
         what: "Frame Warp 與影格生成同時開啟，而真實影格只有 {real}：可用的畫面太少，所以畫面會晃動，邊緣會拖影。",
@@ -2308,6 +2318,7 @@ export default {
       neural_rendering: "神經渲染",
       ray_reconstruction: "Ray Reconstruction",
       texture_detail: "材質細節",
+      upscaler_mode: "升頻品質",
     },
     value: {
       off: "關",

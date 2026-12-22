@@ -167,6 +167,7 @@ export default {
       device: "Ekran kartı oyun sırasında durdu (sürücü sıfırlandı). DVR buna yol açan ayarları ve dosyaları kontrol eder, düzeltebildiğini düzeltir.",
       memory: "Bilgisayarın belleği bitti. Ağır programları kapatın; DVR sayfa dosyasını ve oyunun bellek ayarlarını da kontrol eder.",
       game_files: "Oyunun dosyaları eksik veya oyun klasörü yanlış. DVR oyun klasörünü kontrol eder, düzeltebildiğini düzeltir.",
+      port_files: "Portun dosyaları eksik ya da iki sürümden karışmış. Düğme portu yeniden kurar; kayıtların ve ayarların kalır.",
       cache: "Kaydedilmiş gölgelendiriciler bozuk. DVR bozuk kısmı siler, oyun onu yeniden oluşturur.",
       permissions: "DVR veya oyun bir klasöre yazamadı. DVR klasörün izinlerini düzeltir.",
       heap: "Oyun için NVIDIA gölgelendirici bellek ayarı eksik. DVR ayarlar.",
@@ -495,7 +496,12 @@ export default {
   },
   update: {
     bell: "Güncellemeler",
-    none: "Portların güncel",
+    none: "Portların ve modların güncel",
+    test: "Test sürümü var",
+    testNotice: "Portun yapımcısı bu sürümü hâlâ deniyor. Sen seçene kadar kendi sürümün kalır.",
+    testNow: "Test sürümünü kur",
+    ports: "Portlar",
+    mods: "Modlar",
     available: "Güncelleme var",
     notice: "İstediğin zaman güncelle.",
     whatsNew: "Yenilikler",
@@ -587,6 +593,10 @@ export default {
     title: "{name} için güncelleme var",
     body: "Geçerli portun.",
     open: "Yenilikler",
+    testTitle: "{name} için test sürümü çıktı",
+    modBody: "{port}: {from} → {to}",
+    modsTitle: "Modlarından {n} tanesinin güncellemesi var",
+    openMods: "Modları aç",
   },
   rel: {
     title: "Sürüm notları",
@@ -2270,13 +2280,13 @@ export default {
       frame_generation: {
         what: "{cap} fps sınırıyla {times} kare oluşturma: oyun saniyede yalnızca {real} gerçek kare çiziyor, gerisini tahmin ediyor. 40 gerçek karenin altında görüntü takılır ve gecikir.",
         whatNoCap: "Saniyede yalnızca {real} gerçek kareyle {times} kare oluşturma: gerisi tahmin. 40 gerçek karenin altında görüntü takılır ve gecikir.",
-        fix: "Kare oluşturmayı kapat ya da 120 sınırıyla 2x kullan.",
+        fix: "Daha çok gerçek kareye yer aç: daha hafif bir görüntü ya da 120 sınırıyla 2x.",
       },
       card_memory: {
         whatBoth: "Kartın belleği doldu: {peak} seviyesine ulaştı ve oyun payını {over} kez aştı.",
         whatPeak: "Kartın belleği doldu: {peak} seviyesine ulaştı.",
         whatOver: "Oyun kart belleğindeki payını {over} kez aştı.",
-        fix: "Doku ayrıntısını düşür. 10 GB veya daha az bellekli kartlarda Neural Rendering ve Ray Reconstruction'ı da kapat.",
+        fix: "Kartın belleğini boşalt: önce doku ayrıntısını, sonra yükseltici kalitesini düşür.",
       },
       frame_warp: {
         what: "Frame Warp, kare oluşturmayla ve yalnızca {real} gerçek kareyle açık: üzerinde çalışacağı kare çok az, bu yüzden görüntü titrer ve kenarlarda bulanıklaşır.",
@@ -2308,6 +2318,7 @@ export default {
       neural_rendering: "Neural Rendering",
       ray_reconstruction: "Ray Reconstruction",
       texture_detail: "doku ayrıntısı",
+      upscaler_mode: "Yükseltici kalitesi",
     },
     value: {
       off: "kapalı",

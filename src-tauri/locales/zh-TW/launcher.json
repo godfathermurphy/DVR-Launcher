@@ -546,5 +546,8 @@
   "The game's loader found a file it could not read as a program. Copy the game files again from your copy into the game folder, then Play again. If that does not help, download the game again from where you got it: DVR does not download game files.": "遊戲載入器發現一個無法當作程式讀取的檔案。請從你的副本重新複製遊戲檔案到遊戲資料夾，然後重新開始遊戲。如果仍然無效，請從你取得遊戲的地方重新下載遊戲：DVR 不下載遊戲檔案。",
   "Some required game files are missing from the chosen folder.": "所選資料夾中缺少一些必要的遊戲檔案。",
   "These files are not in the chosen folder: {files}. Fix and verify looks for them under it and on your other drives. If your copy of the game does not have them, download the game again from where you got it: DVR does not download game files.": "所選資料夾中沒有這些檔案：{files}。「修復並驗證」會在該資料夾內和你的其他磁碟上尋找它們。如果你的遊戲副本裡沒有這些檔案，請從你取得遊戲的地方重新下載遊戲：DVR 不下載遊戲檔案。",
-  "This mod's files belong to DVR's install on another port that uses the same folder. Remove it from that port.": "這個模組的檔案屬於 DVR 在另一個使用同一資料夾的移植版上的安裝。請從那個移植版移除它。"
+  "This mod's files belong to DVR's install on another port that uses the same folder. Remove it from that port.": "這個模組的檔案屬於 DVR 在另一個使用同一資料夾的移植版上的安裝。請從那個移植版移除它。",
+  "{asset_name} holds {program}, not the port, so the version already installed was kept.": "{asset_name} 裡是 {program}，不是移植版，所以保留了已安裝的版本。",
+  "Another program is using this port's files, so they could not be replaced. Close any window open on its folder, wait for the antivirus to finish, then update again.": "其他程式正在使用這個移植版的檔案，因此無法取代。請關閉開啟其資料夾的所有視窗，等防毒軟體處理完，然後再次更新。",
+  "Files of this port are missing: {shown}. An antivirus often removes them after the install: look in Windows Security, Protection history. Then install the port again.": "這個移植版缺少檔案：{shown}。防毒軟體常在安裝後把它們刪掉：請在 Windows 安全性查看保護歷程記錄，然後重新安裝移植版。"
 }

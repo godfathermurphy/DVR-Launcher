@@ -167,6 +167,7 @@ export default {
       device: "显卡在游戏中停止了（驱动被重置）。DVR 会检查导致这个问题的设置和文件，并修复能修的部分。",
       memory: "电脑内存用完了。请关闭占用大的程序；DVR 也会检查页面文件和游戏的内存设置。",
       game_files: "游戏文件缺失或游戏文件夹不对。DVR 会检查游戏文件夹并修复能修的部分。",
+      port_files: "移植版的文件缺失，或混有两个版本的文件。点按钮会重新安装移植版，存档和设置都会保留。",
       cache: "保存的着色器已损坏。DVR 会删除损坏的部分，游戏会重新生成。",
       permissions: "DVR 或游戏无法写入某个文件夹。DVR 会修复这个文件夹的权限。",
       heap: "游戏缺少 NVIDIA 着色器内存设置。DVR 会设置它。",
@@ -495,7 +496,12 @@ export default {
   },
   update: {
     bell: "更新",
-    none: "你的移植版都是最新的",
+    none: "你的移植版和模组都是最新的",
+    test: "有测试版可用",
+    testNotice: "移植版作者仍在测试这个版本。在你选择之前，当前版本保持不变。",
+    testNow: "安装测试版",
+    ports: "移植版",
+    mods: "模组",
     available: "有可用更新",
     notice: "想更新时再更新。",
     whatsNew: "新内容",
@@ -587,6 +593,10 @@ export default {
     title: "{name} 有更新",
     body: "你当前的移植版。",
     open: "新内容",
+    testTitle: "{name} 有测试版了",
+    modBody: "{port}：{from} → {to}",
+    modsTitle: "你有 {n} 个模组可以更新",
+    openMods: "打开模组",
   },
   rel: {
     title: "发布说明",
@@ -2270,13 +2280,13 @@ export default {
       frame_generation: {
         what: "帧生成 {times}，帧率上限 {cap} fps：游戏每秒实际只画 {real} 帧，其余都是猜出来的。真实帧低于 40 时，画面会卡顿并有延迟。",
         whatNoCap: "帧生成 {times}，每秒真实帧只有 {real}：其余都是猜出来的。真实帧低于 40 时，画面会卡顿并有延迟。",
-        fix: "关闭帧生成，或改用 2x 加 120 帧上限。",
+        fix: "给真实帧留出空间：降低画面负担，或用 2x 并把上限设为 120。",
       },
       card_memory: {
         whatBoth: "显卡显存满了：达到 {peak}，游戏超出自己的份额 {over} 次。",
         whatPeak: "显卡显存满了：达到 {peak}。",
         whatOver: "游戏超出自己的显存份额 {over} 次。",
-        fix: "调低纹理细节。显存 10 GB 或更少的显卡，也请关闭神经渲染和 Ray Reconstruction。",
+        fix: "释放显存：先降低纹理细节，再降低升频质量。",
       },
       frame_warp: {
         what: "Frame Warp 与帧生成同时开启，而真实帧只有 {real}：可用的画面太少，所以画面会抖动，边缘会拖影。",
@@ -2308,6 +2318,7 @@ export default {
       neural_rendering: "神经渲染",
       ray_reconstruction: "Ray Reconstruction",
       texture_detail: "纹理细节",
+      upscaler_mode: "升频质量",
     },
     value: {
       off: "关",

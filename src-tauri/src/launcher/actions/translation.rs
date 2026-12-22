@@ -68,8 +68,15 @@ impl App {
     }
 
     fn translation_of(&self, mods: &Path, running: bool) -> tr::View {
-        let source = tr::source(tr::remembered(&tr::data_dir()));
-        tr::view(mods, source.as_ref(), running, self.translation_enma())
+        let data = tr::data_dir();
+        let source = tr::source(tr::remembered(&data));
+        let mut view = tr::view(mods, source.as_ref(), running, self.translation_enma());
+        if view.state == tr::State::Ready && tr::pack_update(&data, mods).is_some() {
+            if let Some(source) = view.source.as_mut() {
+                source.newer = true;
+            }
+        }
+        view
     }
 
     fn translation_answer(

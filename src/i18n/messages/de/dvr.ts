@@ -167,6 +167,7 @@ export default {
       device: "Die Grafikkarte hat im Spiel aufgehört (der Treiber wurde zurückgesetzt). DVR prüft die Einstellungen und Dateien, die das auslösen, und behebt, was es kann.",
       memory: "Dem PC ist der Speicher ausgegangen. Schließe schwere Programme; DVR prüft auch die Auslagerungsdatei und die Speichereinstellungen des Spiels.",
       game_files: "Dateien des Spiels fehlen oder der Spielordner ist falsch. DVR prüft den Spielordner und behebt, was es kann.",
+      port_files: "Dateien des Ports fehlen oder stammen aus zwei Versionen. Der Knopf installiert den Port neu; Spielstände und Einstellungen bleiben.",
       cache: "Die gespeicherten Shader sind beschädigt. DVR löscht den kaputten Teil und das Spiel baut ihn neu.",
       permissions: "DVR oder das Spiel konnte nicht in einen Ordner schreiben. DVR repariert die Rechte des Ordners.",
       heap: "NVIDIAs Shader-Speichereinstellung für das Spiel fehlt. DVR setzt sie.",
@@ -495,7 +496,12 @@ export default {
   },
   update: {
     bell: "Updates",
-    none: "Deine Ports sind aktuell",
+    none: "Deine Ports und Mods sind aktuell",
+    test: "Testversion verfügbar",
+    testNotice: "Der Port-Entwickler testet diese Version noch. Deine Version bleibt, bis du wählst.",
+    testNow: "Testversion installieren",
+    ports: "Ports",
+    mods: "Mods",
     available: "Update verfügbar",
     notice: "Aktualisiere, wann du willst.",
     whatsNew: "Neuigkeiten",
@@ -587,6 +593,10 @@ export default {
     title: "{name} hat ein Update",
     body: "Dein aktueller Port.",
     open: "Neuigkeiten",
+    testTitle: "{name} hat eine Testversion",
+    modBody: "Auf {port}: {from} → {to}",
+    modsTitle: "{n} deiner Mods haben Updates",
+    openMods: "Mods öffnen",
   },
   rel: {
     title: "Versionshinweise",
@@ -2270,13 +2280,13 @@ export default {
       frame_generation: {
         what: "Frame Generation {times} mit einer Grenze von {cap} fps: Das Spiel zeichnet nur {real} echte Bilder pro Sekunde und errät den Rest. Unter 40 echten Bildern ruckelt das Bild und reagiert verzögert.",
         whatNoCap: "Frame Generation {times} mit nur {real} echten Bildern pro Sekunde: Der Rest wird erraten. Unter 40 echten Bildern ruckelt das Bild und reagiert verzögert.",
-        fix: "Schalte Frame Generation aus oder nutze 2x mit einer Grenze von 120.",
+        fix: "Schaffe Platz für mehr echte Bilder: ein leichteres Bild oder 2x mit einem Limit von 120.",
       },
       card_memory: {
         whatBoth: "Der Grafikspeicher war voll: Er erreichte {peak}, und das Spiel hat seinen Anteil {over}-mal überschritten.",
         whatPeak: "Der Grafikspeicher war voll: Er erreichte {peak}.",
         whatOver: "Das Spiel hat seinen Anteil am Grafikspeicher {over}-mal überschritten.",
-        fix: "Senke die Texturdetails. Auf Karten mit 10 GB oder weniger schalte auch Neural Rendering und Ray Reconstruction aus.",
+        fix: "Mach den Grafikspeicher frei: zuerst die Texturdetails senken, dann die Upscaler-Qualität.",
       },
       frame_warp: {
         what: "Frame Warp ist mit Frame Generation und nur {real} echten Bildern an: Es hat zu wenig zum Arbeiten, darum wackelt das Bild und verschmiert an den Rändern.",
@@ -2308,6 +2318,7 @@ export default {
       neural_rendering: "Neural Rendering",
       ray_reconstruction: "Ray Reconstruction",
       texture_detail: "Texturdetails",
+      upscaler_mode: "Upscaler-Qualität",
     },
     value: {
       off: "aus",

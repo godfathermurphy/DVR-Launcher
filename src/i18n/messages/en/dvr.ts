@@ -167,6 +167,7 @@ export default {
       device: "The graphics card stopped during the game (the driver reset). DVR checks the settings and files that cause it and fixes what it can.",
       memory: "The PC ran out of memory. Close heavy programs; DVR also checks the page file and the game's memory settings.",
       game_files: "The game's files are missing or the game folder is wrong. DVR checks the game folder and fixes what it can.",
+      port_files: "Files of the port are missing or mixed from two versions. The button installs the port again; your saves and settings stay.",
       cache: "The saved shaders are damaged. DVR clears the broken part and the game builds it again.",
       permissions: "DVR or the game could not write to a folder. DVR fixes the folder's permissions.",
       heap: "NVIDIA's shader memory setting for the game is missing. DVR sets it.",
@@ -464,7 +465,12 @@ export default {
   },
   update: {
     bell: "Updates",
-    none: "Your ports are up to date",
+    none: "Your ports and mods are up to date",
+    test: "Test version available",
+    testNotice: "The port's maker still tests this version. Your version stays until you choose.",
+    testNow: "Install the test version",
+    ports: "Ports",
+    mods: "Mods",
     available: "Update available",
     notice: "Update when you want.",
     whatsNew: "What's new",
@@ -508,6 +514,10 @@ export default {
     title: "{name} has an update",
     body: "Your current port.",
     open: "What's new",
+    testTitle: "{name} has a test version",
+    modBody: "On {port}: {from} → {to}",
+    modsTitle: "{n} of your mods have updates",
+    openMods: "Open mods",
   },
   rel: {
     title: "Release notes",
@@ -1919,13 +1929,13 @@ export default {
       frame_generation: {
         what: "Frame generation {times} with a {cap} fps cap: the game draws only {real} real frames a second and guesses the rest. Under 40 real frames the picture stutters and lags.",
         whatNoCap: "Frame generation {times} with only {real} real frames a second: the rest are guessed. Under 40 real frames the picture stutters and lags.",
-        fix: "Turn frame generation off, or use 2x with a 120 cap.",
+        fix: "Give the game room for more real frames: a lighter picture, or 2x with a 120 cap.",
       },
       card_memory: {
         whatBoth: "The card's memory was full: it reached {peak}, and the game went over its share {over} times.",
         whatPeak: "The card's memory was full: it reached {peak}.",
         whatOver: "The game went over its share of the card's memory {over} times.",
-        fix: "Lower the texture detail. On cards with 10 GB or less, also turn off Neural Rendering and Ray Reconstruction.",
+        fix: "Free the card's memory: lower the texture detail first, then the upscaler's quality.",
       },
       frame_warp: {
         what: "Frame Warp is on with frame generation and only {real} real frames: it has too little to work with, so the picture shakes and smears at the edges.",
@@ -1957,6 +1967,7 @@ export default {
       neural_rendering: "Neural Rendering",
       ray_reconstruction: "Ray Reconstruction",
       texture_detail: "texture detail",
+      upscaler_mode: "Upscaler quality",
     },
     value: {
       off: "off",

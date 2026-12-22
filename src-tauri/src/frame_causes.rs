@@ -28,6 +28,7 @@ pub(crate) struct Facts {
     pub neural: bool,
     pub ray_reconstruction: bool,
     pub textures: String,
+    pub mode: String,
     pub card_gb: Option<f64>,
     pub memory: Option<f64>,
     pub over_budget: u32,
@@ -43,7 +44,10 @@ impl Facts {
             return None;
         }
         match self.cap {
-            Some(cap) => Some(f64::from(cap) / f64::from(self.generation)),
+            Some(cap) => {
+                let most = f64::from(cap) / f64::from(self.generation);
+                Some(self.fps.map_or(most, |fps| fps.min(most)))
+            }
             None => self.fps,
         }
     }
@@ -131,17 +135,21 @@ fn generation_fix(f: &Facts) -> Vec<Change> {
         .filter(|cap| *cap >= FIX_CAP_LEAST)
         .min_by_key(|cap| cap.abs_diff(FIX_CAP))
         .filter(|_| f.cap_in_file);
-    let Some(cap) = cap else {
-        return vec![change("frame_generation", "off")];
-    };
     let mut fix = Vec::new();
     if f.generation != 2 {
         fix.push(change("frame_generation", "2x"));
     }
-    if f.cap != Some(cap) {
+    if let Some(cap) = cap.filter(|cap| f.cap != Some(*cap)) {
         fix.push(change("frame_rate", &cap.to_string()));
     }
+    if fix.is_empty() {
+        fix.extend(lighter_picture(f));
+    }
     fix
+}
+
+fn lighter_picture(f: &Facts) -> Option<Change> {
+    crate::auto_tune::lighter_mode(&f.mode).map(|to| change("upscaler_mode", to))
 }
 
 pub(crate) fn causes(f: &Facts) -> Vec<Cause> {
@@ -175,6 +183,9 @@ pub(crate) fn causes(f: &Facts) -> Vec<Cause> {
             if f.ray_reconstruction {
                 fix.push(change("ray_reconstruction", "off"));
             }
+        }
+        if fix.is_empty() {
+            fix.extend(lighter_picture(f));
         }
         out.push(cause(Kind::CardMemory, weight, fixable(fix)));
     }
@@ -232,6 +243,14 @@ fn memory_words(f: &Facts) -> String {
     }
 }
 
+fn steps(fix: &[Change]) -> Option<String> {
+    let steps: Vec<String> = fix
+        .iter()
+        .map(|c| format!("{} to {}", c.key.replace('_', " "), c.to))
+        .collect();
+    (!steps.is_empty()).then(|| format!("Set {}.", steps.join(", ")))
+}
+
 pub(crate) fn words(c: &Cause, f: &Facts) -> (String, String) {
     let real = f.real().map_or_else(|| "-".to_owned(), whole);
     let card = f.card_gb.map_or_else(|| "-".to_owned(), whole);
@@ -247,11 +266,17 @@ pub(crate) fn words(c: &Cause, f: &Facts) -> (String, String) {
                     f.generation
                 ),
             },
-            "Turn frame generation off, or use 2x with a 120 cap.".to_owned(),
+            steps(&c.fix).unwrap_or_else(|| {
+                "Lower the resolution or the shadows, so the game draws more real frames."
+                    .to_owned()
+            }),
         ),
         Kind::CardMemory => (
             memory_words(f),
-            "Lower the texture detail. On cards with 10 GB or less, also turn off Neural Rendering and Ray Reconstruction.".to_owned(),
+            steps(&c.fix).unwrap_or_else(|| {
+                "Lower the resolution, or close other programs that use the card's memory."
+                    .to_owned()
+            }),
         ),
         Kind::FrameWarp => (
             format!("Frame Warp is on with frame generation and only {real} real frames: it has too little to work with, so the picture shakes and smears at the edges."),
@@ -277,6 +302,28 @@ pub(crate) fn words(c: &Cause, f: &Facts) -> (String, String) {
             },
             "It may be the area you played in, a mod, or something outside the game. The frame check compares your sessions and can test your mods.".to_owned(),
         ),
+    }
+}
+
+pub(crate) fn renew_old_advice(frames: &mut Frames) {
+    let old = |c: &Cause| {
+        !c.applied
+            && c.fix
+                .iter()
+                .any(|change| change.key == "frame_generation" && change.to == "off")
+    };
+    if !frames.causes.iter().any(old) {
+        return;
+    }
+    let mut fresh = causes(&frames.facts);
+    for cause in frames.causes.iter_mut() {
+        if old(cause) {
+            cause.fix = fresh
+                .iter_mut()
+                .find(|new| new.kind == cause.kind)
+                .map(|new| std::mem::take(&mut new.fix))
+                .unwrap_or_default();
+        }
     }
 }
 
@@ -395,6 +442,7 @@ pub(crate) fn facts(s: Sources<'_>) -> Facts {
         neural: on("neural_rendering", "neuralRendering"),
         ray_reconstruction: on("ray_reconstruction", "rayReconstruction"),
         textures: pick("texture_detail", "textureDetail"),
+        mode: pick("upscaler_mode", "upscalerMode"),
         card_gb: s.card_gb.filter(|gb| *gb > 0.0),
         memory,
         over_budget: observed_number(&observed, "overTargetSamples").map_or(0, |n| n as u32),
@@ -507,7 +555,7 @@ mod tests {
             "{}",
             said[0]
         );
-        assert!(said[0].ends_with("Fix: Turn frame generation off, or use 2x with a 120 cap."));
+        assert!(said[0].ends_with("Fix: Set frame generation to 2x, frame rate to 120."));
         assert!(
             said[1].contains("it reached 94%, and the game went over its share 88 times"),
             "{}",
@@ -521,18 +569,37 @@ mod tests {
     }
 
     #[test]
-    fn a_port_without_a_high_cap_turns_frame_generation_off_instead() {
+    fn frame_generation_is_never_turned_off_when_no_high_cap_is_offered() {
         let found = user_session(vec![20, 30, 40, 60]);
         assert_eq!(
             fix(&found, Kind::FrameGeneration),
-            pairs(&[("frame_generation", "off")])
+            pairs(&[("frame_generation", "2x")])
         );
         let mut by_dvr = user_session(sixty_and_more());
         by_dvr.facts.cap_in_file = false;
         assert_eq!(
             generation_fix(&by_dvr.facts),
-            [change("frame_generation", "off")]
+            [change("frame_generation", "2x")]
         );
+        by_dvr.facts.generation = 2;
+        by_dvr.facts.mode = "quality".into();
+        assert_eq!(
+            generation_fix(&by_dvr.facts),
+            [change("upscaler_mode", "balanced")]
+        );
+        by_dvr.facts.mode = "performance".into();
+        assert!(generation_fix(&by_dvr.facts).is_empty());
+    }
+
+    #[test]
+    fn a_cap_the_game_never_reaches_is_not_counted_as_real_frames() {
+        let slow = Facts {
+            fps: Some(24.0),
+            generation: 2,
+            cap: Some(120),
+            ..Default::default()
+        };
+        assert_eq!(slow.real(), Some(24.0));
     }
 
     #[test]
@@ -664,5 +731,29 @@ mod tests {
         assert_eq!(back, found);
         let old: Frames = serde_json::from_str("{}").unwrap();
         assert!(old.causes.is_empty());
+    }
+
+    #[test]
+    fn a_saved_advice_to_turn_generation_off_is_renewed_unless_it_was_used() {
+        let off = Change {
+            key: "frame_generation".to_owned(),
+            to: "off".to_owned(),
+            from: None,
+        };
+        let kept = |applied: bool| {
+            let mut frames = Frames {
+                facts: Facts::default(),
+                causes: vec![Cause {
+                    kind: Kind::FrameGeneration,
+                    weight: 100,
+                    fix: vec![off.clone()],
+                    applied,
+                }],
+            };
+            renew_old_advice(&mut frames);
+            frames.causes.remove(0)
+        };
+        assert!(kept(false).fix.iter().all(|c| c.key != "frame_generation"));
+        assert_eq!(kept(true).fix, vec![off.clone()]);
     }
 }

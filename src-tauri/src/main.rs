@@ -259,12 +259,29 @@ async fn act(action: Action, handle: tauri::AppHandle) -> Result<serde_json::Val
                 .app()
                 .dvr_port(&repo)?
                 .ok_or_else(|| "This port does not load mods.".to_string())?;
-            serde_json::to_value(dvr_mod_engine::check_updates(&port, force))
-                .map_err(|e| e.to_string())
+            let found = dvr_mod_engine::check_updates(&port, force);
+            look_for_mod_updates(state);
+            serde_json::to_value(found).map_err(|e| e.to_string())
         })
         .await;
     }
     off_window(handle, move |state, handle| act_now(action, state, handle)).await
+}
+
+fn look_for_mod_updates(state: &Shared) {
+    let (ports, slot, ctx) = {
+        let app = state.app();
+        (app.modded_ports(), app.mod_updates_slot(), app.ctx.clone())
+    };
+    if ports.is_empty() {
+        return;
+    }
+    let found = launcher::mod_updates::look(&ports);
+    let mut known = slot.lock().unwrap();
+    if *known != found {
+        *known = found;
+        ctx.request_repaint();
+    }
 }
 
 fn act_now(
@@ -605,6 +622,14 @@ fn main() {
                 let bench = launcher::workspace().join("bench");
                 portwatch::refresh(bench.clone(), || {});
                 let _ = bench::aggregate(&bench, || {});
+            });
+            let handle = tauri_app.handle().clone();
+            std::thread::spawn(move || {
+                std::thread::sleep(std::time::Duration::from_secs(20));
+                loop {
+                    look_for_mod_updates(&handle.state::<Shared>());
+                    std::thread::sleep(std::time::Duration::from_secs(5 * 60));
+                }
             });
             let handle = tauri_app.handle().clone();
             std::thread::spawn(move || loop {

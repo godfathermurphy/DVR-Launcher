@@ -38,6 +38,8 @@ pub(crate) struct Live {
     #[serde(skip)]
     vram_peak: f64,
     #[serde(skip)]
+    in_menu: bool,
+    #[serde(skip)]
     watch: Watch,
 }
 
@@ -234,16 +236,17 @@ impl Live {
                 .captures(line)
                 .and_then(|m| m[1].parse().ok());
             let settled = self.making.unwrap_or(0) == 0;
-            if settled && self.settled.len() < SETTLED_KEPT {
+            static DRAWS: OnceLock<Regex> = OnceLock::new();
+            let draws = number(&DRAWS, "", " draws/frame", line);
+            self.in_menu = draws.is_some_and(|draws| draws < WORLD_DRAWS);
+            if settled && !self.in_menu && self.settled.len() < SETTLED_KEPT {
                 self.settled.push(fps as f32);
                 if let Some(busy) = self.gpu_busy {
                     self.busy.push(busy);
                 }
             }
             static WAIT: OnceLock<Regex> = OnceLock::new();
-            static DRAWS: OnceLock<Regex> = OnceLock::new();
             let wait = number(&WAIT, "", "(?: ms)? on the GPU", line);
-            let draws = number(&DRAWS, "", " draws/frame", line);
             self.reading(fps, wait.filter(|_| settled), draws);
             return;
         }
@@ -256,7 +259,10 @@ impl Live {
                 .ok()
                 .filter(|ms| *ms > 0.0)
                 .map(|ms| (10_000.0 / ms).round() / 10.0);
-            if let Some(low) = self.low_fps.filter(|_| self.making.unwrap_or(0) == 0) {
+            if let Some(low) = self
+                .low_fps
+                .filter(|_| self.making.unwrap_or(0) == 0 && !self.in_menu)
+            {
                 if self.lows.len() < SETTLED_KEPT {
                     self.lows.push(low as f32);
                 }

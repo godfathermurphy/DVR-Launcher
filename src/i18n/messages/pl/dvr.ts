@@ -167,6 +167,7 @@ export default {
       device: "Karta graficzna zatrzymała się w trakcie gry (sterownik się zresetował). DVR sprawdza ustawienia i pliki, które to powodują, i naprawia, co może.",
       memory: "Komputerowi zabrakło pamięci. Zamknij ciężkie programy; DVR sprawdza też plik stronicowania i ustawienia pamięci gry.",
       game_files: "Brakuje plików gry albo folder gry jest zły. DVR sprawdza folder gry i naprawia, co może.",
+      port_files: "Brakuje plików portu albo pochodzą z dwóch wersji. Przycisk instaluje port ponownie; zapisy i ustawienia zostają.",
       cache: "Zapisane shadery są uszkodzone. DVR usuwa zepsutą część, a gra buduje ją od nowa.",
       permissions: "DVR albo gra nie mogła zapisać w folderze. DVR naprawia uprawnienia folderu.",
       heap: "Brakuje ustawienia pamięci shaderów NVIDIA dla gry. DVR je ustawia.",
@@ -495,7 +496,12 @@ export default {
   },
   update: {
     bell: "Aktualizacje",
-    none: "Twoje porty są aktualne",
+    none: "Twoje porty i mody są aktualne",
+    test: "Dostępna wersja testowa",
+    testNotice: "Twórca portu wciąż testuje tę wersję. Twoja zostaje, dopóki nie wybierzesz.",
+    testNow: "Zainstaluj wersję testową",
+    ports: "Porty",
+    mods: "Mody",
     available: "Dostępna aktualizacja",
     notice: "Aktualizuj, kiedy chcesz.",
     whatsNew: "Co nowego",
@@ -587,6 +593,10 @@ export default {
     title: "{name} ma aktualizację",
     body: "Twój bieżący port.",
     open: "Co nowego",
+    testTitle: "{name} ma wersję testową",
+    modBody: "Na {port}: {from} → {to}",
+    modsTitle: "Liczba twoich modów z aktualizacją: {n}",
+    openMods: "Otwórz mody",
   },
   rel: {
     title: "Informacje o wydaniu",
@@ -2270,13 +2280,13 @@ export default {
       frame_generation: {
         what: "Generowanie klatek {times} z limitem {cap} fps: gra rysuje tylko {real} prawdziwych klatek na sekundę, a resztę zgaduje. Poniżej 40 prawdziwych klatek obraz się zacina i reaguje z opóźnieniem.",
         whatNoCap: "Generowanie klatek {times} przy tylko {real} prawdziwych klatkach na sekundę: reszta jest zgadywana. Poniżej 40 prawdziwych klatek obraz się zacina i reaguje z opóźnieniem.",
-        fix: "Wyłącz generowanie klatek albo użyj 2x z limitem 120.",
+        fix: "Daj miejsce na więcej prawdziwych klatek: lżejszy obraz albo 2x z limitem 120.",
       },
       card_memory: {
         whatBoth: "Pamięć karty była pełna: doszła do {peak}, a gra przekroczyła swój przydział {over} razy.",
         whatPeak: "Pamięć karty była pełna: doszła do {peak}.",
         whatOver: "Gra przekroczyła swój przydział pamięci karty {over} razy.",
-        fix: "Obniż szczegółowość tekstur. Na kartach z 10 GB lub mniej wyłącz też Neural Rendering i Ray Reconstruction.",
+        fix: "Zwolnij pamięć karty: najpierw obniż szczegóły tekstur, potem jakość upscalera.",
       },
       frame_warp: {
         what: "Frame Warp jest włączony z generowaniem klatek i tylko {real} prawdziwymi klatkami: ma za mało materiału, więc obraz drży i rozmazuje się na krawędziach.",
@@ -2308,6 +2318,7 @@ export default {
       neural_rendering: "Neural Rendering",
       ray_reconstruction: "Ray Reconstruction",
       texture_detail: "szczegółowość tekstur",
+      upscaler_mode: "Jakość upscalera",
     },
     value: {
       off: "wyłączone",

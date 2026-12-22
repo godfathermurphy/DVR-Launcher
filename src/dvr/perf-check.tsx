@@ -110,7 +110,9 @@ async function frameFix(repo: string, at: number, kind: FrameCauseKind, undo: bo
 
 function realFrames(f: FrameFacts): number | null {
   if (f.generation < 2) return null
-  return f.cap != null ? f.cap / f.generation : f.fps
+  if (f.cap == null) return f.fps
+  const most = f.cap / f.generation
+  return f.fps == null ? most : Math.min(f.fps, most)
 }
 
 function settingName(t: ReturnType<typeof useT>, key: string): string {
@@ -127,6 +129,8 @@ function settingName(t: ReturnType<typeof useT>, key: string): string {
       return t("dvr.frames.setting.ray_reconstruction")
     case "texture_detail":
       return t("dvr.frames.setting.texture_detail")
+    case "upscaler_mode":
+      return t("dvr.frames.setting.upscaler_mode")
     default:
       return key
   }

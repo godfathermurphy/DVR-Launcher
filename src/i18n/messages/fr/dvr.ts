@@ -167,6 +167,7 @@ export default {
       device: "La carte graphique s’est arrêtée pendant le jeu (le pilote a redémarré). DVR vérifie les réglages et les fichiers en cause et corrige ce qu’il peut.",
       memory: "Le PC a manqué de mémoire. Fermez les programmes lourds ; DVR vérifie aussi le fichier d’échange et les réglages mémoire du jeu.",
       game_files: "Des fichiers du jeu manquent ou le dossier du jeu est mauvais. DVR vérifie le dossier du jeu et corrige ce qu’il peut.",
+      port_files: "Des fichiers du port manquent ou viennent de deux versions. Le bouton réinstalle le port ; tes sauvegardes et réglages restent.",
       cache: "Les shaders enregistrés sont abîmés. DVR efface la partie cassée et le jeu la reconstruit.",
       permissions: "DVR ou le jeu n’a pas pu écrire dans un dossier. DVR répare les droits du dossier.",
       heap: "Le réglage de mémoire des shaders NVIDIA pour le jeu manque. DVR le règle.",
@@ -495,7 +496,12 @@ export default {
   },
   update: {
     bell: "Mises à jour",
-    none: "Tes ports sont à jour",
+    none: "Tes ports et tes mods sont à jour",
+    test: "Version de test disponible",
+    testNotice: "L'auteur du port teste encore cette version. La tienne reste jusqu'à ce que tu choisisses.",
+    testNow: "Installer la version de test",
+    ports: "Ports",
+    mods: "Mods",
     available: "Mise à jour disponible",
     notice: "Mets à jour quand tu veux.",
     whatsNew: "Nouveautés",
@@ -587,6 +593,10 @@ export default {
     title: "{name} a une mise à jour",
     body: "Ton port actuel.",
     open: "Nouveautés",
+    testTitle: "{name} a une version de test",
+    modBody: "Sur {port} : {from} → {to}",
+    modsTitle: "{n} de tes mods ont une mise à jour",
+    openMods: "Ouvrir les mods",
   },
   rel: {
     title: "Notes de version",
@@ -2270,13 +2280,13 @@ export default {
       frame_generation: {
         what: "Génération d’images {times} avec une limite de {cap} fps : le jeu ne dessine que {real} vraies images par seconde et devine le reste. Sous 40 vraies images, l’image saccade et réagit en retard.",
         whatNoCap: "Génération d’images {times} avec seulement {real} vraies images par seconde : le reste est deviné. Sous 40 vraies images, l’image saccade et réagit en retard.",
-        fix: "Désactive la génération d’images, ou utilise 2x avec une limite de 120.",
+        fix: "Laisse de la place à plus d'images réelles : une image plus légère, ou 2x avec une limite de 120.",
       },
       card_memory: {
         whatBoth: "La mémoire de la carte était pleine : elle a atteint {peak}, et le jeu a dépassé sa part {over} fois.",
         whatPeak: "La mémoire de la carte était pleine : elle a atteint {peak}.",
         whatOver: "Le jeu a dépassé sa part de la mémoire de la carte {over} fois.",
-        fix: "Baisse le détail des textures. Sur les cartes de 10 Go ou moins, désactive aussi Neural Rendering et Ray Reconstruction.",
+        fix: "Libère la mémoire de la carte : baisse d'abord le détail des textures, puis la qualité de l'upscaler.",
       },
       frame_warp: {
         what: "Frame Warp est activé avec la génération d’images et seulement {real} vraies images : il a trop peu de matière, donc l’image tremble et bave sur les bords.",
@@ -2308,6 +2318,7 @@ export default {
       neural_rendering: "Neural Rendering",
       ray_reconstruction: "Ray Reconstruction",
       texture_detail: "détail des textures",
+      upscaler_mode: "Qualité de l'upscaler",
     },
     value: {
       off: "désactivé",

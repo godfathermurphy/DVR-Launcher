@@ -256,3 +256,103 @@ fn main() {{
         path = ready.to_str().unwrap(),
     )
 }
+
+#[cfg(windows)]
+fn port_zip(path: &Path, files: &[(&str, &str)]) {
+    use std::io::Write;
+    let mut writer = zip::ZipWriter::new(fs::File::create(path).unwrap());
+    for (name, text) in files {
+        writer
+            .start_file(*name, zip::write::SimpleFileOptions::default())
+            .unwrap();
+        writer.write_all(text.as_bytes()).unwrap();
+    }
+    writer.finish().unwrap();
+}
+
+#[cfg(windows)]
+#[test]
+fn a_port_updates_over_itself_and_a_wrong_download_leaves_it_whole() {
+    let Some(root) = in_own_process(
+        "DVR_TEST_PORT_UPDATE_ROOT",
+        "launcher::parallel_install_tests::a_port_updates_over_itself_and_a_wrong_download_leaves_it_whole",
+    ) else {
+        return;
+    };
+    set_install_dir(root.join("workspace").to_str().unwrap());
+    let p = Project {
+        name: "vodka".into(),
+        repo: "skuza-oss/vodka".into(),
+        ..test_project()
+    };
+    let job = Arc::new(Mutex::new(Job::default()));
+    let ctx = crate::notify::Ctx::new(|| {});
+    let zip = root.join("download.zip");
+    let install = |asset: &str, tag: &str| {
+        install_file(
+            &job,
+            &ctx,
+            &p,
+            true,
+            &zip,
+            (asset, "https://github.com/skuza-oss/vodka/releases"),
+            release::Kind::Zip,
+            tag,
+            None,
+        )
+    };
+    let app = target_dir(&p.repo).join(release::FOLDER).join("app");
+    fs::create_dir_all(target_dir(&p.repo).join(release::FOLDER)).unwrap();
+    let read = |name: &str| fs::read_to_string(app.join(name)).unwrap();
+
+    port_zip(
+        &zip,
+        &[
+            ("vodka.exe", "MZ one"),
+            ("vodka-launcher.exe", "MZ"),
+            ("shader-replace/a.dxil", "one"),
+        ],
+    );
+    assert_eq!(install("vodka-win64.zip", "v0.8.1"), Ok(true));
+    fs::create_dir_all(app.join("mods")).unwrap();
+    fs::write(app.join("mods/ViceHook.dll"), "mod").unwrap();
+    fs::write(app.join("settings.ini"), "mine").unwrap();
+
+    port_zip(
+        &zip,
+        &[
+            ("vodka.exe", "MZ two"),
+            ("vodka-launcher.exe", "MZ"),
+            ("shader-replace/a.dxil", "two"),
+            ("shader-replace/b.dxil", "two"),
+        ],
+    );
+    assert_eq!(install("vodka-win64.zip", "v0.9.0-rc.4"), Ok(true));
+    assert_eq!(read("vodka.exe"), "MZ two");
+    assert_eq!(read("shader-replace/a.dxil"), "two");
+    assert_eq!(read("mods/ViceHook.dll"), "mod");
+    assert_eq!(read("settings.ini"), "mine");
+    assert_eq!(installed_version(&p.repo).as_deref(), Some("v0.9.0-rc.4"));
+    assert!(crate::ready_update::missing_files(&app).is_empty());
+    fs::remove_file(app.join("mods/ViceHook.dll")).unwrap();
+    assert!(
+        crate::ready_update::missing_files(&app).is_empty(),
+        "a mod the player removes is not one of the port's files"
+    );
+
+    port_zip(&zip, &[("virage.exe", "MZ other")]);
+    let refused = install("virage-0.9.0-rc.4-win64.zip", "v0.9.0-rc.4").unwrap_err();
+    assert!(refused.contains("virage.exe"), "{refused}");
+    assert_eq!(read("vodka.exe"), "MZ two");
+    assert!(!app.join("virage.exe").exists());
+    assert_eq!(read("settings.ini"), "mine");
+
+    fs::remove_file(app.join("vodka.exe")).unwrap();
+    assert_eq!(
+        crate::ready_update::missing_files(&app),
+        ["vodka.exe".to_owned()]
+    );
+    assert!(runnable(app.join("vodka.exe"))
+        .unwrap_err()
+        .starts_with(FILES_GONE));
+}

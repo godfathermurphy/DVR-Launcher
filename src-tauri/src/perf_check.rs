@@ -646,10 +646,14 @@ pub(crate) fn path(state: &Path) -> PathBuf {
 }
 
 pub(crate) fn load(state: &Path) -> Vec<Session> {
-    std::fs::read_to_string(path(state))
+    let mut sessions: Vec<Session> = std::fs::read_to_string(path(state))
         .ok()
         .and_then(|text| serde_json::from_str(&text).ok())
-        .unwrap_or_default()
+        .unwrap_or_default();
+    for frames in sessions.iter_mut().filter_map(|s| s.frames.as_mut()) {
+        crate::frame_causes::renew_old_advice(frames);
+    }
+    sessions
 }
 
 pub(crate) fn write_atomic(file: &Path, text: &str) -> std::io::Result<()> {

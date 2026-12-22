@@ -263,7 +263,7 @@ mod tests {
                 .unwrap(),
             ok
         );
-        assert_eq!(value(&settings, "frame_generation"), "off");
+        assert_eq!(value(&settings, "frame_generation"), "2x");
         assert!(applied(&state, Kind::FrameGeneration));
         assert_eq!(app.frame_fix(REPO, 7, Kind::CardMemory, false).unwrap(), ok);
         assert_eq!(value(&settings, "texture_detail"), "1 level down");

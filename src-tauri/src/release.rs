@@ -78,6 +78,11 @@ impl Pc {
         } else {
             Os::Linux
         };
+        let os_build = os_build.or_else(|| {
+            cfg!(windows)
+                .then(crate::dvr_runtimes::windows_build)
+                .filter(|build| *build > 0)
+        });
         Pc {
             os,
             arm: cfg!(target_arch = "aarch64"),
@@ -112,15 +117,139 @@ pub(crate) fn parse(body: &[u8]) -> Result<Release, String> {
     parse_release(&json)
 }
 
-pub(crate) fn parse_newest(body: &[u8]) -> Result<Option<Release>, String> {
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct Listed {
+    pub release: Release,
+    pub pre: bool,
+    pub at: String,
+}
+
+pub(crate) fn parse_list(body: &[u8]) -> Result<Vec<Listed>, String> {
     let json: serde_json::Value =
         serde_json::from_slice(body).map_err(|error| format!("GitHub's answer: {error}"))?;
-    json.as_array()
+    Ok(json
+        .as_array()
         .ok_or("GitHub's answer is not a list of releases")?
         .iter()
-        .find(|release| release["draft"] != true)
-        .map(parse_release)
-        .transpose()
+        .filter(|release| release["draft"] != true)
+        .filter_map(|release| {
+            Some(Listed {
+                release: parse_release(release).ok()?,
+                pre: release["prerelease"] == true,
+                at: release["published_at"]
+                    .as_str()
+                    .unwrap_or_default()
+                    .to_owned(),
+            })
+        })
+        .collect())
+}
+
+fn same_numbering(one: &str, other: &str) -> bool {
+    let word = |tag: &str| -> String {
+        tag.chars()
+            .take_while(|c| !c.is_ascii_digit())
+            .filter(char::is_ascii_alphabetic)
+            .collect::<String>()
+            .to_ascii_lowercase()
+            .trim_end_matches('v')
+            .to_owned()
+    };
+    let dated = |tag: &str| {
+        crate::dvr_mod_recipes::version_key(tag)
+            .first()
+            .is_some_and(|major| *major >= 1000)
+    };
+    word(one) == word(other) && dated(one) == dated(other)
+}
+
+fn after(one: &Listed, other: &Listed) -> bool {
+    use std::cmp::Ordering;
+    let (a, b) = (&one.release.tag, &other.release.tag);
+    if a == b {
+        return false;
+    }
+    let numbers = same_numbering(a, b)
+        .then(|| crate::dvr_mod_recipes::order(a, b))
+        .flatten();
+    match numbers {
+        Some(Ordering::Greater) => true,
+        Some(Ordering::Less) => false,
+        _ if !one.at.is_empty() && !other.at.is_empty() => one.at > other.at,
+        numbers => numbers.is_none(),
+    }
+}
+
+fn newest_of<'a>(list: impl Iterator<Item = &'a Listed>) -> Option<&'a Listed> {
+    list.fold(None, |best: Option<&Listed>, one| match best {
+        Some(best) if after(best, one) || !after(one, best) => Some(best),
+        _ => Some(one),
+    })
+}
+
+fn only_its_launcher(listed: &Listed) -> bool {
+    listed.release.tag.to_ascii_lowercase().contains("launcher")
+        && listed
+            .release
+            .assets
+            .iter()
+            .any(|asset| crate::own_launcher::is_launcher_name(&asset.name))
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(crate) struct Offer {
+    pub tag: Option<String>,
+    pub test: Option<String>,
+}
+
+pub(crate) fn offer(list: &[Listed], pc: &Pc, built: Option<&str>) -> Offer {
+    let fits = |listed: &&Listed| {
+        !only_its_launcher(listed) && choose(&listed.release.assets, pc).is_some()
+    };
+    let mut fitting: Vec<&Listed> = list.iter().filter(fits).collect();
+    if fitting.is_empty() {
+        fitting = list.iter().collect();
+    }
+    let finished = newest_of(fitting.iter().copied().filter(|listed| !listed.pre));
+    let test = newest_of(fitting.iter().copied().filter(|listed| listed.pre));
+    let (main, test) = match (finished, test) {
+        (Some(main), Some(test)) => (main, after(test, main).then_some(test)),
+        (Some(main), None) => (main, None),
+        (None, Some(test)) => (test, None),
+        (None, None) => return Offer::default(),
+    };
+    let tag_of = |listed: &Listed| listed.release.tag.clone();
+    let Some(built) = built.map(str::trim).filter(|built| !built.is_empty()) else {
+        return Offer {
+            tag: Some(tag_of(main)),
+            test: test.map(tag_of),
+        };
+    };
+    let mine = list
+        .iter()
+        .find(|listed| listed.release.tag == built)
+        .cloned()
+        .unwrap_or_else(|| Listed {
+            release: Release {
+                tag: built.to_owned(),
+                assets: Vec::new(),
+            },
+            pre: crate::dvr_mod_recipes::test_version(built),
+            at: String::new(),
+        });
+    let main = Some(main).filter(|listed| after(listed, &mine));
+    let test = test.filter(|listed| after(listed, &mine));
+    if mine.pre {
+        let next = newest_of(main.into_iter().chain(test));
+        return Offer {
+            tag: Some(next.map_or_else(|| built.to_owned(), tag_of)),
+            test: None,
+        };
+    }
+    Offer {
+        tag: Some(main.map_or_else(|| built.to_owned(), tag_of)),
+        test: test.map(tag_of),
+    }
 }
 
 pub(crate) fn parse_companion(body: &[u8], tag: &str, pc: &Pc) -> Result<Option<Release>, String> {
@@ -186,47 +315,163 @@ pub(crate) const TAKEN_DOWN_INSTALL: &str = msg_str!(
 
 const LATEST_KEPT: Duration = Duration::from_secs(5 * 60);
 
-pub(crate) fn latest(repo: &str) -> Result<Option<Release>, String> {
-    type Kept = std::collections::HashMap<String, (Instant, Option<Release>)>;
+pub(crate) fn listed(repo: &str) -> Result<Vec<Listed>, String> {
+    type Kept = std::collections::HashMap<String, (Instant, Vec<Listed>)>;
     static KEPT: std::sync::OnceLock<std::sync::Mutex<Kept>> = std::sync::OnceLock::new();
     let kept = KEPT.get_or_init(Default::default);
-    if let Some((at, release)) = kept.lock().unwrap().get(repo) {
+    if let Some((at, list)) = kept.lock().unwrap().get(repo) {
         if at.elapsed() < LATEST_KEPT {
-            return Ok(release.clone());
+            return Ok(list.clone());
         }
     }
-    let found = latest_now(repo)?;
+    let found = listed_now(repo)?;
     let mut kept = kept.lock().unwrap();
     kept.retain(|_, (at, _)| at.elapsed() < LATEST_KEPT);
     kept.insert(repo.to_owned(), (Instant::now(), found.clone()));
     Ok(found)
 }
 
-fn latest_now(repo: &str) -> Result<Option<Release>, String> {
-    let url = format!("https://api.github.com/repos/{repo}/releases/latest");
+fn listed_now(repo: &str) -> Result<Vec<Listed>, String> {
+    let url = format!("https://api.github.com/repos/{repo}/releases?per_page=20");
     match crate::github::get(&url, 4 * 1024 * 1024) {
-        Ok(body) => parse(&body).map(Some),
-        Err(Error::Status(404)) => {
-            let url = format!("https://api.github.com/repos/{repo}/releases?per_page=10");
-            match crate::github::get(&url, 4 * 1024 * 1024) {
-                Ok(body) => parse_newest(&body),
-                Err(Error::Status(404)) => Ok(None),
-                Err(Error::Limited(until)) => from_web_while_limited(repo, until),
-                Err(error) => Err(api_error(error)),
+        Ok(body) => parse_list(&body).map(|list| with_the_finished_one(repo, list)),
+        Err(Error::Status(404)) => Ok(Vec::new()),
+        Err(Error::Status(451)) => Err(TAKEN_DOWN.into()),
+        Err(error) => listed_from_web(repo).map_err(|web| {
+            if web == TAKEN_DOWN {
+                return web;
             }
-        }
-        Err(Error::Limited(until)) => from_web_while_limited(repo, until),
-        Err(error) => Err(api_error(error)),
+            api_error(error)
+        }),
     }
 }
 
-fn from_web_while_limited(repo: &str, until: u64) -> Result<Option<Release>, String> {
-    latest_from_web(repo).map_err(|error| {
-        if error == TAKEN_DOWN {
-            return error;
-        }
-        api_error(Error::Limited(until))
-    })
+const PER_PAGE: usize = 20;
+
+fn with_the_finished_one(repo: &str, mut list: Vec<Listed>) -> Vec<Listed> {
+    if list.len() < PER_PAGE || list.iter().any(|listed| !listed.pre) {
+        return list;
+    }
+    if let Ok(Some(release)) = latest_from_web(repo) {
+        let at = list.last().map(|last| last.at.clone()).unwrap_or_default();
+        list.push(Listed {
+            release,
+            pre: false,
+            at,
+        });
+    }
+    list
+}
+
+const WEB_TAGS: usize = 4;
+
+fn listed_from_web(repo: &str) -> Result<Vec<Listed>, String> {
+    let latest = latest_from_web(repo)?;
+    let feed = crate::github_web::page(&format!("https://github.com/{repo}/releases.atom"))
+        .map(|feed| crate::github_web::entries(&feed))
+        .unwrap_or_default();
+    let tags: Vec<(String, String)> = feed
+        .into_iter()
+        .filter_map(|entry| {
+            let tag = percent_decode(tag_of_location(&entry.link)?);
+            Some((tag, entry.updated.unwrap_or_default()))
+        })
+        .collect();
+    let date_of = |tag: &str| {
+        tags.iter()
+            .find(|(listed, _)| listed == tag)
+            .map(|(_, at)| at.clone())
+            .unwrap_or_default()
+    };
+    let finished = latest.as_ref().map(|latest| latest.tag.as_str());
+    let mut out: Vec<Listed> = web_tags(&tags, finished)
+        .into_iter()
+        .filter_map(|(tag, at, pre)| {
+            Some(Listed {
+                release: from_web(repo, &tag).ok()?,
+                pre,
+                at,
+            })
+        })
+        .collect();
+    out.extend(latest.map(|release| Listed {
+        at: date_of(&release.tag),
+        pre: false,
+        release,
+    }));
+    Ok(out)
+}
+
+fn web_tags(tags: &[(String, String)], finished: Option<&str>) -> Vec<(String, String, bool)> {
+    let at = tags
+        .iter()
+        .position(|(tag, _)| Some(tag.as_str()) == finished)
+        .unwrap_or(tags.len());
+    tags.iter()
+        .enumerate()
+        .filter(|(index, _)| *index != at)
+        .take(WEB_TAGS)
+        .map(|(index, (tag, published))| {
+            let pre = index < at || crate::dvr_mod_recipes::test_version(tag);
+            (tag.clone(), published.clone(), pre)
+        })
+        .collect()
+}
+
+fn release_of(list: &[Listed], tag: &str) -> Option<Release> {
+    list.iter()
+        .find(|listed| listed.release.tag == tag)
+        .map(|listed| listed.release.clone())
+}
+
+pub(crate) fn next(repo: &str, pc: &Pc, built: Option<&str>) -> Result<Option<Release>, String> {
+    let list = listed(repo)?;
+    Ok([built, None].into_iter().find_map(|built| {
+        offer(&list, pc, built)
+            .tag
+            .and_then(|tag| release_of(&list, &tag))
+    }))
+}
+
+pub(crate) fn latest(repo: &str) -> Result<Option<Release>, String> {
+    next(repo, &Pc::this(None), None)
+}
+
+pub(crate) fn offered(repo: &str, built: Option<&str>) -> Result<Offer, String> {
+    Ok(offer(&listed(repo)?, &Pc::this(None), built))
+}
+
+pub(crate) fn took_another_file(repo: &str, tag: &str, installed: &str) -> bool {
+    let Ok(list) = listed(repo) else {
+        return false;
+    };
+    let Some(release) = release_of(&list, tag) else {
+        return false;
+    };
+    let Some((right, _)) = choose(&release.assets, &Pc::this(None)) else {
+        return false;
+    };
+    release
+        .assets
+        .iter()
+        .find(|asset| asset.name == installed)
+        .is_some_and(|asset| name_rank(right) == 0 && name_rank(asset) == 2)
+}
+
+pub(crate) fn latest_with(
+    repo: &str,
+    has: impl Fn(&[Asset]) -> bool,
+) -> Result<Option<Release>, String> {
+    let list = listed(repo)?;
+    let having = |pre: bool| {
+        newest_of(
+            list.iter()
+                .filter(|listed| listed.pre == pre && has(&listed.release.assets)),
+        )
+    };
+    Ok(having(false)
+        .or_else(|| having(true))
+        .map(|listed| listed.release.clone()))
 }
 
 fn api_error(error: Error) -> String {
@@ -244,7 +489,7 @@ fn api_error(error: Error) -> String {
 
 const WEB_KEPT: Duration = Duration::from_secs(10 * 60);
 
-fn latest_from_web(repo: &str) -> Result<Option<Release>, String> {
+pub(crate) fn latest_from_web(repo: &str) -> Result<Option<Release>, String> {
     type Kept = std::collections::HashMap<String, (Instant, Option<Release>)>;
     static KEPT: std::sync::OnceLock<std::sync::Mutex<Kept>> = std::sync::OnceLock::new();
     let kept = KEPT.get_or_init(Default::default);
@@ -534,6 +779,7 @@ fn choose_for<'a>(
             let ((variant_rank, arch_rank, kind_rank), kind) = rank(&asset.name, pc)?;
             let words = words(&asset.name);
             let card_rank = card_rank(card, card_of(&words));
+            let name_rank = name_rank(asset);
             let patch_rank = u8::from(is_patch(&words) != patch);
             Some((
                 (
@@ -541,6 +787,7 @@ fn choose_for<'a>(
                     variant_rank,
                     arch_rank,
                     kind_rank,
+                    name_rank,
                     patch_rank,
                     at,
                 ),
@@ -550,6 +797,23 @@ fn choose_for<'a>(
         })
         .min_by_key(|(rank, _, _)| *rank)
         .map(|(_, asset, kind)| (asset, kind))
+}
+
+fn name_rank(asset: &Asset) -> u8 {
+    let project = asset
+        .url
+        .split_once("github.com/")
+        .and_then(|(_, rest)| rest.split('/').nth(1))
+        .map(crate::build_zip::product)
+        .unwrap_or_default();
+    let file = crate::build_zip::product(&asset.name);
+    if project.is_empty() || file == project {
+        0
+    } else if file.starts_with(&project) || (!file.is_empty() && project.starts_with(&file)) {
+        1
+    } else {
+        2
+    }
 }
 
 pub(crate) fn rank(name: &str, pc: &Pc) -> Option<((u8, u8, u8), Kind)> {
@@ -1299,11 +1563,199 @@ mod tests {
                  "browser_download_url":"https://github.com/o/r/releases/download/v0.69.0-pre/scarlett-layer-v0.69.0-pre-win64.zip"}]},
             {"tag_name":"v1.0.0-scarlett-layer","draft":false,"prerelease":true,"assets":[]}
         ]"#;
-        let release = parse_newest(body).unwrap().unwrap();
-        assert_eq!(release.tag, "v0.69.0-pre");
+        let list = parse_list(body).unwrap();
+        assert_eq!(list.len(), 2);
+        let release = release_of(&list, "v0.69.0-pre").unwrap();
         assert_eq!(release.assets.len(), 1);
-        assert_eq!(parse_newest(b"[]").unwrap(), None);
-        assert!(parse_newest(b"{}").is_err());
+        assert_eq!(offered_to(&list, None), (Some("v0.69.0-pre"), None));
+        assert_eq!(
+            offered_to(&list, Some("v0.68.0-pre")).0,
+            Some("v0.69.0-pre")
+        );
+        assert_eq!(parse_list(b"[]").unwrap(), []);
+        assert!(parse_list(b"{}").is_err());
+    }
+
+    const PC: Pc = Pc {
+        os: Os::Windows,
+        arm: false,
+        windows10: false,
+    };
+
+    fn offered_to<'a>(
+        list: &'a [Listed],
+        built: Option<&'a str>,
+    ) -> (Option<&'a str>, Option<&'a str>) {
+        let got = offer(list, &PC, built);
+        let known = |tag: Option<String>| {
+            let tag = tag?;
+            list.iter()
+                .map(|listed| listed.release.tag.as_str())
+                .chain(built)
+                .find(|known| *known == tag)
+        };
+        (known(got.tag), known(got.test))
+    }
+
+    fn line(tag: &str, pre: bool, at: &str, files: &[&str]) -> Listed {
+        Listed {
+            release: Release {
+                tag: tag.into(),
+                assets: files
+                    .iter()
+                    .map(|name| Asset {
+                        name: (*name).into(),
+                        url: String::new(),
+                        size: 0,
+                        digest: None,
+                    })
+                    .collect(),
+            },
+            pre,
+            at: at.into(),
+        }
+    }
+
+    #[test]
+    fn a_test_release_is_offered_apart_and_never_as_a_step_back() {
+        let zip = &["SHA256SUMS.txt", "vodka-win64.zip"][..];
+        let mut list = vec![
+            line("v0.9.0-rc.4", true, "2026-12-21T09:47:21Z", zip),
+            line("v0.9.0-rc.3", true, "2026-12-21T07:46:05Z", zip),
+            line("v0.8.1", false, "2026-12-19T05:31:10Z", zip),
+            line("v0.8.0", false, "2026-12-19T04:17:15Z", zip),
+        ];
+        let rc = Some("v0.9.0-rc.4");
+        assert_eq!(offered_to(&list, None), (Some("v0.8.1"), rc));
+        assert_eq!(offered_to(&list, Some("v0.8.1")), (Some("v0.8.1"), rc));
+        assert_eq!(offered_to(&list, Some("v0.8.0")), (Some("v0.8.1"), rc));
+        assert_eq!(offered_to(&list, Some("v0.9.0-rc.3")), (rc, None));
+        assert_eq!(offered_to(&list, rc), (rc, None));
+        assert_eq!(offered_to(&list, Some("v0.9.0-rc.1")), (rc, None));
+        list.insert(0, line("v0.9.0", false, "2026-12-23T01:00:00Z", zip));
+        assert_eq!(offered_to(&list, rc), (Some("v0.9.0"), None));
+        assert_eq!(offered_to(&list, Some("v0.8.1")), (Some("v0.9.0"), None));
+        list.insert(0, line("v0.8.2", false, "2026-12-24T01:00:00Z", zip));
+        assert_eq!(offered_to(&list, Some("v0.9.0")), (Some("v0.9.0"), None));
+    }
+
+    #[test]
+    fn a_project_that_also_releases_its_launcher_still_offers_the_port() {
+        let port = &["LinkoArts-build.zip"][..];
+        let own = &["LICENSE", "licenses.zip", "LinkoArts-Launcher.exe"][..];
+        let list = [
+            line("v0.50.0", true, "2026-12-21T20:13:09Z", port),
+            line("v0.49.11", true, "2026-12-21T18:32:11Z", port),
+            line("launcher-v0.8.45", false, "2026-12-21T22:28:25Z", own),
+        ];
+        assert_eq!(offered_to(&list, None), (Some("v0.50.0"), None));
+        assert_eq!(offered_to(&list, Some("v0.49.11")).0, Some("v0.50.0"));
+        assert_eq!(
+            offered_to(&list, Some("launcher-v0.8.44")).0,
+            Some("v0.50.0")
+        );
+    }
+
+    #[test]
+    fn a_tool_beside_the_port_is_never_taken_for_it() {
+        let taken = |repo: &str, names: &[&str]| {
+            let assets: Vec<Asset> = names
+                .iter()
+                .map(|name| Asset {
+                    name: (*name).into(),
+                    url: format!("https://github.com/{repo}/releases/download/v1/{name}"),
+                    size: 0,
+                    digest: None,
+                })
+                .collect();
+            choose(&assets, &PC).map(|(asset, _)| asset.name.clone())
+        };
+        assert_eq!(
+            taken(
+                "skuza-oss/vodka",
+                &[
+                    "SHA256SUMS.txt",
+                    "virage-v0.7.3.post1-source.zip",
+                    "virage-v0.7.3.post1-win-x64.zip",
+                    "VODKA-Setup.exe",
+                    "vodka-win64.zip",
+                ]
+            )
+            .as_deref(),
+            Some("vodka-win64.zip")
+        );
+        assert_eq!(
+            taken(
+                "VGLALALA/vodka-rdna",
+                &[
+                    "SHA256SUMS.txt",
+                    "vodka-nr-win64.zip",
+                    "vodka-rdna-win64.zip"
+                ]
+            )
+            .as_deref(),
+            Some("vodka-rdna-win64.zip")
+        );
+    }
+
+    #[test]
+    #[ignore = "reads the release lists saved in DVR_RELEASE_LISTS"]
+    fn compare_choices_on_saved_lists() {
+        let folder = std::env::var("DVR_RELEASE_LISTS").unwrap();
+        for entry in std::fs::read_dir(folder).unwrap().flatten() {
+            let path = entry.path();
+            if path.extension().is_none_or(|e| e != "json") {
+                continue;
+            }
+            let Ok(list) = parse_list(&std::fs::read(&path).unwrap()) else {
+                continue;
+            };
+            for one in list.iter().take(8) {
+                let assets = &one.release.assets;
+                let bare: Vec<Asset> = assets
+                    .iter()
+                    .cloned()
+                    .map(|a| Asset {
+                        url: String::new(),
+                        ..a
+                    })
+                    .collect();
+                let new = choose(assets, &PC).map(|(a, _)| a.name.clone());
+                let old = choose(&bare, &PC).map(|(a, _)| a.name.clone());
+                if new != old {
+                    let name = path.file_stem().unwrap().to_string_lossy().into_owned();
+                    println!("{name} {}: {old:?} -> {new:?}", one.release.tag);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_release_without_a_file_for_this_pc_is_not_offered() {
+        let list = [
+            line(
+                "v1.1.0",
+                false,
+                "2026-12-21T00:00:00Z",
+                &["port-linux-x86_64.tar.gz"],
+            ),
+            line("v1.0.0", false, "2026-12-20T00:00:00Z", &["port-win64.zip"]),
+        ];
+        assert_eq!(offered_to(&list, Some("v1.0.0")).0, Some("v1.0.0"));
+        let none = [line("v2", false, "2026-12-21T00:00:00Z", &[])];
+        assert_eq!(offered_to(&none, None).0, Some("v2"));
+        assert_eq!(offered_to(&[], None), (None, None));
+    }
+
+    #[test]
+    fn a_project_that_changed_how_it_numbers_goes_by_date() {
+        let zip = &["port-win64.zip"][..];
+        let list = [
+            line("v1.0.0", false, "2026-12-21T00:00:00Z", zip),
+            line("v2026.12.16", false, "2026-12-16T00:00:00Z", zip),
+        ];
+        assert_eq!(offered_to(&list, Some("v2026.12.16")).0, Some("v1.0.0"));
+        assert_eq!(offered_to(&list, Some("nightly")).0, Some("v1.0.0"));
     }
 
     fn temp(name: &str) -> PathBuf {
@@ -1492,5 +1944,41 @@ mod tests {
             pick(0, false).as_deref(),
             Some("larp-v1.3.1-windows-FULL.zip")
         );
+    }
+
+    #[test]
+    fn a_tag_newer_than_the_finished_one_is_a_test_version_without_the_api() {
+        let tags: Vec<(String, String)> = [
+            ("nightly-eb7e42", "2026-12-20"),
+            ("v1.7.0", "2026-12-19"),
+            ("v1.6.0", "2026-12-10"),
+            ("v1.5.0-rc.1", "2026-12-02"),
+            ("v1.5.0", "2026-12-01"),
+        ]
+        .iter()
+        .map(|(tag, at)| ((*tag).to_owned(), (*at).to_owned()))
+        .collect();
+        let read = |finished: Option<&str>| -> Vec<(String, bool)> {
+            web_tags(&tags, finished)
+                .into_iter()
+                .map(|(tag, _, pre)| (tag, pre))
+                .collect()
+        };
+        let named = |list: &[(&str, bool)]| -> Vec<(String, bool)> {
+            list.iter()
+                .map(|(tag, pre)| ((*tag).to_owned(), *pre))
+                .collect()
+        };
+        assert_eq!(
+            read(Some("v1.6.0")),
+            named(&[
+                ("nightly-eb7e42", true),
+                ("v1.7.0", true),
+                ("v1.5.0-rc.1", true),
+                ("v1.5.0", false),
+            ])
+        );
+        assert!(read(Some("v0.9")).iter().all(|(_, pre)| *pre));
+        assert!(read(None).iter().all(|(_, pre)| *pre));
     }
 }

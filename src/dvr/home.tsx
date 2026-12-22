@@ -518,15 +518,18 @@ function ProblemCard({ p }: { p: Project }) {
   const [hidden, setHidden] = useState<number | null>(null)
   const problem = job && job.repo === p.repo && !job.running ? job.problem : null
   if (!job || !problem || hidden === job.generation) return null
-  const action = problem.group === "agility" || problem.group === "game_files" ? "install" : problem.group === "driver" ? "driver" : "fix"
+  const reinstall = problem.group === "port_files"
+  const said = problem.detail && problem.group === "unknown" ? problem.detail : t(`dvr.problem.groups.${problem.group}`)
+  const action = reinstall || problem.group === "agility" || problem.group === "game_files" ? "install" : problem.group === "driver" ? "driver" : "fix"
   return (
     <div role="alert" className="mt-3 w-[320px] rounded-[14px] border border-[#ff7a7a]/30 bg-[#ff7a7a]/[0.07] p-4">
       <div className="flex items-start gap-3">
         <TriangleAlert className="mt-0.5 size-5 shrink-0 text-[#ff9b9b]" />
         <div className="min-w-0 flex-1">
           <p className="text-[14px] font-semibold text-fg">{t(`dvr.problem.during.${problem.during}`, { name: p.name })}</p>
-          <p className="mt-1 text-[12.5px] leading-relaxed text-fg-2">{t(`dvr.problem.groups.${problem.group}`)}</p>
-          <button type="button" onClick={() => void run({ type: "fix", repo: p.repo })} className="mt-3 rounded-[10px] bg-white/[0.12] px-3.5 py-2 text-[13px] font-semibold text-fg transition hover:bg-white/[0.18]">
+          <p className="mt-1 text-[12.5px] leading-relaxed text-fg-2 [overflow-wrap:anywhere]" dir="auto">{said}</p>
+          {problem.detail && problem.group !== "unknown" && <p className="mt-1.5 text-[11.5px] leading-relaxed text-fg-3 [overflow-wrap:anywhere]" dir="auto">{problem.detail}</p>}
+          <button type="button" onClick={() => void run({ type: reinstall ? "install" : "fix", repo: p.repo })} className="mt-3 rounded-[10px] bg-white/[0.12] px-3.5 py-2 text-[13px] font-semibold text-fg transition hover:bg-white/[0.18]">
             {t(`dvr.problem.actions.${action}`)}
           </button>
         </div>

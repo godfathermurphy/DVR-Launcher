@@ -160,26 +160,88 @@ pub(crate) fn carry(old: &Path, app: &Path, mods: &HashSet<String>, log: &dyn Fn
 pub(crate) fn swap(app: &Path) -> Result<(), SwapError> {
     let fresh = fresh_dir(app);
     let old = old_dir(app);
-    if old.exists() {
-        std::fs::remove_dir_all(&old).map_err(|error| {
-            SwapError::Failed(format!(
-                "{} is left from an earlier update and could not be removed: {error}",
-                old.display()
-            ))
-        })?;
+    if !fresh.is_dir() {
+        return Err(SwapError::Failed(format!(
+            "could not put the new build in place: {} is not there",
+            fresh.display()
+        )));
     }
     if app.exists() {
+        if old.exists() {
+            std::fs::remove_dir_all(&old).map_err(|error| {
+                SwapError::Failed(format!(
+                    "{} is left from an earlier update and could not be removed: {error}",
+                    old.display()
+                ))
+            })?;
+        }
         std::fs::rename(app, &old).map_err(SwapError::Busy)?;
     }
     if let Err(error) = std::fs::rename(&fresh, app) {
         if old.exists() {
-            let _ = std::fs::rename(&old, app);
+            let _ = rename_patiently(&old, app);
         }
-        return Err(SwapError::Failed(format!(
-            "could not put the new build in place: {error}"
-        )));
+        return Err(SwapError::Busy(error));
     }
     Ok(())
+}
+
+const WAITS: &[u64] = if cfg!(test) {
+    &[20, 40]
+} else {
+    &[400, 800, 1600, 3200]
+};
+
+pub(crate) fn rename_patiently(from: &Path, to: &Path) -> std::io::Result<()> {
+    for wait in WAITS {
+        match std::fs::rename(from, to) {
+            Err(error) if error.kind() != std::io::ErrorKind::NotFound => {
+                std::thread::sleep(std::time::Duration::from_millis(*wait));
+            }
+            done => return done,
+        }
+    }
+    std::fs::rename(from, to)
+}
+
+const SHIPPED: &str = "app-files.json";
+const NEEDED: &[&str] = &["exe", "dll", "dxil"];
+
+pub(crate) fn remember_files(app: &Path) {
+    let mut files = Vec::new();
+    files_under(app, app, &mut files);
+    let needed: Vec<String> = files
+        .iter()
+        .filter(|path| {
+            path.extension()
+                .is_some_and(|e| NEEDED.iter().any(|n| e.eq_ignore_ascii_case(n)))
+        })
+        .map(|path| path.to_string_lossy().replace('\\', "/"))
+        .collect();
+    if let Ok(text) = serde_json::to_string(&needed) {
+        let _ = std::fs::write(app.with_file_name(SHIPPED), text);
+    }
+}
+
+pub(crate) fn missing_files(app: &Path) -> Vec<String> {
+    let listed: Vec<String> = std::fs::read_to_string(app.with_file_name(SHIPPED))
+        .ok()
+        .and_then(|text| serde_json::from_str(&text).ok())
+        .unwrap_or_default();
+    listed
+        .into_iter()
+        .filter(|file| !app.join(file).is_file())
+        .collect()
+}
+
+pub(crate) fn swap_patiently(app: &Path) -> Result<(), SwapError> {
+    for wait in WAITS {
+        match swap(app) {
+            Err(SwapError::Busy(_)) => std::thread::sleep(std::time::Duration::from_millis(*wait)),
+            done => return done,
+        }
+    }
+    swap(app)
 }
 
 pub(crate) fn tidy(app: &Path, mods: &HashSet<String>, log: &dyn Fn(String)) {
@@ -234,6 +296,27 @@ pub(crate) fn clear_downloads(dir: &Path, keep: Option<&Path>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_file_taken_after_the_install_is_named() {
+        let root = std::env::temp_dir().join(format!("dvr-shipped-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let app = root.join("app");
+        std::fs::create_dir_all(app.join("shader-replace")).unwrap();
+        for name in ["vodka.exe", "shader-replace/a.dxil", "README.md"] {
+            std::fs::write(app.join(name), b"x").unwrap();
+        }
+        assert!(missing_files(&app).is_empty());
+        remember_files(&app);
+        assert!(missing_files(&app).is_empty());
+        std::fs::remove_file(app.join("README.md")).unwrap();
+        std::fs::remove_file(app.join("vodka.exe")).unwrap();
+        std::fs::remove_file(app.join("shader-replace/a.dxil")).unwrap();
+        let mut gone = missing_files(&app);
+        gone.sort();
+        assert_eq!(gone, ["shader-replace/a.dxil", "vodka.exe"]);
+        std::fs::remove_dir_all(root).unwrap();
+    }
 
     fn temp(name: &str) -> PathBuf {
         let dir =
@@ -301,6 +384,29 @@ mod tests {
         assert!(matches!(failed, Err(SwapError::Failed(_))));
         assert_eq!(read(&app.join("game.exe")), "new program");
         assert!(!old_dir(&app).exists());
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn a_new_build_that_is_held_is_tried_again_and_never_costs_the_old_one() {
+        let root = temp("held");
+        let app = root.join("app");
+        put(&fresh_dir(&app).join("game.exe"), "new program");
+        put(&old_dir(&app).join("game.exe"), "old program");
+        swap(&app).unwrap();
+        assert_eq!(read(&app.join("game.exe")), "new program");
+        assert_eq!(read(&old_dir(&app).join("game.exe")), "old program");
+
+        #[cfg(windows)]
+        {
+            put(&fresh_dir(&app).join("game.exe"), "newer program");
+            let held = std::fs::File::open(fresh_dir(&app).join("game.exe")).unwrap();
+            assert!(matches!(swap(&app), Err(SwapError::Busy(_))));
+            assert_eq!(read(&app.join("game.exe")), "new program");
+            drop(held);
+            swap_patiently(&app).unwrap();
+            assert_eq!(read(&app.join("game.exe")), "newer program");
+        }
         let _ = std::fs::remove_dir_all(&root);
     }
 

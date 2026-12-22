@@ -167,6 +167,7 @@ export default {
       device: "A videokártya leállt játék közben (az illesztő újraindult). A DVR ellenőrzi az ezt okozó beállításokat és fájlokat, és kijavítja, amit tud.",
       memory: "Elfogyott a gép memóriája. Zárd be a nehéz programokat; a DVR a lapozófájlt és a játék memóriabeállításait is ellenőrzi.",
       game_files: "Hiányoznak a játék fájljai, vagy rossz a játék mappája. A DVR ellenőrzi a játék mappáját, és kijavítja, amit tud.",
+      port_files: "A port fájljai hiányoznak, vagy két verzióból keveredtek. A gomb újratelepíti a portot; a mentéseid és beállításaid megmaradnak.",
       cache: "A mentett shaderek sérültek. A DVR törli a hibás részt, a játék pedig újra felépíti.",
       permissions: "A DVR vagy a játék nem tudott írni egy mappába. A DVR kijavítja a mappa jogosultságait.",
       heap: "Hiányzik a játékhoz az NVIDIA shadermemória-beállítása. A DVR beállítja.",
@@ -495,7 +496,12 @@ export default {
   },
   update: {
     bell: "Frissítések",
-    none: "A portjaid naprakészek",
+    none: "A portjaid és modjaid naprakészek",
+    test: "Tesztverzió érhető el",
+    testNotice: "A port készítője még teszteli ezt a verziót. A tiéd marad, amíg nem választasz.",
+    testNow: "Tesztverzió telepítése",
+    ports: "Portok",
+    mods: "Modok",
     available: "Frissítés érhető el",
     notice: "Frissíts, amikor akarsz.",
     whatsNew: "Újdonságok",
@@ -587,6 +593,10 @@ export default {
     title: "A(z) {name} frissítést kapott",
     body: "A jelenlegi portod.",
     open: "Újdonságok",
+    testTitle: "{name}: megjelent egy tesztverzió",
+    modBody: "Itt: {port}, {from} → {to}",
+    modsTitle: "{n} mododhoz van frissítés",
+    openMods: "Modok megnyitása",
   },
   rel: {
     title: "Kiadási jegyzetek",
@@ -2270,13 +2280,13 @@ export default {
       frame_generation: {
         what: "Képkockagenerálás {times}, {cap} fps korláttal: a játék csak {real} valódi képkockát rajzol másodpercenként, a többit kitalálja. 40 valódi képkocka alatt a kép akad és késik.",
         whatNoCap: "Képkockagenerálás {times}, csak {real} valódi képkockával másodpercenként: a többi kitalált. 40 valódi képkocka alatt a kép akad és késik.",
-        fix: "Kapcsold ki a képkockagenerálást, vagy használd 2x-szel és 120-as korláttal.",
+        fix: "Adj helyet több valódi képkockának: könnyebb kép, vagy 2x 120-as korláttal.",
       },
       card_memory: {
         whatBoth: "Megtelt a kártya memóriája: elérte a(z) {peak} értéket, és a játék {over} alkalommal lépte túl a részét.",
         whatPeak: "Megtelt a kártya memóriája: elérte a(z) {peak} értéket.",
         whatOver: "A játék {over} alkalommal lépte túl a részét a kártya memóriájából.",
-        fix: "Vedd lejjebb a textúrarészletességet. 10 GB-os vagy kisebb kártyán a Neural Renderinget és a Ray Reconstructiont is kapcsold ki.",
+        fix: "Szabadítsd fel a kártya memóriáját: előbb a textúrarészletet csökkentsd, aztán a felskálázó minőségét.",
       },
       frame_warp: {
         what: "A Frame Warp be van kapcsolva képkockagenerálással és csak {real} valódi képkockával: túl kevés az alapanyaga, ezért a kép remeg, és a széleken elkenődik.",
@@ -2308,6 +2318,7 @@ export default {
       neural_rendering: "Neural Rendering",
       ray_reconstruction: "Ray Reconstruction",
       texture_detail: "textúrarészletesség",
+      upscaler_mode: "Felskálázó minősége",
     },
     value: {
       off: "ki",

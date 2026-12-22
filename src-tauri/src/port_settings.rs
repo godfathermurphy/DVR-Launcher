@@ -81,7 +81,11 @@ impl Own {
             launcher: self.launcher(),
             fields: match &self.adapter {
                 Adapter::Whiskey { .. } => crate::whiskey::view(&self.path),
-                Adapter::Vodka { tequila, .. } => crate::vodka_settings::view(&self.path, *tequila),
+                Adapter::Vodka { app, tequila } => crate::vodka_settings::view(
+                    &self.path,
+                    *tequila,
+                    crate::vodka_settings::rain_fix_by_default(app),
+                ),
             },
         }
     }

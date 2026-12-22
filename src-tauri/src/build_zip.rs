@@ -258,7 +258,7 @@ fn ends_name(word: &str) -> bool {
     versioned || NAME_ENDS.contains(&word)
 }
 
-fn product(name: &str) -> String {
+pub(crate) fn product(name: &str) -> String {
     name.split(|c: char| !c.is_ascii_alphanumeric())
         .filter(|word| !word.is_empty())
         .map(str::to_ascii_lowercase)
@@ -296,6 +296,20 @@ pub(crate) fn main_program(executables: &[PathBuf], names: &[&str]) -> Option<Pa
         .collect();
     if let [only] = runtimes.as_slice() {
         return Some((*only).clone());
+    }
+    let plain = runtimes.iter().find(|path| {
+        let name = stem(path).to_ascii_lowercase();
+        runtimes.iter().all(|other| {
+            let other_name = stem(other).to_ascii_lowercase();
+            path.parent() == other.parent()
+                && (*path == other
+                    || other_name
+                        .strip_prefix(&name)
+                        .is_some_and(|rest| rest.starts_with(['-', '_', '.'])))
+        })
+    });
+    if let Some(plain) = plain {
+        return Some((*plain).clone());
     }
     let squashed = |path: &PathBuf| -> String {
         stem(path)
@@ -655,6 +669,17 @@ mod tests {
                 &["whiskey", "Whiskey"]
             ),
             Some(PathBuf::from("bin/larp.exe"))
+        );
+        assert_eq!(
+            main_program(
+                &paths(&[
+                    "app/vodka-znver5.exe",
+                    "app/vodka.exe",
+                    "app/vodka-launcher.exe"
+                ]),
+                &["vodka-rdna", "vodka-rdna-win64.zip"]
+            ),
+            Some("app/vodka.exe".into())
         );
         assert_eq!(
             main_program(&paths(&["vodka-launcher.exe", "vodka.exe"]), &["vodka"]),

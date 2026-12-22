@@ -278,7 +278,9 @@ impl Session {
             record.latest_fps = Some(value);
             let at = record.session_ms as f64 / 1000.0
                 + record.started.map_or(0.0, |s| s.elapsed().as_secs_f64());
-            record.readings.push((at, value));
+            if !in_menu(line) {
+                record.readings.push((at, value));
+            }
         }
     }
 
@@ -465,6 +467,13 @@ impl Drop for Session {
     }
 }
 
+fn in_menu(line: &str) -> bool {
+    line.split_once(" draws/frame")
+        .and_then(|(before, _)| before.rsplit([' ', ',']).next())
+        .and_then(|draws| draws.parse::<u32>().ok())
+        .is_some_and(|draws| draws <= crate::perf_check::IN_WORLD_DRAWS)
+}
+
 pub(crate) fn renderer_fps(line: &str) -> Option<f64> {
     let (prefix, rest) = line.split_once(" fps, ")?;
     if !prefix.contains("_gpu::host") {
@@ -480,6 +489,16 @@ pub(crate) fn renderer_fps(line: &str) -> Option<f64> {
 mod tests {
     use super::*;
     use std::time::Duration;
+
+    #[test]
+    fn menus_are_left_out_of_a_sessions_frame_rate() {
+        let line = |fps: u32, draws: u32| {
+            format!("INFO larp_gpu::host: {fps}.0 fps, 9.0 ms/frame (0.4 ms preparing), {draws} draws/frame; dropped per frame: 0")
+        };
+        assert!(in_menu(&line(240, 12)));
+        assert!(!in_menu(&line(25, 5514)));
+        assert!(!in_menu("larp_gpu::host: 20.0 fps, 50.0 ms/frame"));
+    }
 
     #[test]
     fn checkpoints_include_live_time_once_and_totals_survive_relaunch() {

@@ -7,7 +7,7 @@ const COMMITS: usize = 20;
 const TAGS: usize = 30;
 const RELEASES: usize = 20;
 const OLDER_TAGS: usize = 10;
-const KEPT: Duration = Duration::from_secs(15 * 60);
+const KEPT: Duration = Duration::from_secs(5 * 60);
 
 #[derive(Clone, Debug)]
 pub(crate) struct Source {
@@ -222,9 +222,9 @@ fn releases_from_web(repo: &str, pc: &crate::release::Pc) -> Result<Vec<Version>
             } else {
                 entry.title
             },
+            prerelease: crate::dvr_mod_recipes::test_version(&tag),
             tag: Some(tag),
             date: entry.updated,
-            prerelease: false,
         })
         .collect())
 }
@@ -521,9 +521,11 @@ pub(crate) fn refspec(repo: &str) -> Option<String> {
 pub(crate) fn release_wanted(
     repo: &str,
     github: &str,
+    pc: &crate::release::Pc,
+    built: Option<&str>,
 ) -> Result<Option<crate::release::Release>, String> {
     let Some(Wanted::Release(tag)) = pinned(repo) else {
-        return crate::release::latest(github);
+        return crate::release::next(github, pc, built);
     };
     let url = format!("https://api.github.com/repos/{github}/releases/tags/{tag}");
     match crate::github::get(&url, 4 * 1024 * 1024) {

@@ -11,7 +11,7 @@ import { mockArabicStep, mockEnmaApplied, mockTranslationInstall, mockTranslatio
 import { mockOwnCancel, mockOwnCheck, mockOwnInstall, mockOwnLib, mockOwnRun, mockOwnView } from "./mock-own"
 import { mockCoop, mockStories, mockStoryCreate, mockStoryDelete, mockStoryExport, mockStoryImport, mockStoryPlayed, mockStoryPreview, mockStoryRename } from "./mock-stories"
 import type { FoundBuild, LarpSettingsView, GameOffer } from "@/lib/types"
-import type { Action, ActivityFeed, AutoTuneView, CacheSource, CacheWay, LarpOption, AddonView, ReshadeLook, ReshadePackage, ReshadeView, AgentEvent, AgentEventsView, DevToolView, DownloadFile, DvrFamily, DvrModState, DvrModsView, DvrRuntime, DvrRuntimes, Graphics, HarnessScenarios, HarnessSummary, JobProgress, LinkProbe, LogView, MacRunner, MacRunnerChoice, Project, ProjectVersions, ResponsibilityId, Snapshot, StageKind, StorageView, SwitchGuide, UpdateNotes } from "@/lib/types"
+import type { Action, ActivityFeed, AutoTuneView, CacheSource, CacheWay, LarpOption, AddonView, ReshadeLook, ReshadePackage, ReshadeView, AgentEvent, AgentEventsView, DevToolView, DownloadFile, DvrFamily, ProblemGroup, DvrModState, DvrModUpdate, DvrModsView, DvrRuntime, DvrRuntimes, Graphics, HarnessScenarios, HarnessSummary, JobProgress, LinkProbe, LogView, MacRunner, MacRunnerChoice, Project, ProjectVersions, ResponsibilityId, Snapshot, StageKind, StorageView, SwitchGuide, UpdateNotes } from "@/lib/types"
 
 const CONTROLLER_CONTROLS: { id: string; label: string; default_key: number }[] = [
   { id: "menu", label: "Menu", default_key: 0x1b }, { id: "view", label: "View", default_key: 0x09 },
@@ -347,6 +347,7 @@ function project(s: (typeof SAMPLE)[number], index: number): Project {
     built: fromRelease ? "v1.0.14" : installed ? (state.picked.get(s.repo)?.built ?? "a1b2c3d4e5f6") : null,
     build_identity: installed && !state.picked.has(s.repo) ? BUILD_NOW : null,
     update: installed && index === 4 ? "f00dbabe1234" : null,
+    test: fromRelease && params.has("mod-updates") ? "v1.1.0-rc.2" : null,
     previous_build: installed && state.picked.has(s.repo) ? state.picked.get(s.repo)!.previous : installed && index === 4 ? "9a8b7c6d5e4f" : null,
     release: fromRelease ? { tag: "v1.0.14", asset: "Belobug_1.0.14_x64-setup.exe", kind: "setup" } : null,
     own_launcher: installed && index === 0 ? { name: "VesperLauncher", ready: false } : null,
@@ -501,7 +502,8 @@ function snapshot(): Snapshot {
     job: {
       running: !!state.job && !state.job.done,
       generation: state.generation,
-      repo: state.job?.repo ?? null,
+      repo: state.job?.repo ?? (params.get("problem") ? state.selected : null),
+      problem: !state.job && params.get("problem") ? { group: params.get("problem") as ProblemGroup, fix: null, during: "play", detail: params.get("detail") } : null,
       stage: state.job?.stage ?? "",
       stage_kind: stageKind(state.job?.stage ?? "", state.job?.failed),
       failed: state.job?.failed ?? false,
@@ -537,6 +539,7 @@ function snapshot(): Snapshot {
     settings_set_aside: null,
     brought_over: state.broughtOver,
     neural: mockNeuralFetch(),
+    mod_updates: params.has("mod-updates") ? MOCK_MOD_UPDATES : [],
   }
 }
 
@@ -663,6 +666,12 @@ const LARP_SETTINGS: [string, "p" | "u", string[]][] = [
   ["vrs_enabled", "u", SWITCH],
   ["timecycle_quality", "u", QUALITY],
   ["texture_level_bias", "u", ["-2", "-1", "-0.5", "0", "0.5", "1"]],
+]
+
+const MOCK_MOD_UPDATES: DvrModUpdate[] = [
+  { repo: "larpcity/larp", port: "LarpCity", id: "worldsmith", key: "git.gtahub.st/worldsmith/worldsmithtrainervi", tag: "v1.4.0", latest: "v1.5.0", notes: "", date: null },
+  { repo: "larpcity/larp", port: "LarpCity", id: "lib-github-com-alexr03-x3vice", key: "github.com/alexr03/x3vice", tag: "v0.2.0-beta-2", latest: "v0.2.0-beta-3", notes: "", date: null },
+  { repo: "larpcity/larp", port: "LarpCity", id: "dvrArabic", key: "", tag: "arabic-2", latest: "arabic-3", notes: "", date: null },
 ]
 
 const CONTROLS_FAMILIES: ControlsFamily[] = ["larp", "vodka", "tequila", "darner", "victory", "victory_native", "revictory", "unknown"]

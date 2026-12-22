@@ -282,11 +282,12 @@ export interface ShareImportView {
   undo: boolean
   applied: number
 }
-export type ProblemGroup = "agility" | "driver" | "device" | "memory" | "game_files" | "cache" | "permissions" | "heap" | "own_launcher" | "macos" | "crash" | "unknown"
+export type ProblemGroup = "agility" | "driver" | "device" | "memory" | "game_files" | "port_files" | "cache" | "permissions" | "heap" | "own_launcher" | "macos" | "crash" | "unknown"
 export interface JobProblem {
   group: ProblemGroup
   fix: string | null
   during: "warm" | "play" | "install"
+  detail?: string | null
 }
 export interface CardFile {
   id: string
@@ -569,6 +570,7 @@ export interface Project {
   built: string | null
   build_identity?: string | null
   update: string | null
+  test?: string | null
   previous_build: string | null
   release: {
     tag: string
@@ -768,6 +770,7 @@ export interface Snapshot {
   brought_over: BroughtOver | null
   story_notices?: { id: number; text: string }[]
   neural?: NeuralFetch | null
+  mod_updates?: DvrModUpdate[]
 }
 
 export type NeuralPackage = "dlss-nr" | "dlss-nr-compat"
@@ -1177,6 +1180,11 @@ export interface DvrUpdate {
   latest: string
   notes: string
   date: string | null
+}
+
+export interface DvrModUpdate extends DvrUpdate {
+  repo: string
+  port: string
 }
 
 export interface DvrLibMod {
@@ -2069,6 +2077,7 @@ export interface FrameFacts {
   neural: boolean
   ray_reconstruction: boolean
   textures: string
+  mode?: string
   card_gb: number | null
   memory: number | null
   over_budget: number

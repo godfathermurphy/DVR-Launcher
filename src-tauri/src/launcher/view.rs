@@ -34,6 +34,7 @@ pub(crate) struct Snapshot {
     brought_over: Option<BroughtOver>,
     story_notices: Vec<StoryNotice>,
     neural: Option<crate::dlss_nr::Fetch>,
+    mod_updates: Vec<super::mod_updates::ModUpdate>,
 }
 
 #[derive(Serialize)]
@@ -193,6 +194,7 @@ pub(crate) struct ProjectView {
     built: Option<String>,
     build_identity: Option<String>,
     update: Option<String>,
+    test: Option<String>,
     previous_build: Option<String>,
     release: Option<crate::release::Record>,
     own_launcher: Option<OwnLauncher>,
@@ -528,7 +530,11 @@ impl From<&Job> for JobView {
             problem: job
                 .problem
                 .clone()
-                .filter(|_| job.failed && !job.running && !job.stopped),
+                .filter(|_| job.failed && !job.running && !job.stopped)
+                .map(|problem| super::Problem {
+                    detail: problem.detail.as_deref().map(localize),
+                    ..problem
+                }),
         }
     }
 }
@@ -848,6 +854,7 @@ impl App {
                 })
                 .collect(),
             neural: crate::dlss_nr::current(),
+            mod_updates: self.mod_updates_due(),
         }
     }
 
@@ -1089,6 +1096,7 @@ impl App {
             built: state.built.clone(),
             build_identity,
             update: self.update_for(p),
+            test: self.test_for(p),
             previous_build: previous::previous_commit(&previous_dir(&p.repo)),
             release: crate::release::read(&target_dir(&p.repo)),
             own_launcher: state.own_launcher.clone(),

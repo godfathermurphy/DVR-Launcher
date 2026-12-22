@@ -15,10 +15,20 @@ pub(crate) fn team_reports_url() -> Option<&'static str> {
         .filter(|url| url.starts_with("https://") && !url.contains(char::is_whitespace))
 }
 
+const TEAM_BUILD_MAX: usize = 60;
+
+fn for_team(payload: &Payload) -> Result<Value, String> {
+    let mut value = serde_json::to_value(payload).map_err(|error| error.to_string())?;
+    let build: String = payload.b.chars().take(TEAM_BUILD_MAX).collect();
+    value["b"] = Value::String(build);
+    value["p"] = Value::String(payload.p.replace(':', "-"));
+    Ok(value)
+}
+
 pub(crate) fn send_to_team(payload: &Payload, note: &str) -> Result<(), String> {
     let url = team_reports_url()
         .ok_or_else(|| msg_str!("This build has no address for the DVR team.").to_string())?;
-    let mut value = serde_json::to_value(payload).map_err(|error| error.to_string())?;
+    let mut value = for_team(payload)?;
     let note: String = note
         .chars()
         .filter(|c| !c.is_control() && !"<>@`*_~|\\".contains(*c))
@@ -1590,6 +1600,20 @@ mod tests {
         let text = serde_json::to_string(&p).unwrap();
         assert!(text.starts_with(r#"{"v":1,"lv":""#), "{text}");
         assert!(text.ends_with(r#","log":false}"#), "{text}");
+    }
+
+    #[test]
+    fn a_port_from_a_zip_and_a_port_added_by_hand_fit_what_the_team_server_takes() {
+        let text =
+            std::fs::read_to_string(fixture_dir().join("valid/hashed-project-zip-build.json"))
+                .unwrap();
+        let payload: Payload = serde_json::from_str(&text).unwrap();
+        assert!(payload.b.len() > TEAM_BUILD_MAX && payload.p.contains(':'));
+        let sent = for_team(&payload).unwrap();
+        let build = sent["b"].as_str().unwrap();
+        assert!(build.starts_with("zip:") && build.len() == TEAM_BUILD_MAX);
+        assert_eq!(sent["p"], "h-0123456789abcdef");
+        assert_eq!(sent["fps"], serde_json::to_value(&payload.fps).unwrap());
     }
 
     #[test]

@@ -1,6 +1,8 @@
 use std::io::Read;
 use std::path::{Component, Path, PathBuf};
 
+use crate::ready_update::rename_patiently;
+
 const PLAYER_FOLDERS: &[&str] = &["data", "cache", "crashes", "saves"];
 const SETTINGS: &[&str] = &["ini", "cfg"];
 const BACKED_UP: &[&str] = &["ini", "cfg", "json"];
@@ -26,7 +28,9 @@ pub(crate) fn semver(text: &str) -> Option<(u64, u64, u64)> {
 }
 
 pub(crate) fn is_newer(latest: &str, installed: &str) -> bool {
-    matches!((semver(latest), semver(installed)), (Some(l), Some(i)) if l > i)
+    semver(latest).is_some()
+        && semver(installed).is_some()
+        && crate::dvr_mod_recipes::newer(latest, installed)
 }
 
 pub(crate) fn program_version(bytes: &[u8]) -> Option<String> {
@@ -209,6 +213,55 @@ fn extension_of(path: &Path) -> String {
         .unwrap_or_default()
 }
 
+fn beside(path: &Path, ending: &str) -> PathBuf {
+    let mut side = path.to_path_buf().into_os_string();
+    side.push(ending);
+    PathBuf::from(side)
+}
+
+fn drop_sides(ready: &[(PathBuf, PathBuf)]) {
+    for (side, _) in ready {
+        let _ = std::fs::remove_file(side);
+    }
+}
+
+fn put_all(ready: &[(PathBuf, PathBuf)]) -> Result<(), String> {
+    let mut done: Vec<(&PathBuf, Option<PathBuf>)> = Vec::new();
+    let mut failed = None;
+    for (side, to) in ready {
+        let old = to.exists().then(|| beside(to, ".vilauncher-old"));
+        let moved = old
+            .as_ref()
+            .map_or(Ok(()), |old| rename_patiently(to, old))
+            .and_then(|()| {
+                rename_patiently(side, to).inspect_err(|_| {
+                    if let Some(old) = &old {
+                        let _ = rename_patiently(old, to);
+                    }
+                })
+            });
+        if let Err(error) = moved {
+            failed = Some(format!("Could not write {}: {error}", to.display()));
+            break;
+        }
+        done.push((to, old));
+    }
+    if failed.is_some() {
+        for (to, old) in done.iter().rev() {
+            let _ = std::fs::remove_file(to);
+            if let Some(old) = old {
+                let _ = rename_patiently(old, to);
+            }
+        }
+        drop_sides(ready);
+    } else {
+        for old in done.iter().filter_map(|(_, old)| old.as_ref()) {
+            let _ = std::fs::remove_file(old);
+        }
+    }
+    failed.map_or(Ok(()), Err)
+}
+
 #[cfg(test)]
 pub(crate) fn extract_over(
     zip: &Path,
@@ -262,6 +315,20 @@ pub(crate) fn extract_over_in(
             top = top.parent().map(Path::to_path_buf).unwrap_or_default();
         }
     }
+    let mut ready: Vec<(PathBuf, PathBuf)> = Vec::new();
+    let placed = unpack_beside(&mut archive, &top, folder, backup, &mut ready)
+        .inspect_err(|_| drop_sides(&ready))?;
+    put_all(&ready)?;
+    Ok(placed)
+}
+
+fn unpack_beside(
+    archive: &mut zip::ZipArchive<std::fs::File>,
+    top: &Path,
+    folder: &Path,
+    backup: &Path,
+    ready: &mut Vec<(PathBuf, PathBuf)>,
+) -> Result<Placed, String> {
     let mut placed = Placed::default();
     for index in 0..archive.len() {
         let mut entry = archive.by_index(index).map_err(|error| error.to_string())?;
@@ -271,7 +338,7 @@ pub(crate) fn extract_over_in(
         let Some(path) = entry.enclosed_name() else {
             continue;
         };
-        let Ok(relative) = path.strip_prefix(&top) else {
+        let Ok(relative) = path.strip_prefix(top) else {
             continue;
         };
         if relative.as_os_str().is_empty()
@@ -316,29 +383,101 @@ pub(crate) fn extract_over_in(
         if let Some(parent) = to.parent() {
             std::fs::create_dir_all(parent).map_err(|error| error.to_string())?;
         }
-        let mut side = to.clone().into_os_string();
-        side.push(".vilauncher-new");
-        let side = PathBuf::from(side);
+        let side = beside(&to, ".vilauncher-new");
         let written = (|| {
             let mut out = std::fs::File::create(&side)?;
             std::io::copy(&mut entry, &mut out)?;
-            out.sync_all()?;
-            drop(out);
-            std::fs::rename(&side, &to)
+            out.sync_all()
         })();
-        if let Err(error) = written {
-            let _ = std::fs::remove_file(&side);
-            return Err(format!("Could not write {shown}: {error}"));
+        let twice = ready.iter().any(|(_, there)| same_place(there, &to));
+        if !twice {
+            ready.push((side, to));
         }
-        placed.written += 1;
+        written.map_err(|error| format!("Could not write {shown}: {error}"))?;
+        if !twice {
+            placed.written += 1;
+        }
     }
     Ok(placed)
+}
+
+fn same_place(one: &Path, other: &Path) -> bool {
+    one == other
+        || (!cfg!(target_os = "linux")
+            && one.to_string_lossy().to_lowercase() == other.to_string_lossy().to_lowercase())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use std::io::Write;
+
+    #[test]
+    fn an_update_that_stops_halfway_leaves_the_old_build_whole() {
+        let root = std::env::temp_dir().join(format!("dvr-halfway-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(root.join("b.dll.vilauncher-old/in-the-way")).unwrap();
+        std::fs::write(root.join("a.exe"), b"old").unwrap();
+        std::fs::write(root.join("b.dll"), b"old").unwrap();
+        let ready: Vec<(PathBuf, PathBuf)> = ["a.exe", "new.dxil", "b.dll"]
+            .iter()
+            .map(|name| {
+                let to = root.join(name);
+                let side = beside(&to, ".vilauncher-new");
+                std::fs::write(&side, b"new").unwrap();
+                (side, to)
+            })
+            .collect();
+        assert!(put_all(&ready).is_err());
+        assert_eq!(std::fs::read(root.join("a.exe")).unwrap(), b"old");
+        assert_eq!(std::fs::read(root.join("b.dll")).unwrap(), b"old");
+        assert!(!root.join("new.dxil").exists());
+        assert!(ready.iter().all(|(side, _)| !side.exists()));
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn an_update_that_cannot_be_unpacked_leaves_nothing_behind() {
+        let root = std::env::temp_dir().join(format!("dvr-unpack-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let folder = root.join("game");
+        std::fs::create_dir_all(&folder).unwrap();
+        for name in ["port.exe", "a.dll", "z.json"] {
+            std::fs::write(folder.join(name), b"old").unwrap();
+        }
+        let zip = root.join("new.zip");
+        let pack = |names: &[&str]| {
+            let mut writer = zip::ZipWriter::new(std::fs::File::create(&zip).unwrap());
+            for name in names {
+                writer
+                    .start_file(*name, zip::write::SimpleFileOptions::default())
+                    .unwrap();
+                writer.write_all(b"new").unwrap();
+            }
+            writer.finish().unwrap();
+        };
+        let sides = || {
+            std::fs::read_dir(&folder)
+                .unwrap()
+                .flatten()
+                .map(|entry| entry.file_name().to_string_lossy().into_owned())
+                .filter(|name| name.contains(".vilauncher-"))
+                .count()
+        };
+        pack(&["port.exe", "a.dll", "z.json"]);
+        let backup = root.join("backup");
+        std::fs::create_dir_all(backup.join("z.json")).unwrap();
+        assert!(extract_over(&zip, &folder, "port.exe", &backup).is_err());
+        assert_eq!(sides(), 0);
+        assert_eq!(std::fs::read(folder.join("port.exe")).unwrap(), b"old");
+
+        let backup = root.join("backup-2");
+        pack(&["port.exe", "a.dll", "A.dll"]);
+        extract_over(&zip, &folder, "port.exe", &backup).unwrap();
+        assert_eq!(sides(), 0);
+        assert_eq!(std::fs::read(folder.join("a.dll")).unwrap(), b"new");
+        std::fs::remove_dir_all(root).unwrap();
+    }
 
     #[test]
     fn versions_are_read_with_or_without_a_v() {
@@ -358,6 +497,8 @@ mod tests {
         assert!(!is_newer("v0.4.14", "0.4.15"));
         assert!(!is_newer("nightly", "0.4.15"));
         assert!(!is_newer("v0.5.4", "unknown"));
+        assert!(is_newer("v0.9.0", "v0.9.0-rc.4"));
+        assert!(!is_newer("v0.8.1", "v0.9.0-rc.4"));
     }
 
     #[test]

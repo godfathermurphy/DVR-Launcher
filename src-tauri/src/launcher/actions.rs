@@ -3934,7 +3934,7 @@ impl App {
             crate::larp_settings::write(&path, &changed).map_err(|e| e.to_string())?;
             crate::auto_tune::write_record(&path, &record).map_err(|e| e.to_string())?;
         }
-        if let Some(mut measured) = measured.filter(|m| m.collapsed.is_some() && !m.stepped) {
+        if let Some(mut measured) = measured.filter(crate::auto_tune::takes_a_step) {
             measured.stepped = true;
             crate::auto_tune::write_measured(&measured_path, &measured);
         }

@@ -459,11 +459,11 @@ pub(crate) fn pick_all(
     ranked.into_iter().map(|(_, _, at)| at).collect()
 }
 
-pub(crate) fn version_key(tag: &str) -> Vec<u64> {
+fn split_version(tag: &str) -> (Vec<u64>, &str) {
     let mut out = Vec::new();
     let mut digits = String::new();
     let mut started = false;
-    for c in tag.chars() {
+    for (at, c) in tag.char_indices() {
         if c.is_ascii_digit() {
             digits.push(c);
             started = true;
@@ -473,14 +473,56 @@ pub(crate) fn version_key(tag: &str) -> Vec<u64> {
                 digits.clear();
             }
             if started && c != '.' {
-                break;
+                return (out, &tag[at..]);
             }
         }
     }
     if !digits.is_empty() {
         out.push(digits.parse().unwrap_or(u64::MAX));
     }
-    out
+    (out, "")
+}
+
+pub(crate) fn version_key(tag: &str) -> Vec<u64> {
+    split_version(tag).0
+}
+
+fn stage_of(word: &str) -> Option<i8> {
+    match word {
+        "dev" | "test" | "nightly" | "snapshot" => Some(-5),
+        "alpha" => Some(-4),
+        "beta" => Some(-3),
+        "pre" | "preview" | "prerelease" => Some(-2),
+        "rc" => Some(-1),
+        _ => None,
+    }
+}
+
+fn ending(rest: &str) -> (i8, Vec<u64>) {
+    let mut stage = None;
+    let mut numbers = Vec::new();
+    for token in rest
+        .split(|c: char| !c.is_ascii_alphanumeric())
+        .filter(|token| !token.is_empty())
+    {
+        let token = token.to_ascii_lowercase();
+        let word = token.trim_end_matches(|c: char| c.is_ascii_digit());
+        let number = &token[word.len()..];
+        let known = stage_of(word);
+        stage = stage.or(known);
+        let hash = known.is_none() && !word.is_empty() && token.len() >= 7;
+        if word.bytes().all(|b| b.is_ascii_alphabetic()) && !hash {
+            if let Ok(number) = number.parse() {
+                numbers.push(number);
+            }
+        }
+    }
+    (stage.unwrap_or(0), numbers)
+}
+
+pub(crate) fn test_version(tag: &str) -> bool {
+    let (numbers, rest) = split_version(tag);
+    !numbers.is_empty() && ending(rest).0 < 0
 }
 
 fn compare(a: &[u64], b: &[u64]) -> std::cmp::Ordering {
@@ -498,24 +540,24 @@ fn compare(a: &[u64], b: &[u64]) -> std::cmp::Ordering {
     std::cmp::Ordering::Equal
 }
 
-pub(crate) fn newer(latest: &str, installed: &str) -> bool {
-    let (a, b) = (version_key(latest), version_key(installed));
+pub(crate) fn order(one: &str, other: &str) -> Option<std::cmp::Ordering> {
+    let ((a, a_rest), (b, b_rest)) = (split_version(one), split_version(other));
     if a.is_empty() || b.is_empty() {
-        return !latest.trim().eq_ignore_ascii_case(installed.trim());
+        return None;
     }
-    match compare(&a, &b) {
-        std::cmp::Ordering::Greater => true,
-        std::cmp::Ordering::Less => false,
-        std::cmp::Ordering::Equal => {
-            let pre = |t: &str| {
-                let lower = t.to_ascii_lowercase();
-                ["alpha", "beta", "rc", "pre", "preview"]
-                    .iter()
-                    .any(|w| lower.contains(w))
-            };
-            pre(installed) && !pre(latest)
-        }
-    }
+    let ((a_stage, a_numbers), (b_stage, b_numbers)) = (ending(a_rest), ending(b_rest));
+    Some(
+        compare(&a, &b)
+            .then(a_stage.cmp(&b_stage))
+            .then_with(|| compare(&a_numbers, &b_numbers)),
+    )
+}
+
+pub(crate) fn newer(latest: &str, installed: &str) -> bool {
+    order(latest, installed).map_or_else(
+        || !latest.trim().eq_ignore_ascii_case(installed.trim()),
+        std::cmp::Ordering::is_gt,
+    )
 }
 
 pub(crate) fn at_least(have: &str, min: &str) -> Option<bool> {
@@ -817,6 +859,43 @@ mod tests {
         assert_eq!(at_least("0.5.9", "0.6.2"), Some(false));
         assert_eq!(at_least("found", "0.6.2"), None);
         assert_eq!(version_key("ViceHook v0.11.0 (x64)"), [0, 11, 0]);
+    }
+
+    #[test]
+    fn test_versions_follow_each_other_and_end_at_the_finished_one() {
+        for (latest, installed) in [
+            ("v0.9.0-rc.4", "v0.8.1"),
+            ("v0.9.0-rc.4", "v0.9.0-rc.3"),
+            ("v0.9.0-rc.10", "v0.9.0-rc.9"),
+            ("v0.9.0", "v0.9.0-rc.4"),
+            ("v0.9.0-rc.1", "v0.9.0-beta.7"),
+            ("v1.0.8-beta-3", "v1.0.8-beta-2"),
+            ("v0.8.6-alpha.2", "v0.8.6-alpha.1"),
+            ("v0.3.1-test.46", "v0.3.1-test.45"),
+            ("v2026.12.19-ma.3", "v2026.12.19-ma.2"),
+            ("2026-12-08.4", "2026-12-08.3"),
+            ("snapshot-2026-12-01", "snapshot-2026-11-24"),
+            ("v0.7.3.post1", "v0.7.3"),
+            ("v0.5.0-p5", "v0.5.0-p4"),
+            ("arabic-3", "arabic-2"),
+        ] {
+            assert!(newer(latest, installed), "{latest} after {installed}");
+            assert!(!newer(installed, latest), "{installed} before {latest}");
+        }
+        for (one, other) in [
+            ("v1.0.14", "1.0.14"),
+            ("v1.0.14-windows", "v1.0.14"),
+            ("dev-2026.12.16-124-6372f99", "dev-2026.12.16-124-abc1234"),
+        ] {
+            assert!(!newer(one, other), "{one} and {other}");
+            assert!(!newer(other, one), "{other} and {one}");
+        }
+        for tag in ["v0.9.0-rc.4", "v1.5.0-pre.2", "v0.6.6-alpha", "0.3-beta"] {
+            assert!(test_version(tag), "{tag}");
+        }
+        for tag in ["v0.8.1", "v0.7.3.post1", "stage21", "latest", "v2-avx2"] {
+            assert!(!test_version(tag), "{tag}");
+        }
     }
 
     #[test]

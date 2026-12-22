@@ -215,7 +215,7 @@ pub(crate) fn defaults(tequila: bool) -> Value {
             "keptMipsMb": null,
             "dlssPreset": "default",
             "dlssInt8": "off",
-            "subrenderWorkers": if tequila { 8 } else { 0 },
+            "subrenderWorkers": 0,
             "lazyPipelines": false,
             "perfOverlay": false,
             "hidePipelineBanner": false,
@@ -225,8 +225,8 @@ pub(crate) fn defaults(tequila: bool) -> Value {
             "allowTearing": true,
             "vsync": false,
             "asyncCompute": true,
-            "weatherFix": false,
-            "rainFix": false,
+            "weatherFix": tequila,
+            "rainFix": !tequila,
             "gpuCrashDiagnostics": false,
             "dsInput": "auto",
             "dsTriggers": true,
@@ -236,6 +236,22 @@ pub(crate) fn defaults(tequila: bool) -> Value {
             "dstorageCacheGb": null,
         }
     })
+}
+
+fn choice_mark(tequila: bool, path: &str) -> Option<&'static str> {
+    match (tequila, path) {
+        (true, "launch.weatherFix") => Some("launch.weatherFixReviewed"),
+        (false, "launch.rainFix") => Some("rainFixDefaultV090"),
+        _ => None,
+    }
+}
+
+pub(crate) fn rain_fix_by_default(app: &Path) -> bool {
+    app.parent()
+        .and_then(Path::parent)
+        .and_then(crate::release::read)
+        .and_then(|record| crate::found_update::semver(&record.tag))
+        .is_none_or(|version| version >= (0, 9, 0))
 }
 
 pub(crate) fn config_path(app: &Path, tequila: bool) -> Option<PathBuf> {
@@ -293,8 +309,16 @@ impl Settings {
         }
     }
 
+    pub(crate) fn chosen(&self, path: &str) -> Option<bool> {
+        let stored = at(&self.value, path)?.as_bool()?;
+        let picked = choice_mark(self.tequila, path)
+            .is_none_or(|mark| at(&self.value, mark).and_then(Value::as_bool) == Some(true));
+        (stored || picked).then_some(stored)
+    }
+
     fn raw(&self, path: &str) -> Value {
-        match at(&self.value, path) {
+        let stored = choice_mark(self.tequila, path).is_none() || self.chosen(path).is_some();
+        match at(&self.value, path).filter(|_| stored) {
             Some(found) => found.clone(),
             None => at(&defaults(self.tequila), path)
                 .cloned()
@@ -324,12 +348,22 @@ impl Settings {
     }
 }
 
-pub(crate) fn view(path: &Path, tequila: bool) -> Vec<crate::whiskey::FieldView> {
+pub(crate) fn view(
+    path: &Path,
+    tequila: bool,
+    rain_by_default: bool,
+) -> Vec<crate::whiskey::FieldView> {
     let s = Settings::read(path, tequila);
     fields(tequila)
         .map(|field| {
             let value = match field.kind {
-                Kind::Switch => if s.flag(field.path) { "on" } else { "off" }.to_owned(),
+                Kind::Switch => {
+                    let is_on = match field.path {
+                        "launch.rainFix" => s.chosen(field.path).unwrap_or(rain_by_default),
+                        path => s.flag(path),
+                    };
+                    if is_on { "on" } else { "off" }.to_owned()
+                }
                 Kind::Maybe(_) => s
                     .number(field.path)
                     .map_or_else(|| "auto".to_owned(), |n| n.to_string()),
@@ -377,6 +411,9 @@ pub(crate) fn save(path: &Path, tequila: bool, key: &str, value: &str) -> Result
         },
         _ => return Err(format!("{value} is not one of {key}'s choices")),
     };
+    if let Some(mark) = choice_mark(tequila, field.path) {
+        write_value(path, mark, Value::Bool(true))?;
+    }
     write_value(path, field.path, json)
 }
 
@@ -478,7 +515,7 @@ pub(crate) fn launch(
         0 => 0,
         n => n.clamp(5, 8),
     };
-    if tequila || workers != 0 {
+    if workers != 0 {
         set("LARP_SUBRENDER_WORKERS", &workers.to_string());
     }
     set("LARP_LAZY_PIPELINES", on(s.flag("launch.lazyPipelines")));
@@ -499,11 +536,13 @@ pub(crate) fn launch(
     if !s.flag("launch.asyncCompute") {
         set("LARP_ASYNC_COMPUTE", "0");
     }
-    if s.flag("launch.weatherFix") {
-        set("LARP_WEATHER_FIX", "1");
-    }
-    if !tequila && s.flag("launch.rainFix") {
-        set("LARP_RAIN_FIX", "1");
+    if !tequila {
+        set("LARP_WEATHER_FIX", on(s.flag("launch.weatherFix")));
+        if let Some(rain) = s.chosen("launch.rainFix") {
+            set("LARP_RAIN_FIX", on(rain));
+        }
+    } else if let Some(weather) = s.chosen("launch.weatherFix") {
+        set("LARP_WEATHER_FIX", on(weather));
     }
     if !s.flag("launch.dsTriggers") {
         set("LARP_DS_TRIGGERS", "0");
@@ -596,7 +635,11 @@ mod tests {
         assert!(value(&l, "LARP_SHADER_REPLACE").is_some());
         assert_eq!(value(&l, "LARP_OWNED"), None);
         let t = launch(&path, true, &app, Path::new("E:/Game"));
-        assert_eq!(value(&t, "LARP_SUBRENDER_WORKERS"), Some("8"));
+        assert_eq!(value(&t, "LARP_SUBRENDER_WORKERS"), None);
+        assert_eq!(value(&t, "LARP_WEATHER_FIX"), None);
+        assert_eq!(value(&t, "LARP_RAIN_FIX"), None);
+        assert_eq!(value(&l, "LARP_WEATHER_FIX"), Some("0"));
+        assert_eq!(value(&l, "LARP_RAIN_FIX"), None);
         std::fs::write(
             &path,
             "{\"paths\":{\"gameDir\":\"C:\\\\G\"},\"launch\":{\"console\":\"series-x\",\"skipIntro\":false,\"streamBudget\":3000,\"cardBudget\":8192,\"ultimateEdition\":true,\"vicePack\":true,\"allowTearing\":false,\"vsync\":true,\"asyncCompute\":false,\"weatherFix\":true,\"rainFix\":true,\"dsInput\":\"native\",\"resolution\":\"2560x1440\",\"dlssPreset\":\"K\",\"keptMipsMb\":256}}",
@@ -631,15 +674,17 @@ mod tests {
     fn vodkas_own_settings_are_shown_and_changed_in_its_own_file() {
         let app = scratch("fields");
         let path = app.join(CONFIG);
-        let fresh = view(&path, false);
+        let fresh = view(&path, false, true);
         let get = |v: &[crate::whiskey::FieldView], key: &str| {
             v.iter().find(|f| f.key == key).unwrap().value.clone()
         };
         assert_eq!(get(&fresh, "console"), "series-s");
         assert_eq!(get(&fresh, "stream_budget"), "auto");
         assert_eq!(get(&fresh, "subrender_workers"), "0");
-        assert!(view(&path, true).iter().all(|f| f.key != "rain_fix"));
-        assert_eq!(get(&view(&path, true), "subrender_workers"), "8");
+        assert!(view(&path, true, true).iter().all(|f| f.key != "rain_fix"));
+        assert_eq!(get(&view(&path, true, true), "subrender_workers"), "0");
+        assert_eq!(get(&fresh, "rain_fix"), "on");
+        assert_eq!(get(&view(&path, true, true), "weather_fix"), "on");
         std::fs::write(
             &path,
             "{\"paths\":{\"gameDir\":\"C:\\\\G\"},\"theme\":{\"preset\":\"x\"}}",
@@ -652,22 +697,22 @@ mod tests {
         assert!(save(&path, false, "ultimate_edition", "on").is_err());
         assert!(save(&path, true, "rain_fix", "on").is_err());
         assert!(save(&path, false, "stream_budget", "1234").is_err());
-        let after = view(&path, false);
+        let after = view(&path, false, true);
         assert_eq!(get(&after, "stream_budget"), "3000");
         assert_eq!(get(&after, "vsync"), "on");
         assert_eq!(get(&after, "subrender_workers"), "6");
         save(&path, false, "stream_budget", "auto").unwrap();
-        assert_eq!(get(&view(&path, false), "stream_budget"), "auto");
+        assert_eq!(get(&view(&path, false, true), "stream_budget"), "auto");
         let kept = stored(&path);
         assert_eq!(kept["paths"]["gameDir"], "C:\\G");
         assert_eq!(kept["theme"]["preset"], "x");
         assert_eq!(kept["launch"]["subrenderWorkers"], 6);
         let other = app.join("other").join(CONFIG);
         seed(&other, false, true).unwrap();
-        assert_eq!(get(&view(&other, false), "console"), "series-x");
+        assert_eq!(get(&view(&other, false, true), "console"), "series-x");
         seed(&other, true, false).unwrap();
         assert_eq!(
-            get(&view(&other, false), "console"),
+            get(&view(&other, false, true), "console"),
             "series-x",
             "seed only fills a missing file"
         );
@@ -677,5 +722,45 @@ mod tests {
         );
         assert_eq!(tuned_to("upscaler", "dlss"), None);
         let _ = std::fs::remove_dir_all(&app);
+    }
+
+    #[test]
+    fn a_fix_an_old_launcher_saved_as_off_is_left_to_the_port_until_it_is_chosen() {
+        let dir = scratch("old-off");
+        let path = dir.join(CONFIG);
+        let app = dir.join("app");
+        let old = "{\"launch\":{\"weatherFix\":false,\"rainFix\":false}}";
+        for (tequila, key, name) in [
+            (false, "rain_fix", "LARP_RAIN_FIX"),
+            (true, "weather_fix", "LARP_WEATHER_FIX"),
+        ] {
+            std::fs::write(&path, old).unwrap();
+            let sent = || {
+                launch(&path, tequila, &app, Path::new("E:/Game"))
+                    .env
+                    .into_iter()
+                    .find(|(k, _)| k == name)
+                    .map(|(_, v)| v)
+            };
+            let shown = |by_default: bool| {
+                view(&path, tequila, by_default)
+                    .into_iter()
+                    .find(|f| f.key == key)
+                    .unwrap()
+                    .value
+            };
+            assert_eq!(sent(), None, "{name}");
+            assert_eq!(shown(true), "on", "{name}");
+            save(&path, tequila, key, "off").unwrap();
+            assert_eq!(sent().as_deref(), Some("0"), "{name}");
+            assert_eq!(shown(true), "off", "{name}");
+            save(&path, tequila, key, "on").unwrap();
+            assert_eq!(sent().as_deref(), Some("1"), "{name}");
+        }
+        std::fs::write(&path, old).unwrap();
+        assert!(view(&path, false, false)
+            .iter()
+            .any(|f| f.key == "rain_fix" && f.value == "off"));
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

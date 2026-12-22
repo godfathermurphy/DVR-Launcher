@@ -1,5 +1,38 @@
 # Changelog
 
+## 0.1.24
+
+### The bell tells you about your mods too
+- The bell lists updates for the mods you installed, next to the port updates: the mod's name, the version you have, the new one and the port it is on, with an Update button. Mods from DVR's list, from the mod library and DVR's own Arabic translation are all covered.
+- DVR looks for them by itself in the background, shortly after it starts and then every few hours, never while a game runs. Each new version is announced once.
+- Whoever installed the Arabic translation from DVR now gets its new versions. Before, the update button never showed.
+- When a port's maker puts out a test version, the bell shows it apart from finished updates. It is installed only if you choose it.
+
+### Port updates that did not arrive
+- Test versions follow each other: 0.9.0-rc.2 now updates to rc.3, rc.4 and then to the finished 0.9.0. Before, DVR saw them as the same version.
+- An older version is never offered as an update.
+- DVR takes the right file when a release holds several programs. The latest VODKA and vodka-rdna test versions also ship other tools, and DVR took those instead of the port. A PC that already has the wrong file gets an update that puts the port back.
+- vodka-rdna starts its standard program when the download holds one for every processor and one for Zen 5 only.
+- A known update stays in the list when GitHub cannot be reached or limits this network.
+- When another program holds the port's files for a moment, such as an antivirus, DVR waits and tries again, and then says what is in the way. It no longer tells you to close a game that is not running.
+- An update that stops halfway puts the old files back, so a port is never left with files from two versions.
+
+### Starting a port
+- When a port stops with a problem, Home shows the real reason, not only a general sentence.
+- DVR remembers which files came with a port. When some are missing at a failed start, it names them, says that an antivirus often removes them, and installs the port again with one button.
+- A port whose program is set to run as administrator starts without that. Windows drops DVR's settings on an administrator start, so saves looked lost and options did nothing.
+
+### Best settings and performance
+- A session that stuttered with the card's memory full lowers the texture detail for the next start, also when the frame rate never fell apart. When the textures are already at their lowest, the upscaler goes one step down.
+- Best settings no longer raises textures or upscaler quality on a card whose memory was nearly full.
+- What you change inside the game counts as your own choice, and DVR's automatic steps leave it alone.
+- The advice after a weak session never suggests turning frame generation off, and it names the exact settings its button changes.
+- Real frames under a frame rate cap are counted from the frame rate the game reached, and time in menus no longer lifts a session's average.
+- Frame generation is judged only when the card's load is known. VODKA does not report it, and the 2x suggestion went missing there.
+- Tequila picks its own number of render threads instead of a fixed 8. VODKA's rain fix and Tequila's weather fix follow the port's own default until you choose, and turning one off now really turns it off.
+- Series S or Series X at start follows the same measured choice that Best settings shows.
+- Performance reports, for players who turned sharing on, reach the DVR team. The server refused every report from a port installed from a zip.
+
 ## 0.1.23
 
 ### Fixes

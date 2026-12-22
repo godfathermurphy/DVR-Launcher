@@ -173,11 +173,27 @@ pub(crate) fn tuned(
     if let Some(m) = m {
         adjust(&mut out, m, defs, now);
         generation_by_measure(&mut out, f, m, defs, now);
+        hold_memory(&mut out, m, now);
     }
     if card_full(m) {
         hold_load(&mut out, now);
     }
     out
+}
+
+const MEMORY_TIGHT: f64 = 0.80;
+const MEMORY_FULL: f64 = 0.97;
+const STUTTERS: f64 = 0.6;
+
+fn hold_memory(out: &mut Vec<Pick>, m: &Measured, now: &dyn Fn(&str) -> String) {
+    if m.vram.is_none_or(|v| v < MEMORY_TIGHT) {
+        return;
+    }
+    keep_texture_down(out, now);
+    let mode_now = now("upscaler_mode");
+    if MODES.contains(&mode_now.as_str()) {
+        out.retain(|p| p.key != "upscaler_mode" || mode_scale(&p.value) <= mode_scale(&mode_now));
+    }
 }
 
 const FG_ROOM_BUSY: f64 = 75.0;
@@ -294,6 +310,9 @@ fn generation_by_measure(
     let Some(room) = room(f, m) else {
         return;
     };
+    if m.busy.is_none() && room != Room::Full {
+        return;
+    }
     match (room, fitting(f, m)) {
         (Room::Free, Some(times)) => {
             let why = match times {
@@ -333,40 +352,65 @@ fn keep_texture_down(out: &mut Vec<Pick>, now: &dyn Fn(&str) -> String) {
     out.retain(|p| p.key != "texture_detail" || texture_level(&p.value) >= current);
 }
 
+pub(crate) fn takes_a_step(m: &Measured) -> bool {
+    !m.stepped && (m.collapsed.is_some() || m.vram.is_some_and(|v| v >= FG_FULL_VRAM))
+}
+
 fn adjust(out: &mut Vec<Pick>, m: &Measured, defs: &[Def], now: &dyn Fn(&str) -> String) {
     let collapse = m.collapsed.is_some() && !m.stepped;
-    if !(collapse || m.vram.is_some_and(|v| v >= 0.92)) {
+    if !takes_a_step(m) {
         if m.collapsed.is_some() {
             keep_texture_down(out, now);
         }
         return;
     }
+    let texture_now = now("texture_detail");
     let texture = out
         .iter()
         .find(|p| p.key == "texture_detail")
-        .map_or_else(|| now("texture_detail"), |p| p.value.clone());
+        .filter(|p| texture_level(&p.value) > texture_level(&texture_now))
+        .map_or(texture_now, |p| p.value.clone());
     let texture = if texture == crate::larp_settings::DEFAULT {
         "full".to_owned()
     } else {
         texture
     };
-    let Some(next) = step(TEXTURES, &texture, 1) else {
-        return;
+    let offered = |key: &str, value: &str| {
+        defs.iter()
+            .any(|d| d.key == key && !d.launch_only && d.choices.iter().any(|c| c == value))
     };
-    if defs
-        .iter()
-        .any(|d| d.key == "texture_detail" && !d.launch_only && d.choices.iter().any(|c| c == next))
-    {
-        out.retain(|p| p.key != "texture_detail");
+    if let Some(next) = step(TEXTURES, &texture, 1) {
+        if offered("texture_detail", next) {
+            out.retain(|p| p.key != "texture_detail");
+            out.push(Pick {
+                key: "texture_detail".to_owned(),
+                value: next.to_owned(),
+                why: if collapse {
+                    "texCollapse"
+                } else {
+                    "measuredVram"
+                },
+            });
+        }
+        return;
+    }
+    let mode_now = now("upscaler_mode");
+    if let Some(next) = lighter_mode(&mode_now).filter(|next| offered("upscaler_mode", next)) {
+        out.retain(|p| p.key != "upscaler_mode");
         out.push(Pick {
-            key: "texture_detail".to_owned(),
+            key: "upscaler_mode".to_owned(),
             value: next.to_owned(),
-            why: if collapse {
-                "texCollapse"
-            } else {
-                "measuredVram"
-            },
+            why: "measuredVram",
         });
+    }
+}
+
+pub(crate) fn lighter_mode(now: &str) -> Option<&'static str> {
+    match now {
+        "native" | "ultra quality" => Some("quality"),
+        "quality" => Some("balanced"),
+        "balanced" => Some("performance"),
+        _ => None,
     }
 }
 
@@ -742,6 +786,7 @@ pub(crate) fn beauty_tuned(
     if let Some(m) = m {
         adjust(&mut out, m, defs, now);
         generation_by_measure(&mut out, f, m, defs, now);
+        hold_memory(&mut out, m, now);
     }
     if card_full(m) {
         hold_load(&mut out, now);
@@ -1026,27 +1071,52 @@ fn collapse_picks(
     f: &Facts,
     defs: &[Def],
     m: &Measured,
+    mine: &BTreeSet<String>,
     now: &dyn Fn(&str) -> String,
 ) -> Vec<(Pick, String)> {
     changes(&tuned(f, defs, Some(m), now), now)
         .into_iter()
-        .filter(|(pick, _)| matches!(pick.why, "fgCollapse" | "texCollapse"))
+        .filter(|(pick, _)| {
+            matches!(pick.why, "fgCollapse" | "texCollapse" | "measuredVram")
+                && !mine.contains(&pick.key)
+        })
         .collect()
 }
 
-pub(crate) fn guard_collapse(guard: &Guard, m: &Measured) -> std::io::Result<Option<String>> {
-    let Some(minute) = m.collapsed.filter(|_| !m.stepped) else {
-        return Ok(None);
+pub(crate) fn wants_a_step(m: &Measured) -> bool {
+    let stuttered = m.low.is_some_and(|low| low < m.fps * STUTTERS);
+    !m.stepped && (m.collapsed.is_some() || (stuttered && m.vram.is_some_and(|v| v >= MEMORY_FULL)))
+}
+
+pub(crate) fn note_players_changes(guard: &Guard, before: &str) -> Vec<String> {
+    let Ok(after) = std::fs::read_to_string(&guard.path) else {
+        return Vec::new();
     };
+    let mut said = Vec::new();
+    for def in guard.defs.iter().filter(|d| !d.launch_only) {
+        let was = crate::larp_settings::current(before, &def.key);
+        let is = crate::larp_settings::current(&after, &def.key);
+        if !was.eq_ignore_ascii_case(&is) {
+            mark_mine(&guard.path, &def.key);
+            said.push(format!("{} {was} -> {is}", def.key));
+        }
+    }
+    said
+}
+
+pub(crate) fn guard_collapse(guard: &Guard, m: &Measured) -> std::io::Result<Option<String>> {
+    if !wants_a_step(m) {
+        return Ok(None);
+    }
     let text = match std::fs::read_to_string(&guard.path) {
         Ok(text) => text,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
         Err(error) => return Err(error),
     };
     let now = |key: &str| crate::larp_settings::current(&text, key);
-    let lower = collapse_picks(&guard.facts, &guard.defs, m, &now);
-    let picks: Vec<Pick> = lower.iter().map(|(pick, _)| pick.clone()).collect();
     let mut record = read_record(&guard.path);
+    let lower = collapse_picks(&guard.facts, &guard.defs, m, &record.mine, &now);
+    let picks: Vec<Pick> = lower.iter().map(|(pick, _)| pick.clone()).collect();
     let (changed, done) = apply_all(&text, &picks, &mut record, &guard.defs);
     if done.is_empty() {
         return Ok(None);
@@ -1059,8 +1129,19 @@ pub(crate) fn guard_collapse(guard: &Guard, m: &Measured) -> std::io::Result<Opt
         .filter(|(pick, _)| done.iter().any(|d| d.key == pick.key))
         .map(|(pick, from)| format!("{} {from} -> {}", pick.key, pick.value))
         .collect();
+    let why = m.collapsed.map_or_else(
+        || {
+            format!(
+                "The card's memory reached {:.0}% in the last session",
+                m.vram.unwrap_or_default() * 100.0
+            )
+        },
+        |minute| {
+            format!("The frame rate collapsed at minute {minute:.0} of a recent session when the card's memory filled")
+        },
+    );
     Ok(Some(format!(
-        "The frame rate collapsed at minute {minute:.0} of a recent session when the card's memory filled, so DVR lowered the game's settings for this start: {}. Choose the best settings for me has Undo to put them back.",
+        "{why}, so DVR lowered the game's settings for this start: {}. Choose the best settings for me has Undo to put them back.",
         said.join(", ")
     )))
 }
@@ -1074,7 +1155,8 @@ pub(crate) fn lowers_after_collapse(guard: &Guard) -> bool {
         collapsed: Some(1.0),
         ..Measured::default()
     };
-    !collapse_picks(&guard.facts, &guard.defs, &fell, &now).is_empty()
+    let mine = read_record(&guard.path).mine;
+    !collapse_picks(&guard.facts, &guard.defs, &fell, &mine, &now).is_empty()
 }
 
 pub(crate) fn apply_all(
@@ -2275,6 +2357,37 @@ mod tests {
     }
 
     #[test]
+    fn full_memory_costs_one_step_for_each_measured_session() {
+        let f = card("NVIDIA GeForce RTX 4060", Vendor::Nvidia, 8.0);
+        let full = Measured {
+            fps: 60.0,
+            low: Some(50.0),
+            vram: Some(0.97),
+            busy: Some(90.0),
+            minutes: 30.0,
+            ..Measured::default()
+        };
+        assert!(takes_a_step(&full));
+        let first = |key: &str| match key {
+            "texture_detail" => "full".to_owned(),
+            "upscaler_mode" => "quality".to_owned(),
+            _ => "default".to_owned(),
+        };
+        let picks = tuned(&f, &larp(), Some(&full), &first);
+        let texture = get(&picks, "texture_detail").unwrap().to_owned();
+        assert_ne!(texture, "full");
+        let after = |key: &str| get(&picks, key).map_or_else(|| first(key), str::to_owned);
+        let used = Measured {
+            stepped: true,
+            ..full
+        };
+        assert!(!takes_a_step(&used));
+        assert!(changes(&tuned(&f, &larp(), Some(&used), &after), &after)
+            .iter()
+            .all(|(pick, _)| pick.key != "texture_detail" && pick.key != "upscaler_mode"));
+    }
+
+    #[test]
     fn a_step_taken_for_a_collapse_is_neither_taken_again_nor_undone() {
         let rtx40 = card("NVIDIA GeForce RTX 4060", Vendor::Nvidia, 8.0);
         let stepped = Measured {
@@ -2370,6 +2483,122 @@ mod tests {
         std::fs::remove_file(&path).unwrap();
         assert!(!lowers_after_collapse(&guard));
         assert_eq!(guard_collapse(&guard, &fell).unwrap(), None);
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    fn full_card(low: f64) -> Measured {
+        Measured {
+            fps: 40.0,
+            low: Some(low),
+            vram: Some(0.99),
+            busy: None,
+            minutes: 40.0,
+            collapsed: None,
+            stepped: false,
+        }
+    }
+
+    #[test]
+    fn a_full_card_that_stuttered_lowers_the_next_start_even_without_a_collapse() {
+        let dir = std::env::temp_dir().join(format!("dvr-full-card-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("settings.ini");
+        let ini =
+            "[picture]\nupscaler_mode = quality\nframe_generation = 2x\ntexture_detail = full\n";
+        std::fs::write(&path, ini).unwrap();
+        let guard = Guard {
+            facts: card("NVIDIA GeForce RTX 5060", Vendor::Nvidia, 8.0),
+            defs: larp(),
+            path: path.clone(),
+        };
+        let value = |key: &str| {
+            crate::larp_settings::current(&std::fs::read_to_string(&path).unwrap(), key)
+        };
+        assert_eq!(
+            guard_collapse(&guard, &full_card(32.0)).unwrap(),
+            None,
+            "a full card that plays smoothly is left alone"
+        );
+        let note = guard_collapse(&guard, &full_card(9.0)).unwrap().unwrap();
+        assert!(note.contains("memory reached 99%"), "{note}");
+        assert_ne!(value("texture_detail"), "full");
+        assert_eq!(value("frame_generation"), "2x");
+
+        let lowest = TEXTURES.last().unwrap();
+        std::fs::write(&path, ini.replace("= full", &format!("= {lowest}"))).unwrap();
+        guard_collapse(&guard, &full_card(9.0)).unwrap().unwrap();
+        assert_eq!(value("upscaler_mode"), "balanced");
+        assert_eq!(value("frame_generation"), "2x");
+
+        std::fs::write(&path, ini).unwrap();
+        mark_mine(&path, "texture_detail");
+        assert_eq!(
+            guard_collapse(&guard, &full_card(9.0)).unwrap(),
+            None,
+            "the player's own choice stays"
+        );
+        std::fs::remove_dir_all(&dir).ok();
+    }
+
+    #[test]
+    fn a_tight_card_is_never_given_heavier_settings() {
+        let big = card("NVIDIA GeForce RTX 5060", Vendor::Nvidia, 8.0);
+        let light = |key: &str| match key {
+            "texture_detail" => "2 levels down".to_owned(),
+            "upscaler_mode" => "performance".to_owned(),
+            _ => "default".to_owned(),
+        };
+        let tight = Measured {
+            vram: Some(0.88),
+            ..full_card(32.0)
+        };
+        let raised = changes(&tuned(&big, &larp(), Some(&tight), &light), &light);
+        assert!(
+            raised
+                .iter()
+                .all(|(p, _)| p.key != "texture_detail" && p.key != "upscaler_mode"),
+            "{raised:?}"
+        );
+    }
+
+    #[test]
+    fn an_unknown_card_load_leaves_the_frame_generation_pick_alone() {
+        let big = card("NVIDIA GeForce RTX 4070", Vendor::Nvidia, 12.0);
+        let unknown = Measured {
+            vram: Some(0.6),
+            ..full_card(32.0)
+        };
+        assert_eq!(
+            get(
+                &tuned(&big, &larp(), Some(&unknown), &fresh),
+                "frame_generation"
+            ),
+            get(&picks(&big, &larp(), &fresh), "frame_generation")
+        );
+    }
+
+    #[test]
+    fn what_the_player_changed_inside_the_game_becomes_their_own_choice() {
+        let dir = std::env::temp_dir().join(format!("dvr-own-choice-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("settings.ini");
+        let before = "[picture]\nupscaler_mode = balanced\ntexture_detail = 1 level down\n";
+        let after = before.replace("1 level down", "full");
+        std::fs::write(&path, &after).unwrap();
+        let guard = Guard {
+            facts: card("NVIDIA GeForce RTX 5060", Vendor::Nvidia, 8.0),
+            defs: larp(),
+            path: path.clone(),
+        };
+        assert_eq!(
+            note_players_changes(&guard, before),
+            ["texture_detail 1 level down -> full"]
+        );
+        let mine = read_record(&path).mine;
+        assert!(mine.contains("texture_detail") && !mine.contains("upscaler_mode"));
+        assert!(note_players_changes(&guard, &after).is_empty());
         std::fs::remove_dir_all(&dir).ok();
     }
 

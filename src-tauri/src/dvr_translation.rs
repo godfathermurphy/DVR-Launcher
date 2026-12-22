@@ -1,4 +1,4 @@
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::fs;
 use std::io::{Read, Seek, SeekFrom};
@@ -505,13 +505,135 @@ fn pick_release(
         .find(|r| r.tag_name.starts_with(RELEASE_PREFIX))
 }
 
+fn releases(repo: &str) -> Result<Vec<crate::dvr_mod_install::Release>, Refusal> {
+    let url = format!("https://api.github.com/repos/{repo}/releases?per_page=50");
+    let body =
+        crate::github::get(&url, 4 << 20).map_err(|error| Refusal::Files(format!("{error:?}")))?;
+    serde_json::from_slice(&body).map_err(|_| Refusal::SourceBad)
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+struct Pack {
+    tag: String,
+    dll: String,
+    pack: String,
+    notes: String,
+    date: Option<String>,
+}
+
+#[derive(Debug, Default, Serialize, Deserialize)]
+struct Packs {
+    at: u64,
+    list: Vec<Pack>,
+}
+
+const PACKS_EVERY: u64 = 3 * 60 * 60;
+const PACKS_RETRY: u64 = 20 * 60;
+
+fn packs_file(data: &Path) -> PathBuf {
+    data.join("packs.json")
+}
+
+fn packs_of(list: Vec<crate::dvr_mod_install::Release>) -> Vec<Pack> {
+    list.into_iter()
+        .filter(|r| r.tag_name.starts_with(RELEASE_PREFIX))
+        .filter_map(|r| {
+            let digest = |name: &str| {
+                r.assets
+                    .iter()
+                    .find(|a| a.name.eq_ignore_ascii_case(name))?
+                    .digest
+                    .as_deref()?
+                    .strip_prefix("sha256:")
+                    .map(str::to_ascii_lowercase)
+            };
+            Some(Pack {
+                dll: digest(DLL)?,
+                pack: digest(PACK)?,
+                notes: r.body.clone().unwrap_or_default(),
+                date: r.published_at.clone(),
+                tag: r.tag_name,
+            })
+        })
+        .collect()
+}
+
+fn known_packs(data: &Path) -> Packs {
+    fs::read_to_string(packs_file(data))
+        .ok()
+        .and_then(|text| serde_json::from_str(&text).ok())
+        .unwrap_or_default()
+}
+
+pub(crate) fn look_for_packs(data: &Path, now: u64) {
+    let Some(Source::Release(repo)) = source(remembered(data)) else {
+        return;
+    };
+    let mut known = known_packs(data);
+    if known.at <= now && now - known.at < PACKS_EVERY {
+        return;
+    }
+    known.at = now;
+    match releases(&repo) {
+        Ok(list) => known.list = packs_of(list),
+        Err(_) => known.at = now.saturating_sub(PACKS_EVERY - PACKS_RETRY),
+    }
+    if let Ok(text) = serde_json::to_string(&known) {
+        let _ = fs::create_dir_all(data);
+        let _ = fs::write(packs_file(data), text);
+    }
+}
+
+fn sha_of(path: &Path) -> Option<String> {
+    type Known = BTreeMap<PathBuf, (u64, Option<SystemTime>, String)>;
+    static KNOWN: Mutex<Known> = Mutex::new(BTreeMap::new());
+    let size = fs::metadata(path).ok()?.len();
+    let time = modified(path);
+    if let Some((s, t, sha)) = KNOWN.lock().unwrap().get(path) {
+        if *s == size && *t == time {
+            return Some(sha.clone());
+        }
+    }
+    let mut file = fs::File::open(path).ok()?;
+    let mut context = ring::digest::Context::new(&ring::digest::SHA256);
+    let mut chunk = vec![0u8; 1 << 20];
+    loop {
+        match file.read(&mut chunk).ok()? {
+            0 => break,
+            read => context.update(&chunk[..read]),
+        }
+    }
+    let sha = hex(context.finish().as_ref());
+    KNOWN
+        .lock()
+        .unwrap()
+        .insert(path.to_path_buf(), (size, time, sha.clone()));
+    Some(sha)
+}
+
+fn update_among(packs: &[Pack], mods: &Path) -> Option<crate::dvr_mod_engine::Update> {
+    let newest = packs.first()?;
+    let (dll, pack) = (sha_of(&mods.join(DLL))?, sha_of(&mods.join(PACK))?);
+    let at = packs.iter().position(|p| p.pack == pack && p.dll == dll)?;
+    (at > 0).then(|| crate::dvr_mod_engine::Update {
+        id: "dvrArabic".into(),
+        key: String::new(),
+        tag: packs[at].tag.clone(),
+        latest: newest.tag.clone(),
+        notes: newest.notes.clone(),
+        date: newest.date.clone(),
+    })
+}
+
+pub(crate) fn pack_update(data: &Path, mods: &Path) -> Option<crate::dvr_mod_engine::Update> {
+    if !matches!(source(remembered(data)), Some(Source::Release(_))) || !present(mods) {
+        return None;
+    }
+    update_among(&known_packs(data).list, mods)
+}
+
 fn fetch(repo: &str, into: &Path) -> Result<PathBuf, Refusal> {
-    let body = get(
-        &format!("https://api.github.com/repos/{repo}/releases?per_page=50"),
-        4 << 20,
-    )?;
-    let list: Vec<crate::dvr_mod_install::Release> =
-        serde_json::from_slice(&body).map_err(|_| Refusal::SourceBad)?;
+    let list = releases(repo)?;
     let release = pick_release(list).ok_or(Refusal::SourceMissing)?;
     let tag: String = release
         .tag_name
@@ -770,6 +892,52 @@ mod tests {
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(&dir).unwrap();
         dir
+    }
+
+    #[test]
+    fn an_older_pack_is_found_by_its_files_and_offered_the_newest() {
+        let mods = root("pack-update");
+        let hex = |bytes: &[u8]| {
+            let file = mods.join(format!("{}.bin", bytes.len()));
+            fs::write(&file, bytes).unwrap();
+            sha_of(&file).unwrap()
+        };
+        let release = |tag: &str, dll: &[u8], pack: &[u8]| {
+            serde_json::json!({
+                "tag_name": tag, "body": "notes", "published_at": "2026-12-20T00:00:00Z",
+                "assets": [
+                    { "name": DLL, "browser_download_url": "https://x/1", "digest": format!("sha256:{}", hex(dll)) },
+                    { "name": PACK, "browser_download_url": "https://x/2", "digest": format!("sha256:{}", hex(pack)) },
+                ],
+            })
+        };
+        let list = serde_json::from_value(serde_json::json!([
+            release("v0.1.23", b"launcher", b"launcher"),
+            release("arabic-3", b"dll", b"pack three"),
+            release("arabic-2", b"dll", b"pack two"),
+        ]))
+        .unwrap();
+        let packs = packs_of(list);
+        assert_eq!(
+            packs.iter().map(|p| p.tag.as_str()).collect::<Vec<_>>(),
+            ["arabic-3", "arabic-2"]
+        );
+        assert!(update_among(&packs, &mods).is_none());
+        fs::write(mods.join(DLL), b"dll").unwrap();
+        fs::write(mods.join(PACK), b"pack two").unwrap();
+        let found = update_among(&packs, &mods).unwrap();
+        assert_eq!(
+            (found.tag.as_str(), found.latest.as_str()),
+            ("arabic-2", "arabic-3")
+        );
+        fs::write(mods.join(PACK), b"pack three!").unwrap();
+        assert!(
+            update_among(&packs, &mods).is_none(),
+            "a pack built by hand is left alone"
+        );
+        fs::write(mods.join(PACK), b"pack three").unwrap();
+        assert!(update_among(&packs, &mods).is_none());
+        let _ = fs::remove_dir_all(&mods);
     }
 
     fn pack(lines: [u32; 3]) -> Vec<u8> {

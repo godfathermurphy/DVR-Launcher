@@ -9,7 +9,7 @@ import { useShallow } from "zustand/react/shallow"
 import { useLocale, useT } from "@/i18n"
 import { act, inTauri, openLink, pickFile, pickFiles, pickFolder } from "@/lib/api"
 import { allProjects, run, useStore } from "@/lib/store"
-import type { AutoTuneView, DvrCarsView, DvrSwappedCar, DvrDest, DvrFamily, DvrJob, DvrLibMod, DvrLibStep, DvrLibView, DvrManaged, DvrMenuKey, DvrModState, DvrModsView, DvrOwnCar, DvrOwnMod, DvrOwnRefused, DvrOwnReview, DvrOwnUnknown, DvrOwnView, DvrPreview, DvrProgress, DvrUpdate, GraphicsFit, ReshadeLook } from "@/lib/types"
+import type { AutoTuneView, DvrCarsView, DvrSwappedCar, DvrDest, DvrFamily, DvrJob, DvrLibMod, DvrLibStep, DvrLibView, DvrManaged, DvrMenuKey, DvrModState, DvrModUpdate, DvrModsView, DvrOwnCar, DvrOwnMod, DvrOwnRefused, DvrOwnReview, DvrOwnUnknown, DvrOwnView, DvrPreview, DvrProgress, DvrUpdate, GraphicsFit, ReshadeLook } from "@/lib/types"
 import { BeautyButton } from "./best-settings"
 import { BrandMark, GitHubMark, isGitHub } from "./brands"
 import { cn } from "@/lib/utils"
@@ -105,7 +105,7 @@ const PLAIN_ERRORS = ["norelease", "family", "nothing", "unsafe", "signature", "
 const useLib = create<{ view: DvrLibView | null; repo: string | null }>(() => ({ view: null, repo: null }))
 let libTimer: ReturnType<typeof setTimeout> | undefined
 const askedUpdates = new Map<string, number>()
-const UPDATE_EVERY = 6 * 60 * 60 * 1000
+const UPDATE_EVERY = 30 * 60 * 1000
 
 function updatesDue(repo: string | null): repo is string {
   if (!repo) return false
@@ -132,13 +132,25 @@ function useLibrary() {
   const view = useLib((s) => (s.repo === repo ? s.view : null))
   useEffect(() => {
     void refreshLib(repo)
-    if (updatesDue(repo)) void act({ type: "dvr_mod_updates", repo }).then(() => refreshLib(repo)).catch(() => {})
+    if (updatesDue(repo)) void act({ type: "dvr_mod_updates", repo, force: true }).then(() => refreshLib(repo)).catch(() => {})
   }, [repo])
   return { view, repo, refresh: () => refreshLib(repo) }
 }
 
 function needName(t: ReturnType<typeof useT>, id: string) {
   return MODS.some((m) => m.id === id) ? t(`dvr.modsHub.names.${id as DescKey}`) : (NEED_NAMES[id] ?? id)
+}
+
+export function modName(t: ReturnType<typeof useT>, id: string, key: string) {
+  if (id === "dvrArabic") return t("dvr.translation.title")
+  const name = needName(t, id)
+  return name === id && id.startsWith("lib-") ? (key.split("/").at(-1) ?? id) : name
+}
+
+export function updateMod(u: DvrModUpdate) {
+  if (u.id === "dvrArabic") return void act({ type: "dvr_translation_install", repo: u.repo }).catch(() => {})
+  if (u.id.startsWith("lib-")) return void run({ type: "dvr_lib_run", repo: u.repo, source: `https://${u.key}`, step: "install" })
+  void run({ type: "dvr_mod_run", id: u.id, repo: u.repo })
 }
 
 function ProgressLine({ p }: { p: DvrProgress | null | undefined }) {
@@ -828,14 +840,14 @@ function ArabicPanel({ state, repo, refresh }: { state: DvrModState; repo: strin
   )
 }
 
-function InstallBar({ m, state, repo, latest, refresh }: { m: Mod; state: DvrModState; repo: string | null; latest: string | null; refresh: () => Promise<void> }) {
+function InstallBar({ m, state, repo, refresh }: { m: Mod; state: DvrModState; repo: string | null; refresh: () => Promise<void> }) {
   const t = useT()
   const portName = usePlayed()?.name ?? ""
   const busy = state.job?.state === "running"
   const failed = state.job?.state === "failed" ? state.job.error : null
   const installed = state.installed
   const found = installed?.tag === "found"
-  const outdated = !!installed && !found && !!latest && installed.tag !== latest
+  const outdated = !!installed && !found && !!state.update
   const arabic = m.id === "enmaArabic"
   const translated = useInstall((s) => (arabic && s.repo === repo ? !!s.view?.arabic?.translated : false))
   const [sure, setSure] = useState(false)
@@ -875,7 +887,7 @@ function InstallBar({ m, state, repo, latest, refresh }: { m: Mod; state: DvrMod
           )}
           {found && installed.version && <bdi className="text-fg-3">{installed.version}</bdi>}
           {installed.verified && <span className="inline-flex items-center gap-1 text-[#7ee6bf]"><ShieldCheck className="size-3.5" />{t("dvr.modsHub.checked")}</span>}
-          {outdated && <span className="text-[var(--dvr-accent-text)]">{t("dvr.modsHub.newer", { tag: latest! })}</span>}
+          {outdated && <span className="text-[var(--dvr-accent-text)]">{t("dvr.modsHub.newer", { tag: state.update!.latest })}</span>}
         </div>
       )}
       {failed && <p className="text-[12px] text-[#ff9aa4]" dir="auto">{errorText(t, failed)}</p>}
@@ -914,7 +926,7 @@ function InstallBar({ m, state, repo, latest, refresh }: { m: Mod; state: DvrMod
           </>
         ) : installed ? (
           <>
-            {(outdated || state.update) && !state.tool ? (
+            {outdated && !state.tool ? (
               <button type="button" onClick={() => go()} className="dvr-primary flex h-10 flex-1 items-center justify-center gap-2 rounded-xl text-[13.5px] font-semibold"><RefreshCw className="size-4" />{t("dvr.modsHub.update")}</button>
             ) : state.tool ? (
               <button type="button" onClick={() => repo && void run({ type: "dvr_mod_open", id: m.id, repo })} className="dvr-primary flex h-10 flex-1 items-center justify-center gap-2 rounded-xl text-[13.5px] font-semibold"><Play className="size-4" />{t("dvr.modsHub.openTool")}</button>
@@ -1006,7 +1018,7 @@ function ModCard({ m, i, state, repo, refresh }: { m: Mod; i: number; state: Dvr
       <div className="relative mt-4">
         {state ? (
           <>
-            <InstallBar m={m} state={state} repo={repo} latest={release?.tag ?? null} refresh={refresh} />
+            <InstallBar m={m} state={state} repo={repo} refresh={refresh} />
             {m.id === "enmaArabic" && state.installed && <ArabicPanel state={state} repo={repo} refresh={refresh} />}
             {m.id === "czft" && <CzftPanel state={state} repo={repo} />}
             {fit && fit.fit !== "no" && state.installed && played && <BeautyButton p={played} small className="mt-2 w-full justify-center" />}
@@ -2027,7 +2039,7 @@ export function DvrMods() {
   const { view, repo, port, refresh } = useInstallView()
   useEffect(() => void loadReleases(), [])
   useEffect(() => {
-    if (updatesDue(repo)) void act({ type: "dvr_mod_updates", repo }).then(() => Promise.all([refresh(), refreshLib(repo)])).catch(() => {})
+    if (updatesDue(repo)) void act({ type: "dvr_mod_updates", repo, force: true }).then(() => Promise.all([refresh(), refreshLib(repo)])).catch(() => {})
   }, [repo, refresh])
   const shown = useMemo(() => MODS.filter((m) => m.tab === tab), [tab])
   const enmaJob = view?.mods.find((s) => s.id === "enmaArabic")?.job?.state

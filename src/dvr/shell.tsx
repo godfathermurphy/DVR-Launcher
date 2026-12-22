@@ -157,11 +157,11 @@ function TopBar() {
   return <div data-tauri-drag-region="deep" className="drag absolute inset-x-0 top-0 z-30 h-11" />
 }
 
-function TopControls() {
+function TopControls({ onMods }: { onMods: () => void }) {
   const mac = (useStore((s) => s.snap?.brand.platform) ?? platformName()) === "macos"
   return (
     <div dir="ltr" className="absolute top-0 right-0 z-50 flex h-11 items-center gap-1.5 pe-3 ps-2 [-webkit-app-region:no-drag]">
-      <UpdateBell />
+      <UpdateBell onMods={onMods} />
       {!mac && <WindowControls />}
     </div>
   )
@@ -335,13 +335,13 @@ export function DvrApp() {
           </div>
           {ready && <OfflineStrip onOpen={openFolders} />}
           </div>
-          <TopControls />
+          <TopControls onMods={() => setScreen("mods")} />
         </div>
         <Dialogs />
         <ShareDialog />
         <RuntimeGate />
         <WhatsNewSheet />
-        <UpdateWatch />
+        <UpdateWatch onMods={() => setScreen("mods")} />
         <Welcome />
         <StoryGuard />
         <CacheOfferDialog />
