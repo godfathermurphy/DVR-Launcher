@@ -898,7 +898,7 @@ mod tests {
     fn an_older_pack_is_found_by_its_files_and_offered_the_newest() {
         let mods = root("pack-update");
         let hex = |bytes: &[u8]| {
-            let file = mods.join(format!("{}.bin", bytes.len()));
+            let file = mods.join(format!("{}.bin", String::from_utf8_lossy(bytes)));
             fs::write(&file, bytes).unwrap();
             sha_of(&file).unwrap()
         };
