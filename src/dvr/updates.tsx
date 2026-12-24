@@ -133,7 +133,7 @@ function WhatsNew({ p, test, onVersions }: { p: Project; test: boolean; onVersio
               <li key={v.id} className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-[13px] hover:bg-white/[0.04]" dir="ltr">
                 <Tag className="size-3.5 text-[var(--dvr-accent-text)]" />
                 <span className="font-mono text-[var(--dvr-accent-text)]">{v.tag}</span>
-                <span className="min-w-0 flex-1 truncate text-fg-2 rtl:text-right" dir="auto">{v.title}</span>
+                <span className="min-w-0 flex-1 truncate text-fg-2" dir="auto">{v.title}</span>
                 {v.date && <span className="text-[11px] text-fg-4">{v.date.slice(0, 10)}</span>}
               </li>
             ))}
