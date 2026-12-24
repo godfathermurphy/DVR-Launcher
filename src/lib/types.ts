@@ -1537,7 +1537,8 @@ export type Action =
   | { type: "move_queued"; repo: string; up: boolean }
   | { type: "unqueue"; repo: string }
   | { type: "cancel_autoplay" }
-  | { type: "play"; repo: string }
+  | { type: "play"; repo: string; without_mods?: boolean }
+  | { type: "running_mods"; repo: string }
   | { type: "confirm_preset"; repo: string; index: number | null }
   | { type: "start_with_save"; repo: string; choice: SaveChoice }
   | { type: "warm"; repo: string }

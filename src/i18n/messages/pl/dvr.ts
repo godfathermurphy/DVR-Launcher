@@ -155,6 +155,12 @@ export default {
     repairFailed: "Niektóre efekty nie załadowały się w ostatniej grze: {names}. Napraw pobiera standardowe efekty ReShade i to naprawia.",
     keys: "W grze: Home otwiera menu ReShade, Scroll Lock wyłącza i włącza efekty.",
   },
+  withoutMods: {
+    play: "Zagraj raz bez modów",
+    hint: "Mody wrócą, gdy zamkniesz grę.",
+    none: "Ten port nie ma włączonych modów.",
+    maybe: "Winny może być mod. Spróbuj raz bez nich: wrócą, gdy zamkniesz grę.",
+  },
   problem: {
     during: {
       warm: "Rozgrzewanie shaderów się nie skończyło",

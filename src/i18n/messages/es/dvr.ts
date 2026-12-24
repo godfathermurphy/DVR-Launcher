@@ -155,6 +155,12 @@ export default {
     repairFailed: "Algunos efectos no cargaron en la última partida: {names}. Reparar descarga los efectos estándar de ReShade y lo arregla.",
     keys: "En el juego: Inicio abre el menú de ReShade y Bloq Despl apaga y enciende los efectos.",
   },
+  withoutMods: {
+    play: "Jugar una vez sin mods",
+    hint: "Los mods vuelven al cerrar el juego.",
+    none: "Este port no tiene mods activados.",
+    maybe: "Puede ser culpa de un mod. Prueba una vez sin ellos: vuelven al cerrar el juego.",
+  },
   problem: {
     during: {
       warm: "El calentamiento de shaders no terminó",

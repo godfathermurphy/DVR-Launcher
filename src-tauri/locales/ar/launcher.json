@@ -549,5 +549,6 @@
   "This mod's files belong to DVR's install on another port that uses the same folder. Remove it from that port.": "ملفات هالمود تابعة لتثبيت DVR على بورت ثاني يستخدم نفس المجلد. احذفه من ذاك البورت.",
   "{asset_name} holds {program}, not the port, so the version already installed was kept.": "{asset_name} فيه {program} مو البورت، فبقت النسخة المركّبة عندك.",
   "Another program is using this port's files, so they could not be replaced. Close any window open on its folder, wait for the antivirus to finish, then update again.": "برنامج ثاني يستخدم ملفات هالبورت، فما قدرنا نستبدلها. سكّر أي نافذة مفتوحة على مجلده، وانتظر مضاد الفيروسات يخلص، وبعدها حدّث مرة ثانية.",
-  "Files of this port are missing: {shown}. An antivirus often removes them after the install: look in Windows Security, Protection history. Then install the port again.": "ملفات من هالبورت ناقصة: {shown}. مضاد الفيروسات كثير يحذفها بعد التثبيت: شيك سجل الحماية في أمان الويندوز، وبعدها ثبّت البورت من جديد."
+  "Files of this port are missing: {shown}. An antivirus often removes them after the install: look in Windows Security, Protection history. Then install the port again.": "ملفات من هالبورت ناقصة: {shown}. مضاد الفيروسات كثير يحذفها بعد التثبيت: شيك سجل الحماية في أمان الويندوز، وبعدها ثبّت البورت من جديد.",
+  "The mods could not be turned off for this session, so the game was not started: {error}": "ما قدرنا نوقف المودات لهالجلسة، فما شغّلنا اللعبة: {error}"
 }

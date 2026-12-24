@@ -155,6 +155,12 @@ export default {
     repairFailed: "上次游戏中有些效果没有加载：{names}。“修复 ReShade”会下载 ReShade 标准效果并修好它。",
     keys: "游戏中：Home 键打开 ReShade 菜单，Scroll Lock 键开关效果。",
   },
+  withoutMods: {
+    play: "不带模组玩一次",
+    hint: "关闭游戏后模组会恢复。",
+    none: "这个移植版没有启用的模组。",
+    maybe: "可能是模组造成的。先不带模组试一次，关闭游戏后会自动恢复。",
+  },
   problem: {
     during: {
       warm: "着色器预热没有完成",

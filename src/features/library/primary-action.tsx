@@ -52,18 +52,18 @@ function busy(job: Snapshot["job"]): ActionState {
 
 const ALWAYS_ALLOW_TOLD = "vilauncher.vicemods-always-allow-told"
 
-export async function startPlay(repo: string, { cacheAsked = false, perfAsked = false }: { cacheAsked?: boolean; perfAsked?: boolean } = {}): Promise<boolean> {
+export async function startPlay(repo: string, { cacheAsked = false, perfAsked = false, withoutMods = false }: { cacheAsked?: boolean; perfAsked?: boolean; withoutMods?: boolean } = {}): Promise<boolean> {
   const before = useStore.getState()
   const offered = before.snap ? allProjects(before.snap).find((x) => x.repo === repo)?.cache_from?.length : 0
-  if (!cacheAsked && offered && !before.snap?.job.running) {
+  if (!cacheAsked && !withoutMods && offered && !before.snap?.job.running) {
     before.open({ kind: "cache", repo })
     return true
   }
-  if (!perfAsked && !before.snap?.job.running && testRunning(await loadPerf(repo))) {
+  if (!perfAsked && !withoutMods && !before.snap?.job.running && testRunning(await loadPerf(repo))) {
     useStore.getState().open({ kind: "perf", repo })
     return true
   }
-  const next = await run<PlayNext>({ type: "play", repo })
+  const next = await run<PlayNext>(withoutMods ? { type: "play", repo, without_mods: true } : { type: "play", repo })
   if (!next) return false
   const open = useStore.getState().open
   if (next.next === "presets") open({ kind: "presets", repo, choice: next.choice })
@@ -79,6 +79,13 @@ export async function startPlay(repo: string, { cacheAsked = false, perfAsked = 
     }
   }
   return true
+}
+
+export async function playWithoutMods(repo: string) {
+  const state = await run<{ count: number }>({ type: "running_mods", repo })
+  if (!state) return
+  if (state.count === 0) toast(t("dvr.withoutMods.none"))
+  else if (await startPlay(repo, { withoutMods: true })) toast(t("dvr.withoutMods.hint"))
 }
 
 export function PrimaryAction({ project: p }: { project: Project }) {

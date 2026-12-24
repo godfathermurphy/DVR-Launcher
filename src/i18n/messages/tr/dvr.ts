@@ -155,6 +155,12 @@ export default {
     repairFailed: "Son oyunda bazı efektler yüklenmedi: {names}. Onar, ReShade'in standart efektlerini indirir ve düzeltir.",
     keys: "Oyunda: Home ReShade menüsünü açar, Scroll Lock efektleri kapatıp açar.",
   },
+  withoutMods: {
+    play: "Bir kez modsuz oyna",
+    hint: "Oyunu kapatınca modlar geri gelir.",
+    none: "Bu portta açık mod yok.",
+    maybe: "Bunun nedeni bir mod olabilir. Bir kez modsuz dene: oyunu kapatınca geri gelirler.",
+  },
   problem: {
     during: {
       warm: "Gölgelendirici ısıtma bitmedi",

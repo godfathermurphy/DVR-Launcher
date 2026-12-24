@@ -80,6 +80,11 @@ pub(crate) enum Action {
     },
     Play {
         repo: String,
+        #[serde(default)]
+        without_mods: bool,
+    },
+    RunningMods {
+        repo: String,
     },
     ConfirmPreset {
         repo: String,
@@ -1138,11 +1143,18 @@ impl App {
                 mark(&mut self.saved.watched, &repo, on);
                 Value::Null
             }
-            Action::Play { repo } => {
+            Action::RunningMods { repo } => {
+                let count = self
+                    .dvr_port(&repo)?
+                    .map_or(0, |port| crate::safe_play::running_code(&port).len());
+                json!({ "count": count })
+            }
+            Action::Play { repo, without_mods } => {
                 let p = self.project(&repo)?;
                 if self.job_running().0 {
                     return Err(msg_str!("Wait for the current job to finish.").into());
                 }
+                self.play_without_mods = without_mods.then(|| project_key(&p.repo));
                 if self.vicemods_needs_sign_in(&p) {
                     return Ok(Outcome::Value(json!({ "next": "vicemods_signin" })));
                 }
@@ -1453,6 +1465,9 @@ impl App {
                     Some(repo) => self.dvr_port(&repo)?,
                     None => None,
                 };
+                if let Some(port) = port.as_ref().filter(|_| !self.job_running().0) {
+                    let _ = crate::safe_play::resume(port);
+                }
                 let nvidia = nvidia || self.has_nvidia_card();
                 let mut value =
                     serde_json::to_value(crate::dvr_mod_install::view(port.as_ref(), nvidia))

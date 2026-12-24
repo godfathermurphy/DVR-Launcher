@@ -1,4 +1,4 @@
-import { Copy, ExternalLink, Eye, EyeOff, FolderOpen, RefreshCw, RotateCcw, Star, Trash2, Wrench, X } from "lucide-react"
+import { Copy, ExternalLink, Eye, EyeOff, FolderOpen, Puzzle, RefreshCw, RotateCcw, Star, Trash2, Wrench, X } from "lucide-react"
 import { toast } from "sonner"
 import { MenuItem, MenuSeparator } from "@/components/ui/menu"
 import { useT } from "@/i18n"
@@ -6,6 +6,7 @@ import { copyText } from "@/lib/api"
 import { run, useStore } from "@/lib/store"
 import type { Project } from "@/lib/types"
 import { askUpdate } from "./update-button"
+import { playWithoutMods } from "./primary-action"
 
 export function ProjectMenuItems({ project: p, withUpdate = false }: { project: Project; withUpdate?: boolean }) {
   const t = useT()
@@ -48,6 +49,11 @@ export function ProjectMenuItems({ project: p, withUpdate = false }: { project: 
       {p.installed && ((!p.standalone && p.kind !== "local") || p.launch_profile === "larp") && (
         <MenuItem disabled={busy || !filesOk} onSelect={() => void run({ type: "warm", repo: p.repo })}>
           <Wrench /> {t("library.menu.warm")}
+        </MenuItem>
+      )}
+      {p.installed && p.runnable && (
+        <MenuItem disabled={busy || (!p.standalone && !filesOk)} onSelect={() => void playWithoutMods(p.repo)}>
+          <Puzzle /> {t("dvr.withoutMods.play")}
         </MenuItem>
       )}
       {p.installed && p.own_launcher && (

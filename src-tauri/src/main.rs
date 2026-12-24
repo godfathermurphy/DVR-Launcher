@@ -90,6 +90,7 @@ mod reshade;
 mod runner;
 mod runtime_deps;
 mod rust_project;
+mod safe_play;
 mod save_fs;
 mod save_ops;
 mod save_store;

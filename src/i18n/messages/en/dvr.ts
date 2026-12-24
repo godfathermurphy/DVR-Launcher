@@ -155,6 +155,12 @@ export default {
     repairFailed: "Some effects did not load in the last game: {names}. Repair downloads ReShade's standard effects and fixes it.",
     keys: "In the game: Home opens ReShade's menu, Scroll Lock turns the effects off and on.",
   },
+  withoutMods: {
+    play: "Play without mods once",
+    hint: "The mods come back when you close the game.",
+    none: "This port has no mods that are turned on.",
+    maybe: "Mods can cause this. Try once without them: they come back when you close the game.",
+  },
   problem: {
     during: {
       warm: "The shader warm-up did not finish",

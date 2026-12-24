@@ -155,6 +155,12 @@ export default {
     repairFailed: "Einige Effekte luden im letzten Spiel nicht: {names}. Reparieren lädt ReShades Standardeffekte und behebt es.",
     keys: "Im Spiel: Pos1 öffnet ReShades Menü, Rollen schaltet die Effekte aus und ein.",
   },
+  withoutMods: {
+    play: "Einmal ohne Mods spielen",
+    hint: "Die Mods sind zurück, sobald du das Spiel schließt.",
+    none: "Bei diesem Port ist kein Mod eingeschaltet.",
+    maybe: "Daran kann ein Mod schuld sein. Spiel einmal ohne: Die Mods sind zurück, sobald du das Spiel schließt.",
+  },
   problem: {
     during: {
       warm: "Das Shader-Aufwärmen wurde nicht fertig",

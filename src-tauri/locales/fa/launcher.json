@@ -549,5 +549,6 @@
   "This mod's files belong to DVR's install on another port that uses the same folder. Remove it from that port.": "فایل‌های این ماد مال نصب DVR روی پورت دیگری است که از همین پوشه استفاده می‌کند. آن را از همان پورت حذف کن.",
   "{asset_name} holds {program}, not the port, so the version already installed was kept.": "{asset_name} شامل {program} است و نه پورت، پس نسخهٔ نصب‌شده نگه داشته شد.",
   "Another program is using this port's files, so they could not be replaced. Close any window open on its folder, wait for the antivirus to finish, then update again.": "برنامهٔ دیگری از فایل‌های این پورت استفاده می‌کند، پس نشد جایگزینشان کرد. هر پنجره‌ای را که روی پوشهٔ آن باز است ببند، صبر کن کار آنتی‌ویروس تمام شود، بعد دوباره به‌روزرسانی کن.",
-  "Files of this port are missing: {shown}. An antivirus often removes them after the install: look in Windows Security, Protection history. Then install the port again.": "فایل‌هایی از این پورت نیست: {shown}. آنتی‌ویروس اغلب بعد از نصب آن‌ها را پاک می‌کند: در امنیت ویندوز، تاریخچهٔ محافظت را ببین. بعد پورت را دوباره نصب کن."
+  "Files of this port are missing: {shown}. An antivirus often removes them after the install: look in Windows Security, Protection history. Then install the port again.": "فایل‌هایی از این پورت نیست: {shown}. آنتی‌ویروس اغلب بعد از نصب آن‌ها را پاک می‌کند: در امنیت ویندوز، تاریخچهٔ محافظت را ببین. بعد پورت را دوباره نصب کن.",
+  "The mods could not be turned off for this session, so the game was not started: {error}": "مادها برای این جلسه خاموش نشدند، پس بازی اجرا نشد: {error}"
 }

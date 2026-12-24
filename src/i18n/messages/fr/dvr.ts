@@ -155,6 +155,12 @@ export default {
     repairFailed: "Certains effets ne se sont pas chargés lors de la dernière partie : {names}. Réparer télécharge les effets standard de ReShade et corrige cela.",
     keys: "En jeu : Début ouvre le menu de ReShade, Arrêt défil coupe et rallume les effets.",
   },
+  withoutMods: {
+    play: "Jouer une fois sans mods",
+    hint: "Les mods reviennent dès que tu fermes le jeu.",
+    none: "Aucun mod n'est activé sur ce port.",
+    maybe: "Un mod peut en être la cause. Essaie une fois sans : ils reviennent dès que tu fermes le jeu.",
+  },
   problem: {
     during: {
       warm: "Le préchauffage des shaders n’a pas abouti",

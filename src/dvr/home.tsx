@@ -27,6 +27,7 @@ import { PortArt } from "./art"
 import { openWhatsNew } from "./updates"
 import { openPortLater } from "./ports"
 import { Kebab } from "@/features/library/library-view"
+import { playWithoutMods } from "@/features/library/primary-action"
 import { ProjectTabs, SHORTCUT_TABS, jumpToTab, tabLabelKey } from "@/features/library/project-tabs"
 import { PortSettingsGroups, usePortSettings } from "@/features/library/port-settings"
 import { BestSettingsButton } from "./best-settings"
@@ -517,7 +518,14 @@ function ProblemCard({ p }: { p: Project }) {
   const t = useT()
   const job = useStore((s) => lastJob(p, s.snap?.job ?? null))
   const [hidden, setHidden] = useState<number | null>(null)
+  const [mods, setMods] = useState(0)
   const problem = job && !job.running ? job.problem : null
+  const played = problem?.during === "play" && job ? job.generation : null
+  useEffect(() => {
+    setMods(0)
+    if (played === null) return
+    void act<{ count: number }>({ type: "running_mods", repo: p.repo }).then((state) => setMods(state?.count ?? 0)).catch(() => setMods(0))
+  }, [played, p.repo])
   if (!job || !problem || hidden === job.generation) return null
   const reinstall = problem.group === "port_files"
   const plain = problem.group === "antivirus" ? "unknown" : problem.group
@@ -535,6 +543,14 @@ function ProblemCard({ p }: { p: Project }) {
             <button type="button" onClick={() => void run({ type: reinstall ? "install" : "fix", repo: p.repo })} className="mt-3 rounded-[10px] bg-white/[0.12] px-3.5 py-2 text-[13px] font-semibold text-fg transition hover:bg-white/[0.18]">
               {t(`dvr.problem.actions.${action}`)}
             </button>
+          )}
+          {mods > 0 && (
+            <div className="mt-3 border-t border-white/[0.08] pt-3">
+              <p className="text-[12px] leading-relaxed text-fg-3">{t("dvr.withoutMods.maybe")}</p>
+              <button type="button" onClick={() => void playWithoutMods(p.repo)} className="mt-2 rounded-[10px] bg-white/[0.12] px-3.5 py-2 text-[13px] font-semibold text-fg transition hover:bg-white/[0.18]">
+                {t("dvr.withoutMods.play")}
+              </button>
+            </div>
           )}
         </div>
         <button type="button" onClick={() => setHidden(job.generation)} aria-label={t("dvr.problem.dismiss")} title={t("dvr.problem.dismiss")} className="grid size-7 shrink-0 place-items-center rounded-md text-fg-3 transition hover:bg-white/[0.08] hover:text-fg">

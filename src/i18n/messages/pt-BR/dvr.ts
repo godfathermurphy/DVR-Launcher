@@ -155,6 +155,12 @@ export default {
     repairFailed: "Alguns efeitos não carregaram no último jogo: {names}. Reparar baixa os efeitos padrão do ReShade e corrige.",
     keys: "No jogo: Home abre o menu do ReShade e Scroll Lock liga e desliga os efeitos.",
   },
+  withoutMods: {
+    play: "Jogar uma vez sem mods",
+    hint: "Os mods voltam quando você fecha o jogo.",
+    none: "Este port não tem mods ligados.",
+    maybe: "Pode ser culpa de um mod. Tente uma vez sem eles: voltam quando você fecha o jogo.",
+  },
   problem: {
     during: {
       warm: "O aquecimento de shaders não terminou",

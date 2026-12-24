@@ -1197,6 +1197,7 @@ pub(crate) struct App {
     pub(crate) job: Arc<Mutex<Job>>,
     builds: ProjectBuilds,
     next_generation: u64,
+    play_without_mods: Option<String>,
     pub(crate) bulk: Option<bulk::Bulk>,
     files: Vec<(&'static str, bool)>,
     files_for: String,
@@ -3645,6 +3646,7 @@ impl App {
             job: Arc::new(Mutex::new(Job::default())),
             builds: ProjectBuilds::default(),
             next_generation: 0,
+            play_without_mods: None,
             bulk: None,
             files: Vec::new(),
             files_for: String::new(),
@@ -4263,6 +4265,8 @@ impl App {
         let mod_port = matches!(kind, Kind::Play(_))
             .then(|| self.dvr_port(&p.repo).ok().flatten())
             .flatten();
+        let without_mods = matches!(kind, Kind::Play(_))
+            && self.play_without_mods.take() == Some(project_key(&p.repo));
         let system = self.system.lock().unwrap().clone();
         let preset = settings
             .and_then(|settings| settings.selected_preset.as_deref())
@@ -4286,8 +4290,10 @@ impl App {
                     .inspect(|()| restore_launcher_profile(&p))
                     .inspect(|()| carry_key_files(&job, &p, &launch)),
                 Kind::Play(choice) => {
+                    mods_before_play(&job, mod_port.as_ref(), without_mods)?;
                     perf_hooks::before(&job, &p, mod_port.as_ref());
                     let r = play(&job, &ctx, &p, &mut launch, choice);
+                    mods_after_play(&job, mod_port.as_ref());
                     finish_session(&job, &p, &launch, system.as_ref(), preset.as_deref());
                     perf_hooks::after(&job, &p, mod_port.as_ref(), system.as_ref());
                     r
@@ -14057,6 +14063,43 @@ fn finish_session(
             .log
             .push(crate::telemetry::Observer::summary(tel, diag));
     }
+}
+
+fn mods_before_play(
+    job: &Arc<Mutex<Job>>,
+    port: Option<&crate::dvr_mod_install::Port>,
+    without: bool,
+) -> Result<(), String> {
+    let Some(port) = port else {
+        return Ok(());
+    };
+    if !without {
+        if let Err(error) = crate::safe_play::resume(port) {
+            job.lock()
+                .unwrap()
+                .log
+                .push(format!("Could not turn the mods back on: {error}"));
+        }
+        return Ok(());
+    }
+    let stopped = crate::safe_play::pause(port).map_err(|error| {
+        msg!("The mods could not be turned off for this session, so the game was not started: {error}")
+    })?;
+    job.lock().unwrap().log.push(format!(
+        "Playing without mods this once: {stopped} mod files are set aside until the game closes."
+    ));
+    Ok(())
+}
+
+fn mods_after_play(job: &Arc<Mutex<Job>>, port: Option<&crate::dvr_mod_install::Port>) {
+    let line = match port.map(crate::safe_play::resume) {
+        None | Some(Ok(0)) => return,
+        Some(Ok(back)) => format!("The mods are back: {back} files."),
+        Some(Err(error)) => format!(
+            "Could not turn the mods back on: {error}. They come back before the next start."
+        ),
+    };
+    job.lock().unwrap().log.push(line);
 }
 
 fn record_play_spawn(job: &Arc<Mutex<Job>>, p: &Project, pid: u32) {

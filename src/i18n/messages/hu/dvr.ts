@@ -155,6 +155,12 @@ export default {
     repairFailed: "Néhány effekt nem töltődött be a legutóbbi játékban: {names}. A javítás letölti a ReShade alap effektjeit és rendbe teszi.",
     keys: "A játékban: a Home megnyitja a ReShade menüjét, a Scroll Lock ki- és bekapcsolja az effekteket.",
   },
+  withoutMods: {
+    play: "Játék egyszer modok nélkül",
+    hint: "A modok visszatérnek, amint bezárod a játékot.",
+    none: "Ezen a porton nincs bekapcsolt mod.",
+    maybe: "Ezt egy mod is okozhatja. Próbáld ki egyszer nélkülük: a játék bezárásakor visszatérnek.",
+  },
   problem: {
     during: {
       warm: "A shaderek előmelegítése nem fejeződött be",

@@ -549,5 +549,6 @@
   "This mod's files belong to DVR's install on another port that uses the same folder. Remove it from that port.": "这个模组的文件属于 DVR 在另一个使用同一文件夹的移植版上的安装。请从那个移植版移除它。",
   "{asset_name} holds {program}, not the port, so the version already installed was kept.": "{asset_name} 里是 {program}，不是移植版，所以保留了已安装的版本。",
   "Another program is using this port's files, so they could not be replaced. Close any window open on its folder, wait for the antivirus to finish, then update again.": "其他程序正在使用这个移植版的文件，因此无法替换。请关闭打开其文件夹的所有窗口，等杀毒软件处理完，然后再次更新。",
-  "Files of this port are missing: {shown}. An antivirus often removes them after the install: look in Windows Security, Protection history. Then install the port again.": "这个移植版缺少文件：{shown}。杀毒软件常常在安装后把它们删掉：请在 Windows 安全中心查看保护历史记录，然后重新安装移植版。"
+  "Files of this port are missing: {shown}. An antivirus often removes them after the install: look in Windows Security, Protection history. Then install the port again.": "这个移植版缺少文件：{shown}。杀毒软件常常在安装后把它们删掉：请在 Windows 安全中心查看保护历史记录，然后重新安装移植版。",
+  "The mods could not be turned off for this session, so the game was not started: {error}": "无法在本次游戏中关闭模组，因此没有启动游戏：{error}"
 }
