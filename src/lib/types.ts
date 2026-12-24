@@ -282,7 +282,7 @@ export interface ShareImportView {
   undo: boolean
   applied: number
 }
-export type ProblemGroup = "agility" | "driver" | "device" | "memory" | "game_files" | "port_files" | "cache" | "permissions" | "heap" | "own_launcher" | "macos" | "crash" | "unknown"
+export type ProblemGroup = "agility" | "driver" | "device" | "memory" | "game_files" | "port_files" | "cache" | "permissions" | "heap" | "own_launcher" | "macos" | "crash" | "antivirus" | "unknown"
 export interface JobProblem {
   group: ProblemGroup
   fix: string | null

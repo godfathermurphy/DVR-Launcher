@@ -9,12 +9,16 @@
 
 ### Every version of a port can be chosen
 - The versions list on a port's page showed only the newest 20 releases. It now shows all of them, so you can go back to any version its maker still publishes. VODKA has 28.
+- The button that installs a version is always there, not only under the mouse, and the dates read right in Arabic and Persian.
 
 ### Ports that left GitHub keep getting updates
 - LarpCity, larp-amd and VIctory Bogdy also left GitHub, so DVR could no longer install or update them. They now come from their makers' new homes, like VODKA, and an installed copy is offered the new versions.
 - When a port moves again, DVR learns its new address by itself. It no longer takes a new DVR version.
 - LarpCity was listed twice, once under each address. It is one entry now, unless you installed the second one.
 - A port whose GitHub project was renamed gets its full list of releases again.
+- When an install fails, the port's page says why. Before, it went back to the Install button without a word.
+- When Windows' antivirus removes a port's file during the download, DVR says so in plain words.
+- 13 ports that are gone from GitHub but kept on another site were marked as removed. DVR takes them from there again.
 
 ### Fixes
 - On AMD cards, VIctory Bogdy was installed as a bare program without the files it needs. DVR now takes the whole package and puts it back together when its maker publishes it in parts.

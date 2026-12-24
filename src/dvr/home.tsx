@@ -2,6 +2,7 @@ import { useShallow } from "zustand/react/shallow"
 import { useBoardPercent, useLeaderboard, useTopForYou } from "./leaderboard"
 import { FAMILY_NAMES, familyOf } from "./port-family"
 import { welcomePicks } from "./welcome-picks"
+import { lastJob, repoOwner } from "./port-job"
 import { motion } from "motion/react"
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { flushSync } from "react-dom"
@@ -201,7 +202,7 @@ export function Hero({ onScreen, port, top, onOpen }: { onScreen: (s: DvrScreen)
             </span>
             <h1 className="min-w-0 font-display text-[64px] font-extrabold leading-[0.95] tracking-tight"><bdi>{p.name}</bdi></h1>
           </div>
-          <p className="mt-3 text-[14px] text-fg-2"><bdi>{p.owner ?? p.repo.split("/")[0]}</bdi>{p.activity?.updated_ago ? <> · <bdi>{p.activity.updated_ago}</bdi></> : null}</p>
+          <p className="mt-3 text-[14px] text-fg-2"><bdi>{p.owner ?? repoOwner(p.repo)}</bdi>{p.activity?.updated_ago ? <> · <bdi>{p.activity.updated_ago}</bdi></> : null}</p>
           <div className="mt-7 flex gap-8">
             {p.personal_fps != null && <Stat value={p.personal_fps.toFixed(1)} label={t("library.hero.personalFps")} />}
             <Stat value={p.fps != null ? String(Math.round(p.fps)) : "—"} label={t("dvr.home.fps")} />
@@ -514,12 +515,13 @@ function PortOptions({ p }: { p: Project }) {
 
 function ProblemCard({ p }: { p: Project }) {
   const t = useT()
-  const job = useStore((s) => s.snap?.job)
+  const job = useStore((s) => lastJob(p, s.snap?.job ?? null))
   const [hidden, setHidden] = useState<number | null>(null)
-  const problem = job && job.repo === p.repo && !job.running ? job.problem : null
+  const problem = job && !job.running ? job.problem : null
   if (!job || !problem || hidden === job.generation) return null
   const reinstall = problem.group === "port_files"
-  const said = problem.detail && problem.group === "unknown" ? problem.detail : t(`dvr.problem.groups.${problem.group}`)
+  const plain = problem.group === "antivirus" ? "unknown" : problem.group
+  const said = problem.detail && plain === "unknown" ? problem.detail : t(`dvr.problem.groups.${plain}`)
   const action = reinstall || problem.group === "agility" || problem.group === "game_files" ? "install" : problem.group === "driver" ? "driver" : "fix"
   return (
     <div role="alert" className="mt-3 w-[320px] rounded-[14px] border border-[#ff7a7a]/30 bg-[#ff7a7a]/[0.07] p-4">
@@ -528,10 +530,12 @@ function ProblemCard({ p }: { p: Project }) {
         <div className="min-w-0 flex-1">
           <p className="text-[14px] font-semibold text-fg">{t(`dvr.problem.during.${problem.during}`, { name: p.name })}</p>
           <p className="mt-1 text-[12.5px] leading-relaxed text-fg-2 [overflow-wrap:anywhere]" dir="auto">{said}</p>
-          {problem.detail && problem.group !== "unknown" && <p className="mt-1.5 text-[11.5px] leading-relaxed text-fg-3 [overflow-wrap:anywhere]" dir="auto">{problem.detail}</p>}
-          <button type="button" onClick={() => void run({ type: reinstall ? "install" : "fix", repo: p.repo })} className="mt-3 rounded-[10px] bg-white/[0.12] px-3.5 py-2 text-[13px] font-semibold text-fg transition hover:bg-white/[0.18]">
-            {t(`dvr.problem.actions.${action}`)}
-          </button>
+          {problem.detail && plain !== "unknown" && <p className="mt-1.5 text-[11.5px] leading-relaxed text-fg-3 [overflow-wrap:anywhere]" dir="auto">{problem.detail}</p>}
+          {problem.group !== "antivirus" && (
+            <button type="button" onClick={() => void run({ type: reinstall ? "install" : "fix", repo: p.repo })} className="mt-3 rounded-[10px] bg-white/[0.12] px-3.5 py-2 text-[13px] font-semibold text-fg transition hover:bg-white/[0.18]">
+              {t(`dvr.problem.actions.${action}`)}
+            </button>
+          )}
         </div>
         <button type="button" onClick={() => setHidden(job.generation)} aria-label={t("dvr.problem.dismiss")} title={t("dvr.problem.dismiss")} className="grid size-7 shrink-0 place-items-center rounded-md text-fg-3 transition hover:bg-white/[0.08] hover:text-fg">
           <X className="size-4" />

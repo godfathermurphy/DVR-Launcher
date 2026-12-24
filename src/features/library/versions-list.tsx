@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { Fragment, useEffect, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Dialog } from "@/components/ui/dialog"
 import { intlLocale, useT } from "@/i18n"
@@ -89,12 +89,12 @@ export function VersionsList({ project: p }: { project: Project }) {
             {rows.map((v) => {
               const installed = isInstalled(p, list.kind, v)
               const title = v.title || v.tag || t("versions.commit", { commit: shortCommit(v.commit) ?? "" })
-              const details = [v.title && v.tag, v.commit && shortCommit(v.commit), date(v.date), v.prerelease && t("versions.prerelease")].filter(Boolean)
+              const details = [v.title && v.tag, v.commit && shortCommit(v.commit), date(v.date), v.prerelease && t("versions.prerelease")].filter((text): text is string => !!text)
               return (
-                <li key={v.id} className="group flex min-h-[56px] items-center gap-4 py-2.5">
+                <li key={v.id} className="flex min-h-[56px] items-center gap-4 py-2.5">
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-body text-fg" title={v.title || undefined}>{title}</p>
-                    {details.length > 0 && <p className="mt-0.5 truncate text-caption text-fg-3"><span className="font-mono">{details.join(" · ")}</span></p>}
+                    {details.length > 0 && <p className="mt-0.5 truncate text-caption text-fg-3">{details.map((text, i) => <Fragment key={text}>{i > 0 && " · "}<bdi className="tabular-nums">{text}</bdi></Fragment>)}</p>}
                   </div>
                   {installed ? (
                     <span className="shrink-0 px-3 text-secondary text-fg-3">{t("versions.installed")}</span>
@@ -103,7 +103,7 @@ export function VersionsList({ project: p }: { project: Project }) {
                       variant="ghost"
                       size="sm"
                       disabled={busy || p.checking}
-                      className="opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 group-focus-within:opacity-100 motion-reduce:transition-none"
+                      className="shrink-0"
                       onClick={() => setPicked(v)}
                     >
                       {t("versions.install")}

@@ -3110,6 +3110,9 @@ fn moved(list: Vec<Project>) -> Vec<Project> {
         if crate::homes::has_moved(&p.repo) {
             p.listing.mirror = None;
             p.listing.nuked = None;
+        } else if crate::homes::is_gone(&p.repo) {
+            p.listing.mirror = None;
+            p.listing.nuked = Some(MISSING_NOTE.to_owned());
         }
     }
     for (repo, home, name) in MOVED {
@@ -3208,6 +3211,34 @@ fn a_port_listed_by_its_new_home_joins_its_first_entry_unless_it_is_installed() 
     assert_eq!(alone[0].clone_url(), link);
     let kept = under_first_names(list(), crate::homes::first_name, |repo| repo == link);
     assert_eq!(kept.len(), 3);
+}
+
+#[cfg(test)]
+#[test]
+fn a_mirrored_port_is_not_marked_down_by_the_other_list() {
+    let entry = |mirror: Option<&str>, nuked: Option<&str>| Project {
+        repo: "dvr-test-mirrored/port".into(),
+        listing: Listing {
+            mirror: mirror.map(str::to_owned),
+            nuked: nuked.map(str::to_owned),
+            ..Listing::default()
+        },
+        ..test_project()
+    };
+    let mirror = Some("https://git.gtahub.st/github/dvr-test-mirrored--port");
+    for (one, other) in [
+        (entry(mirror, None), entry(None, Some("Taken down"))),
+        (entry(None, Some("Taken down")), entry(mirror, None)),
+    ] {
+        let list = merge_lists(vec![one], vec![other]);
+        assert_eq!(list[0].listing.nuked, None);
+        assert_eq!(list[0].listing.mirror.as_deref(), mirror);
+    }
+    let down = merge_lists(
+        vec![entry(None, None)],
+        vec![entry(None, Some("Taken down"))],
+    );
+    assert_eq!(down[0].listing.nuked.as_deref(), Some("Taken down"));
 }
 
 #[cfg(test)]
@@ -3402,9 +3433,13 @@ pub(crate) fn merge_lists(mut base: Vec<Project>, other: Vec<Project>) -> Vec<Pr
                 if b.summary.is_empty() {
                     b.summary = p.summary;
                 }
-                if b.listing.nuked.is_none() {
-                    b.listing.nuked = p.listing.nuked;
+                if b.listing.mirror.is_none() {
+                    b.listing.mirror = p.listing.mirror;
                 }
+                b.listing.nuked = match b.listing.mirror {
+                    Some(_) => None,
+                    None => b.listing.nuked.take().or(p.listing.nuked),
+                };
             }
             None => base.push(p),
         }
@@ -4407,6 +4442,14 @@ impl App {
                                     fix: None,
                                     during,
                                     detail,
+                                };
+                            }
+                            if let Some(said) = crate::elevation::antivirus_took(&e, &p.name) {
+                                return Problem {
+                                    group: "antivirus",
+                                    fix: None,
+                                    during,
+                                    detail: Some(said),
                                 };
                             }
                             let (group, fix) = diagnose::problem_of(&j.log, agility_in_place);

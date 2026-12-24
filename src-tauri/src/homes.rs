@@ -9,6 +9,8 @@ const ONLINE: &str =
 struct Table {
     hosts: Vec<String>,
     moved: Vec<(String, String)>,
+    renamed: Vec<(String, String)>,
+    gone: Vec<String>,
     mirrors: BTreeMap<String, String>,
 }
 
@@ -65,9 +67,28 @@ fn parse(body: &[u8]) -> Option<Table> {
             Some((repo, format!("{}/{}", home.host, home.path)))
         })
         .collect();
+    let renamed = json["renamed"]
+        .as_object()
+        .into_iter()
+        .flatten()
+        .filter_map(|(old, new)| {
+            Some((
+                crate::release::github_repo(old)?,
+                crate::release::github_repo(new.as_str()?)?,
+            ))
+        })
+        .collect();
+    let gone = json["gone"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|repo| crate::release::github_repo(repo.as_str()?))
+        .collect();
     (!hosts.is_empty()).then_some(Table {
         hosts,
         moved,
+        renamed,
+        gone,
         mirrors: BTreeMap::new(),
     })
 }
@@ -85,6 +106,8 @@ pub(crate) fn refresh() {
         let mut table = table().write().unwrap();
         table.hosts = fresh.hosts;
         table.moved = fresh.moved;
+        table.renamed = fresh.renamed;
+        table.gone = fresh.gone;
     }
 }
 
@@ -141,7 +164,23 @@ pub(crate) fn first_name(repo: &str) -> Option<String> {
         .moved
         .iter()
         .find(|(_, home)| home.eq_ignore_ascii_case(link))
-        .map(|(old, _)| old.clone())
+        .map(|(old, _)| old)
+        .or_else(|| {
+            table
+                .renamed
+                .iter()
+                .find(|(old, _)| old.eq_ignore_ascii_case(repo))
+                .map(|(_, new)| new)
+        })
+        .cloned()
+}
+
+pub(crate) fn is_gone(repo: &str) -> bool {
+    let table = table().read().unwrap();
+    table
+        .gone
+        .iter()
+        .any(|gone| gone.eq_ignore_ascii_case(repo))
 }
 
 pub(crate) fn serves(url: &str) -> bool {
@@ -182,6 +221,16 @@ mod tests {
             Some("larpcity/larp")
         );
         assert_eq!(first_name("larpcity/larp"), None);
+        assert_eq!(
+            table.renamed.len(),
+            json["renamed"].as_object().unwrap().len()
+        );
+        assert_eq!(
+            first_name("kylepelham/el1xr").as_deref(),
+            Some("bonemeld/El1xr")
+        );
+        assert_eq!(first_name("bonemeld/El1xr"), None);
+        assert!(is_gone("Brcly/TuxBox") && !is_gone("skuza-oss/vodka"));
     }
 
     #[test]

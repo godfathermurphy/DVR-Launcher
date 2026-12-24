@@ -2,6 +2,7 @@ import { useState } from "react"
 import { create } from "zustand"
 import { useT } from "@/i18n"
 import { inTauri } from "@/lib/api"
+import { repoOwner } from "./port-job"
 import type { Project } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
@@ -20,7 +21,7 @@ export function artFor(repo: string, big = false) {
 }
 
 function ownerOf(p: Project) {
-  const owner = p.owner ?? p.repo.split("/")[0]
+  const owner = p.owner ?? repoOwner(p.repo)
   const onGithub = !p.custom && (!p.web_url || p.web_url.startsWith("https://github.com/")) && /^[\w.-]+\/[\w.-]+$/.test(p.repo)
   return onGithub && owner && /^[\w.-]+$/.test(owner) ? owner : null
 }

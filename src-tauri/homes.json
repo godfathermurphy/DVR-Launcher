@@ -13,5 +13,12 @@
     "DekompileDisDih/larp-xmem": "git.gtahub.st/github/DekompileDisDih--larp-xmem",
     "lobomfz/VIctory-xmem": "git.gtahub.st/github/lobomfz--VIctory-xmem",
     "a76374915-coder/smoothlarp": "git.gtahub.st/github/a76374915-coder--smoothlarp"
-  }
+  },
+  "renamed": {
+    "jadeowaowa/scarlett-layer": "vampiiblood/scarlett-layer",
+    "kylepelham/El1xr": "bonemeld/El1xr"
+  },
+  "gone": [
+    "brcly/TuxBox"
+  ]
 }

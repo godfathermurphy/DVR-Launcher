@@ -61,6 +61,13 @@ pub(crate) fn blocked_start(error: &std::io::Error, program: &str) -> Option<Str
     }
 }
 
+pub(crate) fn antivirus_took(error: &str, name: &str) -> Option<String> {
+    ["(os error 225)", "(os error 226)"]
+        .iter()
+        .any(|code| error.contains(code))
+        .then(|| blocked(Block::Antivirus, None, name))
+}
+
 impl NotRun {
     pub(crate) fn say(&self, program: &str) -> String {
         match self {
@@ -236,6 +243,17 @@ mod tests {
         assert!(
             antivirus.contains("never adds antivirus exclusions"),
             "{antivirus}"
+        );
+        assert_eq!(
+            antivirus_took(
+                "Operation did not complete successfully because the file contains a virus or potentially unwanted software. (os error 225)",
+                "larp.exe"
+            ),
+            Some(antivirus)
+        );
+        assert_eq!(
+            antivirus_took("Access is denied. (os error 5)", "larp.exe"),
+            None
         );
         assert!(NotRun::Refused.say("setup.exe").contains("answered No"));
         assert_eq!(
