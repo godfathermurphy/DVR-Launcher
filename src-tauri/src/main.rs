@@ -104,6 +104,7 @@ mod shader_cache;
 mod share_settings;
 mod splash;
 mod start_hold;
+mod steady;
 mod storage;
 mod stories;
 mod story_saves;

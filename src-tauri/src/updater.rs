@@ -429,19 +429,21 @@ fn download_release(release: &Release, progress: &Progress, ctx: &Ctx) -> Result
         return Err(msg_str!("The download size is outside the supported limit.").into());
     }
     let url = format!("{RELEASES}/download/{}/{ASSET}", release.tag_name);
-    let response = match agent().get(&url).call() {
-        Ok(response) => response,
-        Err(ureq::Error::Status(status, response)) => {
-            let header = |name: &str| response.header(name).map(str::to_owned);
-            return match crate::github::limit_of(status, header, "", crate::github::now()) {
-                Some(until) => Ok(State::Limited(until)),
-                None => Err(ureq::Error::Status(status, response).to_string()),
-            };
-        }
-        Err(error) => return Err(error.to_string()),
+    let body = match crate::steady::open(crate::net::download_agent(), &url, ASSET, &|_| {}) {
+        Ok(body) => body,
+        Err(error) => match *error {
+            ureq::Error::Status(status, response) => {
+                let header = |name: &str| response.header(name).map(str::to_owned);
+                return match crate::github::limit_of(status, header, "", crate::github::now()) {
+                    Some(until) => Ok(State::Limited(until)),
+                    None => Err(ureq::Error::Status(status, response).to_string()),
+                };
+            }
+            other => return Err(other.to_string()),
+        },
     };
     progress.total.store(asset.size, Ordering::Relaxed);
-    let reader = response.into_reader().take(asset.size + 1);
+    let reader = body.take(asset.size + 1);
     let mut told = 0u64;
     let step = (asset.size / 100).max(1);
     let bytes = read_counting(reader, asset.size, |got| {

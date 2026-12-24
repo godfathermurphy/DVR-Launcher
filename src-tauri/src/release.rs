@@ -1159,10 +1159,10 @@ pub(crate) fn download(asset: &Asset, to: &Path, say: &dyn Fn(String)) -> Result
     download_watched(asset, to, say, &|_, _| {})
 }
 
-pub(crate) fn download_watched(
+pub(crate) fn download_watched<'a>(
     asset: &Asset,
     to: &Path,
-    say: &dyn Fn(String),
+    say: &'a dyn Fn(String),
     watch: &dyn Fn(u64, Option<u64>),
 ) -> Result<(), String> {
     if !from_a_known_host(&asset.url) {
@@ -1176,16 +1176,13 @@ pub(crate) fn download_watched(
     }
     let agent = crate::net::builder()
         .timeout_connect(Duration::from_secs(30))
-        .timeout_read(Duration::from_secs(120))
-        .user_agent(crate::brand::USER_AGENT)
+        .timeout_read(Duration::from_secs(60))
         .build();
     let name = asset.name.clone();
-    let open = move |url: &str| -> Result<Box<dyn Read>, String> {
-        agent
-            .get(url)
-            .call()
-            .map(|response| -> Box<dyn Read> { Box::new(response.into_reader()) })
-            .map_err(|error| match error {
+    let open = move |url: &str| -> Result<Box<dyn Read + 'a>, String> {
+        crate::steady::open(agent.clone(), url, &name, say)
+            .map(|body| -> Box<dyn Read + 'a> { Box::new(body) })
+            .map_err(|error| match *error {
                 ureq::Error::Status(451, _) => TAKEN_DOWN.to_owned(),
                 ureq::Error::Status(code, _) => {
                     format!("The server answered {code} for {name}")
@@ -1195,7 +1192,7 @@ pub(crate) fn download_watched(
     };
     let first = open(&asset.url)?;
     let size = (asset.size > 0).then_some(asset.size);
-    let reader: Box<dyn Read> = match parts_from(asset) {
+    let reader: Box<dyn Read + 'a> = match parts_from(asset) {
         Some(from) => Box::new(Parts {
             open,
             from,
@@ -1224,15 +1221,15 @@ fn parts_from(asset: &Asset) -> Option<String> {
     (!asset.name.ends_with(".001")).then(|| from.to_owned())
 }
 
-struct Parts<F> {
+struct Parts<'a, F> {
     open: F,
     from: String,
     at: usize,
     left: u64,
-    now: Box<dyn Read>,
+    now: Box<dyn Read + 'a>,
 }
 
-impl<F: FnMut(&str) -> Result<Box<dyn Read>, String>> Read for Parts<F> {
+impl<'a, F: FnMut(&str) -> Result<Box<dyn Read + 'a>, String>> Read for Parts<'a, F> {
     fn read(&mut self, buffer: &mut [u8]) -> std::io::Result<usize> {
         loop {
             let read = self.now.read(buffer)?;

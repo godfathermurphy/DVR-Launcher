@@ -1500,27 +1500,16 @@ pub(crate) fn fetch(
     watch: &dyn Fn(u64, Option<u64>),
 ) -> Result<String, String> {
     checked(&file.url)?;
-    let response = agent().get(&file.url).call().map_err(request_error)?;
-    let size = file.size.or_else(|| {
-        response
-            .header("content-length")
-            .and_then(|l| l.parse().ok())
-    });
+    let body = crate::steady::open(agent(), &file.url, &file.name, say)
+        .map_err(|error| request_error(*error))?;
+    let size = file.size.or(body.size());
     if size.is_some_and(|size| size > MAX_BYTES) {
         let size = format!("{:.1}", size.unwrap_or(0) as f64 / 1e9);
         return Err(msg!(
             "The file is {size} GB, more than the 8 GB the launcher downloads."
         ));
     }
-    let hex = crate::release::save_watched(
-        response.into_reader(),
-        &file.name,
-        size,
-        MAX_BYTES,
-        to,
-        say,
-        watch,
-    )?;
+    let hex = crate::release::save_watched(body, &file.name, size, MAX_BYTES, to, say, watch)?;
     if let Some(expected) = &file.sha256 {
         if !sha_matches(expected, &hex) {
             let _ = std::fs::remove_file(to);

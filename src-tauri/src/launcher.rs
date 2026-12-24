@@ -8506,26 +8506,21 @@ fn ensure_replacements(
         .map_err(|error| NoReplacements::Download(error.to_string()))?;
     let file = downloads.join(prebuilt.asset);
     let result = (|| {
-        let response = crate::net::builder()
-            .timeout_connect(std::time::Duration::from_secs(30))
-            .timeout_read(std::time::Duration::from_secs(120))
-            .user_agent(crate::brand::USER_AGENT)
-            .build()
-            .get(&url)
-            .call()
+        let say = |line| {
+            job.lock().unwrap().log.push(line);
+            ctx.request_repaint();
+        };
+        let body = crate::steady::open(crate::net::download_agent(), &url, prebuilt.asset, &say)
             .map_err(|error| {
                 NoReplacements::Download(format!("Could not download {}: {error}", prebuilt.asset))
             })?;
         let digest = release::save_watched(
-            response.into_reader(),
+            body,
             prebuilt.asset,
             None,
             4 * 1024 * 1024 * 1024,
             &file,
-            &|line| {
-                job.lock().unwrap().log.push(line);
-                ctx.request_repaint();
-            },
+            &say,
             &|done, total| {
                 if job
                     .lock()

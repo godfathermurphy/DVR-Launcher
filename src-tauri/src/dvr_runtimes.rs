@@ -6,7 +6,6 @@ use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::Mutex;
-use std::time::Duration;
 
 #[derive(Clone, Copy, PartialEq, Eq, Serialize, Debug)]
 #[serde(rename_all = "snake_case")]
@@ -633,17 +632,12 @@ fn install_agility(ports: &[PathBuf]) -> Result<(), String> {
 }
 
 fn download(url: &str, to: &Path, max: u64, sha256: Option<&str>) -> Result<(), String> {
-    let response = crate::net::agent()
-        .get(url)
-        .set("User-Agent", crate::brand::USER_AGENT)
-        .timeout(Duration::from_secs(900))
-        .call()
-        .map_err(|e| match e {
+    let mut body = crate::steady::open(crate::net::download_agent(), url, "the file", &|_| {})
+        .map_err(|e| match *e {
             ureq::Error::Status(code, _) => format!("the server answered {code}: nothing was kept"),
             other => format!("could not download ({other}): nothing was kept"),
         })?;
     let partial = to.with_extension("part");
-    let mut body = response.into_reader();
     let mut out = File::create(&partial).map_err(|e| e.to_string())?;
     let mut digest = ring::digest::Context::new(&ring::digest::SHA256);
     let mut buffer = vec![0u8; 1 << 20];
