@@ -34,6 +34,7 @@
 ### Fixes
 - A download that is cut carries on from where it stopped.
 - The launcher's own update no longer has to finish in 30 seconds, so it works on slow connections.
+- A port you just installed no longer disappears from the launcher when you open it without internet.
 - Version names line up again in the update window in Arabic and Persian.
 
 This release is for Windows. The last macOS and Linux downloads are in 0.1.25.
