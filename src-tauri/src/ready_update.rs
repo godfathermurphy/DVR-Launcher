@@ -4,8 +4,20 @@ use std::path::{Path, PathBuf};
 const FRESH: &str = "app.new";
 const OLD: &str = "app.old";
 const PLAYER_FOLDERS: &[&str] = &[
-    "data", "saves", "cache", "crashes", "mods", "mfg", "profiles",
+    "data",
+    "saves",
+    "cache",
+    "crashes",
+    "mods",
+    "mfg",
+    "profiles",
+    "plugins",
+    "scripts",
+    "reshade-shaders",
 ];
+const PROGRAM_FOLDER: &str = "bin";
+const PARKED: &[&str] = &["off", "disabled"];
+const VISE: &[&str] = &["vise_core.dll", "xinput1_4.dll", "vicehook.dll"];
 const SETTINGS: &[&str] = &["ini", "cfg"];
 
 #[derive(Debug)]
@@ -74,12 +86,54 @@ fn is_json(path: &Path) -> bool {
 }
 
 fn in_player_folder(rel: &Path) -> bool {
-    rel.components().next().is_some_and(|first| {
-        let first = first.as_os_str().to_string_lossy();
+    let mut parts = rel
+        .components()
+        .map(|part| part.as_os_str().to_string_lossy().into_owned());
+    let first = parts.next();
+    let place = match first {
+        Some(first) if first.eq_ignore_ascii_case(PROGRAM_FOLDER) => parts.next(),
+        first => first,
+    };
+    place.is_some_and(|place| {
         PLAYER_FOLDERS
             .iter()
-            .any(|folder| first.eq_ignore_ascii_case(folder))
+            .any(|folder| place.eq_ignore_ascii_case(folder))
     })
+}
+
+fn turned_on(path: &Path) -> PathBuf {
+    let parked = path
+        .extension()
+        .is_some_and(|e| PARKED.iter().any(|p| e.eq_ignore_ascii_case(p)));
+    if parked {
+        path.with_extension("")
+    } else {
+        path.to_path_buf()
+    }
+}
+
+fn shipped(list: &Path) -> Option<HashSet<String>> {
+    let text = std::fs::read_to_string(list).ok()?;
+    let files: Vec<String> = serde_json::from_str(&text).ok()?;
+    Some(files.iter().map(|file| key(Path::new(file))).collect())
+}
+
+fn added_by_hand(old: &Path, rel: &Path, shipped: Option<&HashSet<String>>) -> bool {
+    let rel = turned_on(rel);
+    let code = rel
+        .extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case("dll") || e.eq_ignore_ascii_case("asi"));
+    if !code {
+        return false;
+    }
+    if let Some(shipped) = shipped {
+        return !shipped.contains(&key(&rel));
+    }
+    let beside = old.join(&rel).with_file_name(VISE[0]);
+    beside.is_file()
+        && rel
+            .file_name()
+            .is_some_and(|name| VISE.iter().any(|v| name.eq_ignore_ascii_case(v)))
 }
 
 fn move_file(from: &Path, to: &Path) -> std::io::Result<()> {
@@ -130,15 +184,22 @@ pub(crate) fn carry(old: &Path, app: &Path, mods: &HashSet<String>, log: &dyn Fn
     }
     let mut files = Vec::new();
     files_under(old, old, &mut files);
+    let shipped = shipped(&old.with_file_name(OLD_SHIPPED));
+    let by_hand: HashSet<PathBuf> = files
+        .iter()
+        .filter(|rel| added_by_hand(old, rel, shipped.as_ref()))
+        .cloned()
+        .collect();
     for rel in files {
         let from = old.join(&rel);
         let to = app.join(&rel);
         let setting = is_setting(&rel);
+        let of_a_mod = mods.contains(&key(&turned_on(&to)));
         let keep = setting
-            || ((in_player_folder(&rel) || is_json(&rel) || mods.contains(&key(&to)))
+            || ((in_player_folder(&rel) || is_json(&rel) || of_a_mod || by_hand.contains(&rel))
                 && !to.exists());
         if !keep {
-            if mods.contains(&key(&to)) {
+            if of_a_mod {
                 log(format!(
                     "The new build ships its own {}, so the mod's copy was not put back.",
                     rel.display()
@@ -183,6 +244,10 @@ pub(crate) fn swap(app: &Path) -> Result<(), SwapError> {
         }
         return Err(SwapError::Busy(error));
     }
+    let list = app.with_file_name(OLD_SHIPPED);
+    if old.exists() && std::fs::rename(app.with_file_name(SHIPPED), &list).is_err() {
+        let _ = std::fs::remove_file(&list);
+    }
     Ok(())
 }
 
@@ -205,6 +270,7 @@ pub(crate) fn rename_patiently(from: &Path, to: &Path) -> std::io::Result<()> {
 }
 
 const SHIPPED: &str = "app-files.json";
+const OLD_SHIPPED: &str = "app.old-files.json";
 const NEEDED: &[&str] = &["exe", "dll", "dxil"];
 
 pub(crate) fn remember_files(app: &Path) {
@@ -368,6 +434,61 @@ mod tests {
         assert_eq!(read(&app.join("xinput1_4.dll")), "dvr mod file");
         assert!(!app.join("readme.txt").exists());
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn mods_put_there_by_hand_survive_a_version_change() {
+        for listed in [true, false] {
+            let root = temp(&format!("by-hand-{listed}"));
+            let app = root.join("app");
+            put(&app.join("vodka.exe"), "old program");
+            put(&app.join("runtime.dll"), "old runtime");
+            put(&app.join("dropped.dll"), "only in the old build");
+            if listed {
+                remember_files(&app);
+            }
+            for name in [
+                "vise_core.dll",
+                "xinput1_4.dll.off",
+                "ViceHook.dll",
+                "plugins/vise-menu.asi",
+                "plugins/.disabled/hello.asi",
+                "scripts/lib/shop.luau",
+                "bin/plugins/other.asi",
+                "reshade-shaders/Shaders/a.fx",
+            ] {
+                put(&app.join(name), name);
+            }
+            put(&fresh_dir(&app).join("vodka.exe"), "new program");
+            put(&fresh_dir(&app).join("runtime.dll"), "new runtime");
+            swap(&app).unwrap();
+            remember_files(&app);
+            assert_eq!(carry(&old_dir(&app), &app, &HashSet::new(), &|_| {}), 0);
+            for name in [
+                "vise_core.dll",
+                "xinput1_4.dll.off",
+                "ViceHook.dll",
+                "plugins/vise-menu.asi",
+                "plugins/.disabled/hello.asi",
+                "scripts/lib/shop.luau",
+                "bin/plugins/other.asi",
+                "reshade-shaders/Shaders/a.fx",
+            ] {
+                assert_eq!(read(&app.join(name)), name, "{listed}");
+            }
+            assert_eq!(read(&app.join("vodka.exe")), "new program");
+            assert_eq!(read(&app.join("runtime.dll")), "new runtime");
+            assert!(!app.join("dropped.dll").exists());
+            assert!(missing_files(&app).is_empty());
+            std::fs::remove_dir_all(old_dir(&app)).unwrap();
+            put(&fresh_dir(&app).join("vodka.exe"), "newer program");
+            swap(&app).unwrap();
+            remember_files(&app);
+            carry(&old_dir(&app), &app, &HashSet::new(), &|_| {});
+            assert_eq!(read(&app.join("ViceHook.dll")), "ViceHook.dll");
+            assert!(!app.join("runtime.dll").exists());
+            std::fs::remove_dir_all(root).unwrap();
+        }
     }
 
     #[test]

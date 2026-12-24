@@ -35,6 +35,7 @@
 - A download that is cut carries on from where it stopped.
 - The launcher's own update no longer has to finish in 30 seconds, so it works on slow connections.
 - A port you just installed no longer disappears from the launcher when you open it without internet.
+- Changing a port's version keeps the mods you put in its folder yourself, such as VISE with its plugins and scripts. They used to be deleted.
 - Version names line up again in the update window in Arabic and Persian.
 - An online mod whose page was taken down no longer shows an Install button that does nothing.
 - The legal notice says plainly where ports that left GitHub come from.
