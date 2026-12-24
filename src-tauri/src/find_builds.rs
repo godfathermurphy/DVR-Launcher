@@ -124,13 +124,12 @@ pub(crate) fn match_remote<'a>(
     list: &'a [Candidate<'a>],
 ) -> Option<&'a Candidate<'a>> {
     let remote = normalize_remote(remote)?;
-    list.iter().find(|c| {
-        normalize_remote(c.repo).as_deref() == Some(remote.as_str())
-            || c.mirror.and_then(normalize_remote).as_deref() == Some(remote.as_str())
-            || crate::release::home(c.repo)
-                .and_then(|home| normalize_remote(&home))
-                .as_deref()
-                == Some(remote.as_str())
+    let same = |link: &str| normalize_remote(link).as_deref() == Some(remote.as_str());
+    list.iter().find(|c| same(c.repo)).or_else(|| {
+        list.iter().find(|c| {
+            c.mirror.is_some_and(same)
+                || crate::release::home(c.repo).is_some_and(|home| same(&home))
+        })
     })
 }
 
@@ -381,6 +380,11 @@ mod tests {
         assert_eq!(
             name("https://git.larpcity.xyz/larpcity/larp"),
             Some("lab-cnf")
+        );
+        let alone = &l[..l.iter().position(|c| c.name == "lab-cnf").unwrap()];
+        assert_eq!(
+            match_remote("https://git.larpcity.xyz/larpcity/larp", alone).map(|c| c.name),
+            Some("larpcity")
         );
         assert_eq!(name("https://gitlab.com/larpcity/larp"), None);
         assert_eq!(
