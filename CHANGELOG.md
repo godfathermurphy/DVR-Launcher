@@ -16,6 +16,7 @@
 - When a port moves again, DVR learns its new address by itself. It no longer takes a new DVR version.
 - LarpCity was listed twice, once under each address. It is one entry now, unless you installed the second one.
 - A port whose GitHub project was renamed gets its full list of releases again.
+- A VODKA installed by its own launcher gets its updates in DVR. DVR read its version wrong, so it never saw that a newer one was out.
 - When an install fails, the port's page says why. Before, it went back to the Install button without a word.
 - When Windows' antivirus removes a port's file during the download, DVR says so in plain words.
 - 13 ports that are gone from GitHub but kept on another site were marked as removed. DVR takes them from there again.

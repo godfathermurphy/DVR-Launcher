@@ -34,17 +34,21 @@ pub(crate) fn is_newer(latest: &str, installed: &str) -> bool {
 }
 
 pub(crate) fn program_version(bytes: &[u8]) -> Option<String> {
-    const SIGNATURE: [u8; 4] = [0xBD, 0x04, 0xEF, 0xFE];
+    const SIGNATURE: u32 = 0xFEEF_04BD;
+    let key: Vec<u8> = "VS_VERSION_INFO\0"
+        .encode_utf16()
+        .flat_map(u16::to_le_bytes)
+        .collect();
     let word = |at: usize| -> Option<u32> {
         bytes
             .get(at..at + 4)
             .map(|b| u32::from_le_bytes([b[0], b[1], b[2], b[3]]))
     };
     let mut from = 0;
-    while let Some(found) = bytes[from..].windows(4).position(|w| w == SIGNATURE) {
-        let at = from + found;
-        from = at + 4;
-        if word(at + 4) != Some(0x0001_0000) {
+    while let Some(found) = bytes[from..].windows(key.len()).position(|w| w == key) {
+        let at = from + found + key.len() + 2;
+        from += found + key.len();
+        if word(at) != Some(SIGNATURE) || word(at + 4) != Some(0x0001_0000) {
             continue;
         }
         let version = |ms: u32, ls: u32| (ms >> 16, ms & 0xFFFF, ls >> 16);
@@ -517,9 +521,14 @@ mod tests {
     }
 
     fn fixed_info(file: (u32, u32), product: (u32, u32)) -> Vec<u8> {
-        let mut bytes = b"MZ padding VS_VERSION_INFO\0\0".to_vec();
-        bytes.extend([0xBD, 0x04, 0xEF, 0xFE, 9, 9, 9, 9]);
-        bytes.extend([0xBD, 0x04, 0xEF, 0xFE]);
+        let mut bytes = b"MZ code that looks for the version ".to_vec();
+        bytes.extend([0xBD, 0x04, 0xEF, 0xFE, 0, 0, 1, 0]);
+        bytes.extend([0x45, 0xD0, 0x48, 0x89, 0x7C, 0xD8, 0x44, 0x89].repeat(4));
+        let key = "VS_VERSION_INFO\0";
+        bytes.extend(key.encode_utf16().flat_map(u16::to_le_bytes));
+        bytes.extend([9; 40]);
+        bytes.extend(key.encode_utf16().flat_map(u16::to_le_bytes));
+        bytes.extend([0, 0, 0xBD, 0x04, 0xEF, 0xFE]);
         for word in [0x0001_0000, file.0, file.1, product.0, product.1] {
             bytes.extend(u32::to_le_bytes(word));
         }

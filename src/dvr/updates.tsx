@@ -10,6 +10,7 @@ import { useT } from "@/i18n"
 import { inTauri, openLink } from "@/lib/api"
 import { shortCommit } from "@/lib/format"
 import { allProjects, run, useStore } from "@/lib/store"
+import { bare, foundPort } from "@/features/library/versions-list"
 import type { DvrModUpdate, Project, ProjectVersions, UpdateNotes } from "@/lib/types"
 import { cn } from "@/lib/utils"
 import { PortArt } from "./art"
@@ -25,7 +26,7 @@ function openMods(u: DvrModUpdate, onMods: () => void) {
   onMods()
 }
 
-const isRelease = (p: Project) => !!p.release && p.release.kind !== "repo"
+const isRelease = (p: Project) => foundPort(p) || (!!p.release && p.release.kind !== "repo")
 
 export type Verdict = "maintenance" | "fixes" | "features" | "code" | "release"
 
@@ -64,7 +65,7 @@ const VERDICT_TONE: Record<Verdict, string> = {
 export function newerThan(versions: ProjectVersions["versions"], built: string | null, target: string | null) {
   const from = versions.findIndex((v) => v.tag === target)
   const list = from > 0 ? versions.slice(from) : versions
-  const at = list.findIndex((v) => v.tag === built || v.id === `release:${built}`)
+  const at = list.findIndex((v) => !!built && (bare(v.tag) === bare(built) || v.id === `release:${built}`))
   const newer = at >= 0 ? list.slice(0, at) : list.slice(0, 5)
   return versions[from]?.prerelease ? newer : newer.filter((v) => !v.prerelease)
 }
@@ -132,7 +133,7 @@ function WhatsNew({ p, test, onVersions }: { p: Project; test: boolean; onVersio
               <li key={v.id} className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-[13px] hover:bg-white/[0.04]" dir="ltr">
                 <Tag className="size-3.5 text-[var(--dvr-accent-text)]" />
                 <span className="font-mono text-[var(--dvr-accent-text)]">{v.tag}</span>
-                <span className="min-w-0 flex-1 truncate text-fg-2">{v.title}</span>
+                <span className="min-w-0 flex-1 truncate text-fg-2 rtl:text-right" dir="auto">{v.title}</span>
                 {v.date && <span className="text-[11px] text-fg-4">{v.date.slice(0, 10)}</span>}
               </li>
             ))}

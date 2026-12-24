@@ -1,6 +1,6 @@
 import { expect, it, vi } from "vitest"
 import type { Project } from "@/lib/types"
-import { hasVersions, isInstalled, sameCommit } from "./versions-list"
+import { foundPort, hasVersions, isInstalled, sameCommit } from "./versions-list"
 
 vi.mock("@/lib/store", () => ({ useStore: () => null, run: vi.fn() }))
 
@@ -31,4 +31,12 @@ it("lists versions only for installed projects the launcher downloads itself", (
   expect(hasVersions({ ...built, repo: "archive://abc" })).toBe(false)
   expect(hasVersions({ ...built, listing: { ...built.listing, nuked: "Taken down" } })).toBe(false)
   expect(hasVersions({ ...built, release: { tag: "x", asset: "y", kind: "source" } })).toBe(false)
+})
+
+it("offers the versions of a port found on this PC, also when it is listed by its link", () => {
+  const found = (repo: string) => foundPort({ kind: "local", repo } as Project)
+  expect(found("skuza-oss/vodka")).toBe(true)
+  expect(found("https://git.gtahub.st/recklessfish/CNF-Larp")).toBe(true)
+  expect(found("C:\\Games\\mine.exe")).toBe(false)
+  expect(found("local://mine")).toBe(false)
 })

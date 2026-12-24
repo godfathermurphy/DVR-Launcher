@@ -17,10 +17,10 @@ export function sameCommit(a: string | null | undefined, b: string | null | unde
   return x.startsWith(y) || y.startsWith(x)
 }
 
-const bare = (tag: string | null | undefined) => tag?.trim().replace(/^v/i, "") ?? ""
+export const bare = (tag: string | null | undefined) => tag?.trim().replace(/^v/i, "") ?? ""
 
 export function foundPort(p: Project) {
-  return p.kind === "local" && /^[\w.-]+\/[\w.-]+$/.test(p.repo)
+  return p.kind === "local" && /^(https:\/\/[\w.-]+\/)?[\w.-]+\/[\w.-]+$/.test(p.repo)
 }
 
 export function isInstalled(p: Project, kind: ProjectVersions["kind"], v: Version) {
@@ -93,7 +93,7 @@ export function VersionsList({ project: p }: { project: Project }) {
               return (
                 <li key={v.id} className="flex min-h-[56px] items-center gap-4 py-2.5">
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-body text-fg" title={v.title || undefined}>{title}</p>
+                    <p className="truncate text-body text-fg rtl:text-right" dir="auto" title={v.title || undefined}>{title}</p>
                     {details.length > 0 && <p className="mt-0.5 truncate text-caption text-fg-3">{details.map((text, i) => <Fragment key={text}>{i > 0 && " · "}<bdi className="tabular-nums">{text}</bdi></Fragment>)}</p>}
                   </div>
                   {installed ? (

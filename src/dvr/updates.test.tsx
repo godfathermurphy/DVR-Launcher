@@ -79,4 +79,5 @@ it("shows only finished versions to someone on a finished one, and the test ones
   const tags = (built: string, target: string) => newerThan(versions, built, target).map((v) => v.tag)
   expect(tags("v0.8.1", "v0.8.2")).toEqual(["v0.8.2"])
   expect(tags("v0.8.2", "v0.9.0-rc.4")).toEqual(["v0.9.0-rc.4"])
+  expect(tags("0.8.1", "v0.8.2")).toEqual(["v0.8.2"])
 })
