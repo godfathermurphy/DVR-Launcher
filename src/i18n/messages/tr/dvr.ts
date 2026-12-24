@@ -161,6 +161,20 @@ export default {
     none: "Bu portta açık mod yok.",
     maybe: "Bunun nedeni bir mod olabilir. Bir kez modsuz dene: oyunu kapatınca geri gelirler.",
   },
+  sets: {
+    title: "Ayar setleri",
+    manage: "Yönet",
+    saveCurrent: "Şu ankini kaydet",
+    name: "Setin adı",
+    save: "Kaydet",
+    rename: "Yeniden adlandır",
+    now: "Kullanımda",
+    saved: "{name} kaydedildi.",
+    on: "{name} setine geçildi.",
+    partly: "{name} setine geçildi, ama bazı modlara bakman gerek: Yönet'i aç.",
+    beforeSwitch: "{name} setine geçmeden önce",
+    beforeAnySwitch: "Geçişten önce",
+  },
   problem: {
     during: {
       warm: "Gölgelendirici ısıtma bitmedi",

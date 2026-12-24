@@ -1181,10 +1181,13 @@ async function act(a: Action): Promise<unknown> {
       return mockFrameFix(a.repo, a.at, a.kind, a.undo)
     case "share_setups":
     case "share_setup_save":
+    case "share_setup_name":
     case "share_setup_delete":
       return [
-        { id: "1765900000000", kind: "import", from: "Whiskey", at: 1765900000, settings: 21, mods: 2, look: true },
-        { id: "1765800000000", kind: "mine", from: "", at: 1765800000, settings: 19, mods: 1, look: false },
+        { id: "1766000000000", kind: "mine", from: "", name: "Quality 60", on: true, at: 1766000000, settings: 21, mods: 2, look: true },
+        { id: "1765950000000", kind: "mine", from: "", name: "Max FPS", on: false, at: 1765950000, settings: 21, mods: 0, look: false },
+        { id: "1765900000000", kind: "import", from: "Whiskey", name: "", on: false, at: 1765900000, settings: 21, mods: 2, look: true },
+        { id: "1765800000000", kind: "mine", from: "", name: "", on: false, at: 1765800000, settings: 19, mods: 1, look: false },
       ]
     case "share_restore":
       return { applied: 5, removed: ["lib-github-com-sweetbellly-heavy-weight-kerosene"], failed: [], offers: [{ id: "viper-weather-fix", version: "0.2.0", source: "github.com/viper-mods/mod-weather-fix", have: "0.2.1", previous: true }] }

@@ -161,6 +161,20 @@ export default {
     none: "Este port no tiene mods activados.",
     maybe: "Puede ser culpa de un mod. Prueba una vez sin ellos: vuelven al cerrar el juego.",
   },
+  sets: {
+    title: "Conjuntos de ajustes",
+    manage: "Gestionar",
+    saveCurrent: "Guardar los actuales",
+    name: "Nombre del conjunto",
+    save: "Guardar",
+    rename: "Cambiar nombre",
+    now: "En uso",
+    saved: "{name} está guardado.",
+    on: "Has cambiado a {name}.",
+    partly: "Has cambiado a {name}, pero hay mods por revisar: abre Gestionar.",
+    beforeSwitch: "Antes de cambiar a {name}",
+    beforeAnySwitch: "Antes de cambiar",
+  },
   problem: {
     during: {
       warm: "El calentamiento de shaders no terminó",

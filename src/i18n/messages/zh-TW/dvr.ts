@@ -161,6 +161,20 @@ export default {
     none: "這個移植版沒有啟用的模組。",
     maybe: "可能是模組造成的。先不帶模組試一次，關閉遊戲後會自動恢復。",
   },
+  sets: {
+    title: "設定方案",
+    manage: "管理",
+    saveCurrent: "儲存目前設定",
+    name: "方案名稱",
+    save: "儲存",
+    rename: "重新命名",
+    now: "使用中",
+    saved: "已儲存 {name}。",
+    on: "已切換到 {name}。",
+    partly: "已切換到 {name}，但有些模組需要查看：請開啟「管理」。",
+    beforeSwitch: "切換到 {name} 之前",
+    beforeAnySwitch: "切換之前",
+  },
   problem: {
     during: {
       warm: "著色器預熱沒有完成",

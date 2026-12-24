@@ -1650,7 +1650,8 @@ export type Action =
   | { type: "share_apply"; repo: string; code: string; picked: string[]; mods?: string[] }
   | { type: "share_undo"; repo: string }
   | { type: "share_setups"; repo: string }
-  | { type: "share_setup_save"; repo: string }
+  | { type: "share_setup_save"; repo: string; name?: string }
+  | { type: "share_setup_name"; repo: string; id: string; name: string }
   | { type: "share_setup_delete"; repo: string; id: string }
   | { type: "perf_check"; repo: string }
   | { type: "perf_test"; repo: string; step: PerfStep }

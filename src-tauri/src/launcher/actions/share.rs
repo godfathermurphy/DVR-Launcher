@@ -82,7 +82,8 @@ struct Here {
 }
 
 const SETUPS: &str = "dvr-setups";
-const SETUP_KINDS: &[&str] = &["import", "mine"];
+const SETUP_KINDS: &[&str] = &["import", "mine", "switch"];
+const MAX_SETUP_NAME: usize = 40;
 const MAX_SETUPS: usize = 30;
 const MAX_ADDED: usize = 40;
 
@@ -90,9 +91,28 @@ struct Setup {
     id: String,
     kind: String,
     from: String,
+    name: String,
     at: u64,
     shared: code::Shared,
     added: Vec<String>,
+}
+
+fn setup_name(text: &str) -> String {
+    let words: Vec<&str> = text
+        .split(|c: char| c.is_whitespace() || c.is_control())
+        .filter(|word| !word.is_empty())
+        .collect();
+    let name: String = words.join(" ").chars().take(MAX_SETUP_NAME).collect();
+    name.trim_end().to_owned()
+}
+
+fn is_on(setup: &Setup, here: &Here) -> bool {
+    code::plan(&setup.shared, &here.settings).lines.is_empty()
+        && setup
+            .shared
+            .mods
+            .iter()
+            .all(|m| here.mods.iter().any(|h| h.id == m.id && h.off == m.off))
 }
 
 fn version_of(installed: &crate::dvr_mod_install::Installed) -> String {
@@ -152,6 +172,11 @@ fn read_setup(repo: &str, id: &str) -> Option<Setup> {
             .and_then(Value::as_str)
             .map(code::port_name)
             .unwrap_or_default(),
+        name: object
+            .get("name")
+            .and_then(Value::as_str)
+            .map(setup_name)
+            .unwrap_or_default(),
         at: object.get("at").and_then(Value::as_u64).unwrap_or(0),
         shared: code::read(object).shared,
         added,
@@ -163,6 +188,7 @@ fn write_setup(repo: &str, setup: &Setup) -> Result<(), String> {
     if let Some(object) = value.as_object_mut() {
         object.insert("kind".into(), json!(setup.kind));
         object.insert("from".into(), json!(setup.from));
+        object.insert("name".into(), json!(setup.name));
         object.insert("at".into(), json!(setup.at));
         object.insert("added".into(), json!(setup.added));
     }
@@ -186,7 +212,7 @@ fn setups(repo: &str) -> Vec<Setup> {
     out
 }
 
-fn setup_view(setup: &Setup) -> Value {
+fn setup_view(setup: &Setup, here: Option<&Here>) -> Value {
     let settings: usize = setup
         .shared
         .values
@@ -198,6 +224,8 @@ fn setup_view(setup: &Setup) -> Value {
         "id": setup.id,
         "kind": setup.kind,
         "from": setup.from,
+        "name": setup.name,
+        "on": here.is_some_and(|here| is_on(setup, here)),
         "at": setup.at,
         "settings": settings,
         "mods": setup.shared.mods.len(),
@@ -895,7 +923,7 @@ impl App {
         if chosen.is_empty() && !installing {
             return Ok(self.share_view(repo, &decoded, &here, 0));
         }
-        let setup = self.save_setup(repo, &here, "import", &decoded.shared.made.port)?;
+        let setup = self.save_setup(repo, &here, "import", &decoded.shared.made.port, "")?;
         if !chosen.is_empty() {
             self.apply_lines(repo, &here, &chosen)?;
         }
@@ -1008,6 +1036,7 @@ impl App {
         here: &Here,
         kind: &str,
         from: &str,
+        name: &str,
     ) -> Result<String, String> {
         let now = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
@@ -1020,25 +1049,51 @@ impl App {
         let setup = Setup {
             id: stamp.to_string(),
             kind: kind.to_owned(),
-            from: code::port_name(from),
+            from: if kind == "switch" {
+                setup_name(from)
+            } else {
+                code::port_name(from)
+            },
+            name: setup_name(name),
             at: now.as_secs(),
             shared: code::export(here.made.clone(), &here.settings, here.mods.clone()),
             added: Vec::new(),
         };
         write_setup(repo, &setup)?;
-        for old in setups(repo).into_iter().skip(MAX_SETUPS) {
+        for old in setups(repo)
+            .into_iter()
+            .filter(|setup| setup.name.is_empty())
+            .skip(MAX_SETUPS)
+        {
             let _ = std::fs::remove_file(dir.join(format!("{}.json", old.id)));
         }
         Ok(setup.id)
     }
 
     pub(super) fn share_setups(&self, repo: &str) -> Value {
-        json!(setups(repo).iter().map(setup_view).collect::<Vec<_>>())
+        let here = self.share_here(repo).ok();
+        json!(setups(repo)
+            .iter()
+            .map(|setup| setup_view(setup, here.as_ref()))
+            .collect::<Vec<_>>())
     }
 
-    pub(super) fn share_setup_save(&self, repo: &str) -> Result<Value, String> {
+    pub(super) fn share_setup_save(&self, repo: &str, name: &str) -> Result<Value, String> {
         let here = self.share_here(repo)?;
-        self.save_setup(repo, &here, "mine", "")?;
+        self.save_setup(repo, &here, "mine", "", name)?;
+        Ok(self.share_setups(repo))
+    }
+
+    pub(super) fn share_setup_name(
+        &self,
+        repo: &str,
+        id: &str,
+        name: &str,
+    ) -> Result<Value, String> {
+        if let Some(mut setup) = read_setup(repo, id) {
+            setup.name = setup_name(name);
+            write_setup(repo, &setup)?;
+        }
         Ok(self.share_setups(repo))
     }
 
@@ -1080,6 +1135,9 @@ impl App {
             return Ok(json!({ "refused": code::Refused::Damaged }));
         };
         let here = self.share_here(repo)?;
+        if !setups(repo).iter().any(|kept| is_on(kept, &here)) {
+            self.save_setup(repo, &here, "switch", &setup.name, "")?;
+        }
         let lines = code::plan(&setup.shared, &here.settings).lines;
         if !lines.is_empty() {
             self.apply_lines(repo, &here, &lines)?;
@@ -1391,6 +1449,59 @@ mod tests {
 
     #[cfg(windows)]
     #[test]
+    fn named_setups_switch_and_keep_what_was_not_saved() {
+        let Some(root) = crate::launcher::parallel_install_tests::in_own_process(
+            "DVR_TEST_SHARE_SETS_ROOT",
+            "launcher::actions::share::tests::named_setups_switch_and_keep_what_was_not_saved",
+        ) else {
+            return;
+        };
+        let (mut app, _) = larp_app(&root);
+        let first = values(&app);
+        let list = app.share_setup_save(REPO, "  Calm \n nights ").unwrap();
+        assert_eq!(list[0]["name"], json!("Calm nights"));
+        assert_eq!(list[0]["on"], json!(true));
+        let calm = list[0]["id"].as_str().unwrap().to_owned();
+        let theirs = friends_code(&app, app.saved.graphics_for(REPO).series_s);
+        let ids = line_ids(&app.share_preview(REPO, &theirs).unwrap());
+        app.share_apply(REPO, &theirs, &ids, &[]).unwrap();
+        let second = values(&app);
+        assert_ne!(first, second);
+        let named = |app: &App, name: &str| {
+            app.share_setups(REPO)
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|s| s["name"] == json!(name))
+                .cloned()
+        };
+        assert_eq!(named(&app, "Calm nights").unwrap()["on"], json!(false));
+        app.share_restore(REPO, &calm).unwrap();
+        assert_eq!(values(&app), first);
+        assert_eq!(named(&app, "Calm nights").unwrap()["on"], json!(true));
+        let kept = app.share_setups(REPO);
+        let unsaved = kept
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|s| s["kind"] == json!("switch"))
+            .unwrap()
+            .clone();
+        assert_eq!(unsaved["from"], json!("Calm nights"));
+        let unsaved = unsaved["id"].as_str().unwrap().to_owned();
+        let count = kept.as_array().unwrap().len();
+        app.share_restore(REPO, &unsaved).unwrap();
+        assert_eq!(values(&app), second);
+        assert_eq!(app.share_setups(REPO).as_array().unwrap().len(), count);
+        app.share_setup_name(REPO, &unsaved, "Fast").unwrap();
+        assert_eq!(named(&app, "Fast").unwrap()["on"], json!(true));
+        for _ in 0..MAX_SETUPS + 3 {
+            app.share_setup_save(REPO, "").unwrap();
+        }
+        assert!(named(&app, "Fast").is_some() && named(&app, "Calm nights").is_some());
+    }
+
+    #[test]
     fn a_saved_setup_comes_back_after_an_import() {
         let Some(root) = crate::launcher::parallel_install_tests::in_own_process(
             "DVR_TEST_SHARE_SETUP_ROOT",
@@ -1469,8 +1580,8 @@ mod tests {
         assert!(!folder.join("lib-c.asi").exists());
         assert!(state("lib-d").is_some());
 
-        let listed = app.share_setup_save(REPO).unwrap();
-        assert_eq!(listed.as_array().unwrap().len(), 2);
+        let listed = app.share_setup_save(REPO, "").unwrap();
+        assert_eq!(listed.as_array().unwrap().len(), 3);
         assert_eq!(listed[0]["kind"], json!("mine"));
         let mine = listed[0]["id"].as_str().unwrap().to_owned();
         let from_setup = app
@@ -1487,7 +1598,7 @@ mod tests {
             json!("damaged")
         );
         let listed = app.share_setup_delete(REPO, &setup).unwrap();
-        assert_eq!(listed.as_array().unwrap().len(), 1);
+        assert_eq!(listed.as_array().unwrap().len(), 2);
         assert_eq!(listed[0]["id"], json!(mine));
         let file = setups_dir(REPO).join(format!("{mine}.json"));
         let mut tampered: Value =
@@ -1495,7 +1606,7 @@ mod tests {
         tampered["own"] = json!({ "unlock_dlc": "on" });
         tampered["kind"] = json!("hacked");
         std::fs::write(&file, tampered.to_string()).unwrap();
-        assert_eq!(app.share_setups(REPO), json!([]));
+        assert_eq!(app.share_setups(REPO).as_array().unwrap().len(), 1);
         let _ = std::fs::remove_dir_all(crate::dvr_mod_install::store());
     }
 }

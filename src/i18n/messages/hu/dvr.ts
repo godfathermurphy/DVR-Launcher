@@ -161,6 +161,20 @@ export default {
     none: "Ezen a porton nincs bekapcsolt mod.",
     maybe: "Ezt egy mod is okozhatja. Próbáld ki egyszer nélkülük: a játék bezárásakor visszatérnek.",
   },
+  sets: {
+    title: "Beállításkészletek",
+    manage: "Kezelés",
+    saveCurrent: "Jelenlegi mentése",
+    name: "Készlet neve",
+    save: "Mentés",
+    rename: "Átnevezés",
+    now: "Használatban",
+    saved: "{name} elmentve.",
+    on: "Átváltva erre: {name}.",
+    partly: "Átváltva erre: {name}, de néhány modot meg kell nézni: nyisd meg a Kezelést.",
+    beforeSwitch: "Váltás előtt erre: {name}",
+    beforeAnySwitch: "Váltás előtt",
+  },
   problem: {
     during: {
       warm: "A shaderek előmelegítése nem fejeződött be",

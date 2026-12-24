@@ -551,6 +551,13 @@ pub(crate) enum Action {
     },
     ShareSetupSave {
         repo: String,
+        #[serde(default)]
+        name: String,
+    },
+    ShareSetupName {
+        repo: String,
+        id: String,
+        name: String,
     },
     ShareSetupDelete {
         repo: String,
@@ -2309,7 +2316,10 @@ impl App {
                 mods,
             } => self.share_apply(&repo, &code, &picked, &mods)?,
             Action::ShareSetups { repo } => self.share_setups(&repo),
-            Action::ShareSetupSave { repo } => self.share_setup_save(&repo)?,
+            Action::ShareSetupSave { repo, name } => self.share_setup_save(&repo, &name)?,
+            Action::ShareSetupName { repo, id, name } => {
+                self.share_setup_name(&repo, &id, &name)?
+            }
             Action::ShareSetupDelete { repo, id } => self.share_setup_delete(&repo, &id)?,
             Action::PerfCheck { repo } => self.perf_check(&repo)?,
             Action::PerfTest { repo, step } => self.perf_test(&repo, step)?,

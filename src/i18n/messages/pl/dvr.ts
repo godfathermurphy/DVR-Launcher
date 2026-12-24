@@ -161,6 +161,20 @@ export default {
     none: "Ten port nie ma włączonych modów.",
     maybe: "Winny może być mod. Spróbuj raz bez nich: wrócą, gdy zamkniesz grę.",
   },
+  sets: {
+    title: "Zestawy ustawień",
+    manage: "Zarządzaj",
+    saveCurrent: "Zapisz obecne",
+    name: "Nazwa zestawu",
+    save: "Zapisz",
+    rename: "Zmień nazwę",
+    now: "W użyciu",
+    saved: "Zapisano {name}.",
+    on: "Przełączono na {name}.",
+    partly: "Przełączono na {name}, ale niektóre mody wymagają uwagi: otwórz Zarządzaj.",
+    beforeSwitch: "Przed przełączeniem na {name}",
+    beforeAnySwitch: "Przed przełączeniem",
+  },
   problem: {
     during: {
       warm: "Rozgrzewanie shaderów się nie skończyło",

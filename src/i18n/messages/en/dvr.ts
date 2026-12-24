@@ -161,6 +161,20 @@ export default {
     none: "This port has no mods that are turned on.",
     maybe: "Mods can cause this. Try once without them: they come back when you close the game.",
   },
+  sets: {
+    title: "Settings sets",
+    manage: "Manage",
+    saveCurrent: "Save current",
+    name: "Set name",
+    save: "Save",
+    rename: "Rename",
+    now: "In use",
+    saved: "{name} is saved.",
+    on: "Switched to {name}.",
+    partly: "Switched to {name}, but some mods need a look: open Manage.",
+    beforeSwitch: "Before switching to {name}",
+    beforeAnySwitch: "Before switching",
+  },
   problem: {
     during: {
       warm: "The shader warm-up did not finish",

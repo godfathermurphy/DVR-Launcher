@@ -32,7 +32,7 @@ import { ProjectTabs, SHORTCUT_TABS, jumpToTab, tabLabelKey } from "@/features/l
 import { PortSettingsGroups, usePortSettings } from "@/features/library/port-settings"
 import { BestSettingsButton } from "./best-settings"
 import { PerfCard } from "./perf-check"
-import { ShareSettingsButton } from "./share-settings"
+import { QuickSets, ShareSettingsButton } from "./share-settings"
 import { PlayWithFriendsButton } from "./online"
 import { PORT_SWITCHES, offered, portSwitchesValue, switchOn as portSwitchOn } from "./port-options"
 import { Toggle } from "./settings"
@@ -234,6 +234,7 @@ export function Hero({ onScreen, port, top, onOpen }: { onScreen: (s: DvrScreen)
                   {(!!p.launch_profile || !p.standalone) && <ShareSettingsButton p={p} onOpenMods={() => onScreen("mods")} className="min-w-0 px-3 text-center leading-tight" />}
                   {(!!p.launch_profile || !p.standalone) && <PlayWithFriendsButton p={p} className="min-w-0 px-3 text-center leading-tight" />}
                   {p.cache_from?.length ? <CacheCard p={p} className="col-span-2 w-full" /> : p.shaders_ready === false && <WarmButton p={p} />}
+                  {(!!p.launch_profile || !p.standalone) && <QuickSets key={`sets-${p.repo}`} p={p} onOpenMods={() => onScreen("mods")} className="col-span-2" />}
                   {p.launch_profile === "larp" && <PortOptions p={p} />}
                 </>
               ),

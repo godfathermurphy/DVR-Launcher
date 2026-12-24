@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { create } from "zustand"
 import { AnimatePresence, motion } from "motion/react"
-import { ArrowLeft, ArrowRight, Car, Check, ClipboardPaste, Copy, FolderOpen, Gamepad2, History, Layers, Loader2, Monitor, Palette, Puzzle, RotateCcw, Save, Share2, ShieldCheck, SlidersHorizontal, Sparkles, Trash2, TriangleAlert, Undo2 } from "lucide-react"
+import { ArrowLeft, ArrowRight, Car, Check, ClipboardPaste, Copy, FolderOpen, Gamepad2, History, Layers, Loader2, Monitor, Palette, Pencil, Plus, Puzzle, RotateCcw, Save, Share2, ShieldCheck, SlidersHorizontal, Sparkles, Trash2, TriangleAlert, Undo2 } from "lucide-react"
 import { toast } from "sonner"
 import { Dialog } from "@/components/ui/dialog"
+import { Input } from "@/components/ui/input"
 import { Select } from "@/components/ui/select"
 import { useLocale, useT } from "@/i18n"
 import dvrMessages from "@/i18n/messages/en/dvr"
@@ -32,8 +33,10 @@ type Answer<T> = T | Refusal | null | undefined
 
 interface Setup {
   id: string
-  kind: "import" | "mine"
+  kind: "import" | "mine" | "switch"
   from: string
+  name: string
+  on: boolean
   at: number
   settings: number
   mods: number
@@ -296,10 +299,12 @@ function useLineText() {
 function useSetupName() {
   const t = useT()
   const locale = useLocale()
+  const moment = (at: number) => (at > 0 ? new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(at * 1000) : "")
   return (s: Setup) => {
+    if (s.name) return { title: s.name, when: moment(s.at) }
+    if (s.kind === "switch") return { title: s.from ? t("dvr.sets.beforeSwitch", { name: s.from }) : t("dvr.sets.beforeAnySwitch"), when: moment(s.at) }
     const title = s.kind === "mine" ? t("dvr.share.setups.mine") : s.from ? t("dvr.share.setups.before", { port: s.from }) : t("dvr.share.setups.beforeAny")
-    const when = s.at > 0 ? new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(s.at * 1000) : ""
-    return { title, when }
+    return { title, when: moment(s.at) }
   }
 }
 
@@ -335,9 +340,92 @@ export function ShareSettingsButton({ p, onOpenMods, className }: { p: Project; 
   )
 }
 
-function ShareDialog({ p, onClose, onOpenMods }: { p: Project; onClose(): void; onOpenMods?(): void }) {
+function NameForm({ initial = "", busy, onSave, onCancel }: { initial?: string; busy?: boolean; onSave(name: string): void; onCancel?(): void }) {
   const t = useT()
-  const [tab, setTab] = useState<Tab>("mine")
+  const [name, setName] = useState(initial)
+  const ready = name.trim() !== "" && !busy
+  return (
+    <form
+      className="flex min-w-0 flex-1 items-center gap-2"
+      onSubmit={(e) => {
+        e.preventDefault()
+        if (ready) onSave(name.trim())
+      }}
+    >
+      <Input autoFocus dir="auto" maxLength={40} value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === "Escape" && onCancel && (e.stopPropagation(), onCancel())} placeholder={t("dvr.sets.name")} aria-label={t("dvr.sets.name")} className="h-9 min-w-0 flex-1 rounded-xl" />
+      <button type="submit" disabled={!ready} aria-label={t("dvr.sets.save")} title={t("dvr.sets.save")} className="dvr-primary grid size-9 shrink-0 place-items-center rounded-xl disabled:opacity-50">
+        {busy ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />}
+      </button>
+    </form>
+  )
+}
+
+export function QuickSets({ p, onOpenMods, className }: { p: Project; onOpenMods?(): void; className?: string }) {
+  const t = useT()
+  const setups = useSetupList(p.repo)
+  const named = setups.filter((s) => s.name)
+  const [naming, setNaming] = useState(false)
+  const [busy, setBusy] = useState<string | null>(null)
+  const [manage, setManage] = useState(false)
+  const playing = useStore((s) => !!s.snap?.job.running)
+  const wasPlaying = useRef(playing)
+  useEffect(() => {
+    if (wasPlaying.current && !playing) void refreshSetups(p.repo)
+    wasPlaying.current = playing
+  }, [playing, p.repo])
+  const save = async (name: string) => {
+    setBusy("save")
+    const list = await run<Setup[]>({ type: "share_setup_save", repo: p.repo, name }, t("dvr.sets.saved", { name }))
+    if (Array.isArray(list)) {
+      useSetups.setState({ repo: p.repo, list })
+      setNaming(false)
+    }
+    setBusy(null)
+  }
+  const pick = async (s: Setup) => {
+    setBusy(s.id)
+    const answer = await run<Answer<Restored>>({ type: "share_restore", repo: p.repo, id: s.id })
+    setBusy(null)
+    if (isRefusal(answer)) {
+      toast.error(t("dvr.share.setups.gone"))
+      return
+    }
+    if (!answer) return
+    if (answer.failed.length > 0 || answer.offers.length > 0) toast.warning(t("dvr.sets.partly", { name: s.name }))
+    else toast.success(t("dvr.sets.on", { name: s.name }))
+    void refreshPortSettings(p.repo)
+    void refreshSetups(p.repo)
+  }
+  return (
+    <div className={cn("rounded-[14px] border border-white/10 bg-white/[0.04] px-4 py-3", className)}>
+      <div className="flex items-center justify-between gap-3">
+        <span className="flex min-w-0 items-center gap-2.5 text-[14px] font-semibold"><Layers className="size-4 shrink-0 text-fg-3" /><span className="truncate">{t("dvr.sets.title")}</span></span>
+        {setups.length > 0 && <button type="button" onClick={() => setManage(true)} className="shrink-0 text-[12.5px] text-fg-3 transition hover:text-fg">{t("dvr.sets.manage")}</button>}
+      </div>
+      <div className="mt-2.5 flex flex-wrap items-center gap-2">
+        {named.map((s) => (
+          <button key={s.id} type="button" aria-pressed={s.on} disabled={busy !== null || playing || s.on} onClick={() => void pick(s)} className={cn("flex h-9 max-w-full items-center gap-2 rounded-xl px-3.5 text-[13px] font-semibold ring-1 transition", s.on ? "bg-white/[0.09] text-fg ring-[rgb(var(--dvr-accent-rgb)/0.6)]" : "bg-white/[0.05] text-fg-2 ring-white/10 hover:bg-white/[0.11] hover:text-fg disabled:opacity-50")}>
+            {busy === s.id ? <Loader2 className="size-4 shrink-0 animate-spin" /> : s.on ? <Check className="size-4 shrink-0 text-[var(--dvr-accent-text)]" /> : null}
+            <bdi className="truncate">{s.name}</bdi>
+          </button>
+        ))}
+        {naming ? (
+          <NameForm busy={busy === "save"} onSave={(name) => void save(name)} onCancel={() => setNaming(false)} />
+        ) : (
+          <button type="button" disabled={busy !== null} onClick={() => setNaming(true)} className="flex h-9 items-center gap-2 rounded-xl border border-dashed border-white/15 px-3.5 text-[13px] text-fg-3 transition hover:border-white/30 hover:text-fg disabled:opacity-50">
+            <Plus className="size-4" />
+            {t("dvr.sets.saveCurrent")}
+          </button>
+        )}
+      </div>
+      {manage && <ShareDialog p={p} first="setups" onClose={() => { setManage(false); void refreshSetups(p.repo) }} onOpenMods={onOpenMods} />}
+    </div>
+  )
+}
+
+function ShareDialog({ p, first = "mine", onClose, onOpenMods }: { p: Project; first?: Tab; onClose(): void; onOpenMods?(): void }) {
+  const t = useT()
+  const [tab, setTab] = useState<Tab>(first)
   const tabs: { id: Tab; icon: typeof Puzzle }[] = [
     { id: "mine", icon: Share2 },
     { id: "friend", icon: ClipboardPaste },
@@ -905,6 +993,7 @@ function SetupsPanel({ p, onOpenMods }: { p: Project; onOpenMods(): void }) {
   const { list: catalog } = useCatalogList()
   const [busy, setBusy] = useState<string | null>(null)
   const [sure, setSure] = useState<string | null>(null)
+  const [renaming, setRenaming] = useState<string | null>(null)
   const [restored, setRestored] = useState<Restored | null>(null)
   const [backs, setBacks] = useState<Record<string, Outcome>>({})
 
@@ -913,6 +1002,13 @@ function SetupsPanel({ p, onOpenMods }: { p: Project; onOpenMods(): void }) {
     const list = await run<Setup[]>({ type: "share_setup_save", repo: p.repo }, t("dvr.share.setups.savedNow"))
     if (Array.isArray(list)) useSetups.setState({ repo: p.repo, list })
     setBusy(null)
+  }
+  const rename = async (id: string, name: string) => {
+    setBusy(`name-${id}`)
+    const list = await run<Setup[]>({ type: "share_setup_name", repo: p.repo, id, name })
+    if (Array.isArray(list)) useSetups.setState({ repo: p.repo, list })
+    setBusy(null)
+    setRenaming(null)
   }
   const remove = async (id: string) => {
     setSure(null)
@@ -931,6 +1027,7 @@ function SetupsPanel({ p, onOpenMods }: { p: Project; onOpenMods(): void }) {
     if (!answer) return
     setRestored(answer)
     toast.success(t("dvr.share.setups.restored"))
+    void refreshSetups(p.repo)
     void refreshPortSettings(p.repo)
   }
   const back = async (offer: Restored["offers"][number]) => {
@@ -1009,7 +1106,15 @@ function SetupsPanel({ p, onOpenMods }: { p: Project; onOpenMods(): void }) {
               <li key={s.id} className="flex flex-wrap items-center gap-3 rounded-2xl border border-white/[0.07] bg-white/[0.03] px-4 py-3">
                 <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white/[0.06] text-[var(--dvr-accent-text)] ring-1 ring-white/10"><Icon className="size-5" /></span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[13.5px] font-semibold text-fg"><bdi>{label.title}</bdi></span>
+                  {renaming === s.id ? (
+                    <NameForm initial={s.name} busy={busy === `name-${s.id}`} onSave={(name) => void rename(s.id, name)} onCancel={() => setRenaming(null)} />
+                  ) : (
+                    <span className="flex min-w-0 items-center gap-1.5 text-[13.5px] font-semibold text-fg">
+                      <bdi className="truncate">{label.title}</bdi>
+                      <button type="button" aria-label={t("dvr.sets.rename")} title={t("dvr.sets.rename")} onClick={() => setRenaming(s.id)} className="grid size-6 shrink-0 place-items-center rounded-md text-fg-4 transition hover:bg-white/[0.07] hover:text-fg"><Pencil className="size-3.5" /></button>
+                      {s.on && <Badge tone="good"><Check className="size-3" />{t("dvr.sets.now")}</Badge>}
+                    </span>
+                  )}
                   <span className="mt-1 flex flex-wrap items-center gap-1.5 text-[11.5px] text-fg-3">
                     <span>{label.when}</span>
                     <Badge><SlidersHorizontal className="size-3" />{t("dvr.share.settingsCount", { count: s.settings })}</Badge>

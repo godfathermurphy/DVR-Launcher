@@ -161,6 +161,20 @@ export default {
     none: "Bei diesem Port ist kein Mod eingeschaltet.",
     maybe: "Daran kann ein Mod schuld sein. Spiel einmal ohne: Die Mods sind zurück, sobald du das Spiel schließt.",
   },
+  sets: {
+    title: "Einstellungs-Sets",
+    manage: "Verwalten",
+    saveCurrent: "Aktuelle speichern",
+    name: "Name des Sets",
+    save: "Speichern",
+    rename: "Umbenennen",
+    now: "Aktiv",
+    saved: "{name} ist gespeichert.",
+    on: "Zu {name} gewechselt.",
+    partly: "Zu {name} gewechselt, aber einige Mods brauchen einen Blick: öffne „Verwalten“.",
+    beforeSwitch: "Vor dem Wechsel zu {name}",
+    beforeAnySwitch: "Vor dem Wechsel",
+  },
   problem: {
     during: {
       warm: "Das Shader-Aufwärmen wurde nicht fertig",

@@ -161,6 +161,20 @@ export default {
     none: "Aucun mod n'est activé sur ce port.",
     maybe: "Un mod peut en être la cause. Essaie une fois sans : ils reviennent dès que tu fermes le jeu.",
   },
+  sets: {
+    title: "Jeux de réglages",
+    manage: "Gérer",
+    saveCurrent: "Enregistrer l'actuel",
+    name: "Nom du jeu de réglages",
+    save: "Enregistrer",
+    rename: "Renommer",
+    now: "Utilisé",
+    saved: "{name} est enregistré.",
+    on: "Passage à {name} effectué.",
+    partly: "Passage à {name} effectué, mais des mods sont à vérifier : ouvre Gérer.",
+    beforeSwitch: "Avant le passage à {name}",
+    beforeAnySwitch: "Avant le changement",
+  },
   problem: {
     during: {
       warm: "Le préchauffage des shaders n’a pas abouti",
