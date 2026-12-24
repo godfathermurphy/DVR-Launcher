@@ -159,16 +159,14 @@ pub(crate) fn check(invite: &Invite, skipped: &[String], here: &Here) -> Report 
     if adapter.warning == "removes_others" {
         items.push(Item::new(adapter.id, What::RemovesOthers).optional());
     }
-    if !adapter.in_catalog() {
-        if have(adapter.id).is_none() {
-            items.push(Item::new(adapter.id, What::NotInCatalog).blocking());
-        }
-    } else if !adapter.installable_on(family) {
+    if adapter.in_catalog() && !adapter.installable_on(family) {
         items.push(Item::new(adapter.id, What::NoPortSupport).blocking());
+    } else if !adapter.can_be_installed() && have(adapter.id).is_none() {
+        items.push(Item::new(adapter.id, What::NotInCatalog).blocking());
     }
     let theirs = invite.version.as_str();
     match have(adapter.id) {
-        None if adapter.in_catalog() && adapter.installable_on(family) => {
+        None if adapter.can_be_installed() && adapter.installable_on(family) => {
             items.push(
                 Item::new(adapter.id, What::Missing)
                     .versions("", theirs)
@@ -467,5 +465,19 @@ mod tests {
             .items
             .iter()
             .any(|i| i.id == "sixm" && i.what == What::NoPortSupport));
+        victory.family = Some(Family::Vodka);
+        let code = Token::InviteCode {
+            code: "sixm-0a1b-2c3d-4e5f".into(),
+        };
+        let gone = check(&invite("sixm", "p11.199", code), &[], &victory);
+        assert!(gone.blocked);
+        assert!(gone
+            .items
+            .iter()
+            .any(|i| i.id == "sixm" && i.what == What::NotInCatalog));
+        assert!(gone
+            .items
+            .iter()
+            .all(|i| i.id != "sixm" || i.what != What::Missing));
     }
 }

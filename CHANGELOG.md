@@ -36,6 +36,8 @@
 - The launcher's own update no longer has to finish in 30 seconds, so it works on slow connections.
 - A port you just installed no longer disappears from the launcher when you open it without internet.
 - Version names line up again in the update window in Arabic and Persian.
+- An online mod whose page was taken down no longer shows an Install button that does nothing.
+- The legal notice says plainly where ports that left GitHub come from.
 
 This release is for Windows. The last macOS and Linux downloads are in 0.1.25.
 

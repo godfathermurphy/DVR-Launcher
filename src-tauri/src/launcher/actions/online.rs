@@ -168,7 +168,7 @@ impl App {
                             json!({
                                 "id": a.id,
                                 "installed": here.mods.iter().any(|m| m.id == a.id),
-                                "in_catalog": a.in_catalog(),
+                                "in_catalog": a.can_be_installed(),
                             })
                         })
                         .collect();

@@ -316,6 +316,11 @@ impl Adapter {
         crate::dvr_mod_recipes::recipe(self.id).is_some()
     }
 
+    pub(crate) fn can_be_installed(&self) -> bool {
+        crate::dvr_mod_recipes::recipe(self.id)
+            .is_some_and(|r| !crate::dvr_mod_recipes::gone(&r.repo))
+    }
+
     pub(crate) fn installable_on(&self, family: Family) -> bool {
         match crate::dvr_mod_recipes::recipe(self.id) {
             Some(r) => r.plan_for(family).is_some(),
@@ -791,6 +796,8 @@ mod tests {
             assert_eq!(by_code(a.code).unwrap().id, a.id);
         }
         assert!(by_id("sixm").unwrap().in_catalog());
+        assert!(!by_id("sixm").unwrap().can_be_installed());
+        assert!(by_id("keroseneMulti").unwrap().can_be_installed());
         assert!(by_id("keroseneMulti").unwrap().in_catalog());
         let vice = by_id("viceLink").unwrap();
         assert!(vice.in_catalog());
