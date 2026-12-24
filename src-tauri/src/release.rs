@@ -113,6 +113,90 @@ pub(crate) fn release_url(repo: &str, tag: &str) -> String {
     }
 }
 
+type Rows = Vec<serde_json::Value>;
+
+fn has_files(row: &serde_json::Value) -> bool {
+    row["assets"].as_array().is_some_and(|all| !all.is_empty())
+}
+
+fn joined(lists: Vec<Rows>) -> Rows {
+    let at = |row: &serde_json::Value| row["published_at"].as_str().unwrap_or("").to_owned();
+    let mut lists = lists.into_iter();
+    let mut all = lists.next().unwrap_or_default();
+    let mut more = false;
+    for mut row in lists.flatten() {
+        more = true;
+        match all
+            .iter_mut()
+            .find(|old| old["tag_name"] == row["tag_name"])
+        {
+            Some(old) => {
+                let date = at(old).max(at(&row));
+                if !has_files(old) && has_files(&row) {
+                    std::mem::swap(old, &mut row);
+                }
+                old["published_at"] = date.into();
+            }
+            None => all.push(row),
+        }
+    }
+    if more {
+        all.sort_by_key(|row| std::cmp::Reverse(at(row)));
+    }
+    all
+}
+
+fn read_all<E: Send>(
+    homes: &[crate::homes::Home],
+    read: &(impl Fn(&crate::homes::Home) -> Result<Rows, E> + Sync),
+) -> Vec<Result<Rows, E>> {
+    std::thread::scope(|scope| {
+        let waiting: Vec<_> = homes
+            .iter()
+            .map(|home| scope.spawn(move || read(home)))
+            .collect();
+        waiting
+            .into_iter()
+            .filter_map(|answer| answer.join().ok())
+            .collect()
+    })
+}
+
+pub(crate) fn from_every_home<E: Send>(
+    repo: &str,
+    read: impl Fn(&crate::homes::Home) -> Result<Rows, E> + Sync,
+) -> Result<Rows, E> {
+    let mut answers = read_all(&crate::homes::kept(repo), &read);
+    if !answers.iter().flatten().flatten().any(has_files) {
+        answers.extend(read_all(&crate::homes::spares(repo), &read));
+    }
+    let mut lists = Vec::new();
+    let mut failed = None;
+    for answer in answers {
+        match answer {
+            Ok(list) => lists.push(list),
+            Err(error) => failed = failed.or(Some(error)),
+        }
+    }
+    match failed {
+        Some(error) if lists.is_empty() => Err(error),
+        _ => Ok(joined(lists)),
+    }
+}
+
+pub(crate) fn newest_rows(repo: &str, count: usize) -> Result<Rows, Error> {
+    let read = |url: &str| {
+        let body = crate::github::get(url, 4 * 1024 * 1024)?;
+        serde_json::from_slice(&body).map_err(|error| Error::Other(format!("The answer: {error}")))
+    };
+    if home(repo).is_none() {
+        return read(&releases_url(repo, count));
+    }
+    from_every_home(repo, |home| {
+        read(&home.api(&format!("releases?limit={count}")))
+    })
+}
+
 fn from_a_known_host(url: &str) -> bool {
     url.starts_with("https://github.com/") || crate::homes::serves(url)
 }
@@ -183,10 +267,14 @@ pub(crate) struct Listed {
 pub(crate) fn parse_list(body: &[u8]) -> Result<Vec<Listed>, String> {
     let json: serde_json::Value =
         serde_json::from_slice(body).map_err(|error| format!("GitHub's answer: {error}"))?;
-    Ok(json
-        .as_array()
-        .ok_or("GitHub's answer is not a list of releases")?
-        .iter()
+    Ok(listed_of(
+        json.as_array()
+            .ok_or("GitHub's answer is not a list of releases")?,
+    ))
+}
+
+fn listed_of(rows: &[serde_json::Value]) -> Vec<Listed> {
+    rows.iter()
         .filter(|release| release["draft"] != true)
         .filter_map(|release| {
             Some(Listed {
@@ -198,7 +286,7 @@ pub(crate) fn parse_list(body: &[u8]) -> Result<Vec<Listed>, String> {
                     .to_owned(),
             })
         })
-        .collect())
+        .collect()
 }
 
 fn same_numbering(one: &str, other: &str) -> bool {
@@ -327,9 +415,10 @@ pub(crate) fn parse_companion(body: &[u8], tag: &str, pc: &Pc) -> Result<Option<
 }
 
 pub(crate) fn companion(repo: &str, tag: &str, pc: &Pc) -> Option<Release> {
-    let url = releases_url(repo, PER_PAGE);
-    let body = crate::github::get(&url, 4 * 1024 * 1024).ok()?;
-    parse_companion(&body, tag, pc).ok().flatten()
+    let rows = newest_rows(repo, PER_PAGE).ok()?;
+    parse_companion(&serde_json::to_vec(&rows).ok()?, tag, pc)
+        .ok()
+        .flatten()
 }
 
 fn parse_release(json: &serde_json::Value) -> Result<Release, String> {
@@ -429,19 +518,18 @@ pub(crate) fn listed(repo: &str) -> Result<Vec<Listed>, String> {
 }
 
 fn listed_now(repo: &str) -> Result<Vec<Listed>, String> {
+    if home(repo).is_some() {
+        let rows = newest_rows(repo, PER_PAGE)
+            .map_err(|error| api_error(error).replace("GitHub", &host_name(repo)))?;
+        let mut list = listed_of(&rows);
+        list.retain(|listed| !listed.release.assets.is_empty());
+        return Ok(with_the_finished_one(repo, list));
+    }
     let url = releases_url(repo, PER_PAGE);
     match crate::github::get(&url, 4 * 1024 * 1024) {
-        Ok(body) => parse_list(&body).map(|mut list| {
-            if home(repo).is_some() {
-                list.retain(|listed| !listed.release.assets.is_empty());
-            }
-            with_the_finished_one(repo, list)
-        }),
+        Ok(body) => parse_list(&body).map(|list| with_the_finished_one(repo, list)),
         Err(Error::Status(404)) => Ok(Vec::new()),
         Err(Error::Status(451)) => Err(TAKEN_DOWN.into()),
-        Err(error) if home(repo).is_some() => {
-            Err(api_error(error).replace("GitHub", &host_name(repo)))
-        }
         Err(error) => listed_from_web(repo).map_err(|web| {
             if web == TAKEN_DOWN {
                 return web;
@@ -2156,16 +2244,16 @@ mod tests {
     fn vodka_is_read_from_its_own_home_and_others_stay_on_github() {
         assert_eq!(
             home("Skuza-OSS/vodka").as_deref(),
-            Some("https://git.gtahub.st/skuza/vodka")
+            Some("https://git.gtahub.st/github/git.vodka.build--skuza--vodka")
         );
         assert_eq!(home("skuza-oss/vodka-runtimes"), None);
         assert_eq!(
             releases_url("skuza-oss/vodka", 20),
-            "https://git.gtahub.st/api/v1/repos/skuza/vodka/releases?limit=20"
+            "https://git.gtahub.st/api/v1/repos/github/git.vodka.build--skuza--vodka/releases?limit=20"
         );
         assert_eq!(
             release_url("skuza-oss/vodka", "v0.9.2"),
-            "https://git.gtahub.st/api/v1/repos/skuza/vodka/releases/tags/v0.9.2"
+            "https://git.gtahub.st/api/v1/repos/github/git.vodka.build--skuza--vodka/releases/tags/v0.9.2"
         );
         assert_eq!(
             releases_url("recompdev/tequila", 20),
@@ -2187,6 +2275,107 @@ mod tests {
             Some(format!("sha256:{hex}"))
         );
         assert_eq!(digest_in(&sums, "win64.zip"), None);
+    }
+
+    fn row(tag: &str, at: &str, file: Option<&str>) -> serde_json::Value {
+        let assets: Vec<serde_json::Value> = file
+            .map(|from| {
+                serde_json::json!({
+                    "name": "port-win64.zip",
+                    "browser_download_url":
+                        format!("https://git.gtahub.st/{from}/releases/download/{tag}/port-win64.zip"),
+                })
+            })
+            .into_iter()
+            .collect();
+        serde_json::json!({ "tag_name": tag, "published_at": at, "assets": assets })
+    }
+
+    #[test]
+    fn releases_kept_in_two_places_become_one_list() {
+        let list = joined(vec![
+            vec![
+                row("v3", "2026-12-23", Some("a/new")),
+                row("v2", "1970-01-01", None),
+                row("v1", "1970-01-01", Some("a/new")),
+            ],
+            vec![
+                row("v2", "2026-12-21", Some("a/old")),
+                row("v1", "2026-12-09", Some("a/old")),
+                row("v1.5", "2026-12-10", Some("a/old")),
+                row("v3", "2026-12-20", None),
+            ],
+        ]);
+        let shown: Vec<(&str, &str, bool)> = list
+            .iter()
+            .map(|row| {
+                let url = row["assets"][0]["browser_download_url"].as_str().unwrap();
+                (
+                    row["tag_name"].as_str().unwrap(),
+                    row["published_at"].as_str().unwrap(),
+                    url.contains("/a/new/"),
+                )
+            })
+            .collect();
+        assert_eq!(
+            shown,
+            [
+                ("v3", "2026-12-23", true),
+                ("v2", "2026-12-21", false),
+                ("v1.5", "2026-12-10", false),
+                ("v1", "2026-12-09", true),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_port_whose_home_is_gone_is_read_from_its_kept_copy() {
+        let tags = |rows: Rows| -> Vec<String> {
+            rows.iter()
+                .map(|row| row["tag_name"].as_str().unwrap().to_owned())
+                .collect()
+        };
+        let copy = "github/git.larpcity.xyz--larpcity--larp";
+        let from = |home: Option<Rows>| {
+            from_every_home("larpcity/larp", |at| match at.path.as_str() {
+                "larpcity/larp" => home.clone().ok_or(404),
+                path if path == copy => Ok(vec![row("v2", "2026-12-20", Some(copy))]),
+                _ => Err(410),
+            })
+        };
+        assert_eq!(tags(from(None).unwrap()), ["v2"]);
+        assert_eq!(tags(from(Some(Vec::new())).unwrap()), ["v2"]);
+        let whole = vec![row("v3", "2026-12-22", Some("larpcity/larp"))];
+        assert_eq!(tags(from(Some(whole)).unwrap()), ["v3"]);
+        assert_eq!(
+            from_every_home("larpcity/larp", |at| Err::<Rows, u16>(
+                if at.path == "larpcity/larp" { 404 } else { 410 }
+            )),
+            Err(404)
+        );
+    }
+
+    #[test]
+    #[ignore = "reads the network"]
+    fn every_moved_port_has_a_kept_copy_with_a_windows_build() {
+        for repo in [
+            "larpcity/larp",
+            "iceboerg00/larp-amd",
+            "ByBogdy/victory-bogdy",
+        ] {
+            let rows = from_every_home(repo, |home| {
+                if !home.path.starts_with("github/") {
+                    return Err("gone".to_owned());
+                }
+                let body = crate::github::get(&home.api("releases?limit=20"), 4 * 1024 * 1024)
+                    .map_err(|error| format!("{error:?}"))?;
+                serde_json::from_slice(&body).map_err(|error| error.to_string())
+            })
+            .unwrap();
+            let offer = offer(&listed_of(&rows), &WIN11, None);
+            println!("{repo}: {} releases, {offer:?}", rows.len());
+            assert!(offer.tag.is_some(), "{repo}");
+        }
     }
 
     #[test]
@@ -2276,13 +2465,16 @@ mod tests {
         let (asset, kind) = choose(&found.assets, &Pc::this(None)).unwrap();
         let asset = with_digest(&found, asset.clone()).unwrap();
         println!("{} {kind:?} {asset:?}", found.tag);
-        assert!(asset
-            .url
-            .starts_with("https://git.gtahub.st/skuza/vodka/releases/download/"));
-        assert!(asset.digest.is_some());
+        assert!(crate::homes::serves(&asset.url));
+        assert_eq!(found.tag, "v0.9.2");
+        assert_eq!(
+            asset.digest.as_deref(),
+            Some("sha256:8661734d7297ecf32f295c882f81f193d0ed5b208aa2a840608133d46a92fb3c")
+        );
         let to = std::env::temp_dir().join(format!("dvr-home-{}.zip", std::process::id()));
         download(&asset, &to, &|_| {}).unwrap();
-        assert_eq!(std::fs::metadata(&to).unwrap().len(), asset.size);
+        let size = std::fs::metadata(&to).unwrap().len();
+        assert!(size > 1 << 20 && (asset.size == 0 || asset.size == size));
         std::fs::remove_file(&to).unwrap();
     }
 }

@@ -3166,8 +3166,9 @@ fn a_port_that_left_github_is_cloned_from_its_new_home() {
     };
     let mut kept = moved(vec![vodka]);
     assert!(kept[0].listing.nuked.is_none() && !kept[0].off_github());
-    assert_eq!(kept[0].web_url(), "https://git.gtahub.st/skuza/vodka");
-    assert_eq!(kept[0].clone_url(), "https://git.gtahub.st/skuza/vodka");
+    let home = "https://git.gtahub.st/github/git.vodka.build--skuza--vodka";
+    assert_eq!(kept[0].web_url(), home);
+    assert_eq!(kept[0].clone_url(), home);
     assert_eq!(slug(&kept[0].repo), "skuza-oss_vodka");
     mark_taken_down(&mut kept, &["skuza-oss/vodka".to_owned()].into());
     assert!(kept[0].listing.nuked.is_none());

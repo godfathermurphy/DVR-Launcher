@@ -81,6 +81,11 @@ pub(crate) fn asset_cards(releases: &serde_json::Value) -> Vec<String> {
 type Fetched = (u64, Vec<String>, Option<u64>);
 
 fn fetch(repo: &str) -> Result<Fetched, String> {
+    if crate::release::home(repo).is_some() {
+        let rows = crate::release::newest_rows(repo, 30).map_err(|e| format!("{e:?}"))?;
+        let rows = serde_json::Value::Array(rows);
+        return Ok((sum_downloads(&rows), asset_cards(&rows), None));
+    }
     let url = crate::release::releases_url(repo, 30);
     let response = crate::net::agent()
         .get(&url)

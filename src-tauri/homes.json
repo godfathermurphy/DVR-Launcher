@@ -1,4 +1,5 @@
 {
+  "edition": 1,
   "hosts": [
     "git.gtahub.st",
     "git.larpcity.xyz",
@@ -6,7 +7,7 @@
     "codeberg.org"
   ],
   "homes": {
-    "skuza-oss/vodka": "git.gtahub.st/skuza/vodka",
+    "skuza-oss/vodka": "git.gtahub.st/github/git.vodka.build--skuza--vodka",
     "larpcity/larp": "git.larpcity.xyz/larpcity/larp",
     "iceboerg00/larp-amd": "git.gtahub.st/iceboerg00/larp-amd",
     "ByBogdy/victory-bogdy": "git.victorybogdy.com/victory-bogdy/victory-bogdy",
@@ -14,6 +15,10 @@
     "lobomfz/VIctory-xmem": "git.gtahub.st/github/lobomfz--VIctory-xmem",
     "a76374915-coder/smoothlarp": "git.gtahub.st/github/a76374915-coder--smoothlarp"
   },
+  "copies": {
+    "skuza-oss/vodka": ["git.gtahub.st/github/skuza-oss--vodka"]
+  },
+  "archive": "git.gtahub.st/github",
   "renamed": {
     "jadeowaowa/scarlett-layer": "vampiiblood/scarlett-layer",
     "kylepelham/El1xr": "bonemeld/El1xr"

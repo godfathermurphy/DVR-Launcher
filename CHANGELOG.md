@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.1.27
+
+### VODKA's versions and updates are back
+- VODKA's maker stopped the project on December 24 and took its page down, so DVR could no longer show its versions or offer an update. DVR now takes them from the community's kept copies. The last version is 0.9.2.
+- DVR joins two kept copies into one list, so 39 versions of VODKA can be installed, from 0.4.3 to 0.9.2.
+
+### A port whose page goes down keeps working
+- When a port that left GitHub loses its new page too, DVR takes its versions and updates from the kept copy on GTA HUB by itself.
+
+### Fixes
+- Version names line up again in the update window in Arabic and Persian.
+
+This release is for Windows. The last macOS and Linux downloads are in 0.1.25.
+
 ## 0.1.26
 
 ### The Install button is back

@@ -7,8 +7,11 @@ const ONLINE: &str =
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 struct Table {
+    edition: u64,
     hosts: Vec<String>,
     moved: Vec<(String, String)>,
+    copies: Vec<(String, Vec<String>)>,
+    archive: Option<String>,
     renamed: Vec<(String, String)>,
     gone: Vec<String>,
     mirrors: BTreeMap<String, String>,
@@ -58,15 +61,30 @@ fn parse(body: &[u8]) -> Option<Table> {
         .filter(|host| split(&format!("{host}/owner/name")).is_some())
         .map(str::to_ascii_lowercase)
         .collect();
+    let known = |link: &serde_json::Value| -> Option<String> {
+        let home = split(link.as_str()?).filter(|home| hosts.contains(&home.host))?;
+        Some(format!("{}/{}", home.host, home.path))
+    };
     let moved: Vec<(String, String)> = json["homes"]
         .as_object()?
         .iter()
-        .filter_map(|(repo, link)| {
-            let repo = crate::release::github_repo(repo)?;
-            let home = split(link.as_str()?).filter(|home| hosts.contains(&home.host))?;
-            Some((repo, format!("{}/{}", home.host, home.path)))
+        .filter_map(|(repo, link)| Some((crate::release::github_repo(repo)?, known(link)?)))
+        .collect();
+    let copies = json["copies"]
+        .as_object()
+        .into_iter()
+        .flatten()
+        .filter_map(|(repo, links)| {
+            Some((
+                crate::release::github_repo(repo)?,
+                links.as_array()?.iter().filter_map(known).collect(),
+            ))
         })
         .collect();
+    let archive = json["archive"]
+        .as_str()
+        .filter(|archive| known(&serde_json::json!(format!("{archive}/name"))).is_some())
+        .map(str::to_owned);
     let renamed = json["renamed"]
         .as_object()
         .into_iter()
@@ -85,8 +103,11 @@ fn parse(body: &[u8]) -> Option<Table> {
         .filter_map(|repo| crate::release::github_repo(repo.as_str()?))
         .collect();
     (!hosts.is_empty()).then_some(Table {
+        edition: json["edition"].as_u64().unwrap_or(0),
         hosts,
         moved,
+        copies,
+        archive,
         renamed,
         gone,
         mirrors: BTreeMap::new(),
@@ -103,11 +124,17 @@ pub(crate) fn refresh() {
         .ok()
         .or_else(|| crate::github::remembered(ONLINE));
     if let Some(fresh) = body.and_then(|body| parse(&body)) {
-        let mut table = table().write().unwrap();
-        table.hosts = fresh.hosts;
-        table.moved = fresh.moved;
-        table.renamed = fresh.renamed;
-        table.gone = fresh.gone;
+        table().write().unwrap().take(fresh);
+    }
+}
+
+impl Table {
+    fn take(&mut self, fresh: Table) {
+        if fresh.edition < self.edition {
+            return;
+        }
+        let mirrors = std::mem::take(&mut self.mirrors);
+        *self = Table { mirrors, ..fresh };
     }
 }
 
@@ -146,6 +173,50 @@ pub(crate) fn of(repo: &str) -> Option<Home> {
     }
 }
 
+pub(crate) fn kept(repo: &str) -> Vec<Home> {
+    let mut homes: Vec<Home> = of(repo).into_iter().collect();
+    let table = table().read().unwrap();
+    let copies = table
+        .copies
+        .iter()
+        .filter(|(old, _)| old.eq_ignore_ascii_case(repo))
+        .flat_map(|(_, links)| links)
+        .filter_map(|link| split(link));
+    for copy in copies {
+        if !homes.is_empty() && !homes.contains(&copy) {
+            homes.push(copy);
+        }
+    }
+    homes
+}
+
+pub(crate) fn spares(repo: &str) -> Vec<Home> {
+    let kept = kept(repo);
+    let Some(home) = kept.first() else {
+        return Vec::new();
+    };
+    let table = table().read().unwrap();
+    let mut links: Vec<String> = table
+        .mirrors
+        .get(&repo.to_ascii_lowercase())
+        .cloned()
+        .into_iter()
+        .collect();
+    if let Some(archive) = &table.archive {
+        let first = crate::release::github_repo(repo);
+        links.extend(first.map(|repo| format!("{archive}/{}", repo.replace('/', "--"))));
+        let path = home.path.replace('/', "--");
+        links.push(format!("{archive}/{}--{path}", home.host));
+    }
+    let mut out: Vec<Home> = Vec::new();
+    for spare in links.iter().filter_map(|link| split(link)) {
+        if !kept.contains(&spare) && !out.contains(&spare) {
+            out.push(spare);
+        }
+    }
+    out
+}
+
 pub(crate) fn has_moved(repo: &str) -> bool {
     let Some(repo) = crate::release::github_repo(repo) else {
         return false;
@@ -165,6 +236,13 @@ pub(crate) fn first_name(repo: &str) -> Option<String> {
         .iter()
         .find(|(_, home)| home.eq_ignore_ascii_case(link))
         .map(|(old, _)| old)
+        .or_else(|| {
+            table
+                .copies
+                .iter()
+                .find(|(_, copies)| copies.iter().any(|copy| copy.eq_ignore_ascii_case(link)))
+                .map(|(old, _)| old)
+        })
         .or_else(|| {
             table
                 .renamed
@@ -214,6 +292,24 @@ mod tests {
         assert_eq!(
             home.api("releases"),
             "https://git.larpcity.xyz/api/v1/repos/larpcity/larp/releases"
+        );
+        assert_eq!(
+            table
+                .copies
+                .iter()
+                .map(|(_, links)| links.len())
+                .sum::<usize>(),
+            json["copies"]
+                .as_object()
+                .unwrap()
+                .values()
+                .map(|links| links.as_array().unwrap().len())
+                .sum::<usize>()
+        );
+        assert_eq!(table.archive.as_deref(), Some("git.gtahub.st/github"));
+        assert_eq!(
+            first_name("https://git.gtahub.st/github/skuza-oss--vodka").as_deref(),
+            Some("skuza-oss/vodka")
         );
         assert!(has_moved("skuza-oss/vodka") && !has_moved("skuza-oss/vodka-runtimes"));
         assert_eq!(
@@ -270,8 +366,37 @@ mod tests {
         );
         assert_eq!(of("DVR-test-homes/port").unwrap().path, "github/dvr--port");
         assert_eq!(of("dvr-test-homes/far"), None);
-        assert_eq!(of("skuza-oss/vodka").unwrap().path, "skuza/vodka");
+        assert_eq!(
+            of("skuza-oss/vodka").unwrap().path,
+            "github/git.vodka.build--skuza--vodka"
+        );
         assert!(!has_moved("dvr-test-homes/port"));
+    }
+
+    #[test]
+    fn a_port_with_a_home_has_copies_to_fall_back_on() {
+        let paths =
+            |homes: Vec<Home>| -> Vec<String> { homes.into_iter().map(|home| home.path).collect() };
+        assert_eq!(
+            paths(kept("Skuza-OSS/vodka")),
+            [
+                "github/git.vodka.build--skuza--vodka",
+                "github/skuza-oss--vodka"
+            ]
+        );
+        assert_eq!(paths(kept("larpcity/larp")), ["larpcity/larp"]);
+        assert_eq!(
+            paths(spares("larpcity/larp")),
+            [
+                "github/larpcity--larp",
+                "github/git.larpcity.xyz--larpcity--larp"
+            ]
+        );
+        assert_eq!(
+            paths(spares("https://git.victorybogdy.com/one/port")),
+            ["github/git.victorybogdy.com--one--port"]
+        );
+        assert!(kept("recompdev/tequila").is_empty() && spares("recompdev/tequila").is_empty());
     }
 
     #[test]
@@ -289,6 +414,32 @@ mod tests {
     }
 
     #[test]
+    fn an_older_table_never_replaces_a_newer_one() {
+        let table = |edition: &str, home: &str| {
+            parse(
+                format!(
+                    r#"{{{edition}"hosts":["git.a.org"],"homes":{{"o/r":"git.a.org/{home}"}}}}"#
+                )
+                .as_bytes(),
+            )
+            .unwrap()
+        };
+        let mut now = table(r#""edition":2,"#, "o/now");
+        now.mirrors.insert("o/x".into(), "git.a.org/o/x".into());
+        for older in ["", r#""edition":1,"#] {
+            now.take(table(older, "o/old"));
+            assert_eq!(now.moved[0].1, "git.a.org/o/now");
+        }
+        for newer in ["2", "3"] {
+            let home = format!("o/new{newer}");
+            now.take(table(&format!(r#""edition":{newer},"#), &home));
+            assert_eq!(now.moved[0].1, format!("git.a.org/{home}"));
+        }
+        assert_eq!(now.mirrors.len(), 1);
+        assert!(super::parse(BUILT_IN.as_bytes()).unwrap().edition > 0);
+    }
+
+    #[test]
     fn a_broken_table_is_refused() {
         assert_eq!(parse(b"<html>"), None);
         assert_eq!(parse(br#"{"hosts":[],"homes":{}}"#), None);
@@ -297,5 +448,14 @@ mod tests {
         )
         .unwrap();
         assert_eq!(odd.moved, [("o/s".to_owned(), "git.a.org/o/s".to_owned())]);
+        let odd = parse(
+            br#"{"hosts":["git.a.org"],"homes":{},"copies":{"o/r":["git.b.org/o/r","git.a.org/o/r"],"o/s":7},"archive":"git.b.org/all"}"#,
+        )
+        .unwrap();
+        assert_eq!(
+            odd.copies,
+            [("o/r".to_owned(), vec!["git.a.org/o/r".to_owned()])]
+        );
+        assert_eq!(odd.archive, None);
     }
 }

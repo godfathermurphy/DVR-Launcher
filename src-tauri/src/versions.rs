@@ -164,9 +164,14 @@ fn fetch(source: &Source) -> Result<Versions, String> {
 }
 
 fn every_release(repo: &str) -> Result<Vec<serde_json::Value>, String> {
+    if crate::release::home(repo).is_some() {
+        return crate::release::from_every_home(repo, |home| {
+            let url = home.api(&format!("releases?limit={RELEASES}"));
+            pages(|page| api(&format!("{url}&page={page}")), true)
+        });
+    }
     let url = crate::release::releases_url(repo, RELEASES);
-    let away = crate::release::home(repo).is_some();
-    pages(|page| api(&format!("{url}&page={page}")), away)
+    pages(|page| api(&format!("{url}&page={page}")), false)
 }
 
 fn pages(
@@ -551,8 +556,19 @@ pub(crate) fn release_wanted(
     let Some(Wanted::Release(tag)) = pinned(repo) else {
         return crate::release::next(github, pc, built);
     };
-    let url = crate::release::release_url(github, &tag);
-    match crate::github::get(&url, 4 * 1024 * 1024) {
+    let read = |url: &str| crate::github::get(url, 4 * 1024 * 1024);
+    let answer = if crate::release::home(github).is_some() {
+        crate::release::from_every_home(github, |home| {
+            let body = read(&home.api(&format!("releases/tags/{tag}")))?;
+            let row = serde_json::from_slice(&body)
+                .map_err(|error| crate::github::Error::Other(error.to_string()))?;
+            Ok(vec![row])
+        })
+        .map(|rows| rows[0].to_string().into_bytes())
+    } else {
+        read(&crate::release::release_url(github, &tag))
+    };
+    match answer {
         Ok(body) => crate::release::parse(&body).map(Some),
         Err(crate::github::Error::Status(404)) => {
             Err(format!("The release {tag} is no longer published."))
@@ -840,8 +856,8 @@ mod tests {
         };
         let list = get(&source).unwrap().versions;
         println!("{}", list.len());
-        assert!(list.len() >= 28);
-        for tag in ["v0.9.2", "v0.6.0", "v0.4.9"] {
+        assert!(list.len() >= 39);
+        for tag in ["v0.9.2", "v0.9.0", "v0.7.5", "v0.6.0", "v0.4.9", "v0.4.3"] {
             let id = format!("release:{tag}");
             assert!(listed(&source, &id), "{tag}");
             pin("dvr-test/every", Wanted::parse(&id).unwrap());
