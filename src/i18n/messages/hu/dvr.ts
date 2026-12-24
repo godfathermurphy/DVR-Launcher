@@ -187,6 +187,22 @@ export default {
     restored: "A mod beállításai újra a régiek.",
     empty: "üres",
   },
+  achievements: {
+    title: "Eredmények",
+    install: "Telepítés",
+    unlocked: "Feloldva",
+    unlockedOn: "Feloldva: {date}",
+    none: "Itt még nincs semmi.",
+    ready: "A lista játék közben telik meg: a SumoNoir Achievements mod magától a játéktól értesül.",
+    needs: "Ha a(z) {port} porton is követnéd az eredményeket, telepítsd a SumoNoir Achievements modot. A telepítésétől számol.",
+    notHere: "A(z) {port} nem fogadja az eredmény modot, ezért a lista a többi portod adatait mutatja.",
+    filter: {
+      all: "Mind",
+      done: "Feloldott",
+      started: "Folyamatban",
+      left: "Hátravan",
+    },
+  },
   problem: {
     during: {
       warm: "A shaderek előmelegítése nem fejeződött be",
@@ -1813,6 +1829,22 @@ export default {
     tabs: {
       play: "Munkamenet indítása",
       join: "Csatlakozás egy barátodhoz",
+      servers: "Nyilvános szerverek",
+    },
+    servers: {
+      search: "Szerver keresése név szerint",
+      all: "Mind",
+      refresh: "Lista frissítése",
+      needsMod: "{mod}: {count} szerver. Akkor látszanak itt, ha a mod ezen a porton van.",
+      noneAnswered: "Egyik szerverlista sem válaszolt. Ellenőrizd az internetet, majd frissíts.",
+      notAnswered: "{mod} nem válaszolt. A többi látható.",
+      empty: "Nincs ilyen szerver.",
+      more: "Még {count} mutatása",
+      note: "Ezeket a szervereket más játékosok üzemeltetik. A DVR csak a modok nyilvános listáit olvassa, és belépés előtt megmutatja, mi hiányzik.",
+      locked: "Jelszó kell",
+      official: "Hivatalos",
+      pick: "Kiválasztás",
+      kind: { free: "Szabad játék", story: "Történet" },
     },
     wants: {
       story: {

@@ -1179,6 +1179,8 @@ async function act(a: Action): Promise<unknown> {
       return mockPerfStep(a.repo, a.step)
     case "frame_fix":
       return mockFrameFix(a.repo, a.at, a.kind, a.undo)
+    case "achievements":
+      return { sources: 1, reached: [{ id: 1, percent: 100, at: 1765000000 }, { id: 2, percent: 100, at: 1765400000 }, { id: 13, percent: 38, at: null }, { id: 14, percent: 72, at: null }, { id: 45, percent: 100, at: null }] }
     case "dvr_mod_configs":
     case "dvr_mod_config_save":
     case "dvr_mod_config_restore":

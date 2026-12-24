@@ -187,6 +187,22 @@ export default {
     restored: "Die Einstellungen der Mod sind wieder wie vorher.",
     empty: "leer",
   },
+  achievements: {
+    title: "Erfolge",
+    install: "Installieren",
+    unlocked: "Freigeschaltet",
+    unlockedOn: "Freigeschaltet am {date}",
+    none: "Hier ist noch nichts.",
+    ready: "Die Liste füllt sich beim Spielen: Der Mod SumoNoir Achievements erfährt es vom Spiel selbst.",
+    needs: "Um Erfolge auf {port} zu verfolgen, installiere den Mod SumoNoir Achievements. Er zählt ab der Installation.",
+    notHere: "{port} nimmt den Erfolge-Mod nicht an, daher zeigt die Liste, was deine anderen Ports gezählt haben.",
+    filter: {
+      all: "Alle",
+      done: "Freigeschaltet",
+      started: "Begonnen",
+      left: "Offen",
+    },
+  },
   problem: {
     during: {
       warm: "Das Shader-Aufwärmen wurde nicht fertig",
@@ -1813,6 +1829,22 @@ export default {
     tabs: {
       play: "Sitzung starten",
       join: "Bei Freunden beitreten",
+      servers: "Öffentliche Server",
+    },
+    servers: {
+      search: "Server nach Namen suchen",
+      all: "Alle",
+      refresh: "Liste aktualisieren",
+      needsMod: "{mod}: {count} Server. Sie erscheinen hier, sobald der Mod auf diesem Port ist.",
+      noneAnswered: "Keine Serverliste hat geantwortet. Prüfe das Internet und aktualisiere dann.",
+      notAnswered: "{mod} hat nicht geantwortet. Der Rest wird angezeigt.",
+      empty: "Kein passender Server.",
+      more: "{count} weitere zeigen",
+      note: "Diese Server werden von anderen Spielern betrieben. DVR liest nur die öffentlichen Listen der Mods und zeigt vor dem Beitritt, was fehlt.",
+      locked: "Braucht ein Passwort",
+      official: "Offiziell",
+      pick: "Wählen",
+      kind: { free: "Freies Spiel", story: "Story" },
     },
     wants: {
       story: {

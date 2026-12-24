@@ -11,10 +11,11 @@ import { cn } from "@/lib/utils"
 import { startPlay } from "@/features/library/primary-action"
 import { canPlay, defaultPicked, errorKey, fixable, pickFor, WANTS } from "./online-logic"
 import { HostCars } from "./host-cars"
+import { ServerList } from "./server-list"
 
 const WANT_ICONS: Record<OnlineWant, typeof Users> = { story: BookOpen, servers: Globe, lobby: Zap }
 const NAME_KEY = "dvr.online.name"
-type Tab = "play" | "join"
+type Tab = "play" | "join" | "servers"
 
 function useOnline(repo: string) {
   const [view, setView] = useState<OnlineView | null>(null)
@@ -125,18 +126,18 @@ function OnlineDialog({ p, onClose }: { p: Project; onClose(): void }) {
         <SessionPanel p={p} view={view} s={session} onChange={refresh} onStart={onClose} />
       ) : (
         <>
-          <div role="tablist" aria-label={t("dvr.online.title")} className="mb-5 grid grid-cols-2 gap-1 rounded-2xl bg-white/[0.05] p-1">
-            {(["play", "join"] as Tab[]).map((id) => (
+          <div role="tablist" aria-label={t("dvr.online.title")} className="mb-5 grid grid-cols-3 gap-1 rounded-2xl bg-white/[0.05] p-1">
+            {(["play", "join", "servers"] as Tab[]).map((id) => (
               <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={cn("relative flex h-10 items-center justify-center gap-2 rounded-xl text-[13px] transition", tab === id ? "font-semibold text-fg" : "text-fg-3 hover:text-fg")}>
                 {tab === id && <motion.span layoutId="online-tab" transition={{ type: "spring", stiffness: 520, damping: 40 }} className="absolute inset-0 rounded-xl bg-white/[0.09]" />}
-                {id === "play" ? <Server className="relative size-4" /> : <LogIn className="relative size-4" />}
+                {id === "play" ? <Server className="relative size-4" /> : id === "join" ? <LogIn className="relative size-4" /> : <Globe className="relative size-4" />}
                 <span className="relative">{t(`dvr.online.tabs.${id}`)}</span>
               </button>
             ))}
           </div>
           <AnimatePresence mode="wait">
             <motion.div key={tab} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.16 }}>
-              {tab === "play" ? <PlayPanel p={p} view={view} onChange={refresh} /> : <JoinPanel p={p} initial={pasted} onChange={refresh} />}
+              {tab === "play" ? <PlayPanel p={p} view={view} onChange={refresh} /> : tab === "join" ? <JoinPanel p={p} initial={pasted} onChange={refresh} /> : <ServerList view={view} onPick={(text) => { setPasted(text); setTab("join") }} />}
             </motion.div>
           </AnimatePresence>
           {view.listed_only.length > 0 && (

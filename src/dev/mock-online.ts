@@ -1,4 +1,4 @@
-import type { Action, OnlineAdapter, OnlineBadge, OnlineReady, OnlineSession, OnlineView } from "@/lib/types"
+import type { Action, OnlineAdapter, OnlineBadge, OnlineReady, OnlineSession, OnlineView, PublicServers } from "@/lib/types"
 import { HOST_CARS } from "./mock-cars"
 
 const ADAPTERS: OnlineAdapter[] = [
@@ -23,6 +23,14 @@ const LISTED = [
 const INVITE = "DVRJ1.AQEBA3AxMQdwMTEuMTk5AhRzaXhtMGExYjJjM2Q0ZTVm.mockck"
 
 const online: { session: OnlineSession | null; installed: string[]; fixed: boolean } = { session: null, installed: ["sixm", "vise"], fixed: false }
+
+export function mockServers(): PublicServers {
+  const name = ["Night City RP | 24/7 | Jobs", "Freeroam Stable #1", "Vice Story Nights", "Coffee & Cars", "Beach Racers EU"]
+  return {
+    failed: [],
+    servers: Array.from({ length: 60 }, (_, i) => ({ adapter: i % 3 ? "sixm" : "viMp", name: `${name[i % 5]}${i > 4 ? ` ${i}` : ""}`, players: Math.max(0, 48 - i), max: 64, kind: i % 5 === 2 ? "story" as const : i % 5 === 1 ? "free" as const : "any" as const, locked: i % 9 === 3, official: i === 0, version: i % 3 ? "p11" : "0.3.8", text: `${INVITE}${i}` })),
+  }
+}
 
 function adapter(id: string) {
   return ADAPTERS.find((a) => a.id === id) ?? ADAPTERS[0]

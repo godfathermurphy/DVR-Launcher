@@ -3,6 +3,7 @@ pub(crate) mod host;
 pub(crate) mod invite;
 pub(crate) mod pairs;
 pub(crate) mod ready;
+pub(crate) mod servers;
 pub(crate) mod session;
 pub(crate) mod switch;
 

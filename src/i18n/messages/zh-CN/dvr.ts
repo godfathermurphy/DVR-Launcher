@@ -187,6 +187,22 @@ export default {
     restored: "模组设置已恢复原样。",
     empty: "空",
   },
+  achievements: {
+    title: "成就",
+    install: "安装",
+    unlocked: "已解锁",
+    unlockedOn: "解锁于 {date}",
+    none: "这里还没有内容。",
+    ready: "列表会随着游玩逐渐填满：SumoNoir Achievements 模组直接从游戏获知。",
+    needs: "要在 {port} 上跟踪成就，请安装 SumoNoir Achievements 模组。它从安装之时开始计数。",
+    notHere: "{port} 不支持成就模组，因此列表显示你其他移植版的记录。",
+    filter: {
+      all: "全部",
+      done: "已解锁",
+      started: "进行中",
+      left: "未完成",
+    },
+  },
   problem: {
     during: {
       warm: "着色器预热没有完成",
@@ -1813,6 +1829,22 @@ export default {
     tabs: {
       play: "开始会话",
       join: "加入朋友",
+      servers: "公共服务器",
+    },
+    servers: {
+      search: "按名称查找服务器",
+      all: "全部",
+      refresh: "刷新列表",
+      needsMod: "{mod}：{count} 个服务器。模组装到此移植版后会显示在这里。",
+      noneAnswered: "没有服务器列表响应。请检查网络后刷新。",
+      notAnswered: "{mod} 没有响应。其余已显示。",
+      empty: "没有匹配的服务器。",
+      more: "再显示 {count} 个",
+      note: "这些服务器由其他玩家运营。DVR 只读取模组自己的公共列表，并在加入前显示所需内容。",
+      locked: "需要密码",
+      official: "官方",
+      pick: "选择",
+      kind: { free: "自由漫游", story: "剧情" },
     },
     wants: {
       story: {

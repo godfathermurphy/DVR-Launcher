@@ -187,6 +187,22 @@ export default {
     restored: "The mod's settings are back as they were.",
     empty: "empty",
   },
+  achievements: {
+    title: "Achievements",
+    install: "Install",
+    unlocked: "Unlocked",
+    unlockedOn: "Unlocked on {date}",
+    none: "Nothing here yet.",
+    ready: "The list fills up while you play: the SumoNoir Achievements mod hears it from the game itself.",
+    needs: "To follow achievements on {port}, install the SumoNoir Achievements mod. It counts from the moment it is installed.",
+    notHere: "{port} does not take the achievements mod, so the list shows what your other ports have counted.",
+    filter: {
+      all: "All",
+      done: "Unlocked",
+      started: "In progress",
+      left: "Not yet",
+    },
+  },
   problem: {
     during: {
       warm: "The shader warm-up did not finish",
@@ -1492,6 +1508,22 @@ export default {
     tabs: {
       play: "Start a session",
       join: "Join a friend",
+      servers: "Public servers",
+    },
+    servers: {
+      search: "Find a server by name",
+      all: "All",
+      refresh: "Refresh the list",
+      needsMod: "{mod}: {count} servers. They show here once the mod is on this port.",
+      noneAnswered: "No server list answered. Check the internet, then refresh.",
+      notAnswered: "{mod} did not answer. The rest is shown.",
+      empty: "No server matches.",
+      more: "Show {count} more",
+      note: "These servers are run by other players. DVR only reads the mods' own public lists, and shows you what is needed before joining.",
+      locked: "Needs a password",
+      official: "Official",
+      pick: "Choose",
+      kind: { free: "Free roam", story: "Story" },
     },
     wants: {
       story: {

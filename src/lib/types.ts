@@ -208,6 +208,23 @@ export interface OnlineView {
   }
 }
 
+export interface PublicServer {
+  adapter: string
+  name: string
+  players: number
+  max: number
+  kind: "free" | "story" | "any"
+  locked: boolean
+  official: boolean
+  version: string
+  text: string
+}
+
+export interface PublicServers {
+  servers: PublicServer[]
+  failed: string[]
+}
+
 export interface OnlineItem {
   id: string
   what: OnlineWhat
@@ -1650,6 +1667,7 @@ export type Action =
   | { type: "share_preview"; repo: string; code: string }
   | { type: "share_apply"; repo: string; code: string; picked: string[]; mods?: string[] }
   | { type: "share_undo"; repo: string }
+  | { type: "achievements" }
   | { type: "share_setups"; repo: string }
   | { type: "dvr_mod_configs"; repo: string }
   | { type: "dvr_mod_config_save"; repo: string; path: string; changes: { id: string; from: string; to: string }[] }
@@ -1784,6 +1802,11 @@ export interface UpdateNotes {
   partial: boolean
   category: "maintenance" | "other"
   commits: { sha: string; title: string; parent_count: number }[]
+}
+
+export interface Achievements {
+  sources: number
+  reached: { id: number; percent: number; at: number | null }[]
 }
 
 export interface ModConfigEntry {

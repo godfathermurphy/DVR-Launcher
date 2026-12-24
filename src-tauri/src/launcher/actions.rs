@@ -787,6 +787,7 @@ pub(crate) enum Action {
         path: String,
         at: Option<u64>,
     },
+    Achievements,
     SaveSlots {
         repo: String,
     },
@@ -2838,6 +2839,23 @@ impl App {
                 let p = self.project(&repo)?;
                 refuse_while_job(self.job_running().0)?;
                 save_import::transfer_import(&p.repo, Path::new(&path), at)?
+            }
+            Action::Achievements => {
+                let mut files: Vec<PathBuf> = self
+                    .all_projects()
+                    .iter()
+                    .filter(|p| project_installed(&p.repo) || self.found_program_of(p).is_some())
+                    .map(|p| crate::achievements::file_in(&project_data(&p.repo)))
+                    .collect();
+                if let Some(local) = std::env::var_os("LOCALAPPDATA") {
+                    let own = PathBuf::from(local).join("larp");
+                    files.push(crate::achievements::file_in(&own));
+                    files.push(crate::achievements::file_in(&own.join("data")));
+                }
+                files.sort();
+                files.dedup();
+                let (sources, reached) = crate::achievements::read(&files);
+                json!({ "sources": sources, "reached": reached })
             }
             Action::SaveSlots { repo } => {
                 let p = self.project(&repo)?;

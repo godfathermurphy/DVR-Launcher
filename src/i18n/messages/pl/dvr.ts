@@ -187,6 +187,22 @@ export default {
     restored: "Ustawienia moda są znów takie jak wcześniej.",
     empty: "puste",
   },
+  achievements: {
+    title: "Osiągnięcia",
+    install: "Zainstaluj",
+    unlocked: "Odblokowane",
+    unlockedOn: "Odblokowano {date}",
+    none: "Tu jeszcze nic nie ma.",
+    ready: "Lista zapełnia się podczas gry: mod SumoNoir Achievements dowiaduje się tego od samej gry.",
+    needs: "Aby śledzić osiągnięcia na {port}, zainstaluj mod SumoNoir Achievements. Liczy od chwili instalacji.",
+    notHere: "{port} nie obsługuje moda osiągnięć, więc lista pokazuje to, co policzyły inne porty.",
+    filter: {
+      all: "Wszystkie",
+      done: "Odblokowane",
+      started: "W trakcie",
+      left: "Pozostałe",
+    },
+  },
   problem: {
     during: {
       warm: "Rozgrzewanie shaderów się nie skończyło",
@@ -1813,6 +1829,22 @@ export default {
     tabs: {
       play: "Zacznij sesję",
       join: "Dołącz do znajomego",
+      servers: "Serwery publiczne",
+    },
+    servers: {
+      search: "Szukaj serwera po nazwie",
+      all: "Wszystkie",
+      refresh: "Odśwież listę",
+      needsMod: "{mod}: {count} serwerów. Pokażą się tutaj, gdy mod będzie na tym porcie.",
+      noneAnswered: "Żadna lista serwerów nie odpowiedziała. Sprawdź internet i odśwież.",
+      notAnswered: "{mod} nie odpowiada. Pokazano resztę.",
+      empty: "Brak pasującego serwera.",
+      more: "Pokaż jeszcze {count}",
+      note: "Te serwery prowadzą inni gracze. DVR tylko czyta publiczne listy modów i pokazuje, czego brakuje przed dołączeniem.",
+      locked: "Wymaga hasła",
+      official: "Oficjalny",
+      pick: "Wybierz",
+      kind: { free: "Swobodna gra", story: "Fabuła" },
     },
     wants: {
       story: {

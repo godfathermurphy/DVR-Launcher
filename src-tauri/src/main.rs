@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 #[macro_use]
 mod i18n;
+mod achievements;
 mod activity_api;
 mod addons;
 mod agent_runner;
@@ -438,6 +439,13 @@ async fn project_versions(
 }
 
 #[tauri::command]
+async fn public_servers() -> Result<online::servers::List, String> {
+    tauri::async_runtime::spawn_blocking(online::servers::list)
+        .await
+        .map_err(|_| "unavailable".to_string())
+}
+
+#[tauri::command]
 async fn ingame_bar_info() -> Option<ingame_bar::Info> {
     ingame_bar::info()
 }
@@ -708,6 +716,7 @@ fn main() {
             agent_events,
             project_update_notes,
             project_versions,
+            public_servers,
             dvr_mod_releases,
             dvr_mods_catalog,
             dvr_launcher_releases,

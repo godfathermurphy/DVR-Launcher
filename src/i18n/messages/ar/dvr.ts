@@ -187,6 +187,22 @@ export default {
     restored: "رجعت إعدادات المود مثل أول.",
     empty: "فاضي",
   },
+  achievements: {
+    title: "الإنجازات",
+    install: "ركّب",
+    unlocked: "مفتوح",
+    unlockedOn: "انفتح في {date}",
+    none: "ما فيه شي هنا للحين.",
+    ready: "القائمة تتعبّى وأنت تلعب: مود SumoNoir Achievements ياخذها من اللعبة نفسها.",
+    needs: "عشان تتابع الإنجازات على {port} ركّب مود SumoNoir Achievements. يبدأ يحسب من وقت تركيبه.",
+    notHere: "{port} ما يقبل مود الإنجازات، فالقائمة تعرض اللي حسبته بورتاتك الثانية.",
+    filter: {
+      all: "الكل",
+      done: "المفتوحة",
+      started: "ماشي فيها",
+      left: "باقي",
+    },
+  },
   problem: {
     during: {
       warm: "التسخين ما كمل",
@@ -1492,6 +1508,22 @@ export default {
     tabs: {
       play: "ابدأ جلسة",
       join: "ادخل عند خويك",
+      servers: "سيرفرات عامة",
+    },
+    servers: {
+      search: "دوّر سيرفر بالاسم",
+      all: "الكل",
+      refresh: "حدّث القائمة",
+      needsMod: "{mod}: {count} سيرفر. تطلع هنا إذا صار المود على هالبورت.",
+      noneAnswered: "ما ردّت ولا قائمة سيرفرات. تأكد من النت ثم حدّث.",
+      notAnswered: "{mod} ما ردّ. الباقي معروض.",
+      empty: "ما فيه سيرفر بهالاسم.",
+      more: "اعرض {count} زيادة",
+      note: "هالسيرفرات يشغّلها لاعبين ثانين. DVR يقرأ القوائم العامة حقت المودات بس، ويوريك وش ينقصك قبل الدخول.",
+      locked: "يحتاج كلمة سر",
+      official: "رسمي",
+      pick: "اختر",
+      kind: { free: "تجوال حر", story: "قصة" },
     },
     wants: {
       story: {

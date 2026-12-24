@@ -187,6 +187,22 @@ export default {
     restored: "Os ajustes do mod voltaram ao que eram.",
     empty: "vazio",
   },
+  achievements: {
+    title: "Conquistas",
+    install: "Instalar",
+    unlocked: "Desbloqueada",
+    unlockedOn: "Desbloqueada em {date}",
+    none: "Ainda não há nada aqui.",
+    ready: "A lista se enche enquanto você joga: o mod SumoNoir Achievements fica sabendo pelo próprio jogo.",
+    needs: "Para acompanhar as conquistas no {port}, instale o mod SumoNoir Achievements. Ele conta a partir da instalação.",
+    notHere: "{port} não aceita o mod de conquistas, então a lista mostra o que seus outros ports contaram.",
+    filter: {
+      all: "Todas",
+      done: "Desbloqueadas",
+      started: "Em andamento",
+      left: "Faltam",
+    },
+  },
   problem: {
     during: {
       warm: "O aquecimento de shaders não terminou",
@@ -1813,6 +1829,22 @@ export default {
     tabs: {
       play: "Começar uma sessão",
       join: "Entrar com um amigo",
+      servers: "Servidores públicos",
+    },
+    servers: {
+      search: "Buscar um servidor pelo nome",
+      all: "Todos",
+      refresh: "Atualizar a lista",
+      needsMod: "{mod}: {count} servidores. Aparecem aqui quando o mod estiver neste port.",
+      noneAnswered: "Nenhuma lista de servidores respondeu. Verifique a internet e atualize.",
+      notAnswered: "{mod} não respondeu. O resto está sendo mostrado.",
+      empty: "Nenhum servidor corresponde.",
+      more: "Mostrar mais {count}",
+      note: "Estes servidores são mantidos por outros jogadores. O DVR só lê as listas públicas dos mods e mostra o que falta antes de entrar.",
+      locked: "Precisa de senha",
+      official: "Oficial",
+      pick: "Escolher",
+      kind: { free: "Exploração livre", story: "História" },
     },
     wants: {
       story: {

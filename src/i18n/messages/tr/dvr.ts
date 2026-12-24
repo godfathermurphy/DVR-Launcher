@@ -187,6 +187,22 @@ export default {
     restored: "Modun ayarları eski haline döndü.",
     empty: "boş",
   },
+  achievements: {
+    title: "Başarımlar",
+    install: "Kur",
+    unlocked: "Açıldı",
+    unlockedOn: "{date} tarihinde açıldı",
+    none: "Burada henüz bir şey yok.",
+    ready: "Liste oynadıkça dolar: SumoNoir Achievements modu bunu oyunun kendisinden öğrenir.",
+    needs: "{port} üzerinde başarımları izlemek için SumoNoir Achievements modunu kur. Kurulduğu andan itibaren sayar.",
+    notHere: "{port} başarım modunu kabul etmiyor, bu yüzden liste diğer portlarının saydıklarını gösterir.",
+    filter: {
+      all: "Tümü",
+      done: "Açılanlar",
+      started: "Sürenler",
+      left: "Kalanlar",
+    },
+  },
   problem: {
     during: {
       warm: "Gölgelendirici ısıtma bitmedi",
@@ -1813,6 +1829,22 @@ export default {
     tabs: {
       play: "Oturum başlat",
       join: "Arkadaşına katıl",
+      servers: "Herkese açık sunucular",
+    },
+    servers: {
+      search: "Sunucuyu adıyla ara",
+      all: "Tümü",
+      refresh: "Listeyi yenile",
+      needsMod: "{mod}: {count} sunucu. Mod bu portta olunca burada görünürler.",
+      noneAnswered: "Hiçbir sunucu listesi yanıt vermedi. İnterneti kontrol edip yenile.",
+      notAnswered: "{mod} yanıt vermedi. Kalanlar gösteriliyor.",
+      empty: "Eşleşen sunucu yok.",
+      more: "{count} tane daha göster",
+      note: "Bu sunucuları başka oyuncular işletiyor. DVR yalnızca modların herkese açık listelerini okur ve katılmadan önce neyin gerektiğini gösterir.",
+      locked: "Parola gerekiyor",
+      official: "Resmî",
+      pick: "Seç",
+      kind: { free: "Serbest dolaşım", story: "Hikâye" },
     },
     wants: {
       story: {

@@ -9,6 +9,7 @@ import { inTauri, pickFolder } from "@/lib/api"
 import { allProjects, run, useStore } from "@/lib/store"
 import type { SaveBackup, SaveSlot, SaveSource } from "@/lib/types"
 import { cn } from "@/lib/utils"
+import { AchievementsCard } from "./achievements"
 import { Card } from "./parts"
 import { backUpStory, StoriesCard } from "./stories"
 
@@ -278,6 +279,7 @@ export function DvrProgress() {
             <Backups repo={target.repo} />
             <Library repo={target.repo} />
             <StoriesCard repo={target.repo} />
+            <AchievementsCard p={target} />
           </div>
         </>
       )}

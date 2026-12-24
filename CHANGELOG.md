@@ -9,7 +9,31 @@
 ### A port whose page goes down keeps working
 - When a port that left GitHub loses its new page too, DVR takes its versions and updates from the kept copy on GTA HUB by itself.
 
+### Settings sets
+- Save a port's settings under a name, such as one for quality and one for speed, and switch between them with one press from the port's page.
+- What you changed and did not save is kept in its own copy before the switch, so nothing is lost.
+
+### Versions side by side
+- The last four versions of a port you installed stay on the PC, up to 2 GB. Going back to one takes one press and no download, even offline.
+
+### Play once without mods
+- After a crash, the game can be started once without its code mods. They come back by themselves when it closes.
+
+### A mod's own settings
+- The settings files of installed mods can be changed in the launcher. Only the value you change is touched, and the file as it was the first time is one press away.
+
+### Achievements
+- The Progress page shows the game's 54 achievements in your language, how far each one is and when it was unlocked. SumoNoir's Achievements mod counts them, and installs from the same place.
+
+### Public servers
+- Play with friends has a list of public servers, read from the online mods' own lists, with a search. DVR shows what is missing before you join.
+
+### New port
+- Vodka Continued, a community continuation of VODKA. Its maker tested it on one NVIDIA card only.
+
 ### Fixes
+- A download that is cut carries on from where it stopped.
+- The launcher's own update no longer has to finish in 30 seconds, so it works on slow connections.
 - Version names line up again in the update window in Arabic and Persian.
 
 This release is for Windows. The last macOS and Linux downloads are in 0.1.25.

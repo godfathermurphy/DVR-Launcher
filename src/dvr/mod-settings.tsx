@@ -71,7 +71,7 @@ function FileEditor({ file, repo }: { file: ModConfigFile; repo: string }) {
       <div className="max-h-[420px] space-y-4 overflow-y-auto pe-2">
         {sections.map(([section, entries]) => (
           <div key={section}>
-            {section && <h4 className="mb-1 text-[12px] font-semibold text-fg-3" dir="auto">{section}</h4>}
+            {section && <h4 className="mb-1 text-[12px] font-semibold text-fg-3 rtl:text-right" dir="auto">{section}</h4>}
             <ul className="divide-y divide-white/[0.05]">
               {entries.map((e) => (
                 <li key={e.id} className="flex min-h-[48px] items-center justify-between gap-4 py-2">
