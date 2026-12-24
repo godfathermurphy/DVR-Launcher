@@ -13,7 +13,7 @@ pub(crate) fn adapter_for(exe: &Path) -> Option<Adapter> {
     }
     let name = exe.file_name()?.to_string_lossy().to_ascii_lowercase();
     let tequila = match name.as_str() {
-        "vodka.exe" => false,
+        "vodka.exe" | "vodka-continued.exe" => false,
         "tequila.exe" => true,
         _ => return None,
     };

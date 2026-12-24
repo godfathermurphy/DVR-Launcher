@@ -13,6 +13,10 @@ export default {
   commit: "提交 {commit}",
   prerelease: "预发布",
   showAll: "显示全部 {count} 个",
+  keeps: "安装过的版本会保留在这台电脑上（最近四个），切换时无需下载。",
+  here: "在这台电脑上，{size}",
+  switch: "切换到此版本",
+  forget: "删除此副本",
   retry: "重试",
   error: {
     rateLimit: "GitHub 正在限制来自此网络的请求。请几分钟后再试。",

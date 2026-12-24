@@ -1,7 +1,8 @@
 import { Fragment, useEffect, useState } from "react"
+import { HardDrive, Trash2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Dialog } from "@/components/ui/dialog"
-import { intlLocale, useT } from "@/i18n"
+import { formatBytes, intlLocale, useT } from "@/i18n"
 import { inTauri } from "@/lib/api"
 import { shortCommit } from "@/lib/format"
 import { run, useStore } from "@/lib/store"
@@ -56,7 +57,7 @@ export function VersionsList({ project: p }: { project: Project }) {
     setError(null)
     load(p.repo).then((l) => { if (active) setList(l) }).catch((e: unknown) => { if (active) setError(String(e)) })
     return () => { active = false }
-  }, [asked, attempt, screenshot, p.repo, p.branch])
+  }, [asked, attempt, screenshot, p.repo, p.branch, p.release?.tag])
   if (!hasVersions(p) || screenshot) return null
 
   const date = (iso: string | null) => {
@@ -64,13 +65,21 @@ export function VersionsList({ project: p }: { project: Project }) {
     return when && !Number.isNaN(when.getTime()) ? new Intl.DateTimeFormat(intlLocale(), { dateStyle: "medium" }).format(when) : null
   }
   const name = (v: Version) => v.tag ?? shortCommit(v.commit) ?? v.id
-  const rows = list ? (all ? list.versions : list.versions.slice(0, PREVIEW)) : []
+  const here = list ? list.versions.filter((v) => v.here !== undefined) : []
+  const others = list ? list.versions.filter((v) => v.here === undefined) : []
+  const ordered = [...here, ...others]
+  const rows = all ? ordered : ordered.slice(0, Math.max(PREVIEW, here.length))
+  const install = (v: Version) => run({ type: "install_version", repo: p.repo, version: v.id })
+  const forget = async (v: Version) => {
+    await run({ type: "forget_version", repo: p.repo, version: v.id })
+    setAttempt((n) => n + 1)
+  }
 
   return (
     <section className="space-y-3 pt-4">
       <div>
         <h3 className="font-semibold">{t("versions.title")}</h3>
-        <p className="mt-1 text-secondary text-fg-3">{list?.kind === "releases" ? t("versions.introRelease") : t("versions.intro")}</p>
+        <p className="mt-1 text-secondary text-fg-3">{list?.kind === "releases" ? `${t("versions.introRelease")} ${t("versions.keeps")}` : t("versions.intro")}</p>
       </div>
       {!asked ? (
         <Button onClick={() => setAsked(true)}>{t("versions.show")}</Button>
@@ -96,17 +105,23 @@ export function VersionsList({ project: p }: { project: Project }) {
                     <p className="truncate text-body text-fg rtl:text-right" dir="auto" title={v.title || undefined}>{title}</p>
                     {details.length > 0 && <p className="mt-0.5 truncate text-caption text-fg-3">{details.map((text, i) => <Fragment key={text}>{i > 0 && " · "}<bdi className="tabular-nums">{text}</bdi></Fragment>)}</p>}
                   </div>
+                  {v.here !== undefined && (
+                    <span className="flex shrink-0 items-center gap-1.5 text-caption text-fg-3"><HardDrive className="size-3.5" />{t("versions.here", { size: formatBytes(v.here) })}</span>
+                  )}
+                  {v.here !== undefined && !installed && (
+                    <button type="button" disabled={busy} aria-label={t("versions.forget")} title={t("versions.forget")} onClick={() => void forget(v)} className="grid size-8 shrink-0 place-items-center rounded-md text-fg-3 transition hover:bg-fill-2 hover:text-fg disabled:opacity-50"><Trash2 className="size-4" /></button>
+                  )}
                   {installed ? (
                     <span className="shrink-0 px-3 text-secondary text-fg-3">{t("versions.installed")}</span>
                   ) : (
                     <Button
-                      variant="ghost"
+                      variant={v.here !== undefined ? "secondary" : "ghost"}
                       size="sm"
                       disabled={busy || p.checking}
                       className="shrink-0"
-                      onClick={() => setPicked(v)}
+                      onClick={() => (v.here !== undefined ? void install(v) : setPicked(v))}
                     >
-                      {t("versions.install")}
+                      {t(v.here !== undefined ? "versions.switch" : "versions.install")}
                     </Button>
                   )}
                 </li>
@@ -125,7 +140,7 @@ export function VersionsList({ project: p }: { project: Project }) {
         description={list?.kind === "releases" ? t("versions.confirm.replaced") : t("versions.confirm.kept")}
         footer={
           <>
-            <Button variant="primary" disabled={busy} onClick={() => { const v = picked; setPicked(null); if (v) void run({ type: "install_version", repo: p.repo, version: v.id }) }}>{t("versions.confirm.action")}</Button>
+            <Button variant="primary" disabled={busy} onClick={() => { const v = picked; setPicked(null); if (v) void install(v) }}>{t("versions.confirm.action")}</Button>
             <Button variant="ghost" onClick={() => setPicked(null)}>{t("common.cancel")}</Button>
           </>
         }

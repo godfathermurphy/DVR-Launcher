@@ -25,13 +25,22 @@ impl App {
         })
     }
 
+    pub(crate) fn kept_versions(&self, repo: &str) -> Vec<crate::kept_versions::Kept> {
+        crate::kept_versions::list(&kept_dir(repo))
+    }
+
+    pub(super) fn version_is_here(&self, repo: &str, id: &str) -> bool {
+        id.strip_prefix("release:")
+            .is_some_and(|tag| self.kept_versions(repo).iter().any(|kept| kept.tag == tag))
+    }
+
     pub(super) fn install_version(&mut self, repo: &str, id: &str) -> Result<(), String> {
         let p = self.project(repo)?;
         let source = self
             .versions_source(repo)
             .ok_or(msg_str!("This project has no versions to choose from."))?;
         let wanted = versions::Wanted::parse(id)
-            .filter(|_| versions::listed(&source, id))
+            .filter(|_| versions::listed(&source, id) || self.version_is_here(repo, id))
             .ok_or(msg_str!(
                 "That version is not in this project's list. Open the list again and pick it there."
             ))?;

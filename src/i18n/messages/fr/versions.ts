@@ -13,6 +13,10 @@ export default {
   commit: "Commit {commit}",
   prerelease: "Préversion",
   showAll: "Tout afficher ({count})",
+  keeps: "Les versions installées restent sur ce PC (les quatre dernières) : tu passes de l'une à l'autre sans rien télécharger.",
+  here: "Sur ce PC, {size}",
+  switch: "Passer à celle-ci",
+  forget: "Supprimer cette copie",
   retry: "Réessayer",
   error: {
     rateLimit: "GitHub limite les requêtes de ce réseau. Réessayez dans quelques minutes.",

@@ -846,6 +846,7 @@ fn americas_runners(config: &serde_json::Value, home: &AmericasHome, scan: &mut 
 const PROGRAMS: &[&str] = &[
     "larp.exe",
     "vodka.exe",
+    "vodka-continued.exe",
     "tequila.exe",
     "victory.exe",
     "foxhound.exe",
@@ -896,6 +897,7 @@ const SKIP: &[&str] = &[
 const FRONT_ENDS: &[&str] = &[
     "americaslauncher.exe",
     "vodka-launcher.exe",
+    "vodka-continued-launcher.exe",
     "tequila-launcher.exe",
 ];
 
@@ -1212,6 +1214,7 @@ pub(crate) fn tidy_kit_roots(roots: &mut Vec<PathBuf>, big: &[PathBuf]) {
 const OWN_FRONT_ENDS: &[(&str, &str)] = &[
     ("whiskey.exe", "thelucyyferr/whiskey"),
     ("tequila-launcher.exe", "recompdev/tequila"),
+    ("vodka-continued-launcher.exe", "ClemEsBot1/vodka-continued"),
 ];
 
 const SHARED_FRONT_ENDS: &[(&str, &str)] = &[("vodka-launcher.exe", "skuza-oss/vodka")];

@@ -10,6 +10,10 @@ export default {
   commit: "Commit {commit}",
   prerelease: "Pre-release",
   showAll: "Show all {count}",
+  keeps: "Releases stay on this PC after you install them (the last four), so you can switch between them with no download.",
+  here: "On this PC, {size}",
+  switch: "Switch to it",
+  forget: "Delete this copy",
   retry: "Try again",
   error: {
     rateLimit: "GitHub is limiting requests from this network. Try again in a few minutes.",

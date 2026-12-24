@@ -175,6 +175,18 @@ export default {
     beforeSwitch: "Antes de cambiar a {name}",
     beforeAnySwitch: "Antes de cambiar",
   },
+  modSettings: {
+    title: "Ajustes de los mods",
+    hint: "Cambia aquí los ajustes de cada mod. Se aplican la próxima vez que inicies el juego.",
+    running: "El juego está abierto: algunos mods reescriben su archivo al cerrarlo, así que cambia los ajustes después de salir.",
+    count: "{count} ajustes",
+    edited: "Editado",
+    save: "Guardar",
+    saved: "Ajustes guardados.",
+    restore: "Dejar como estaba",
+    restored: "Los ajustes del mod vuelven a estar como antes.",
+    empty: "vacío",
+  },
   problem: {
     during: {
       warm: "El calentamiento de shaders no terminó",

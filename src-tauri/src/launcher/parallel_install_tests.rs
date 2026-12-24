@@ -8,7 +8,7 @@ const FIXTURE_ROOT: &str = "VILAUNCHER_TEST_PARALLEL_INSTALL_ROOT";
 const TEST_NAME: &str =
     "launcher::parallel_install_tests::two_installs_and_an_update_build_one_at_a_time";
 
-pub(super) fn in_own_process(variable: &str, test: &str) -> Option<PathBuf> {
+pub(crate) fn in_own_process(variable: &str, test: &str) -> Option<PathBuf> {
     if let Some(root) = std::env::var_os(variable) {
         return Some(PathBuf::from(root));
     }

@@ -175,6 +175,18 @@ export default {
     beforeSwitch: "Before switching to {name}",
     beforeAnySwitch: "Before switching",
   },
+  modSettings: {
+    title: "Mod settings",
+    hint: "Change a mod's own settings here. They apply the next time the game starts.",
+    running: "The game is running: some mods write their file again when it closes, so change settings after you quit.",
+    count: "{count} settings",
+    edited: "Edited",
+    save: "Save",
+    saved: "Settings saved.",
+    restore: "Back to how it was",
+    restored: "The mod's settings are back as they were.",
+    empty: "empty",
+  },
   problem: {
     during: {
       warm: "The shader warm-up did not finish",

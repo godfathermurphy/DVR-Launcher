@@ -1552,6 +1552,7 @@ export type Action =
   | { type: "set_shader_heap"; repo: string }
   | { type: "rollback"; repo: string }
   | { type: "install_version"; repo: string; version: string }
+  | { type: "forget_version"; repo: string; version: string }
   | { type: "set_update_warning"; show: boolean }
   | { type: "copy_story"; repo: string }
   | { type: "change_without_copy"; repo: string; change: string }
@@ -1650,6 +1651,9 @@ export type Action =
   | { type: "share_apply"; repo: string; code: string; picked: string[]; mods?: string[] }
   | { type: "share_undo"; repo: string }
   | { type: "share_setups"; repo: string }
+  | { type: "dvr_mod_configs"; repo: string }
+  | { type: "dvr_mod_config_save"; repo: string; path: string; changes: { id: string; from: string; to: string }[] }
+  | { type: "dvr_mod_config_restore"; repo: string; path: string }
   | { type: "share_setup_save"; repo: string; name?: string }
   | { type: "share_setup_name"; repo: string; id: string; name: string }
   | { type: "share_setup_delete"; repo: string; id: string }
@@ -1782,6 +1786,24 @@ export interface UpdateNotes {
   commits: { sha: string; title: string; parent_count: number }[]
 }
 
+export interface ModConfigEntry {
+  id: string
+  section: string
+  key: string
+  value: string
+  kind: "flag" | "number" | "text"
+  about: string
+}
+
+export interface ModConfigFile {
+  path: string
+  name: string
+  file: string
+  mod: string | null
+  entries: ModConfigEntry[]
+  changed: boolean
+}
+
 export interface ProjectVersions {
   kind: "commits" | "releases"
   versions: {
@@ -1791,6 +1813,7 @@ export interface ProjectVersions {
     title: string
     date: string | null
     prerelease: boolean
+    here?: number
   }[]
 }
 

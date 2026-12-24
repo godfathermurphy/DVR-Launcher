@@ -73,7 +73,7 @@ fn sha256_hex(path: &Path) -> Option<String> {
     Some(hex(digest(&SHA256, &bytes).as_ref()))
 }
 
-fn sha256(bytes: &[u8]) -> String {
+pub(crate) fn sha256(bytes: &[u8]) -> String {
     hex(digest(&SHA256, bytes).as_ref())
 }
 

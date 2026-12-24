@@ -550,5 +550,7 @@
   "{asset_name} holds {program}, not the port, so the version already installed was kept.": "A(z) {asset_name} fájlban {program} van, nem a port, ezért a már telepített verzió megmaradt.",
   "Another program is using this port's files, so they could not be replaced. Close any window open on its folder, wait for the antivirus to finish, then update again.": "Egy másik program használja a port fájljait, ezért nem lehetett lecserélni őket. Zárj be minden ablakot, amelyben a mappája nyitva van, várd meg, amíg a víruskereső végez, majd frissíts újra.",
   "Files of this port are missing: {shown}. An antivirus often removes them after the install: look in Windows Security, Protection history. Then install the port again.": "A port fájljai hiányoznak: {shown}. A telepítés után gyakran víruskereső törli őket: nézd meg a Windows biztonságban a Védelmi előzményeket. Utána telepítsd újra a portot.",
-  "The mods could not be turned off for this session, so the game was not started: {error}": "A modokat nem sikerült kikapcsolni erre a menetre, ezért a játék nem indult el: {error}"
+  "The mods could not be turned off for this session, so the game was not started: {error}": "A modokat nem sikerült kikapcsolni erre a menetre, ezért a játék nem indult el: {error}",
+  "{key} does not take that value.": "A(z) {key} nem fogadja el ezt az értéket.",
+  "The mod changed this file in the meantime. Open its settings again.": "A mod közben megváltoztatta ezt a fájlt. Nyisd meg újra a beállításait."
 }

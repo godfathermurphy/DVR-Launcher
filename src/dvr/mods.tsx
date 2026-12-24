@@ -19,6 +19,7 @@ import type { CatalogMod } from "./catalog-types"
 import { ModPage } from "./mod-page"
 import { cleanName, drawsInMenu, latinFits, linkHost, MAX_NAME, nameFits, webLink } from "./car-names"
 import { TranslationCard } from "./translation-card"
+import { ModSettings } from "./mod-settings"
 
 type Tab = "installed" | "arabic" | "menus" | "graphics" | "story" | "cars" | "tools" | "online" | "manager" | "library"
 type DescKey = "enmaArabic" | "tetn5" | "muarrab" | "kerosene" | "menyoo" | "worldsmith" | "achievements" | "larpTrainer" | "hdrLarp" | "controllerIcons" | "protagonistSwap" | "modmee" | "viceEmotes" | "openInteriors" | "vise" | "mfgUnlocker" | "sixm" | "coop4" | "viceLink" | "keroseneMulti" | "viceGarage" | "persistentCars" | "vehicleCare" | "vehicleUnlock" | "realGarages" | "viStance" | "drivingOverhaul" | "villainFps" | "gta6Wheel" | "wheelBridge" | "safeExit" | "leonidaMap" | "czft" | "vehiclePack"
@@ -2021,6 +2022,7 @@ function Installed() {
       <MenuKeys />
       <p className="mb-4 max-w-[760px] text-[13px] leading-relaxed text-fg-3">{t("dvr.modsHub.installed.lead")}</p>
       <OwnPanel />
+      <ModSettings repo={repo} nameOf={(id) => modName(t, id, id)} />
       <OwnList />
       {hub.length > 0 && (
         <div className="mb-3 grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-3">

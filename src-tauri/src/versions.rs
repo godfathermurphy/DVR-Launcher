@@ -35,6 +35,8 @@ pub(crate) struct Version {
     pub title: String,
     pub date: Option<String>,
     pub prerelease: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub here: Option<u64>,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -103,6 +105,43 @@ pub(crate) fn get(source: &Source) -> Result<Versions, String> {
         }
     }
     cache.insert(key, (Instant::now(), list.clone()));
+    Ok(list)
+}
+
+pub(crate) fn with_kept(
+    got: Result<Versions, String>,
+    source: &Source,
+    kept: Vec<crate::kept_versions::Kept>,
+) -> Result<Versions, String> {
+    if source.releases.is_none() || kept.is_empty() {
+        return got;
+    }
+    let mut list = match got {
+        Ok(list) if list.kind != "releases" => return Ok(list),
+        Ok(list) => list,
+        Err(_) => Versions {
+            kind: "releases",
+            versions: Vec::new(),
+        },
+    };
+    for old in kept {
+        let known = list
+            .versions
+            .iter_mut()
+            .find(|v| v.tag.as_deref() == Some(old.tag.as_str()));
+        match known {
+            Some(version) => version.here = Some(old.bytes),
+            None => list.versions.push(Version {
+                id: format!("release:{}", old.tag),
+                commit: None,
+                title: String::new(),
+                tag: Some(old.tag),
+                date: None,
+                prerelease: false,
+                here: Some(old.bytes),
+            }),
+        }
+    }
     Ok(list)
 }
 
@@ -248,6 +287,7 @@ fn releases_from_web(repo: &str, pc: &crate::release::Pc) -> Result<Vec<Version>
         .zip(fits)
         .filter(|(_, fit)| *fit == Ok(true))
         .map(|((tag, entry), _)| Version {
+            here: None,
             id: format!("release:{tag}"),
             commit: None,
             title: if entry.title == tag {
@@ -268,6 +308,7 @@ fn commits_of_feed(feed: &str) -> Vec<Version> {
         .filter_map(|entry| {
             let sha = entry.id.rsplit('/').next()?.to_ascii_lowercase();
             is_sha(&sha).then(|| Version {
+                here: None,
                 id: format!("commit:{sha}"),
                 commit: Some(sha),
                 tag: None,
@@ -320,6 +361,7 @@ fn with_tags(mut out: Vec<Version>, tags: &[(String, String)]) -> Vec<Version> {
             continue;
         }
         out.push(Version {
+            here: None,
             id: format!("tag:{name}"),
             commit: Some(sha.clone()),
             tag: Some(name.clone()),
@@ -355,6 +397,7 @@ fn parse_ls_remote(text: &str, branch: Option<&str>) -> Vec<Version> {
     let (head, tags) = refs_of_ls_remote(text, branch);
     let mut out: Vec<Version> = head
         .map(|sha| Version {
+            here: None,
             id: format!("commit:{sha}"),
             tag: tags.iter().find(|(_, c)| *c == sha).map(|(t, _)| t.clone()),
             commit: Some(sha),
@@ -372,6 +415,7 @@ fn parse_ls_remote(text: &str, branch: Option<&str>) -> Vec<Version> {
             continue;
         }
         out.push(Version {
+            here: None,
             id: format!("tag:{tag}"),
             commit: Some(sha),
             tag: Some(tag),
@@ -467,6 +511,7 @@ fn parse_commits(commits: &[u8], tags: &[u8]) -> Result<Vec<Version>, String> {
                 .or_else(|| c["commit"]["author"]["date"].as_str())
                 .map(str::to_owned);
             Some(Version {
+                here: None,
                 id: format!("commit:{sha}"),
                 tag: None,
                 commit: Some(sha),
@@ -491,6 +536,7 @@ fn parse_releases(list: &[serde_json::Value], pc: &crate::release::Pc) -> Vec<Ve
             }
             let name = r["name"].as_str().unwrap_or("").trim();
             Some(Version {
+                here: None,
                 id: format!("release:{}", release.tag),
                 commit: None,
                 title: if name == release.tag {
@@ -517,6 +563,13 @@ pub(crate) fn pin(repo: &str, wanted: Wanted) {
 
 pub(crate) fn unpin(repo: &str) {
     pins().lock().unwrap().remove(repo);
+}
+
+pub(crate) fn release_pinned(repo: &str) -> Option<String> {
+    match pinned(repo)? {
+        Wanted::Release(tag) => Some(tag),
+        _ => None,
+    }
 }
 
 pub(crate) fn commit_or_tag_pinned(repo: &str) -> bool {
@@ -594,6 +647,38 @@ mod tests {
 
     fn sha(c: char) -> String {
         c.to_string().repeat(40)
+    }
+
+    #[test]
+    fn versions_kept_on_this_pc_show_even_without_the_net() {
+        let source = Source {
+            github: Some("o/port".into()),
+            branch: None,
+            clone_url: "https://github.com/o/port".into(),
+            releases: Some(crate::release::Pc::this(None)),
+        };
+        let kept = |tag: &str| crate::kept_versions::Kept {
+            tag: tag.into(),
+            asset: "port.zip".into(),
+            url: String::new(),
+            kind: crate::release::Kind::Zip,
+            sha256: "a".repeat(64),
+            bytes: 7,
+            at: 1,
+        };
+        let offline = with_kept(Err("error".into()), &source, vec![kept("v2"), kept("v1")]);
+        let offline = offline.unwrap();
+        assert_eq!(offline.versions.len(), 2);
+        assert_eq!(offline.versions[0].id, "release:v2");
+        assert_eq!(offline.versions[0].here, Some(7));
+        let online = with_kept(Ok(offline), &source, vec![kept("v2")]).unwrap();
+        assert_eq!(online.versions.len(), 2);
+        assert!(with_kept(Err("error".into()), &source, Vec::new()).is_err());
+        let git = Source {
+            releases: None,
+            ..source
+        };
+        assert!(with_kept(Err("error".into()), &git, vec![kept("v2")]).is_err());
     }
 
     #[test]

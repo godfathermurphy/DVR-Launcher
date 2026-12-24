@@ -52,6 +52,7 @@ mod homes;
 mod housekeeping;
 mod ingame_bar;
 mod job_log;
+mod kept_versions;
 mod known_problems;
 mod larp_package;
 mod larp_schema;
@@ -62,6 +63,7 @@ mod leaderboard;
 mod live_stats;
 mod log_keep;
 mod menu_keys;
+mod mod_config;
 mod mod_details;
 mod mods;
 mod net;
@@ -421,10 +423,18 @@ async fn project_versions(
     repo: String,
     state: tauri::State<'_, Shared>,
 ) -> Result<versions::Versions, String> {
-    let source = state.app().versions_source(&repo).ok_or("unavailable")?;
-    tauri::async_runtime::spawn_blocking(move || versions::get(&source))
-        .await
-        .map_err(|_| "unavailable".to_string())?
+    let (source, kept) = {
+        let app = state.app();
+        (
+            app.versions_source(&repo).ok_or("unavailable")?,
+            app.kept_versions(&repo),
+        )
+    };
+    tauri::async_runtime::spawn_blocking(move || {
+        versions::with_kept(versions::get(&source), &source, kept)
+    })
+    .await
+    .map_err(|_| "unavailable".to_string())?
 }
 
 #[tauri::command]

@@ -175,6 +175,18 @@ export default {
     beforeSwitch: "{name} setine geçmeden önce",
     beforeAnySwitch: "Geçişten önce",
   },
+  modSettings: {
+    title: "Mod ayarları",
+    hint: "Modların kendi ayarlarını buradan değiştir. Oyunun bir sonraki açılışında geçerli olur.",
+    running: "Oyun açık: bazı modlar kapanırken dosyasını yeniden yazar, bu yüzden ayarları oyundan çıktıktan sonra değiştir.",
+    count: "{count} ayar",
+    edited: "Değiştirildi",
+    save: "Kaydet",
+    saved: "Ayarlar kaydedildi.",
+    restore: "Eski haline getir",
+    restored: "Modun ayarları eski haline döndü.",
+    empty: "boş",
+  },
   problem: {
     during: {
       warm: "Gölgelendirici ısıtma bitmedi",

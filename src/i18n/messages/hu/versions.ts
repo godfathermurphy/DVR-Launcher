@@ -13,6 +13,10 @@ export default {
   commit: "Commit {commit}",
   prerelease: "Előzetes kiadás",
   showAll: "Mind a(z) {count} megjelenítése",
+  keeps: "A telepített verziók ezen a gépen maradnak (az utolsó négy), így letöltés nélkül válthatsz köztük.",
+  here: "Ezen a gépen, {size}",
+  switch: "Váltás erre",
+  forget: "A másolat törlése",
   retry: "Újra",
   error: {
     rateLimit: "A GitHub korlátozza a kéréseket erről a hálózatról. Próbáld újra néhány perc múlva.",

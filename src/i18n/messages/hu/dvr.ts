@@ -175,6 +175,18 @@ export default {
     beforeSwitch: "Váltás előtt erre: {name}",
     beforeAnySwitch: "Váltás előtt",
   },
+  modSettings: {
+    title: "Modok beállításai",
+    hint: "Itt módosíthatod a modok saját beállításait. A játék következő indításakor lépnek életbe.",
+    running: "A játék fut: néhány mod kilépéskor újraírja a fájlját, ezért kilépés után módosíts.",
+    count: "{count} beállítás",
+    edited: "Módosítva",
+    save: "Mentés",
+    saved: "Beállítások elmentve.",
+    restore: "Vissza az eredetire",
+    restored: "A mod beállításai újra a régiek.",
+    empty: "üres",
+  },
   problem: {
     during: {
       warm: "A shaderek előmelegítése nem fejeződött be",

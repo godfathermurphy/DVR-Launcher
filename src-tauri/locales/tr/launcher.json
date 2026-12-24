@@ -550,5 +550,7 @@
   "{asset_name} holds {program}, not the port, so the version already installed was kept.": "{asset_name} içinde port değil {program} var, bu yüzden kurulu sürüm korundu.",
   "Another program is using this port's files, so they could not be replaced. Close any window open on its folder, wait for the antivirus to finish, then update again.": "Başka bir program bu portun dosyalarını kullanıyor, bu yüzden değiştirilemediler. Klasöründe açık olan pencereleri kapat, antivirüsün bitirmesini bekle, sonra yeniden güncelle.",
   "Files of this port are missing: {shown}. An antivirus often removes them after the install: look in Windows Security, Protection history. Then install the port again.": "Bu portun dosyaları eksik: {shown}. Antivirüs bunları kurulumdan sonra sık sık siler: Windows Güvenliği'nde Koruma geçmişine bak. Sonra portu yeniden kur.",
-  "The mods could not be turned off for this session, so the game was not started: {error}": "Modlar bu oturum için kapatılamadı, bu yüzden oyun başlatılmadı: {error}"
+  "The mods could not be turned off for this session, so the game was not started: {error}": "Modlar bu oturum için kapatılamadı, bu yüzden oyun başlatılmadı: {error}",
+  "{key} does not take that value.": "{key} bu değeri kabul etmiyor.",
+  "The mod changed this file in the meantime. Open its settings again.": "Mod bu arada dosyayı değiştirdi. Ayarlarını yeniden aç."
 }

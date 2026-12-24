@@ -175,6 +175,18 @@ export default {
     beforeSwitch: "Vor dem Wechsel zu {name}",
     beforeAnySwitch: "Vor dem Wechsel",
   },
+  modSettings: {
+    title: "Mod-Einstellungen",
+    hint: "Ändere hier die eigenen Einstellungen einer Mod. Sie gelten ab dem nächsten Spielstart.",
+    running: "Das Spiel läuft: Manche Mods schreiben ihre Datei beim Beenden neu, ändere die Einstellungen also nach dem Beenden.",
+    count: "{count} Einstellungen",
+    edited: "Geändert",
+    save: "Speichern",
+    saved: "Einstellungen gespeichert.",
+    restore: "Wie vorher",
+    restored: "Die Einstellungen der Mod sind wieder wie vorher.",
+    empty: "leer",
+  },
   problem: {
     during: {
       warm: "Das Shader-Aufwärmen wurde nicht fertig",

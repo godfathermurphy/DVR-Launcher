@@ -175,6 +175,18 @@ export default {
     beforeSwitch: "切换到 {name} 之前",
     beforeAnySwitch: "切换之前",
   },
+  modSettings: {
+    title: "模组设置",
+    hint: "在这里更改各个模组自己的设置，下次启动游戏时生效。",
+    running: "游戏正在运行：有些模组会在退出时重写自己的文件，请退出游戏后再更改。",
+    count: "{count} 项设置",
+    edited: "已修改",
+    save: "保存",
+    saved: "设置已保存。",
+    restore: "恢复原样",
+    restored: "模组设置已恢复原样。",
+    empty: "空",
+  },
   problem: {
     during: {
       warm: "着色器预热没有完成",

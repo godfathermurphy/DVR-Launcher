@@ -127,6 +127,10 @@ pub(crate) enum Action {
         repo: String,
         version: String,
     },
+    ForgetVersion {
+        repo: String,
+        version: String,
+    },
     SetUpdateWarning {
         show: bool,
     },
@@ -262,6 +266,18 @@ pub(crate) enum Action {
     },
     DvrOwnCancel {
         repo: String,
+    },
+    DvrModConfigs {
+        repo: String,
+    },
+    DvrModConfigSave {
+        repo: String,
+        path: String,
+        changes: Vec<crate::mod_config::Change>,
+    },
+    DvrModConfigRestore {
+        repo: String,
+        path: String,
     },
     DvrOwnRun {
         repo: String,
@@ -990,7 +1006,8 @@ impl App {
                 | Action::DevRun { .. }
                 | Action::HarnessRun { .. }
         );
-        if starts_job {
+        let here = matches!(&action, Action::InstallVersion { repo, version } if self.version_is_here(repo, version));
+        if starts_job && !here {
             if let Some(why) = self.saved.offline_block() {
                 return Err(why);
             }
@@ -1262,6 +1279,15 @@ impl App {
             }
             Action::InstallVersion { repo, version } => {
                 self.install_version(&repo, &version)?;
+                Value::Null
+            }
+            Action::ForgetVersion { repo, version } => {
+                if self.job_running().0 {
+                    return Err(msg_str!("Wait until the current job finishes.").into());
+                }
+                if let Some(tag) = version.strip_prefix("release:") {
+                    crate::kept_versions::remove(&kept_dir(&self.project(&repo)?.repo), tag);
+                }
                 Value::Null
             }
             Action::SetUpdateWarning { show } => {
@@ -1574,6 +1600,28 @@ impl App {
                 }
                 ctx.request_repaint();
                 Value::Null
+            }
+            Action::DvrModConfigs { repo } => json!(self
+                .dvr_port(&repo)?
+                .map(|port| crate::mod_config::list(&port))
+                .unwrap_or_default()),
+            Action::DvrModConfigSave {
+                repo,
+                path,
+                changes,
+            } => {
+                let port = self
+                    .dvr_port(&repo)?
+                    .ok_or_else(|| "This port does not load mods.".to_string())?;
+                crate::mod_config::save(&port, Path::new(&path), &changes)?;
+                json!(crate::mod_config::list(&port))
+            }
+            Action::DvrModConfigRestore { repo, path } => {
+                let port = self
+                    .dvr_port(&repo)?
+                    .ok_or_else(|| "This port does not load mods.".to_string())?;
+                crate::mod_config::restore(&port, Path::new(&path))?;
+                json!(crate::mod_config::list(&port))
             }
             Action::DvrOwnRun { repo, id, step } => {
                 let port = self.dvr_port(&repo)?.ok_or_else(|| {
@@ -2043,6 +2091,7 @@ impl App {
             Action::ClearPrevious { repo } => {
                 let p = self.project(&repo)?;
                 self.clear_folder(&p, "previous")?;
+                self.clear_folder(&p, "kept")?;
                 Value::Null
             }
             Action::Stop => {

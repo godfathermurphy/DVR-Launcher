@@ -13,6 +13,10 @@ export default {
   commit: "Commit {commit}",
   prerelease: "Ön sürüm",
   showAll: "{count} sürümün tümünü göster",
+  keeps: "Kurduğun sürümler bu bilgisayarda kalır (son dört), böylece indirmeden aralarında geçiş yaparsın.",
+  here: "Bu bilgisayarda, {size}",
+  switch: "Buna geç",
+  forget: "Bu kopyayı sil",
   retry: "Tekrar dene",
   error: {
     rateLimit: "GitHub bu ağdan gelen istekleri sınırlıyor. Birkaç dakika sonra tekrar deneyin.",

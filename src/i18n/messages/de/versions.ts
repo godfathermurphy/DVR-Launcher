@@ -13,6 +13,10 @@ export default {
   commit: "Commit {commit}",
   prerelease: "Vorabversion",
   showAll: "Alle {count} anzeigen",
+  keeps: "Installierte Versionen bleiben auf diesem PC (die letzten vier), so wechselst du ohne Download zwischen ihnen.",
+  here: "Auf diesem PC, {size}",
+  switch: "Dahin wechseln",
+  forget: "Diese Kopie löschen",
   retry: "Erneut versuchen",
   error: {
     rateLimit: "GitHub begrenzt Anfragen aus diesem Netzwerk. Versuche es in ein paar Minuten erneut.",

@@ -1,5 +1,5 @@
 {
-  "edition": 1,
+  "edition": 2,
   "hosts": [
     "git.gtahub.st",
     "git.larpcity.xyz",
@@ -8,6 +8,7 @@
   ],
   "homes": {
     "skuza-oss/vodka": "git.gtahub.st/github/git.vodka.build--skuza--vodka",
+    "ClemEsBot1/vodka-continued": "git.gtahub.st/ClemEsBot1/vodka-continued",
     "larpcity/larp": "git.larpcity.xyz/larpcity/larp",
     "iceboerg00/larp-amd": "git.gtahub.st/iceboerg00/larp-amd",
     "ByBogdy/victory-bogdy": "git.victorybogdy.com/victory-bogdy/victory-bogdy",

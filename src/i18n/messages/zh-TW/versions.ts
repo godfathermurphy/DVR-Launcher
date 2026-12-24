@@ -13,6 +13,10 @@ export default {
   commit: "提交 {commit}",
   prerelease: "預先發行",
   showAll: "顯示全部 {count} 個",
+  keeps: "安裝過的版本會保留在這台電腦上（最近四個），切換時不必下載。",
+  here: "在這台電腦上，{size}",
+  switch: "切換到此版本",
+  forget: "刪除此副本",
   retry: "重試",
   error: {
     rateLimit: "GitHub 正在限制來自此網路的要求。請幾分鐘後再試。",

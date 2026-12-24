@@ -550,5 +550,7 @@
   "{asset_name} holds {program}, not the port, so the version already installed was kept.": "{asset_name} enthält {program} und nicht den Port, deshalb blieb die installierte Version erhalten.",
   "Another program is using this port's files, so they could not be replaced. Close any window open on its folder, wait for the antivirus to finish, then update again.": "Ein anderes Programm benutzt die Dateien dieses Ports, deshalb konnten sie nicht ersetzt werden. Schließe jedes Fenster, das seinen Ordner zeigt, warte, bis der Virenscanner fertig ist, und aktualisiere dann erneut.",
   "Files of this port are missing: {shown}. An antivirus often removes them after the install: look in Windows Security, Protection history. Then install the port again.": "Dateien dieses Ports fehlen: {shown}. Oft entfernt sie ein Virenscanner nach der Installation: Sieh in der Windows-Sicherheit unter Schutzverlauf nach. Installiere den Port danach neu.",
-  "The mods could not be turned off for this session, so the game was not started: {error}": "Die Mods ließen sich für diese Sitzung nicht abschalten, deshalb wurde das Spiel nicht gestartet: {error}"
+  "The mods could not be turned off for this session, so the game was not started: {error}": "Die Mods ließen sich für diese Sitzung nicht abschalten, deshalb wurde das Spiel nicht gestartet: {error}",
+  "{key} does not take that value.": "{key} nimmt diesen Wert nicht an.",
+  "The mod changed this file in the meantime. Open its settings again.": "Die Mod hat diese Datei inzwischen geändert. Öffne ihre Einstellungen erneut."
 }

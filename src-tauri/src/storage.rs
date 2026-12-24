@@ -59,7 +59,7 @@ pub(crate) fn scan(workspace: &Path, cache_root: &Path, slugs: &[String]) -> Sto
                 label: slug.clone(),
                 sources: folder("repos"),
                 builds: folder("target"),
-                previous: folder("previous"),
+                previous: folder("previous") + folder("kept"),
                 cache: dir_size(&cache_root.join(slug)),
                 saves: folder("data"),
             };

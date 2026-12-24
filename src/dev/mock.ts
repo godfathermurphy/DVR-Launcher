@@ -1179,6 +1179,24 @@ async function act(a: Action): Promise<unknown> {
       return mockPerfStep(a.repo, a.step)
     case "frame_fix":
       return mockFrameFix(a.repo, a.at, a.kind, a.undo)
+    case "dvr_mod_configs":
+    case "dvr_mod_config_save":
+    case "dvr_mod_config_restore":
+      return [
+        {
+          path: "C:/port/mods/ViceMenu.ini",
+          name: "ViceMenu",
+          file: "ViceMenu.ini",
+          mod: null,
+          changed: true,
+          entries: [
+            { id: "a", section: "menu", key: "neverWanted", value: "0", kind: "flag", about: "0 = off, 1 = on" },
+            { id: "b", section: "menu", key: "traffic", value: "4", kind: "number", about: "How busy the streets are" },
+            { id: "c", section: "keys", key: "open", value: "NEXT", kind: "text", about: "" },
+          ],
+        },
+        { path: "C:/port/mods/dvr_arabic.ini", name: "dvr_arabic", file: "dvr_arabic.ini", mod: "dvrArabic", changed: false, entries: [{ id: "a", section: "", key: "subtitles", value: "true", kind: "flag", about: "" }] },
+      ]
     case "share_setups":
     case "share_setup_save":
     case "share_setup_name":

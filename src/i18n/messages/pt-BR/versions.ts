@@ -13,6 +13,10 @@ export default {
   commit: "Commit {commit}",
   prerelease: "Pré-lançamento",
   showAll: "Mostrar todas as {count}",
+  keeps: "As versões que você instala ficam neste PC (as quatro últimas), e você troca entre elas sem baixar nada.",
+  here: "Neste PC, {size}",
+  switch: "Trocar para esta",
+  forget: "Excluir esta cópia",
   retry: "Tentar de novo",
   error: {
     rateLimit: "O GitHub está limitando pedidos desta rede. Tente de novo em alguns minutos.",

@@ -19,7 +19,7 @@ mod controls_actions;
 mod elsewhere_actions;
 mod find_actions;
 #[cfg(all(test, windows))]
-mod parallel_install_tests;
+pub(crate) mod parallel_install_tests;
 mod perf_hooks;
 pub(crate) use perf_hooks::recover_all as recover_perf_tests;
 mod predecessors;
@@ -1754,6 +1754,10 @@ fn previous_dir(repo: &str) -> PathBuf {
     workspace().join("previous").join(slug(repo))
 }
 
+fn kept_dir(repo: &str) -> PathBuf {
+    workspace().join("kept").join(slug(repo))
+}
+
 impl App {
     pub(crate) fn dvr_port(
         &self,
@@ -3016,6 +3020,12 @@ struct NewPort {
 }
 
 const NEW_PORTS: &[NewPort] = &[
+    NewPort {
+        repo: "ClemEsBot1/vodka-continued",
+        name: "Vodka Continued",
+        gpu: &["NVIDIA", "AMD", "Intel"],
+        summary: "VODKA carried on from its last version by the community, with lower graphics memory use, fewer freezes and its own launcher. Aimed at 12 GB cards; its maker tested it on one RTX 4070 SUPER PC only.",
+    },
     NewPort {
         repo: "recompdev/tequila",
         name: "Tequila",
@@ -4618,6 +4628,9 @@ fn install(
     if let Some(record) = release::read(&target_dir(&p.repo))
         .filter(|r| r.kind != release::Kind::Repo && downloaded.is_none())
     {
+        if install_kept(job, ctx, p, updating)? {
+            return Ok(());
+        }
         let found = release_for(job, p, l)?;
         if found.is_none() && p.other_home().is_some() {
             job.lock().unwrap().log.push(format!(
@@ -5601,6 +5614,36 @@ fn only_archives_and_programs_count_as_ready_builds() {
     }
 }
 
+fn install_kept(
+    job: &Arc<Mutex<Job>>,
+    ctx: &Ctx,
+    p: &Project,
+    updating: bool,
+) -> Result<bool, String> {
+    let Some(tag) = crate::versions::release_pinned(&p.repo) else {
+        return Ok(false);
+    };
+    let Some((kept, file)) = crate::kept_versions::take(&kept_dir(&p.repo), &tag) else {
+        return Ok(false);
+    };
+    stage(job, ctx, msg_str!("Installing from the project's release"));
+    job.lock().unwrap().log.push(format!(
+        "{} {tag} is kept on this PC, so nothing is downloaded.",
+        p.name
+    ));
+    install_file(
+        job,
+        ctx,
+        p,
+        updating,
+        &file,
+        (&kept.asset, &kept.url),
+        kept.kind,
+        &tag,
+        None,
+    )
+}
+
 fn install_from_release(
     job: &Arc<Mutex<Job>>,
     ctx: &Ctx,
@@ -5650,6 +5693,18 @@ fn install_from_release(
         &found.tag,
         None,
     )?;
+    if let Err(error) = crate::kept_versions::keep(
+        &kept_dir(&p.repo),
+        &file,
+        &found.tag,
+        (&asset.name, &asset.url),
+        kind,
+    ) {
+        job.lock().unwrap().log.push(format!(
+            "Could not keep a copy of {} on this PC: {error}",
+            found.tag
+        ));
+    }
     if kind != release::Kind::Msi {
         let _ = std::fs::remove_file(&file);
         let _ = std::fs::remove_dir(&downloads);
@@ -6746,6 +6801,7 @@ fn uninstall(job: &Arc<Mutex<Job>>, ctx: &Ctx, p: &Project, l: &Launch) -> Resul
         target_dir(&p.repo),
         project_cache(&p.repo),
         previous_dir(&p.repo),
+        kept_dir(&p.repo),
     ] {
         if dir.exists() {
             job.lock()
