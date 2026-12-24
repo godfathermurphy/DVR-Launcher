@@ -58,7 +58,7 @@ fn save_stored(url: &str, etag: &str, body: &[u8]) {
     let _ = std::fs::write(path, text);
 }
 
-fn remembered(url: &str) -> Option<Vec<u8>> {
+pub(crate) fn remembered(url: &str) -> Option<Vec<u8>> {
     if let Some(cached) = cache().lock().unwrap().1.get(url) {
         return Some(cached.body.clone());
     }

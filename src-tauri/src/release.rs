@@ -1092,7 +1092,7 @@ pub(crate) fn download_watched(
         .user_agent(crate::brand::USER_AGENT)
         .build();
     let name = asset.name.clone();
-    let mut open = move |url: &str| -> Result<Box<dyn Read>, String> {
+    let open = move |url: &str| -> Result<Box<dyn Read>, String> {
         agent
             .get(url)
             .call()
