@@ -116,9 +116,9 @@ pub(crate) fn listed(source: &Source, id: &str) -> bool {
 fn fetch(source: &Source) -> Result<Versions, String> {
     match (&source.github, source.releases) {
         (Some(repo), Some(pc)) => {
-            let url = format!("https://api.github.com/repos/{repo}/releases?per_page={RELEASES}");
+            let url = crate::release::releases_url(repo, RELEASES);
             let versions = match api(&url).and_then(|body| parse_releases(&body, &pc)) {
-                Err(error) if error != "unavailable" => {
+                Err(error) if error != "unavailable" && crate::release::home(repo).is_none() => {
                     releases_from_web(repo, &pc).map_err(|_| error)?
                 }
                 other => other?,
@@ -129,7 +129,7 @@ fn fetch(source: &Source) -> Result<Versions, String> {
             })
         }
         (None, Some(_)) => Err("unavailable".into()),
-        (Some(repo), None) => {
+        (Some(repo), None) if crate::release::home(repo).is_none() => {
             let branch = source
                 .branch
                 .as_deref()
@@ -156,7 +156,7 @@ fn fetch(source: &Source) -> Result<Versions, String> {
                 versions,
             })
         }
-        (None, None) => Ok(Versions {
+        (_, None) => Ok(Versions {
             kind: "commits",
             versions: parse_ls_remote(&ls_remote(source)?, source.branch.as_deref()),
         }),
@@ -527,11 +527,14 @@ pub(crate) fn release_wanted(
     let Some(Wanted::Release(tag)) = pinned(repo) else {
         return crate::release::next(github, pc, built);
     };
-    let url = format!("https://api.github.com/repos/{github}/releases/tags/{tag}");
+    let url = crate::release::release_url(github, &tag);
     match crate::github::get(&url, 4 * 1024 * 1024) {
         Ok(body) => crate::release::parse(&body).map(Some),
         Err(crate::github::Error::Status(404)) => {
-            Err(format!("The release {tag} is no longer on GitHub."))
+            Err(format!("The release {tag} is no longer published."))
+        }
+        Err(error) if crate::release::home(github).is_some() => {
+            Err(format!("Could not read the release {tag}: {error:?}"))
         }
         Err(error) => match crate::release::from_web(github, &tag) {
             Ok(release) if !release.assets.is_empty() => Ok(Some(release)),

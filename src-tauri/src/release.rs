@@ -91,6 +91,78 @@ impl Pc {
     }
 }
 
+const HOMES: &[(&str, &str, &str)] = &[("skuza-oss/vodka", "https://git.gtahub.st", "skuza/vodka")];
+
+fn home_of(repo: &str) -> Option<(&'static str, &'static str)> {
+    let repo = github_repo(repo)?;
+    HOMES
+        .iter()
+        .find(|(old, _, _)| old.eq_ignore_ascii_case(&repo))
+        .map(|(_, host, path)| (*host, *path))
+}
+
+pub(crate) fn home(repo: &str) -> Option<String> {
+    home_of(repo).map(|(host, path)| format!("{host}/{path}"))
+}
+
+pub(crate) fn homes() -> impl Iterator<Item = &'static str> {
+    HOMES.iter().map(|(old, _, _)| *old)
+}
+
+pub(crate) fn releases_url(repo: &str, count: usize) -> String {
+    match home_of(repo) {
+        Some((host, path)) => format!("{host}/api/v1/repos/{path}/releases?limit={count}"),
+        None => format!("https://api.github.com/repos/{repo}/releases?per_page={count}"),
+    }
+}
+
+pub(crate) fn release_url(repo: &str, tag: &str) -> String {
+    match home_of(repo) {
+        Some((host, path)) => format!("{host}/api/v1/repos/{path}/releases/tags/{tag}"),
+        None => format!("https://api.github.com/repos/{repo}/releases/tags/{tag}"),
+    }
+}
+
+fn from_a_known_host(url: &str) -> bool {
+    url.starts_with("https://github.com/")
+        || HOMES.iter().any(|(_, host, path)| {
+            url.strip_prefix(host)
+                .and_then(|rest| rest.strip_prefix('/'))
+                .and_then(|rest| rest.strip_prefix(path))
+                .is_some_and(|rest| rest.starts_with("/releases/download/"))
+        })
+}
+
+fn digest_in(sums: &str, name: &str) -> Option<String> {
+    sums.lines().find_map(|line| {
+        let (hex, file) = line.trim().split_once(char::is_whitespace)?;
+        let same = file.trim().trim_start_matches('*') == name;
+        (same && hex.len() == 64 && hex.bytes().all(|b| b.is_ascii_hexdigit()))
+            .then(|| format!("sha256:{}", hex.to_ascii_lowercase()))
+    })
+}
+
+pub(crate) fn with_digest(found: &Release, mut asset: Asset) -> Result<Asset, String> {
+    let sums = found
+        .assets
+        .iter()
+        .find(|a| a.name.to_ascii_lowercase().starts_with("sha256sums"));
+    let Some(sums) = sums.filter(|sums| asset.digest.is_none() && from_a_known_host(&sums.url))
+    else {
+        return Ok(asset);
+    };
+    let unread = |error: String| format!("Could not read {}: {error}", sums.name);
+    let response = crate::net::agent()
+        .get(&sums.url)
+        .set("User-Agent", crate::brand::USER_AGENT)
+        .timeout(Duration::from_secs(30))
+        .call()
+        .map_err(|error| unread(error.to_string()))?;
+    let bytes = crate::net::capped(response, 1 << 20).map_err(|error| unread(error.to_string()))?;
+    asset.digest = digest_in(&String::from_utf8_lossy(&bytes), &asset.name);
+    Ok(asset)
+}
+
 pub(crate) fn github_repo(repo: &str) -> Option<String> {
     let path = match repo.split_once("://") {
         None => repo,
@@ -271,7 +343,7 @@ pub(crate) fn parse_companion(body: &[u8], tag: &str, pc: &Pc) -> Result<Option<
 }
 
 pub(crate) fn companion(repo: &str, tag: &str, pc: &Pc) -> Option<Release> {
-    let url = format!("https://api.github.com/repos/{repo}/releases?per_page=20");
+    let url = releases_url(repo, PER_PAGE);
     let body = crate::github::get(&url, 4 * 1024 * 1024).ok()?;
     parse_companion(&body, tag, pc).ok().flatten()
 }
@@ -290,8 +362,7 @@ fn parse_release(json: &serde_json::Value) -> Result<Release, String> {
         .filter_map(|asset| {
             let name = asset["name"].as_str()?.to_owned();
             let url = asset["browser_download_url"].as_str()?;
-            if !url.starts_with("https://github.com/") || !crate::build_zip::valid_component(&name)
-            {
+            if !from_a_known_host(url) || !crate::build_zip::valid_component(&name) {
                 return None;
             }
             Some(Asset {
@@ -332,11 +403,14 @@ pub(crate) fn listed(repo: &str) -> Result<Vec<Listed>, String> {
 }
 
 fn listed_now(repo: &str) -> Result<Vec<Listed>, String> {
-    let url = format!("https://api.github.com/repos/{repo}/releases?per_page=20");
+    let url = releases_url(repo, PER_PAGE);
     match crate::github::get(&url, 4 * 1024 * 1024) {
         Ok(body) => parse_list(&body).map(|list| with_the_finished_one(repo, list)),
         Err(Error::Status(404)) => Ok(Vec::new()),
         Err(Error::Status(451)) => Err(TAKEN_DOWN.into()),
+        Err(error) if home_of(repo).is_some() => {
+            Err(api_error(error).replace("GitHub", host_name(repo)))
+        }
         Err(error) => listed_from_web(repo).map_err(|web| {
             if web == TAKEN_DOWN {
                 return web;
@@ -346,10 +420,14 @@ fn listed_now(repo: &str) -> Result<Vec<Listed>, String> {
     }
 }
 
+fn host_name(repo: &str) -> &'static str {
+    home_of(repo).map_or("GitHub", |(host, _)| host.trim_start_matches("https://"))
+}
+
 const PER_PAGE: usize = 20;
 
 fn with_the_finished_one(repo: &str, mut list: Vec<Listed>) -> Vec<Listed> {
-    if list.len() < PER_PAGE || list.iter().any(|listed| !listed.pre) {
+    if home_of(repo).is_some() || list.len() < PER_PAGE || list.iter().any(|listed| !listed.pre) {
         return list;
     }
     if let Ok(Some(release)) = latest_from_web(repo) {
@@ -953,8 +1031,8 @@ pub(crate) fn download_watched(
     say: &dyn Fn(String),
     watch: &dyn Fn(u64, Option<u64>),
 ) -> Result<(), String> {
-    if !asset.url.starts_with("https://github.com/") {
-        return Err(format!("{} is not a GitHub download", asset.url));
+    if !from_a_known_host(&asset.url) {
+        return Err(format!("{} is not a download DVR knows", asset.url));
     }
     if asset.size > MAX_BYTES {
         return Err(format!(
@@ -971,7 +1049,9 @@ pub(crate) fn download_watched(
         .call()
         .map_err(|error| match error {
             ureq::Error::Status(451, _) => TAKEN_DOWN.to_owned(),
-            ureq::Error::Status(code, _) => format!("GitHub answered {code} for {}", asset.name),
+            ureq::Error::Status(code, _) => {
+                format!("The server answered {code} for {}", asset.name)
+            }
             other => format!("Could not download {}: {other}", asset.name),
         })?;
     let size = (asset.size > 0).then_some(asset.size);
@@ -983,7 +1063,7 @@ pub(crate) fn download_watched(
     {
         if !expected.eq_ignore_ascii_case(&hex) {
             let _ = std::fs::remove_file(to);
-            return Err("The download does not match GitHub's SHA-256 checksum".into());
+            return Err("The download does not match the release's SHA-256 checksum".into());
         }
     }
     Ok(())
@@ -1980,5 +2060,67 @@ mod tests {
         );
         assert!(read(Some("v0.9")).iter().all(|(_, pre)| *pre));
         assert!(read(None).iter().all(|(_, pre)| *pre));
+    }
+
+    #[test]
+    fn vodka_is_read_from_its_own_home_and_others_stay_on_github() {
+        assert_eq!(
+            home("Skuza-OSS/vodka").as_deref(),
+            Some("https://git.gtahub.st/skuza/vodka")
+        );
+        assert_eq!(home("skuza-oss/vodka-runtimes"), None);
+        assert_eq!(
+            releases_url("skuza-oss/vodka", 20),
+            "https://git.gtahub.st/api/v1/repos/skuza/vodka/releases?limit=20"
+        );
+        assert_eq!(
+            release_url("skuza-oss/vodka", "v0.9.2"),
+            "https://git.gtahub.st/api/v1/repos/skuza/vodka/releases/tags/v0.9.2"
+        );
+        assert_eq!(
+            releases_url("larpcity/larp", 20),
+            "https://api.github.com/repos/larpcity/larp/releases?per_page=20"
+        );
+        let link = |path: &str| from_a_known_host(&format!("https://git.gtahub.st/{path}"));
+        assert!(link("skuza/vodka/releases/download/v0.9.2/vodka-win64.zip"));
+        assert!(!link(
+            "other/vodka/releases/download/v0.9.2/vodka-win64.zip"
+        ));
+        assert!(!link("skuza/vodka-x/releases/download/v1/a.zip"));
+        assert!(!from_a_known_host(
+            "https://git.gtahub.st.example.org/skuza/vodka/releases/download/v1/a.zip"
+        ));
+        let hex = "8661734d7297ecf32f295c882f81f193d0ed5b208aa2a840608133d46a92fb3c";
+        let sums = format!(
+            "{hex}  vodka-win64.zip\n{}  VODKA-Setup.exe\n",
+            "4".repeat(64)
+        );
+        assert_eq!(
+            digest_in(&sums, "vodka-win64.zip"),
+            Some(format!("sha256:{hex}"))
+        );
+        assert_eq!(digest_in(&sums, "win64.zip"), None);
+    }
+
+    #[test]
+    #[ignore = "reads the network"]
+    fn vodka_updates_from_its_home() {
+        let repo = "skuza-oss/vodka";
+        let offer = offered(repo, Some("v0.8.1")).unwrap();
+        println!("{offer:?}");
+        let found = next(repo, &Pc::this(None), Some("v0.8.1"))
+            .unwrap()
+            .unwrap();
+        let (asset, kind) = choose(&found.assets, &Pc::this(None)).unwrap();
+        let asset = with_digest(&found, asset.clone()).unwrap();
+        println!("{} {kind:?} {asset:?}", found.tag);
+        assert!(asset
+            .url
+            .starts_with("https://git.gtahub.st/skuza/vodka/releases/download/"));
+        assert!(asset.digest.is_some());
+        let to = std::env::temp_dir().join(format!("dvr-home-{}.zip", std::process::id()));
+        download(&asset, &to, &|_| {}).unwrap();
+        assert_eq!(std::fs::metadata(&to).unwrap().len(), asset.size);
+        std::fs::remove_file(&to).unwrap();
     }
 }

@@ -194,7 +194,7 @@ DVR Launcher is developed by DVR (Drunk Vibes) and builds on the work of:
 - [VILauncher](https://github.com/dazacode/vilauncher) by dazacode: the launcher's core, under GPL-3.0.
 - [Mandyhub](https://github.com/TheGameOnAddict/mandyhub-sinkfinger) by Zettrox and its contributors, which VILauncher forked.
 - [AmericasLauncher](https://github.com/isaac-btw/AmericasLauncher): the basis of the runtime checks and the mod installer.
-- [VODKA](https://github.com/skuza-oss/vodka): runtime files and pins, readiness checks and the settings list.
+- [VODKA](https://git.gtahub.st/skuza/vodka): runtime files and pins, readiness checks and the settings list.
 - [dlss-unlocked](https://github.com/ShyVortex/dlss-unlocked) by ShyVortex and [openNR](https://github.com/clshortfuse/openNR) by clshortfuse: the DLSS 5 (Neural Rendering) files, pinned as VODKA pins them.
 - [PortWatch VI](https://github.com/4lwayz/portwatch-vi): the public tracker used for the mod list.
 - [Ignition](https://github.com/zro-zro-zro-zro/Ignition): ReShade presets.

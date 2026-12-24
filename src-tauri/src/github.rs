@@ -149,7 +149,8 @@ pub(crate) fn get(url: &str, max_bytes: u64) -> Result<Vec<u8>, Error> {
 }
 
 fn fetch(url: &str, max_bytes: u64) -> Result<Vec<u8>, Error> {
-    if let Some(until) = limited_until() {
+    let on_github = url.starts_with("https://api.github.com/");
+    if let Some(until) = limited_until().filter(|_| on_github) {
         return Err(Error::Limited(until));
     }
     let known = cache().lock().unwrap().1.contains_key(url);
@@ -184,7 +185,9 @@ fn fetch(url: &str, max_bytes: u64) -> Result<Vec<u8>, Error> {
     match request.call() {
         Ok(response) => {
             let header = |name: &str| response.header(name).map(str::to_owned);
-            if let Some(until) = limit_of(response.status(), header, "", now()) {
+            if let Some(until) =
+                limit_of(response.status(), header, "", now()).filter(|_| on_github)
+            {
                 limit_until(until);
             }
             if response.status() == 304 {
@@ -252,7 +255,7 @@ fn fetch(url: &str, max_bytes: u64) -> Result<Vec<u8>, Error> {
                     .find(|(key, _)| key == name)
                     .map(|(_, value)| value.clone())
             };
-            match limit_of(status, header, &text, now()) {
+            match limit_of(status, header, &text, now()).filter(|_| on_github) {
                 Some(until) => {
                     limit_until(until);
                     Err(Error::Limited(until))

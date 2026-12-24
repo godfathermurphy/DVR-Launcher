@@ -13,7 +13,7 @@ fn project_for<'a>(projects: &'a [Project], repo: &str) -> Option<&'a Project> {
             };
             projects
                 .iter()
-                .find(|p| same(&p.repo) || p.listing.mirror.as_deref().is_some_and(same))
+                .find(|p| same(&p.repo) || p.other_home().as_deref().is_some_and(same))
         })
 }
 

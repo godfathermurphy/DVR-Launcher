@@ -330,7 +330,8 @@ fn identifier_at(b: &[u8], i: usize) -> Option<usize> {
 }
 
 fn issue_url(repo: &str, title: &str, body: &str) -> Option<String> {
-    let mut url = url::Url::parse(&format!("https://github.com/{repo}/issues/new")).ok()?;
+    let page = crate::release::home(repo).unwrap_or_else(|| format!("https://github.com/{repo}"));
+    let mut url = url::Url::parse(&format!("{page}/issues/new")).ok()?;
     url.query_pairs_mut()
         .append_pair("title", title)
         .append_pair("body", body);

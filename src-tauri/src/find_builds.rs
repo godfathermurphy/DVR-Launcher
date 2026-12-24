@@ -127,6 +127,10 @@ pub(crate) fn match_remote<'a>(
     list.iter().find(|c| {
         normalize_remote(c.repo).as_deref() == Some(remote.as_str())
             || c.mirror.and_then(normalize_remote).as_deref() == Some(remote.as_str())
+            || crate::release::home(c.repo)
+                .and_then(|home| normalize_remote(&home))
+                .as_deref()
+                == Some(remote.as_str())
     })
 }
 

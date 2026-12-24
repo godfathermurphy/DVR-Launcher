@@ -117,12 +117,17 @@ impl Project {
     }
 
     fn off_github(&self) -> bool {
-        self.listing.nuked.is_some() || self.listing.mirror.is_some()
+        release::home(&self.repo).is_none()
+            && (self.listing.nuked.is_some() || self.listing.mirror.is_some())
+    }
+
+    fn other_home(&self) -> Option<String> {
+        release::home(&self.repo).or_else(|| self.listing.mirror.clone())
     }
 
     fn web_url(&self) -> String {
-        if let Some(mirror) = &self.listing.mirror {
-            return mirror.clone();
+        if let Some(home) = self.other_home() {
+            return home;
         }
         if self.repo.contains("://") {
             repo_link_parts(&self.repo).0.to_owned()
@@ -132,8 +137,8 @@ impl Project {
     }
 
     fn clone_url(&self) -> String {
-        if let Some(mirror) = &self.listing.mirror {
-            return mirror.clone();
+        if let Some(home) = self.other_home() {
+            return home;
         }
         if self.repo.contains("://") {
             repo_link_parts(&self.repo).0.to_owned()
@@ -2028,7 +2033,7 @@ const TAKEN_DOWN_NOTE: &str = "Its repository was taken down after a DMCA notice
 fn mark_taken_down(projects: &mut [Project], gone: &std::collections::BTreeSet<String>) {
     for p in projects {
         if p.listing.nuked.is_none()
-            && p.listing.mirror.is_none()
+            && p.other_home().is_none()
             && gone.contains(&project_key(&p.repo))
         {
             p.listing.nuked = Some(TAKEN_DOWN_NOTE.into());
@@ -3073,6 +3078,13 @@ fn new_ports_join_the_list_once_and_a_listed_entry_wins() {
 }
 
 fn moved(mut list: Vec<Project>) -> Vec<Project> {
+    for repo in release::homes() {
+        let key = project_key(repo);
+        for p in list.iter_mut().filter(|p| project_key(&p.repo) == key) {
+            p.listing.mirror = None;
+            p.listing.nuked = None;
+        }
+    }
     for (repo, home, name) in MOVED {
         let key = project_key(repo);
         match list.iter_mut().find(|p| project_key(&p.repo) == key) {
@@ -3117,6 +3129,18 @@ fn a_port_that_left_github_is_cloned_from_its_new_home() {
         },
         ..test_project()
     };
+    let vodka = Project {
+        repo: "skuza-oss/vodka".into(),
+        listing: gone.listing.clone(),
+        ..test_project()
+    };
+    let mut kept = moved(vec![vodka]);
+    assert!(kept[0].listing.nuked.is_none() && !kept[0].off_github());
+    assert_eq!(kept[0].web_url(), "https://git.gtahub.st/skuza/vodka");
+    assert_eq!(kept[0].clone_url(), "https://git.gtahub.st/skuza/vodka");
+    assert_eq!(slug(&kept[0].repo), "skuza-oss_vodka");
+    mark_taken_down(&mut kept, &["skuza-oss/vodka".to_owned()].into());
+    assert!(kept[0].listing.nuked.is_none());
     let list = moved(vec![gone]);
     assert_eq!(list.len(), 1);
     assert_eq!(
@@ -4504,7 +4528,7 @@ fn install(
         clear_stale_git_locks(job, &dir);
         let refspec = crate::versions::refspec(&p.repo)
             .unwrap_or_else(|| p.branch.clone().unwrap_or_else(|| "HEAD".into()));
-        let from = p.listing.mirror.clone().unwrap_or_else(|| "origin".into());
+        let from = p.other_home().unwrap_or_else(|| "origin".into());
         run_download(
             job,
             ctx,
@@ -5431,7 +5455,7 @@ fn install_from_release(
 ) -> Result<(), String> {
     stage(job, ctx, msg_str!("Installing from the project's release"));
     job.lock().unwrap().log.push(format!(
-        "Installing {} from its GitHub release {}: {}.",
+        "Installing {} from its release {}: {}.",
         p.name, found.tag, asset.name
     ));
     let target = target_dir(&p.repo);
@@ -5441,6 +5465,7 @@ fn install_from_release(
     crate::ready_update::clear_downloads(&downloads, None);
     let file = downloads.join(&asset.name);
     stage(job, ctx, msg_str!("Downloading the project's release"));
+    let asset = release::with_digest(&found, asset)?;
     release::download_watched(
         &asset,
         &file,

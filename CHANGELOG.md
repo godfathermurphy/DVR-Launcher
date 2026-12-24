@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.25
+
+### VODKA comes from its new home
+- VODKA's versions, installs and updates now come from git.gtahub.st/skuza/vodka, where its maker publishes them, and the port's page and source links open there. VODKA 0.9.2 is offered to everyone on an older version.
+- An installed VODKA stays as it is: same folder, settings, saves and mods. Nothing has to be installed again.
+- Each VODKA download is checked against the SHA-256 list its maker publishes with the release.
+- A limit GitHub puts on this network no longer holds back VODKA's updates.
+
 ## 0.1.24
 
 ### The bell tells you about your mods too
