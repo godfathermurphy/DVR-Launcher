@@ -52,7 +52,7 @@ export function ServerList({ view, onPick }: { view: OnlineView; onPick(text: st
       {split.missing.map((m) => <p key={m.id} className="text-[12px] leading-relaxed text-fg-3">{t("dvr.online.servers.needsMod", { mod: nameOf(m.id), count: m.count })}</p>)}
       {list.failed.length > 0 && <p className="text-[12px] leading-relaxed text-amber-200/80">{list.failed.includes("all") ? t("dvr.online.servers.noneAnswered") : t("dvr.online.servers.notAnswered", { mod: list.failed.map(nameOf).join(", ") })}</p>}
       {shown.length === 0 ? <p className="py-8 text-center text-[13px] text-fg-3">{t("dvr.online.servers.empty")}</p> : (
-        <ul className="grid max-h-[430px] gap-1.5 overflow-y-auto pe-1">
+        <ul className="grid max-h-[min(430px,42vh)] gap-1.5 overflow-y-auto pe-1">
           {shown.slice(0, most).map((s) => <ServerRow key={s.text} s={s} mod={nameOf(s.adapter)} onPick={onPick} />)}
           {shown.length > most && <li><button type="button" onClick={() => setMost((n) => n + PAGE)} className="h-9 w-full rounded-xl bg-white/[0.05] text-[12.5px] text-fg-2 hover:bg-white/[0.10]">{t("dvr.online.servers.more", { count: shown.length - most })}</button></li>}
         </ul>

@@ -31,6 +31,9 @@ pub(crate) fn running_code(port: &Port) -> Moved {
     if let Some(vise) = port.dir(Dest::Vise) {
         files.extend(files_in(&vise.join("plugins")));
         files.extend(files_in(&vise.join("scripts")));
+        if vise.join("vise_core.dll").is_file() {
+            files.push(vise.join("xinput1_4.dll"));
+        }
     }
     if let Some(viper) = port.dir(Dest::Viper) {
         files.extend(files_in(&viper.join("mods")));
@@ -183,6 +186,23 @@ mod tests {
         assert_eq!(read("mods/speed.dll"), "newer");
         assert_eq!(read("mods/speed.dll.disabled"), "speed");
         assert_eq!(read("mods/menu.asi"), "menu");
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn a_mod_loader_put_there_by_hand_stops_too() {
+        let (root, port) = port("loader");
+        let loader = root.join("xinput1_4.dll");
+        fs::write(&loader, "loader").unwrap();
+        assert_eq!(pause(&port).unwrap(), 3);
+        assert!(loader.exists());
+        resume(&port).unwrap();
+        fs::write(root.join("vise_core.dll"), "core").unwrap();
+        let before = tree(&root);
+        assert_eq!(pause(&port).unwrap(), 4);
+        assert!(!loader.exists());
+        assert_eq!(resume(&port).unwrap(), 4);
+        assert_eq!(tree(&root), before);
         fs::remove_dir_all(root).unwrap();
     }
 

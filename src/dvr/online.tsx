@@ -137,7 +137,7 @@ function OnlineDialog({ p, onClose }: { p: Project; onClose(): void }) {
           </div>
           <AnimatePresence mode="wait">
             <motion.div key={tab} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.16 }}>
-              {tab === "play" ? <PlayPanel p={p} view={view} onChange={refresh} /> : tab === "join" ? <JoinPanel p={p} initial={pasted} onChange={refresh} /> : <ServerList view={view} onPick={(text) => { setPasted(text); setTab("join") }} />}
+              {tab === "play" ? <PlayPanel p={p} view={view} onChange={refresh} /> : tab === "join" ? <JoinPanel p={p} adapters={view.adapters} initial={pasted} onChange={refresh} /> : <ServerList view={view} onPick={(text) => { setPasted(text); setTab("join") }} />}
             </motion.div>
           </AnimatePresence>
           {view.listed_only.length > 0 && (
@@ -280,7 +280,7 @@ function PlayPanel({ p, view, onChange }: { p: Project; view: OnlineView; onChan
   )
 }
 
-function JoinPanel({ p, initial, onChange }: { p: Project; initial: string; onChange(): void }) {
+function JoinPanel({ p, adapters, initial, onChange }: { p: Project; adapters: OnlineAdapter[]; initial: string; onChange(): void }) {
   const t = useT()
   const [text, setText] = useState(initial)
   const [checked, setChecked] = useState<{ invite: OnlineInvite; ready: OnlineReady; cars?: DvrHostCar[] } | null>(null)
@@ -327,7 +327,7 @@ function JoinPanel({ p, initial, onChange }: { p: Project; initial: string; onCh
             {checked.invite.host && <span className="text-fg-2">{t("dvr.online.from", { host: checked.invite.host })}</span>}
             {checked.invite.game && <span className="text-fg-3">{t("dvr.online.gameBuild", { build: checked.invite.game })}</span>}
           </div>
-          <ReadyList items={checked.ready.items} adapters={[]} readOnly />
+          <ReadyList items={checked.ready.items} adapters={adapters} readOnly />
           <HostCars repo={p.repo} cars={checked.cars} className="mt-2 border-t border-white/[0.07] pt-3" />
         </div>
       )}

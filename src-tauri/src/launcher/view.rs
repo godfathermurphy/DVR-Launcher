@@ -694,6 +694,18 @@ impl App {
         }
     }
 
+    fn keep_what_is_installed(&mut self, items: &[ProjectView]) {
+        let installed: Vec<String> = items
+            .iter()
+            .filter(|p| p.installed)
+            .map(|p| p.repo.clone())
+            .collect();
+        if installed != self.kept_for {
+            self.kept_for = installed;
+            self.kept_synced = false;
+        }
+    }
+
     pub(crate) fn snapshot(&mut self) -> Snapshot {
         self.tick();
         let projects = self.projects.lock().unwrap().clone();
@@ -711,6 +723,9 @@ impl App {
         listed.extend(kept);
         self.use_found_programs(&mut listed);
         let items: Vec<ProjectView> = listed.iter().map(|p| self.project_view(p)).collect();
+        if status == "ready" {
+            self.keep_what_is_installed(&items);
+        }
         self.sync_vicemods_list_now_and_then();
         let custom: Vec<ProjectView> = self
             .saved
@@ -1299,5 +1314,30 @@ impl App {
             Some(repo) if !busy => super::autoplay::Autoplay::Chosen(repo),
             _ => super::autoplay::Autoplay::Off,
         };
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_port_installed_after_the_list_came_is_remembered_for_a_start_without_the_net() {
+        let mut app = App::without_background(Ctx::new(|| {}), Saved::default());
+        let p = super::super::test_project();
+        let mut item = app.project_view(&p);
+        item.installed = false;
+        app.keep_what_is_installed(std::slice::from_ref(&item));
+        app.kept_synced = true;
+        app.keep_what_is_installed(std::slice::from_ref(&item));
+        assert!(app.kept_synced);
+        item.installed = true;
+        app.keep_what_is_installed(std::slice::from_ref(&item));
+        assert!(!app.kept_synced);
+        app.kept_synced = true;
+        app.keep_what_is_installed(&[item]);
+        assert!(app.kept_synced);
+        app.keep_what_is_installed(&[]);
+        assert!(!app.kept_synced);
     }
 }
