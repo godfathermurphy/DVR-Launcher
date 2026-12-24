@@ -4137,6 +4137,7 @@ impl App {
         {
             return Err(msg_str!("Wait for the current job to finish.").into());
         }
+        self.drop_missing_program(&p.repo);
         let ctx = self.ctx.clone();
         self.start(&ctx, p, Kind::Install);
         Ok(())

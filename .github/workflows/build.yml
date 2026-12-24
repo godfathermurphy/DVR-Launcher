@@ -139,6 +139,7 @@ jobs:
 
   build-linux:
     name: Build for Linux
+    if: github.event_name != 'push'
     runs-on: ubuntu-22.04
     defaults:
       run:
@@ -284,6 +285,7 @@ jobs:
 
   build-macos:
     name: Build for macOS
+    if: github.event_name != 'push'
     runs-on: macos-latest
     defaults:
       run:
@@ -397,8 +399,8 @@ jobs:
 
   release:
     name: Publish the release
-    if: always() && startsWith(github.ref, 'refs/tags/v') && needs.build.result == 'success' && needs.build-linux.result == 'success'
-    needs: [build, build-linux, build-macos]
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [build]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -422,17 +424,6 @@ jobs:
           name: DVR-Launcher-setup
           path: release/installer
 
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
-        with:
-          name: DVR-Launcher-linux
-          path: release/linux
-
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
-        if: needs.build-macos.result == 'success'
-        with:
-          name: DVR-Launcher-macos
-          path: release/macos
-
       - name: Name the downloads without spaces
         run: |
           find release -type f -name "* *" | while IFS= read -r f; do
@@ -453,7 +444,7 @@ jobs:
           shopt -s nullglob
           {
             asset release/exe/DVR-Launcher.exe
-            for file in release/macos/DVR-Launcher-macos.app.tar.gz release/installer/*.exe release/macos/*.dmg release/linux/**/*.AppImage release/linux/**/*.deb release/linux/**/*.rpm; do
+            for file in release/installer/*.exe; do
               [ -f "$file" ] && asset "$file"
             done
           } | jq -s --arg tag "$tag" --arg version "${tag#v}" --arg notes "$base/tag/$tag" \
@@ -469,11 +460,6 @@ jobs:
           files: |
             release/exe/DVR-Launcher.exe
             release/installer/*.exe
-            release/linux/**/*.AppImage
-            release/linux/**/*.deb
-            release/linux/**/*.rpm
-            release/macos/*.dmg
-            release/macos/DVR-Launcher-macos.app.tar.gz
             release/latest.json
 
   packages:

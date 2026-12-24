@@ -81,7 +81,7 @@ pub(crate) fn asset_cards(releases: &serde_json::Value) -> Vec<String> {
 type Fetched = (u64, Vec<String>, Option<u64>);
 
 fn fetch(repo: &str) -> Result<Fetched, String> {
-    let url = format!("https://api.github.com/repos/{repo}/releases?per_page=30");
+    let url = crate::release::releases_url(repo, 30);
     let response = crate::net::agent()
         .get(&url)
         .set("User-Agent", crate::brand::USER_AGENT)

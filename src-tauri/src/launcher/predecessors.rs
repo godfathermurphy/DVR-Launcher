@@ -416,7 +416,7 @@ impl App {
         for p in projects.iter().filter(|p| p.is_git() || imported_zip(p)) {
             let key = project_key(&p.repo);
             if self.saved.elsewhere_ignored.contains(&key)
-                || self.saved.found_programs.contains_key(&key)
+                || self.has_found_program(&key)
                 || self.installed_on_disk(p)
                 || rust_install(&p.repo).is_some()
                 || built_file(&p.repo).exists()

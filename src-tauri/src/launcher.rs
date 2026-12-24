@@ -3695,13 +3695,27 @@ impl App {
         true
     }
 
+    pub(crate) fn has_found_program(&self, key: &str) -> bool {
+        self.saved
+            .found_programs
+            .get(key)
+            .is_some_and(|exe| Path::new(exe).is_file())
+    }
+
+    pub(crate) fn drop_missing_program(&mut self, repo: &str) {
+        let key = project_key(repo);
+        if !self.has_found_program(&key) && self.saved.found_programs.remove(&key).is_some() {
+            self.installed_cache.lock().unwrap().remove(repo);
+        }
+    }
+
     fn use_found_programs(&self, projects: &mut [Project]) {
         let mut data = std::collections::BTreeMap::new();
         let mut cache = std::collections::BTreeMap::new();
         for p in projects.iter_mut().filter(|p| p.is_git()) {
             let key = project_key(&p.repo);
             if let Some(exe) = self.saved.found_programs.get(&key) {
-                if !repo_dir(&p.repo).exists() {
+                if !repo_dir(&p.repo).exists() && Path::new(exe).is_file() {
                     p.local_exe = Some(exe.clone());
                     let spot = self
                         .saved

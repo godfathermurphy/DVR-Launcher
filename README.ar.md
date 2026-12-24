@@ -8,8 +8,8 @@
 
 <p align="center">
   <a href="https://github.com/godfathermurphy/DVR-Launcher/releases/latest/download/DVR-Launcher.exe"><img src="docs/images/buttons/windows-ar.svg" alt="التحميل لويندوز" height="60"></a>
-  <a href="https://github.com/godfathermurphy/DVR-Launcher/releases/latest"><img src="docs/images/buttons/macos-ar.svg" alt="التحميل لـ macOS" height="60"></a>
-  <a href="https://github.com/godfathermurphy/DVR-Launcher/releases/latest"><img src="docs/images/buttons/linux-ar.svg" alt="التحميل لـ Linux" height="60"></a>
+  <a href="https://github.com/godfathermurphy/DVR-Launcher/releases/tag/v0.1.25"><img src="docs/images/buttons/macos-ar.svg" alt="التحميل لـ macOS" height="60"></a>
+  <a href="https://github.com/godfathermurphy/DVR-Launcher/releases/tag/v0.1.25"><img src="docs/images/buttons/linux-ar.svg" alt="التحميل لـ Linux" height="60"></a>
 </p>
 
 <p align="center">
@@ -179,7 +179,7 @@ pnpm i18n:check
 node scripts/ci.mjs --only typecheck,vite,test
 ```
 
-تُبنى إصدارات ويندوز و macOS و Linux عبر [GitHub Actions](.github/workflows/build.yml) عند رفع وسم `v*`. التفاصيل في [docs/DEVELOPER.md](docs/DEVELOPER.md).
+تُبنى إصدارات ويندوز عبر [GitHub Actions](.github/workflows/build.yml) عند رفع وسم `v*`. آخر ملفات macOS و Linux في [0.1.25](https://github.com/godfathermurphy/DVR-Launcher/releases/tag/v0.1.25). التفاصيل في [docs/DEVELOPER.md](docs/DEVELOPER.md).
 
 ## مجلدات البيانات
 

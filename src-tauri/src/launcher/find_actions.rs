@@ -74,6 +74,7 @@ impl App {
 
     pub(super) fn forget_found_program(&mut self, repo: &str) -> bool {
         let key = project_key(repo);
+        self.drop_missing_program(repo);
         let forgotten = self.saved.found_programs.remove(&key).is_some();
         if forgotten
             && self

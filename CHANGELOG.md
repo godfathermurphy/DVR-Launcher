@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.26
+
+### The Install button is back
+- A port another launcher had installed, such as VODKA from its own launcher, showed neither Install nor Play once its files were moved or removed. It now shows Install again.
+- When that port turns up in a new folder, DVR uses the new folder instead of holding on to the old one.
+- VODKA's download count is read from its new home.
+
+This release is for Windows. The last macOS and Linux downloads are in 0.1.25.
+
 ## 0.1.25
 
 ### VODKA comes from its new home

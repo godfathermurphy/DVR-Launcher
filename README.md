@@ -8,8 +8,8 @@
 
 <p align="center">
   <a href="https://github.com/godfathermurphy/DVR-Launcher/releases/latest/download/DVR-Launcher.exe"><img src="docs/images/buttons/windows.svg" alt="Download for Windows" height="60"></a>
-  <a href="https://github.com/godfathermurphy/DVR-Launcher/releases/latest"><img src="docs/images/buttons/macos.svg" alt="Download for macOS" height="60"></a>
-  <a href="https://github.com/godfathermurphy/DVR-Launcher/releases/latest"><img src="docs/images/buttons/linux.svg" alt="Download for Linux" height="60"></a>
+  <a href="https://github.com/godfathermurphy/DVR-Launcher/releases/tag/v0.1.25"><img src="docs/images/buttons/macos.svg" alt="Download for macOS" height="60"></a>
+  <a href="https://github.com/godfathermurphy/DVR-Launcher/releases/tag/v0.1.25"><img src="docs/images/buttons/linux.svg" alt="Download for Linux" height="60"></a>
 </p>
 
 <p align="center">
@@ -173,7 +173,7 @@ pnpm i18n:check
 node scripts/ci.mjs --only typecheck,vite,test
 ```
 
-Releases for Windows, macOS and Linux are built by [GitHub Actions](.github/workflows/build.yml) when a `v*` tag is pushed. See [docs/DEVELOPER.md](docs/DEVELOPER.md) for details.
+Windows releases are built by [GitHub Actions](.github/workflows/build.yml) when a `v*` tag is pushed. The last macOS and Linux downloads are in [0.1.25](https://github.com/godfathermurphy/DVR-Launcher/releases/tag/v0.1.25). See [docs/DEVELOPER.md](docs/DEVELOPER.md) for details.
 
 ## Data folders
 

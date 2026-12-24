@@ -106,7 +106,7 @@ impl App {
             }
             if !self.installed_on_disk(p)
                 && !repo_dir(&p.repo).exists()
-                && !self.saved.found_programs.contains_key(&key)
+                && !self.has_found_program(&key)
             {
                 self.saved.found_programs.insert(key, spot.program.clone());
                 self.installed_cache.lock().unwrap().remove(&p.repo);
@@ -366,7 +366,7 @@ impl App {
             let root = elsewhere::port_root(&loose.program);
             let note = elsewhere::build_note(&root);
             let program = loose.program.display().to_string();
-            let taken = self.saved.found_programs.contains_key(&key);
+            let taken = self.has_found_program(&key);
             if !taken && !self.installed_on_disk(p) && !repo_dir(&p.repo).exists() {
                 self.saved
                     .found_programs
@@ -712,6 +712,54 @@ mod tests {
         assert!(chosen.game_offer.is_some());
         chosen.game_dir_chosen(&translated.display().to_string());
         assert!(chosen.game_offer.is_none());
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn a_found_program_that_is_gone_leaves_the_port_ready_to_install() {
+        let root = temp("gone");
+        let repo = "dvr-test-adopt/vodka-gone";
+        let key = project_key(repo);
+        let old = root.join("VODKA").join("vodka.exe");
+        file(&old, "MZ");
+        let scan = |exe: &Path| Scan {
+            loose: vec![elsewhere::Loose {
+                launcher: "VODKA".to_owned(),
+                program: exe.to_path_buf(),
+                repo: Some(repo.to_owned()),
+                ..elsewhere::Loose::default()
+            }],
+            ..Scan::default()
+        };
+        let mut app = app_with(&[repo], Saved::default());
+        app.adopt_elsewhere(&scan(&old), Vec::new());
+        let shown = |app: &App| {
+            app.installed_cache.lock().unwrap().clear();
+            let p = app.project(repo).unwrap();
+            (p.is_git(), app.installed_on_disk(&p))
+        };
+        assert_eq!(shown(&app), (false, true));
+
+        std::fs::remove_file(&old).unwrap();
+        assert_eq!(shown(&app), (true, false));
+        let view = serde_json::to_value(app.project_view(&app.project(repo).unwrap())).unwrap();
+        assert_eq!(view["kind"], "git");
+        assert_eq!(view["installed"], false);
+
+        let moved = root.join("VODKA 2").join("vodka.exe");
+        file(&moved, "MZ");
+        assert!(app.adopt_elsewhere(&scan(&moved), Vec::new()));
+        assert_eq!(
+            app.saved.found_programs.get(&key),
+            Some(&moved.display().to_string())
+        );
+        assert_eq!(shown(&app), (false, true));
+
+        app.drop_missing_program(repo);
+        assert!(app.has_found_program(&key));
+        std::fs::remove_file(&moved).unwrap();
+        assert!(!app.forget_found_program(repo));
+        assert!(!app.saved.found_programs.contains_key(&key));
         let _ = std::fs::remove_dir_all(&root);
     }
 
