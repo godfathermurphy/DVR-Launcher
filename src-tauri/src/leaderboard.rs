@@ -77,11 +77,11 @@ impl Totals {
     }
 
     fn fps(&self) -> Option<f64> {
-        (self.fps_weight > 0.0).then(|| self.fps_sum / self.fps_weight)
+        (self.fps_weight > 0.0).then_some(self.fps_sum / self.fps_weight)
     }
 
     fn crash_rate(&self) -> Option<f64> {
-        (self.crash_hours >= 0.5).then(|| self.crashes / self.crash_hours)
+        (self.crash_hours >= 0.5).then_some(self.crashes / self.crash_hours)
     }
 }
 
