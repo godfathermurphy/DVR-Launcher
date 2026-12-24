@@ -16,11 +16,8 @@ impl App {
             || release::read(&target_dir(repo))
                 .is_some_and(|r| r.kind != release::Kind::Repo && r.kind != release::Kind::Source);
         Some(versions::Source {
-            github: p
-                .listing
-                .mirror
-                .is_none()
-                .then(|| release::github_repo(&p.repo))
+            github: (!p.off_github())
+                .then(|| release::published_at(&p.repo))
                 .flatten(),
             branch: p.branch.clone(),
             clone_url: p.clone_url(),

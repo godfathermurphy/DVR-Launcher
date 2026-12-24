@@ -5,7 +5,8 @@ use std::time::{Duration, Instant};
 
 const COMMITS: usize = 20;
 const TAGS: usize = 30;
-const RELEASES: usize = 20;
+const RELEASES: usize = 100;
+const PAGES: usize = 20;
 const OLDER_TAGS: usize = 10;
 const KEPT: Duration = Duration::from_secs(5 * 60);
 
@@ -116,8 +117,7 @@ pub(crate) fn listed(source: &Source, id: &str) -> bool {
 fn fetch(source: &Source) -> Result<Versions, String> {
     match (&source.github, source.releases) {
         (Some(repo), Some(pc)) => {
-            let url = crate::release::releases_url(repo, RELEASES);
-            let versions = match api(&url).and_then(|body| parse_releases(&body, &pc)) {
+            let versions = match every_release(repo).map(|list| parse_releases(&list, &pc)) {
                 Err(error) if error != "unavailable" && crate::release::home(repo).is_none() => {
                     releases_from_web(repo, &pc).map_err(|_| error)?
                 }
@@ -161,6 +161,34 @@ fn fetch(source: &Source) -> Result<Versions, String> {
             versions: parse_ls_remote(&ls_remote(source)?, source.branch.as_deref()),
         }),
     }
+}
+
+fn every_release(repo: &str) -> Result<Vec<serde_json::Value>, String> {
+    let url = crate::release::releases_url(repo, RELEASES);
+    let away = crate::release::home(repo).is_some();
+    pages(|page| api(&format!("{url}&page={page}")), away)
+}
+
+fn pages(
+    read: impl Fn(usize) -> Result<Vec<u8>, String>,
+    until_empty: bool,
+) -> Result<Vec<serde_json::Value>, String> {
+    let mut all = Vec::new();
+    for page in 1..=PAGES {
+        let body = match read(page) {
+            Ok(body) => body,
+            Err(_) if page > 1 => break,
+            Err(error) => return Err(error),
+        };
+        let mut rows: Vec<serde_json::Value> =
+            serde_json::from_slice(&body).map_err(|_| "error")?;
+        let last = rows.is_empty() || (!until_empty && rows.len() < RELEASES);
+        all.append(&mut rows);
+        if last {
+            break;
+        }
+    }
+    Ok(all)
 }
 
 fn api(url: &str) -> Result<Vec<u8>, String> {
@@ -447,12 +475,8 @@ fn parse_commits(commits: &[u8], tags: &[u8]) -> Result<Vec<Version>, String> {
     Ok(with_tags(out, &tags))
 }
 
-fn parse_releases(body: &[u8], pc: &crate::release::Pc) -> Result<Vec<Version>, String> {
-    let json: serde_json::Value = serde_json::from_slice(body).map_err(|_| "error")?;
-    Ok(json
-        .as_array()
-        .ok_or("error")?
-        .iter()
+fn parse_releases(list: &[serde_json::Value], pc: &crate::release::Pc) -> Vec<Version> {
+    list.iter()
         .filter(|r| r["draft"] != true)
         .filter_map(|r| {
             let release = crate::release::parse(&serde_json::to_vec(r).ok()?).ok()?;
@@ -474,7 +498,7 @@ fn parse_releases(body: &[u8], pc: &crate::release::Pc) -> Result<Vec<Version>, 
                 prerelease: r["prerelease"] == true,
             })
         })
-        .collect())
+        .collect()
 }
 
 fn pins() -> &'static Mutex<HashMap<String, Wanted>> {
@@ -621,7 +645,8 @@ mod tests {
             arm: false,
             windows10: false,
         };
-        let list = parse_releases(body.as_bytes(), &pc).unwrap();
+        let body: Vec<serde_json::Value> = serde_json::from_str(body).unwrap();
+        let list = parse_releases(&body, &pc);
         assert_eq!(list.len(), 1);
         assert_eq!(list[0].id, "release:v1.1");
         assert_eq!(list[0].title, "Spring");
@@ -760,6 +785,74 @@ mod tests {
         let ours = crate::dvr_mods::launcher_releases_from_web().unwrap();
         assert!(!ours.is_empty() && !ours[0].body.is_empty());
         assert!(ours[0].assets.iter().any(|a| a.name.ends_with(".exe")));
+    }
+
+    #[test]
+    fn every_page_of_releases_is_read() {
+        let rows = |from: usize, count: usize| {
+            let rows: Vec<serde_json::Value> = (from..from + count)
+                .map(|n| serde_json::json!({ "tag_name": format!("v{n}") }))
+                .collect();
+            Ok(serde_json::to_vec(&rows).unwrap())
+        };
+        let github = pages(
+            |page| match page {
+                1 => rows(0, RELEASES),
+                2 => rows(RELEASES, 7),
+                _ => panic!("page {page} was asked for"),
+            },
+            false,
+        );
+        assert_eq!(github.unwrap().len(), RELEASES + 7);
+        let home = pages(
+            |page| match page {
+                1 => rows(0, 50),
+                2 => rows(50, 18),
+                _ => rows(0, 0),
+            },
+            true,
+        );
+        assert_eq!(home.unwrap()[67]["tag_name"], "v67");
+        let cut = |page| match page {
+            1 => rows(0, RELEASES),
+            _ => Err("rateLimit".to_owned()),
+        };
+        assert_eq!(pages(cut, false).unwrap().len(), RELEASES);
+        assert_eq!(
+            pages(|_| Err("unavailable".into()), true).unwrap_err(),
+            "unavailable"
+        );
+        assert!(pages(|_| Ok(b"{}".to_vec()), true).is_err());
+    }
+
+    #[test]
+    #[ignore = "reads the network"]
+    fn every_release_of_vodka_can_be_picked() {
+        let source = Source {
+            github: Some("skuza-oss/vodka".into()),
+            branch: None,
+            clone_url: String::new(),
+            releases: Some(crate::release::Pc {
+                os: crate::release::Os::Windows,
+                arm: false,
+                windows10: false,
+            }),
+        };
+        let list = get(&source).unwrap().versions;
+        println!("{}", list.len());
+        assert!(list.len() >= 28);
+        for tag in ["v0.9.2", "v0.6.0", "v0.4.9"] {
+            let id = format!("release:{tag}");
+            assert!(listed(&source, &id), "{tag}");
+            pin("dvr-test/every", Wanted::parse(&id).unwrap());
+            let pc = source.releases.unwrap();
+            let found = release_wanted("dvr-test/every", "skuza-oss/vodka", &pc, None)
+                .unwrap()
+                .unwrap();
+            unpin("dvr-test/every");
+            assert_eq!(found.tag, tag);
+            assert!(crate::release::choose(&found.assets, &pc).is_some());
+        }
     }
 
     #[test]

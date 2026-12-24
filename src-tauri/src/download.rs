@@ -1512,7 +1512,15 @@ pub(crate) fn fetch(
             "The file is {size} GB, more than the 8 GB the launcher downloads."
         ));
     }
-    let hex = crate::release::save_watched(response, &file.name, size, MAX_BYTES, to, say, watch)?;
+    let hex = crate::release::save_watched(
+        response.into_reader(),
+        &file.name,
+        size,
+        MAX_BYTES,
+        to,
+        say,
+        watch,
+    )?;
     if let Some(expected) = &file.sha256 {
         if !sha_matches(expected, &hex) {
             let _ = std::fs::remove_file(to);

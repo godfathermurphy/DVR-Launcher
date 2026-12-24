@@ -91,46 +91,30 @@ impl Pc {
     }
 }
 
-const HOMES: &[(&str, &str, &str)] = &[("skuza-oss/vodka", "https://git.gtahub.st", "skuza/vodka")];
-
-fn home_of(repo: &str) -> Option<(&'static str, &'static str)> {
-    let repo = github_repo(repo)?;
-    HOMES
-        .iter()
-        .find(|(old, _, _)| old.eq_ignore_ascii_case(&repo))
-        .map(|(_, host, path)| (*host, *path))
-}
-
 pub(crate) fn home(repo: &str) -> Option<String> {
-    home_of(repo).map(|(host, path)| format!("{host}/{path}"))
+    crate::homes::of(repo).map(|home| home.link())
 }
 
-pub(crate) fn homes() -> impl Iterator<Item = &'static str> {
-    HOMES.iter().map(|(old, _, _)| *old)
+pub(crate) fn published_at(repo: &str) -> Option<String> {
+    github_repo(repo).or_else(|| home(repo))
 }
 
 pub(crate) fn releases_url(repo: &str, count: usize) -> String {
-    match home_of(repo) {
-        Some((host, path)) => format!("{host}/api/v1/repos/{path}/releases?limit={count}"),
+    match crate::homes::of(repo) {
+        Some(home) => home.api(&format!("releases?limit={count}")),
         None => format!("https://api.github.com/repos/{repo}/releases?per_page={count}"),
     }
 }
 
 pub(crate) fn release_url(repo: &str, tag: &str) -> String {
-    match home_of(repo) {
-        Some((host, path)) => format!("{host}/api/v1/repos/{path}/releases/tags/{tag}"),
+    match crate::homes::of(repo) {
+        Some(home) => home.api(&format!("releases/tags/{tag}")),
         None => format!("https://api.github.com/repos/{repo}/releases/tags/{tag}"),
     }
 }
 
 fn from_a_known_host(url: &str) -> bool {
-    url.starts_with("https://github.com/")
-        || HOMES.iter().any(|(_, host, path)| {
-            url.strip_prefix(host)
-                .and_then(|rest| rest.strip_prefix('/'))
-                .and_then(|rest| rest.strip_prefix(path))
-                .is_some_and(|rest| rest.starts_with("/releases/download/"))
-        })
+    url.starts_with("https://github.com/") || crate::homes::serves(url)
 }
 
 fn digest_in(sums: &str, name: &str) -> Option<String> {
@@ -373,7 +357,49 @@ fn parse_release(json: &serde_json::Value) -> Result<Release, String> {
             })
         })
         .collect();
-    Ok(Release { tag, assets })
+    Ok(Release {
+        tag,
+        assets: with_joined_parts(assets),
+    })
+}
+
+fn part_of(name: &str) -> Option<(&str, usize)> {
+    let (whole, number) = name.rsplit_once('.')?;
+    let fits = whole.to_ascii_lowercase().ends_with(".zip")
+        && number.len() == 3
+        && number.bytes().all(|b| b.is_ascii_digit());
+    fits.then(|| number.parse().ok())
+        .flatten()
+        .map(|number| (whole, number))
+}
+
+fn with_joined_parts(assets: Vec<Asset>) -> Vec<Asset> {
+    let mut wholes: std::collections::BTreeMap<String, Vec<(usize, Asset)>> = Default::default();
+    let mut out = Vec::new();
+    for asset in assets {
+        match part_of(&asset.name).map(|(whole, number)| (whole.to_owned(), number)) {
+            Some((whole, number)) => wholes.entry(whole).or_default().push((number, asset)),
+            None => out.push(asset),
+        }
+    }
+    for (name, mut parts) in wholes {
+        parts.sort_by_key(|(number, _)| *number);
+        let Some(from) = parts[0].1.url.strip_suffix(".001").map(str::to_owned) else {
+            continue;
+        };
+        let whole = parts.iter().enumerate().all(|(at, (number, part))| {
+            *number == at + 1 && part.size > 0 && part.url == format!("{from}.{number:03}")
+        });
+        if whole && !out.iter().any(|asset| asset.name == name) {
+            out.push(Asset {
+                name,
+                url: format!("{from}.001"),
+                size: parts.iter().map(|(_, part)| part.size).sum(),
+                digest: None,
+            });
+        }
+    }
+    out
 }
 
 pub(crate) const TAKEN_DOWN: &str = msg_str!(
@@ -405,11 +431,16 @@ pub(crate) fn listed(repo: &str) -> Result<Vec<Listed>, String> {
 fn listed_now(repo: &str) -> Result<Vec<Listed>, String> {
     let url = releases_url(repo, PER_PAGE);
     match crate::github::get(&url, 4 * 1024 * 1024) {
-        Ok(body) => parse_list(&body).map(|list| with_the_finished_one(repo, list)),
+        Ok(body) => parse_list(&body).map(|mut list| {
+            if home(repo).is_some() {
+                list.retain(|listed| !listed.release.assets.is_empty());
+            }
+            with_the_finished_one(repo, list)
+        }),
         Err(Error::Status(404)) => Ok(Vec::new()),
         Err(Error::Status(451)) => Err(TAKEN_DOWN.into()),
-        Err(error) if home_of(repo).is_some() => {
-            Err(api_error(error).replace("GitHub", host_name(repo)))
+        Err(error) if home(repo).is_some() => {
+            Err(api_error(error).replace("GitHub", &host_name(repo)))
         }
         Err(error) => listed_from_web(repo).map_err(|web| {
             if web == TAKEN_DOWN {
@@ -420,17 +451,23 @@ fn listed_now(repo: &str) -> Result<Vec<Listed>, String> {
     }
 }
 
-fn host_name(repo: &str) -> &'static str {
-    home_of(repo).map_or("GitHub", |(host, _)| host.trim_start_matches("https://"))
+fn host_name(repo: &str) -> String {
+    crate::homes::of(repo).map_or_else(|| "GitHub".to_owned(), |home| home.host)
 }
 
 const PER_PAGE: usize = 20;
 
 fn with_the_finished_one(repo: &str, mut list: Vec<Listed>) -> Vec<Listed> {
-    if home_of(repo).is_some() || list.len() < PER_PAGE || list.iter().any(|listed| !listed.pre) {
+    if list.len() < PER_PAGE || list.iter().any(|listed| !listed.pre) {
         return list;
     }
-    if let Ok(Some(release)) = latest_from_web(repo) {
+    let finished = match crate::homes::of(repo) {
+        Some(home) => crate::github::get(&home.api("releases/latest"), 4 * 1024 * 1024)
+            .ok()
+            .and_then(|body| parse(&body).ok()),
+        None => latest_from_web(repo).ok().flatten(),
+    };
+    if let Some(release) = finished {
         let at = list.last().map(|last| last.at.clone()).unwrap_or_default();
         list.push(Listed {
             release,
@@ -850,13 +887,21 @@ fn choose_for<'a>(
     card: u8,
     patch: bool,
 ) -> Option<(&'a Asset, Kind)> {
+    let whole_build = assets.iter().any(|asset| {
+        rank(&asset.name, pc).is_some_and(|((_, _, said), kind)| kind == Kind::Zip && said == 0)
+            && card_rank(card, card_of(&words(&asset.name))) <= 1
+            && name_rank(asset) == 0
+    });
     assets
         .iter()
         .enumerate()
         .filter_map(|(at, asset)| {
             let ((variant_rank, arch_rank, kind_rank), kind) = rank(&asset.name, pc)?;
             let words = words(&asset.name);
-            let card_rank = card_rank(card, card_of(&words));
+            let mut card_rank = card_rank(card, card_of(&words));
+            if whole_build && kind == Kind::Program {
+                card_rank = card_rank.max(1);
+            }
             let name_rank = name_rank(asset);
             let patch_rank = u8::from(is_patch(&words) != patch);
             Some((
@@ -880,8 +925,9 @@ fn choose_for<'a>(
 fn name_rank(asset: &Asset) -> u8 {
     let project = asset
         .url
-        .split_once("github.com/")
-        .and_then(|(_, rest)| rest.split('/').nth(1))
+        .split_once("/releases/download/")
+        .and_then(|(page, _)| page.rsplit('/').next())
+        .and_then(|name| name.rsplit("--").next())
         .map(crate::build_zip::product)
         .unwrap_or_default();
     let file = crate::build_zip::product(&asset.name);
@@ -1040,22 +1086,38 @@ pub(crate) fn download_watched(
             asset.name, asset.size
         ));
     }
-    let response = crate::net::builder()
+    let agent = crate::net::builder()
         .timeout_connect(Duration::from_secs(30))
         .timeout_read(Duration::from_secs(120))
         .user_agent(crate::brand::USER_AGENT)
-        .build()
-        .get(&asset.url)
-        .call()
-        .map_err(|error| match error {
-            ureq::Error::Status(451, _) => TAKEN_DOWN.to_owned(),
-            ureq::Error::Status(code, _) => {
-                format!("The server answered {code} for {}", asset.name)
-            }
-            other => format!("Could not download {}: {other}", asset.name),
-        })?;
+        .build();
+    let name = asset.name.clone();
+    let mut open = move |url: &str| -> Result<Box<dyn Read>, String> {
+        agent
+            .get(url)
+            .call()
+            .map(|response| -> Box<dyn Read> { Box::new(response.into_reader()) })
+            .map_err(|error| match error {
+                ureq::Error::Status(451, _) => TAKEN_DOWN.to_owned(),
+                ureq::Error::Status(code, _) => {
+                    format!("The server answered {code} for {name}")
+                }
+                other => format!("Could not download {name}: {other}"),
+            })
+    };
+    let first = open(&asset.url)?;
     let size = (asset.size > 0).then_some(asset.size);
-    let hex = save_watched(response, &asset.name, size, MAX_BYTES, to, say, watch)?;
+    let reader: Box<dyn Read> = match parts_from(asset) {
+        Some(from) => Box::new(Parts {
+            open,
+            from,
+            at: 1,
+            left: asset.size,
+            now: first,
+        }),
+        None => first,
+    };
+    let hex = save_watched(reader, &asset.name, size, MAX_BYTES, to, say, watch)?;
     if let Some(expected) = asset
         .digest
         .as_deref()
@@ -1069,8 +1131,36 @@ pub(crate) fn download_watched(
     Ok(())
 }
 
+fn parts_from(asset: &Asset) -> Option<String> {
+    let from = asset.url.strip_suffix(".001")?;
+    (!asset.name.ends_with(".001")).then(|| from.to_owned())
+}
+
+struct Parts<F> {
+    open: F,
+    from: String,
+    at: usize,
+    left: u64,
+    now: Box<dyn Read>,
+}
+
+impl<F: FnMut(&str) -> Result<Box<dyn Read>, String>> Read for Parts<F> {
+    fn read(&mut self, buffer: &mut [u8]) -> std::io::Result<usize> {
+        loop {
+            let read = self.now.read(buffer)?;
+            self.left = self.left.saturating_sub(read as u64);
+            if read > 0 || self.left == 0 || buffer.is_empty() {
+                return Ok(read);
+            }
+            self.at += 1;
+            let url = format!("{}.{:03}", self.from, self.at);
+            self.now = (self.open)(&url).map_err(std::io::Error::other)?;
+        }
+    }
+}
+
 pub(crate) fn save_watched(
-    response: ureq::Response,
+    reader: impl Read,
     name: &str,
     size: Option<u64>,
     max: u64,
@@ -1081,7 +1171,7 @@ pub(crate) fn save_watched(
     let partial = to.with_extension("part");
     let result = (|| {
         let mut file = std::fs::File::create(&partial).map_err(|error| error.to_string())?;
-        let mut reader = response.into_reader().take(size.unwrap_or(max) + 1);
+        let mut reader = reader.take(size.unwrap_or(max) + 1);
         let mut digest = ring::digest::Context::new(&ring::digest::SHA256);
         let mut buffer = vec![0u8; 1 << 20];
         let (mut got, mut told, mut watched) = (0u64, Instant::now(), Instant::now());
@@ -2078,15 +2168,12 @@ mod tests {
             "https://git.gtahub.st/api/v1/repos/skuza/vodka/releases/tags/v0.9.2"
         );
         assert_eq!(
-            releases_url("larpcity/larp", 20),
-            "https://api.github.com/repos/larpcity/larp/releases?per_page=20"
+            releases_url("recompdev/tequila", 20),
+            "https://api.github.com/repos/recompdev/tequila/releases?per_page=20"
         );
         let link = |path: &str| from_a_known_host(&format!("https://git.gtahub.st/{path}"));
         assert!(link("skuza/vodka/releases/download/v0.9.2/vodka-win64.zip"));
-        assert!(!link(
-            "other/vodka/releases/download/v0.9.2/vodka-win64.zip"
-        ));
-        assert!(!link("skuza/vodka-x/releases/download/v1/a.zip"));
+        assert!(!link("skuza/vodka/raw/branch/main/a.zip"));
         assert!(!from_a_known_host(
             "https://git.gtahub.st.example.org/skuza/vodka/releases/download/v1/a.zip"
         ));
@@ -2100,6 +2187,81 @@ mod tests {
             Some(format!("sha256:{hex}"))
         );
         assert_eq!(digest_in(&sums, "win64.zip"), None);
+    }
+
+    #[test]
+    fn a_split_zip_is_one_download_and_its_parts_are_read_in_order() {
+        let file = |name: &str, size: u64| {
+            serde_json::json!({
+                "name": name,
+                "size": size,
+                "browser_download_url":
+                    format!("https://git.victorybogdy.com/b/victory-bogdy/releases/download/v3/{name}"),
+            })
+        };
+        let zip = "victory-bogdy-v3-windows-x64.zip";
+        let body = |parts: &[usize]| {
+            let mut assets = vec![file("SHA256SUMS.txt", 9), file("victory-amd.exe", 7)];
+            assets.extend(parts.iter().map(|n| file(&format!("{zip}.{n:03}"), 4)));
+            serde_json::to_vec(&serde_json::json!({ "tag_name": "v3", "assets": assets })).unwrap()
+        };
+        let release = parse(&body(&[2, 1, 3])).unwrap();
+        let joined = release.assets.last().unwrap();
+        assert_eq!((joined.name.as_str(), joined.size), (zip, 12));
+        assert!(joined.url.ends_with("windows-x64.zip.001"));
+        for card in [0, 1, 2, 3] {
+            let (asset, kind) = choose_for(&release.assets, &WIN11, card, false).unwrap();
+            assert_eq!((asset.name.as_str(), kind), (zip, Kind::Zip), "card {card}");
+        }
+        assert_eq!(parse(&body(&[1, 3])).unwrap().assets.len(), 2);
+        let mut opened = Vec::new();
+        let mut parts = Parts {
+            open: |url: &str| -> Result<Box<dyn Read>, String> {
+                opened.push(url.to_owned());
+                Ok(Box::new(std::io::Cursor::new(url.as_bytes()[..3].to_vec())))
+            },
+            from: parts_from(joined).unwrap(),
+            at: 1,
+            left: 9,
+            now: Box::new(std::io::Cursor::new(b"one".to_vec())),
+        };
+        let mut text = String::new();
+        parts.read_to_string(&mut text).unwrap();
+        drop(parts);
+        assert_eq!(text, "onehtthtt");
+        assert_eq!(opened.len(), 2);
+        assert!(opened[0].ends_with(".zip.002") && opened[1].ends_with(".zip.003"));
+        assert_eq!(parts_from(&release.assets[1]), None);
+    }
+
+    #[test]
+    #[ignore = "reads the network"]
+    fn every_moved_port_offers_a_windows_build_from_its_home() {
+        for (repo, ready) in [
+            ("skuza-oss/vodka", true),
+            ("larpcity/larp", true),
+            ("iceboerg00/larp-amd", true),
+            ("ByBogdy/victory-bogdy", true),
+            ("https://git.gtahub.st/recklessfish/CNF-Larp", true),
+            ("DekompileDisDih/larp-xmem", false),
+            ("lobomfz/VIctory-xmem", false),
+            ("a76374915-coder/smoothlarp", false),
+        ] {
+            let found = next(repo, &WIN11, None).unwrap();
+            for card in [1, 2, 3] {
+                let chosen = found
+                    .as_ref()
+                    .and_then(|found| choose_for(&found.assets, &WIN11, card, false));
+                println!(
+                    "{repo} card {card}: {:?} {:?}",
+                    found.as_ref().map(|found| &found.tag),
+                    chosen
+                        .as_ref()
+                        .map(|(asset, kind)| (&asset.name, asset.size, kind))
+                );
+                assert_eq!(chosen.is_some(), ready, "{repo}");
+            }
+        }
     }
 
     #[test]

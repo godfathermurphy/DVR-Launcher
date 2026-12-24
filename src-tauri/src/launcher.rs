@@ -1852,7 +1852,7 @@ fn own_launcher_of(p: &Project) -> Option<OwnLauncher> {
     if p.off_github() || p.local_exe.is_some() {
         return None;
     }
-    let repo = release::github_repo(&p.repo)?;
+    let repo = release::published_at(&p.repo)?;
     let installed_from = release::read(&target).map(|record| record.asset);
     let latest = release::latest_with(&repo, |assets| {
         own_launcher::in_release(assets, installed_from.as_deref()).is_some()
@@ -1872,7 +1872,7 @@ fn open_own_launcher(job: &Arc<Mutex<Job>>, ctx: &Ctx, p: &Project) -> Result<()
     let say = |line: String| job.lock().unwrap().log.push(line);
     let mut program = own_launcher::installed(&target, play.as_deref());
     let online = (!p.off_github() && p.local_exe.is_none())
-        .then(|| release::github_repo(&p.repo))
+        .then(|| release::published_at(&p.repo))
         .flatten();
     if let Some(repo) = online {
         let installed_from = release::read(&target).map(|record| record.asset);
@@ -1972,7 +1972,7 @@ fn repo_state_of_build(p: &Project) -> RepoState {
         let repo = version
             .as_ref()
             .filter(|_| !p.off_github() && p.listing.nuked.is_none())
-            .and_then(|_| release::github_repo(&p.repo));
+            .and_then(|_| release::published_at(&p.repo));
         return RepoState {
             installed,
             built: Some(version.unwrap_or_else(|| "local".into())),
@@ -2003,7 +2003,7 @@ fn repo_state_of_build(p: &Project) -> RepoState {
                 }
             }
             None => {
-                let repo = release::github_repo(&p.repo);
+                let repo = release::published_at(&p.repo);
                 let wrong_file = repo.as_deref().is_some_and(|repo| {
                     release::took_another_file(repo, &record.tag, &record.asset)
                 });
@@ -2954,6 +2954,7 @@ fn list_projects_on_other_sites_get_a_clone_link() {
 fn fetch_projects() -> Result<Vec<Project>, String> {
     let key = brand::activity_key();
     let (activity, overlay) = std::thread::scope(|scope| {
+        scope.spawn(crate::homes::refresh);
         let activity = key
             .as_deref()
             .map(|key| scope.spawn(move || fetch_activity(key)));
@@ -3077,10 +3078,36 @@ fn new_ports_join_the_list_once_and_a_listed_entry_wins() {
     assert_eq!(tequila[0].name, "Tequila (listed)");
 }
 
-fn moved(mut list: Vec<Project>) -> Vec<Project> {
-    for repo in release::homes() {
-        let key = project_key(repo);
-        for p in list.iter_mut().filter(|p| project_key(&p.repo) == key) {
+fn under_first_names(
+    list: Vec<Project>,
+    first_name: impl Fn(&str) -> Option<String>,
+    installed: impl Fn(&str) -> bool,
+) -> Vec<Project> {
+    let mut out: Vec<Project> = Vec::with_capacity(list.len());
+    let mut renamed = Vec::new();
+    for mut p in list {
+        match first_name(&p.repo).filter(|_| !installed(&p.repo)) {
+            Some(first) => {
+                p.repo = first;
+                renamed.push(p);
+            }
+            None => out.push(p),
+        }
+    }
+    for p in renamed {
+        out = merge_lists(out, vec![p]);
+    }
+    out
+}
+
+fn moved(list: Vec<Project>) -> Vec<Project> {
+    crate::homes::learn_mirrors(
+        list.iter()
+            .filter_map(|p| Some((p.repo.as_str(), p.listing.mirror.as_deref()?))),
+    );
+    let mut list = under_first_names(list, crate::homes::first_name, project_installed);
+    for p in &mut list {
+        if crate::homes::has_moved(&p.repo) {
             p.listing.mirror = None;
             p.listing.nuked = None;
         }
@@ -3154,6 +3181,66 @@ fn a_port_that_left_github_is_cloned_from_its_new_home() {
         list[0].web_url(),
         "https://clearfieldswimming.com/leonida/mandy"
     );
+}
+
+#[cfg(test)]
+#[test]
+fn a_port_listed_by_its_new_home_joins_its_first_entry_unless_it_is_installed() {
+    let entry = |repo: &str, fps: Option<f64>| Project {
+        repo: repo.into(),
+        fps,
+        ..test_project()
+    };
+    let link = "https://git.larpcity.xyz/larpcity/larp";
+    let list = || {
+        vec![
+            entry(link, Some(29.0)),
+            entry("owner/other", None),
+            entry("larpcity/larp", None),
+        ]
+    };
+    let joined = under_first_names(list(), crate::homes::first_name, |_| false);
+    let repos: Vec<&str> = joined.iter().map(|p| p.repo.as_str()).collect();
+    assert_eq!(repos, ["owner/other", "larpcity/larp"]);
+    assert_eq!(joined[1].fps, Some(29.0));
+    let alone = under_first_names(vec![entry(link, None)], crate::homes::first_name, |_| false);
+    assert_eq!(alone[0].repo, "larpcity/larp");
+    assert_eq!(alone[0].clone_url(), link);
+    let kept = under_first_names(list(), crate::homes::first_name, |repo| repo == link);
+    assert_eq!(kept.len(), 3);
+}
+
+#[cfg(test)]
+#[test]
+fn a_port_whose_new_home_has_releases_takes_its_updates_from_there() {
+    let p = Project {
+        repo: "dvr-test-moved/port".into(),
+        listing: Listing {
+            mirror: Some("https://git.gtahub.st/github/dvr-test-moved--port".into()),
+            ..Listing::default()
+        },
+        ..test_project()
+    };
+    assert!(p.off_github());
+    let list = moved(vec![p]);
+    assert!(!list[0].off_github());
+    assert_eq!(
+        release::published_at(&list[0].repo).as_deref(),
+        Some("dvr-test-moved/port")
+    );
+    assert_eq!(
+        release::releases_url("dvr-test-moved/port", 20),
+        "https://git.gtahub.st/api/v1/repos/github/dvr-test-moved--port/releases?limit=20"
+    );
+    assert_eq!(
+        list[0].clone_url(),
+        "https://git.gtahub.st/github/dvr-test-moved--port"
+    );
+    assert_eq!(
+        release::published_at("https://git.gtahub.st/owner/port").as_deref(),
+        Some("https://git.gtahub.st/owner/port")
+    );
+    assert_eq!(release::published_at("https://gitlab.com/group/port"), None);
 }
 
 fn fetch_activity(key: &str) -> Result<Vec<Project>, String> {
@@ -4477,16 +4564,19 @@ fn install(
     } else {
         None
     };
+    let mut from_source = false;
     if let Some(record) = release::read(&target_dir(&p.repo))
         .filter(|r| r.kind != release::Kind::Repo && downloaded.is_none())
     {
-        if p.listing.mirror.is_some() {
+        let found = release_for(job, p, l)?;
+        if found.is_none() && p.other_home().is_some() {
             job.lock().unwrap().log.push(format!(
-                "{} was installed from its GitHub release {}, but it is no longer on GitHub, so it is built from source from its new home.",
+                "{} was installed from its release {}, and its new home has no ready download for this PC, so it is built from source from there.",
                 p.name, record.tag
             ));
+            from_source = true;
         } else {
-            let found = release_for(job, p, l)?.ok_or_else(|| {
+            let found = found.ok_or_else(|| {
                 if p.off_github() {
                     format!(
                         "This project was installed from its release {}, and it is no longer on GitHub, so there is no release to update from.",
@@ -4503,6 +4593,7 @@ fn install(
         }
     }
     if downloaded.is_none()
+        && !from_source
         && l.ready_builds
         && !p.custom
         && !p.off_github()
@@ -5096,7 +5187,7 @@ fn release_for(
         ));
         return Ok(None);
     }
-    let Some(repo) = release::github_repo(&p.repo) else {
+    let Some(repo) = release::published_at(&p.repo) else {
         return Ok(None);
     };
     let pc = release::Pc::this(l.hardware.os_build);
@@ -5113,7 +5204,7 @@ fn release_for(
         j.taken_down = j.repo.clone();
     }
     let Some(found) = latest? else {
-        say(format!("{repo} has no GitHub release."));
+        say(format!("{repo} has no published release."));
         return Ok(None);
     };
     let found = match release::choose(&found.assets, &pc) {
@@ -8382,7 +8473,7 @@ fn ensure_replacements(
                 NoReplacements::Download(format!("Could not download {}: {error}", prebuilt.asset))
             })?;
         let digest = release::save_watched(
-            response,
+            response.into_reader(),
             prebuilt.asset,
             None,
             4 * 1024 * 1024 * 1024,

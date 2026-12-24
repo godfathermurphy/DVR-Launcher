@@ -48,6 +48,7 @@ mod git_locks;
 mod github;
 mod github_web;
 mod harness;
+mod homes;
 mod housekeeping;
 mod ingame_bar;
 mod job_log;

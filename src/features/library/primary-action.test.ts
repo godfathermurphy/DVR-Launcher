@@ -23,7 +23,7 @@ vi.mock("./update-button", () => ({ UpdateButton: () => null }))
 vi.mock("sonner", () => ({ toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }) }))
 vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => {} })
 
-const { startPlay } = await import("./primary-action")
+const { startPlay, actionState } = await import("./primary-action")
 
 const port = (cache_from: unknown[]) => ({ repo: "larpcity/larp", name: "LarpCity", cache_from })
 
@@ -31,6 +31,16 @@ beforeEach(() => {
   state.open.mockClear()
   state.run.mockClear()
   perf.view = null
+})
+
+it("offers Install on every listed port that is not installed", () => {
+  const snap = { job: { running: false }, bulk: null, active_builds: 0, tools: { ready: true, missing: [] }, files: { ok: false } }
+  const listed = { repo: "skuza-oss/vodka", kind: "git", installed: false, standalone: false, runnable: false, update: null, build_job: null }
+  const state = (more: object) => actionState({ ...listed, ...more } as never, snap as never, () => "").kind
+  expect(state({})).toBe("install")
+  expect(state({ update: "v0.9.2" })).toBe("install")
+  expect(state({ runnable: true, standalone: true })).toBe("install")
+  expect(state({ kind: "local" })).toBe("nothing")
 })
 
 it("shows the frame test step before Play and plays once it was seen", async () => {

@@ -1,0 +1,17 @@
+{
+  "hosts": [
+    "git.gtahub.st",
+    "git.larpcity.xyz",
+    "git.victorybogdy.com",
+    "codeberg.org"
+  ],
+  "homes": {
+    "skuza-oss/vodka": "git.gtahub.st/skuza/vodka",
+    "larpcity/larp": "git.larpcity.xyz/larpcity/larp",
+    "iceboerg00/larp-amd": "git.gtahub.st/iceboerg00/larp-amd",
+    "ByBogdy/victory-bogdy": "git.victorybogdy.com/victory-bogdy/victory-bogdy",
+    "DekompileDisDih/larp-xmem": "git.gtahub.st/github/DekompileDisDih--larp-xmem",
+    "lobomfz/VIctory-xmem": "git.gtahub.st/github/lobomfz--VIctory-xmem",
+    "a76374915-coder/smoothlarp": "git.gtahub.st/github/a76374915-coder--smoothlarp"
+  }
+}

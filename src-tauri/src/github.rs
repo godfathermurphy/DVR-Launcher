@@ -142,13 +142,34 @@ fn body_of(response: ureq::Response, max_bytes: u64) -> Result<Vec<u8>, Error> {
 }
 
 pub(crate) fn get(url: &str, max_bytes: u64) -> Result<Vec<u8>, Error> {
-    match fetch(url, max_bytes) {
+    let now_at = moves().lock().unwrap().get(url).cloned();
+    let url = now_at.as_deref().unwrap_or(url);
+    match fetch(url, max_bytes, HOPS) {
         Err(Error::Limited(until)) => remembered(url).ok_or(Error::Limited(until)),
         other => other,
     }
 }
 
-fn fetch(url: &str, max_bytes: u64) -> Result<Vec<u8>, Error> {
+const HOPS: usize = 3;
+
+fn moves() -> &'static Mutex<HashMap<String, String>> {
+    static MOVES: OnceLock<Mutex<HashMap<String, String>>> = OnceLock::new();
+    MOVES.get_or_init(Default::default)
+}
+
+fn moved_to(url: &str, status: u16, location: Option<&str>) -> Option<String> {
+    let location = location.filter(|_| matches!(status, 301 | 302 | 307 | 308))?;
+    let end = url.strip_prefix("https://")?.find('/')? + "https://".len();
+    let site = &url[..end];
+    let to = if location.starts_with('/') && !location.starts_with("//") {
+        format!("{site}{location}")
+    } else {
+        location.to_owned()
+    };
+    (to != url && to.starts_with(&format!("{site}/"))).then_some(to)
+}
+
+fn fetch(url: &str, max_bytes: u64, hops: usize) -> Result<Vec<u8>, Error> {
     let on_github = url.starts_with("https://api.github.com/");
     if let Some(until) = limited_until().filter(|_| on_github) {
         return Err(Error::Limited(until));
@@ -198,6 +219,13 @@ fn fetch(url: &str, max_bytes: u64) -> Result<Vec<u8>, Error> {
                     .get(url)
                     .map(|cached| cached.body.clone())
                     .ok_or(Error::Status(304));
+            }
+            if let Some(to) =
+                moved_to(url, response.status(), response.header("location")).filter(|_| hops > 0)
+            {
+                let body = fetch(&to, max_bytes, hops - 1)?;
+                moves().lock().unwrap().insert(url.to_owned(), to);
+                return Ok(body);
             }
             if !(200..300).contains(&response.status()) {
                 return Err(Error::Status(response.status()));
@@ -278,6 +306,35 @@ mod tests {
                 .find(|(key, _)| *key == name)
                 .map(|(_, value)| value.to_string())
         }
+    }
+
+    #[test]
+    fn a_renamed_project_is_followed_on_the_same_site_only() {
+        let from = "https://api.github.com/repos/old/port/releases?per_page=20";
+        let to = "https://api.github.com/repositories/1466/releases?per_page=20";
+        assert_eq!(moved_to(from, 301, Some(to)).as_deref(), Some(to));
+        assert_eq!(
+            moved_to(from, 307, Some("/repositories/1466/releases")).as_deref(),
+            Some("https://api.github.com/repositories/1466/releases")
+        );
+        assert_eq!(moved_to(from, 200, Some(to)), None);
+        assert_eq!(moved_to(from, 301, None), None);
+        assert_eq!(moved_to(from, 301, Some(from)), None);
+        for away in [
+            "https://api.github.com.example.org/x",
+            "http://api.github.com/x",
+            "//example.org/x",
+        ] {
+            assert_eq!(moved_to(from, 301, Some(away)), None, "{away}");
+        }
+    }
+
+    #[test]
+    #[ignore = "reads the network"]
+    fn a_renamed_project_answers() {
+        let url = crate::release::releases_url("jadeowaowa/scarlett-layer", 3);
+        assert!(get(&url, 4 << 20).unwrap().starts_with(b"["));
+        assert!(moves().lock().unwrap().contains_key(&url));
     }
 
     #[test]
