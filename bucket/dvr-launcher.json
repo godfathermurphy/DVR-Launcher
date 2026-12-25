@@ -1,11 +1,11 @@
 {
-    "version": "0.1.28",
+    "version": "0.1.29",
     "description": "Every GTA VI PC port in one launcher",
     "homepage": "https://github.com/godfathermurphy/DVR-Launcher",
     "license": "GPL-3.0-or-later",
     "notes": "DVR Launcher updates itself; `scoop update dvr-launcher` also works.",
-    "url": "https://github.com/godfathermurphy/DVR-Launcher/releases/download/v0.1.28/DVR-Launcher.exe",
-    "hash": "9d6d4c88bf63f19382809560a74cb035c5f70273f52ac6f66635171b3739b1cb",
+    "url": "https://github.com/godfathermurphy/DVR-Launcher/releases/download/v0.1.29/DVR-Launcher.exe",
+    "hash": "7761d4b6a418eb76ef289ce03fc3a9819909c3784fdae8e571bd5695cd8652f6",
     "bin": "DVR-Launcher.exe",
     "shortcuts": [
         [
