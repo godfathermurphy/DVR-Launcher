@@ -534,6 +534,50 @@ pub(super) fn boost_program(pid: u32) {
     }
 }
 
+pub(super) fn lift_idle_workers(parent: u32) -> usize {
+    use windows_sys::Win32::Foundation::CloseHandle;
+    use windows_sys::Win32::System::Threading::{
+        GetPriorityClass, OpenProcess, ProcessPowerThrottling, SetPriorityClass,
+        SetProcessInformation, BELOW_NORMAL_PRIORITY_CLASS, IDLE_PRIORITY_CLASS,
+        PROCESS_POWER_THROTTLING_EXECUTION_SPEED, PROCESS_POWER_THROTTLING_STATE,
+        PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SET_INFORMATION,
+    };
+    let mut lifted = 0;
+    for (pid, _) in process_parents()
+        .into_iter()
+        .filter(|&(pid, of)| of == parent && pid != parent)
+    {
+        unsafe {
+            let handle = OpenProcess(
+                PROCESS_SET_INFORMATION | PROCESS_QUERY_LIMITED_INFORMATION,
+                0,
+                pid,
+            );
+            if handle.is_null() {
+                continue;
+            }
+            if GetPriorityClass(handle) == IDLE_PRIORITY_CLASS
+                && SetPriorityClass(handle, BELOW_NORMAL_PRIORITY_CLASS) != 0
+            {
+                let state = PROCESS_POWER_THROTTLING_STATE {
+                    Version: 1,
+                    ControlMask: PROCESS_POWER_THROTTLING_EXECUTION_SPEED,
+                    StateMask: 0,
+                };
+                SetProcessInformation(
+                    handle,
+                    ProcessPowerThrottling,
+                    (&state as *const PROCESS_POWER_THROTTLING_STATE).cast(),
+                    std::mem::size_of::<PROCESS_POWER_THROTTLING_STATE>() as u32,
+                );
+                lifted += 1;
+            }
+            CloseHandle(handle);
+        }
+    }
+    lifted
+}
+
 pub(super) struct Awake;
 
 pub(super) fn keep_awake() -> Awake {
@@ -818,6 +862,30 @@ fn memory_bytes() -> (Option<f64>, Option<f64>) {
     let total = (unsafe { GlobalMemoryStatusEx(&mut status) } != 0 && status.ullTotalPhys > 0)
         .then_some(status.ullTotalPhys as f64);
     (total, installed)
+}
+
+pub(crate) fn display_names() -> Vec<String> {
+    use windows_sys::Win32::Graphics::Gdi::{
+        EnumDisplayDevicesW, DISPLAY_DEVICEW, DISPLAY_DEVICE_ATTACHED_TO_DESKTOP,
+    };
+    let mut names: Vec<String> = (0..64)
+        .map_while(|index| unsafe {
+            let mut found: DISPLAY_DEVICEW = std::mem::zeroed();
+            found.cb = std::mem::size_of::<DISPLAY_DEVICEW>() as u32;
+            (EnumDisplayDevicesW(std::ptr::null(), index, &mut found, 0) != 0).then_some(found)
+        })
+        .filter(|found| found.StateFlags & DISPLAY_DEVICE_ATTACHED_TO_DESKTOP != 0)
+        .map(|found| {
+            let end = found
+                .DeviceName
+                .iter()
+                .position(|&c| c == 0)
+                .unwrap_or(found.DeviceName.len());
+            String::from_utf16_lossy(&found.DeviceName[..end])
+        })
+        .collect();
+    names.sort();
+    names
 }
 
 fn screen_mode() -> Option<(u32, u32, u32)> {
@@ -1199,6 +1267,68 @@ pub(super) fn programs_running_under(dir: &Path) -> bool {
             .parse::<u32>()
             .map_or(true, |count| count > 0),
         _ => true,
+    }
+}
+
+pub(super) struct KillJob(windows_sys::Win32::Foundation::HANDLE);
+
+impl KillJob {
+    pub(super) fn of(child: &std::process::Child) -> Option<KillJob> {
+        use std::os::windows::io::AsRawHandle;
+        use windows_sys::Win32::System::JobObjects::{
+            AssignProcessToJobObject, CreateJobObjectW, JobObjectExtendedLimitInformation,
+            SetInformationJobObject, JOBOBJECT_EXTENDED_LIMIT_INFORMATION,
+            JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
+        };
+        unsafe {
+            let handle = CreateJobObjectW(std::ptr::null(), std::ptr::null());
+            if handle.is_null() {
+                return None;
+            }
+            let job = KillJob(handle);
+            let mut info: JOBOBJECT_EXTENDED_LIMIT_INFORMATION = std::mem::zeroed();
+            info.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+            let set = SetInformationJobObject(
+                handle,
+                JobObjectExtendedLimitInformation,
+                (&raw const info).cast(),
+                std::mem::size_of::<JOBOBJECT_EXTENDED_LIMIT_INFORMATION>() as u32,
+            );
+            (set != 0 && AssignProcessToJobObject(handle, child.as_raw_handle().cast()) != 0)
+                .then_some(job)
+        }
+    }
+
+    pub(super) fn alive(&self) -> bool {
+        use windows_sys::Win32::System::JobObjects::{
+            JobObjectBasicAccountingInformation, QueryInformationJobObject,
+            JOBOBJECT_BASIC_ACCOUNTING_INFORMATION,
+        };
+        unsafe {
+            let mut info: JOBOBJECT_BASIC_ACCOUNTING_INFORMATION = std::mem::zeroed();
+            let read = QueryInformationJobObject(
+                self.0,
+                JobObjectBasicAccountingInformation,
+                (&raw mut info).cast(),
+                std::mem::size_of::<JOBOBJECT_BASIC_ACCOUNTING_INFORMATION>() as u32,
+                std::ptr::null_mut(),
+            );
+            read != 0 && info.ActiveProcesses > 0
+        }
+    }
+
+    pub(super) fn end(&self) {
+        unsafe {
+            windows_sys::Win32::System::JobObjects::TerminateJobObject(self.0, 1);
+        }
+    }
+}
+
+impl Drop for KillJob {
+    fn drop(&mut self) {
+        unsafe {
+            windows_sys::Win32::Foundation::CloseHandle(self.0);
+        }
     }
 }
 
@@ -1941,6 +2071,36 @@ pub(super) fn prefer_high_performance_gpu(exe: &Path) -> Result<bool, String> {
 #[cfg(test)]
 mod tests {
     use super::command_line;
+
+    #[test]
+    fn an_idle_worker_is_lifted_and_a_normal_one_is_left_alone() {
+        use std::os::windows::process::CommandExt;
+        use windows_sys::Win32::Foundation::CloseHandle;
+        use windows_sys::Win32::System::Threading::{
+            GetPriorityClass, OpenProcess, BELOW_NORMAL_PRIORITY_CLASS, CREATE_NO_WINDOW,
+            IDLE_PRIORITY_CLASS, NORMAL_PRIORITY_CLASS, PROCESS_QUERY_LIMITED_INFORMATION,
+        };
+        let start = |class: u32| {
+            std::process::Command::new("ping")
+                .args(["-n", "20", "127.0.0.1"])
+                .stdout(std::process::Stdio::null())
+                .creation_flags(CREATE_NO_WINDOW | class)
+                .spawn()
+                .unwrap()
+        };
+        let class = |pid: u32| unsafe {
+            let handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
+            let class = GetPriorityClass(handle);
+            CloseHandle(handle);
+            class
+        };
+        let (mut idle, mut normal) = (start(IDLE_PRIORITY_CLASS), start(NORMAL_PRIORITY_CLASS));
+        super::lift_idle_workers(std::process::id());
+        let after = (class(idle.id()), class(normal.id()));
+        let _ = (idle.kill(), normal.kill());
+        let _ = (idle.wait(), normal.wait());
+        assert_eq!(after, (BELOW_NORMAL_PRIORITY_CLASS, NORMAL_PRIORITY_CLASS));
+    }
 
     #[test]
     fn an_unsigned_program_is_not_validly_signed() {

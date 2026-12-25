@@ -428,6 +428,7 @@ fn look_up_image(repo: &str) -> PortImage {
 
 const FORGES: &[&str] = &[
     "clearfieldswimming.com",
+    "git.getmandy.ch",
     "git.gtahub.st",
     "git.larpcity.xyz",
     "codeberg.org",

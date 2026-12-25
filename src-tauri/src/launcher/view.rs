@@ -1125,10 +1125,7 @@ impl App {
             port_switches: installed
                 .then(|| project_exe(p).ok())
                 .flatten()
-                .filter(|exe| {
-                    crate::launch_profile::for_program(exe)
-                        .is_some_and(|profile| profile.id == "larp")
-                })
+                .filter(|exe| crate::launch_profile::for_program(exe).is_some())
                 .and_then(|exe| crate::launch_profile::switches_in(&exe)),
             fast_start_auto: installed.then(|| {
                 crate::fast_start::stable(&crate::fast_start::history(&super::project_state(

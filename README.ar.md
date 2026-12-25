@@ -104,6 +104,8 @@ DVR Launcher مشغّل لبورتات GTA VI المجتمعية على الكم
 - إشعارات بالتحديثات مع قائمة التغييرات. لا تُطبَّق التحديثات تلقائيًا، وتُحفظ النسخة السابقة للرجوع إليها.
 - تُحدَّث النسخ الجاهزة بفكّها في مجلد منفصل، ولا تحل محل القديمة إلا بعد اكتمال الفك. تُنقل إعدادات اللاعب وحفظاته وملفات المودات، ويُرفض التحديث أثناء تشغيل اللعبة.
 - عرض تقدّم تجهيز الشيدرات والـ pipelines مع العدد والوقت المتبقي.
+- ماندي يشتغل من DVR Launcher مباشرة ومعه حوالي 150 إعداد من إعداداته، بدون لانشره.
+- اختبار أداء لبورتات عائلة LARP: الكاميرا تمشي نفس الطريق كل مرة، وتقدر تقارن إعدادين أو ثلاثة بالمتوسط وأدنى 5% وأدنى 1%.
 - استيراد البورتات والإعدادات والأزرار وخيارات التشغيل والمودات و ReShade والصور والحفظات من LarpCity و VODKA و Tequila و Whiskey و Americas Launcher و XSEmu و VILauncher و Mandyhub. ويمكن نقل كاش الشيدرات الذي بناه مشغّل آخر أو نسخه بعد التأكيد.
 
 ### الإعدادات حسب الجهاز
@@ -204,6 +206,8 @@ node scripts/ci.mjs --only typecheck,vite,test
 - [dlss-unlocked](https://github.com/ShyVortex/dlss-unlocked) من ShyVortex و[openNR](https://github.com/clshortfuse/openNR) من clshortfuse: ملفات DLSS 5 (العرض العصبي)، ببصماتها المعتمدة مثل ما يعتمدها VODKA.
 - [PortWatch VI](https://github.com/4lwayz/portwatch-vi): المتتبع العام الذي اختيرت منه قائمة المودات.
 - [Ignition](https://github.com/zro-zro-zro-zro/Ignition): إعدادات ReShade الجاهزة.
+- [Mandy](https://git.getmandy.ch/Mandy/Mandy) من ProjectLeonida: قائمة إعداداته وأنماط الصورة وفحوصات الجهاز، برخصة GPL-3.0.
+- [VIrage](https://github.com/VIrage-bench/VIrage): اختبار الأداء، برخصة GPL-3.0.
 - مطوّرو كل البورتات والمودات المدرجة في المشغّل.
 
 ## الرخصة

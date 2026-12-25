@@ -1632,6 +1632,15 @@ mod tests {
     }
 
     #[test]
+    fn mandys_zip_is_taken_and_never_its_own_launcher() {
+        let list = assets(&["Mandy.exe", "SHA256SUMS.txt", "mandy-win64.zip"]);
+        assert_eq!(
+            chosen(&list, &WIN11),
+            Some(("mandy-win64.zip".into(), Kind::Zip))
+        );
+    }
+
+    #[test]
     fn furrvi_takes_the_plain_setup_and_windows_10_its_own() {
         let furrvi = assets(&[
             "FurrVI-Win10_1.0.14_x64-setup.exe",
@@ -2359,9 +2368,10 @@ mod tests {
             "larpcity/larp",
             "iceboerg00/larp-amd",
             "ByBogdy/victory-bogdy",
+            "ProjectLeonida/mandy",
         ] {
             let rows = from_every_home(repo, |home| {
-                if !home.path.starts_with("github/") {
+                if !home.path.starts_with("github/") && home.host != "github.com" {
                     return Err("gone".to_owned());
                 }
                 let body = crate::github::get(&home.api("releases?limit=20"), 4 * 1024 * 1024)
@@ -2428,6 +2438,7 @@ mod tests {
             ("larpcity/larp", true),
             ("iceboerg00/larp-amd", true),
             ("ByBogdy/victory-bogdy", true),
+            ("ProjectLeonida/mandy", true),
             ("https://git.gtahub.st/recklessfish/CNF-Larp", true),
             ("DekompileDisDih/larp-xmem", false),
             ("lobomfz/VIctory-xmem", false),

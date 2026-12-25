@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { create } from "zustand"
-import { useT } from "@/i18n"
+import { isRtl, useLocale, useT } from "@/i18n"
 import { inTauri } from "@/lib/api"
 import { repoOwner } from "./port-job"
 import type { Project } from "@/lib/types"
@@ -16,8 +16,12 @@ function hash(text: string) {
   return h >>> 0
 }
 
-export function artFor(repo: string, big = false) {
-  return big ? "/gta6/art/cover-art.webp" : `/gta6/art/thumbs/${ART[hash(repo) % ART.length]}.webp`
+const MIRRORED = ["beach", "lock-and-load"] as const
+const SCENES = [...MIRRORED, "jason-lucia-01", "jason-lucia-02", "rooftop"] as const
+
+export function artFor(repo: string, big = false, mirrored = false) {
+  const scenes = mirrored ? MIRRORED : SCENES
+  return big ? `/gta6/art/${scenes[hash(repo) % scenes.length]}.webp` : `/gta6/art/thumbs/${ART[hash(repo) % ART.length]}.webp`
 }
 
 function ownerOf(p: Project) {
@@ -82,16 +86,12 @@ function isIdenticon(img: HTMLImageElement) {
 }
 
 function Overlay() {
-  return (
-    <>
-      <div className="absolute inset-0 bg-[linear-gradient(180deg,rgb(18_10_25/0.05)_0%,rgb(18_10_25/0.55)_60%,rgb(18_10_25/0.95)_100%)]" />
-      <div className="absolute inset-0 bg-[radial-gradient(120%_80%_at_100%_0%,rgb(var(--dvr-accent-rgb)/0.22),transparent_60%)] mix-blend-screen" />
-    </>
-  )
+  return <div className="absolute inset-0 bg-[linear-gradient(180deg,transparent_30%,rgb(var(--dvr-ground-rgb)/0.6)_72%,rgb(var(--dvr-ground-rgb)/0.94)_100%)]" />
 }
 
 export function PortArt({ p, big = false, className, avatar = true, fill = false }: { p: Project; big?: boolean; className?: string; avatar?: boolean; fill?: boolean }) {
   const t = useT()
+  const mirrored = isRtl(useLocale())
   const key = imageKey(p).toLowerCase()
   const banner = useImages((s) => s.banners[key] ?? null)
   const forgeFace = useImages((s) => s.faces[key] ?? null)
@@ -104,8 +104,8 @@ export function PortArt({ p, big = false, className, avatar = true, fill = false
   const alt = t("dvr.art.alt", { name: p.name })
   const mode = banner && !bannerBroken ? "banner" : !big && face && !faceBroken ? "owner" : "game"
   return (
-    <div className={cn("relative overflow-hidden bg-[linear-gradient(160deg,rgb(var(--dvr-accent-2-rgb)/0.35),#120a19)]", className)}>
-      {!artBroken && <img src={artFor(p.repo, big)} alt={mode === "game" ? alt : ""} draggable={false} decoding="async" onError={() => setArtBroken(true)} className={cn("absolute inset-0 size-full object-cover transition-opacity duration-500", big && "rtl:object-right", (mode === "owner" && faceIn) || (mode === "banner" && bannerIn) ? "opacity-0" : "opacity-100")} />}
+    <div className={cn("relative overflow-hidden", !big && "bg-[var(--dvr-card)]", className)}>
+      {!artBroken && <img src={artFor(p.repo, big, mirrored)} alt={mode === "game" ? alt : ""} draggable={false} decoding="async" onError={() => setArtBroken(true)} className={cn("absolute inset-0 size-full object-cover transition-opacity duration-500", big && "object-right rtl:-scale-x-100", (mode === "owner" && faceIn) || (mode === "banner" && bannerIn) ? "opacity-0" : "opacity-100")} />}
       {mode === "banner" && <img src={banner!} alt={alt} draggable={false} decoding="async" onLoad={() => setBannerIn(true)} onError={() => setBannerBroken(true)} className={cn("absolute inset-0 size-full object-cover transition-opacity duration-500", bannerIn ? "opacity-100" : "opacity-0")} />}
       {mode === "owner" && fill && (
         <img src={face!} alt={alt} draggable={false} crossOrigin="anonymous" onError={() => setFaceBroken(true)} onLoad={(e) => (isIdenticon(e.currentTarget) ? setFaceBroken(true) : setFaceIn(true))} className={cn("absolute inset-0 size-full object-cover transition-opacity duration-500", faceIn ? "opacity-100" : "opacity-0")} />
@@ -116,7 +116,7 @@ export function PortArt({ p, big = false, className, avatar = true, fill = false
           <img src={face!} alt={alt} draggable={false} crossOrigin="anonymous" className={cn("absolute start-1/2 top-[14%] h-[52%] -translate-x-1/2 rounded-2xl object-cover shadow-[0_18px_40px_-12px_rgb(0_0_0/0.8)] ring-1 ring-white/15 transition-opacity duration-500 rtl:translate-x-1/2", faceIn ? "opacity-100" : "opacity-0")} />
         </>
       )}
-      {!fill && <Overlay />}
+      {!fill && !big && <Overlay />}
       {avatar && big && face && !faceBroken && (
         <img src={avatarFor(p, 96) ?? face} alt="" draggable={false} loading="lazy" className="absolute end-4 top-14 size-12 rounded-full border-2 border-black/40 shadow-lg" />
       )}

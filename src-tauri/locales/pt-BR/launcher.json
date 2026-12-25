@@ -552,5 +552,19 @@
   "Files of this port are missing: {shown}. An antivirus often removes them after the install: look in Windows Security, Protection history. Then install the port again.": "Faltam arquivos deste port: {shown}. Um antivírus costuma removê-los depois da instalação: veja o Histórico de proteção na Segurança do Windows. Depois instale o port de novo.",
   "The mods could not be turned off for this session, so the game was not started: {error}": "Não foi possível desligar os mods nesta sessão, então o jogo não foi iniciado: {error}",
   "{key} does not take that value.": "{key} não aceita esse valor.",
-  "The mod changed this file in the meantime. Open its settings again.": "O mod mudou este arquivo nesse meio-tempo. Abra os ajustes dele de novo."
+  "The mod changed this file in the meantime. Open its settings again.": "O mod mudou este arquivo nesse meio-tempo. Abra os ajustes dele de novo.",
+  "Checking that this build's shaders are made": "Verificando se os shaders desta versão estão prontos",
+  "This graphics card or its driver cannot run the game.": "Esta placa de vídeo ou o driver dela não consegue rodar o jogo.",
+  "The port looked at the card and stopped before the game opened: it needs DirectX 12 with ray tracing (GeForce RTX 20 series, Radeon RX 6000 series, Intel Arc, or newer) and a driver that is not too old. If your card is one of these, install its newest driver, set the port's program to High performance in Windows Settings, System, Display, Graphics, then Play again. The log names the card it found and what it lacks.": "O port examinou a placa e parou antes de abrir o jogo: ele precisa de DirectX 12 com ray tracing (GeForce RTX 20, Radeon RX 6000, Intel Arc ou mais nova) e de um driver que não seja antigo. Se a sua placa é uma dessas, instale o driver mais recente, coloque o programa do port em Alto desempenho em Configurações do Windows, Sistema, Tela, Elementos gráficos, e jogue de novo. O registro diz qual placa encontrou e o que falta nela.",
+  "This benchmark cannot be run: one of its choices is not offered by this port.": "Este teste não pode ser feito: este port não oferece uma das opções.",
+  "That benchmark result is not on this PC any more.": "Esse resultado não está mais neste PC.",
+  "Could not delete the benchmark result: {e}": "Não foi possível excluir o resultado do teste: {e}",
+  "The benchmark runs on Windows, on an installed port of the LARP family.": "O teste funciona no Windows, com um port instalado da família LARP.",
+  "Benchmark finished": "Teste concluído",
+  "The benchmark did not finish (see its result)": "O teste não terminou (veja o resultado)",
+  "Getting the benchmark tool": "Baixando a ferramenta de teste",
+  "Benchmark: run {at} of {of}": "Teste: volta {at} de {of}",
+  "Benchmark: run {at} of {of} (warm-up)": "Teste: volta {at} de {of} (aquecimento)",
+  "Only a PNG picture can be saved here.": "Só dá para salvar uma imagem PNG aqui.",
+  "Could not save the picture: {e}": "Não foi possível salvar a imagem: {e}"
 }

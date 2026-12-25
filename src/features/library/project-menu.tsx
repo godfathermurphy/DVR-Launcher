@@ -46,7 +46,7 @@ export function ProjectMenuItems({ project: p, withUpdate = false }: { project: 
           <RefreshCw /> {t("library.menu.checkUpdates")}
         </MenuItem>
       )}
-      {p.installed && ((!p.standalone && p.kind !== "local") || p.launch_profile === "larp") && (
+      {p.installed && ((!p.standalone && p.kind !== "local") || !!p.launch_profile) && (
         <MenuItem disabled={busy || !filesOk} onSelect={() => void run({ type: "warm", repo: p.repo })}>
           <Wrench /> {t("library.menu.warm")}
         </MenuItem>

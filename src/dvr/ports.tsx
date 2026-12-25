@@ -52,7 +52,7 @@ function PortCard({ p, current, onOpen }: { p: Project; current: boolean; onOpen
       <PortArt p={p} className="absolute inset-0 transition duration-500 group-hover:scale-[1.04]" avatar={false} />
       <div className="absolute inset-x-0 top-0 flex items-center gap-1.5 p-3">
         {p.installed && <span className="inline-flex h-7 items-center gap-1.5 rounded-lg bg-black/55 px-2.5 text-[12px] font-semibold text-[#8fe9c5] ring-1 ring-[#35d49a]/35 backdrop-blur"><HardDriveDownload className="size-3.5" aria-hidden />{t("dvr.ports.installed")}</span>}
-        {p.update && <span className="rounded-md bg-[var(--dvr-accent)] px-1.5 py-0.5 text-[10.5px] font-semibold text-white">{t("dvr.ports.updateReady")}</span>}
+        {p.update && <span className="rounded-md bg-[var(--dvr-accent)] px-1.5 py-0.5 text-[10.5px] font-semibold text-[var(--dvr-on-accent)]">{t("dvr.ports.updateReady")}</span>}
         {p.listing.nuked && <span className="rounded-md bg-[#ff5f6d]/80 px-1.5 py-0.5 text-[10.5px] font-semibold text-white">{t("dvr.ports.removed")}</span>}
         <span className="ms-auto flex gap-1">
           {p.gpu.map((g) => <BrandChip key={g} text={g} className={cn("h-7 rounded-lg px-2.5 text-[13px] font-semibold backdrop-blur", fit === false ? "bg-[#f2b33d]/25 text-[#ffe2a8] ring-1 ring-[#f2b33d]/40" : "bg-black/45 text-white/90")} />)}
@@ -114,7 +114,7 @@ function PortPage({ p, onBack, onScreen, onOpen }: { p: Project; onBack: () => v
   return (
     <motion.div key={p.repo} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.25 }} className="-mt-11 flex min-h-full flex-col">
       <Hero onScreen={onScreen} port={p} top={top} onOpen={onOpen} />
-      <Details port={p} before={p.installed ? null : <div className="rounded-2xl bg-white/[0.035] p-5"><Needs p={p} /></div>} />
+      <Details port={p} before={p.installed ? null : <div className="dvr-card p-6"><Needs p={p} /></div>} />
     </motion.div>
   )
 }
@@ -167,7 +167,7 @@ export function DvrPorts({ onScreen }: { onScreen: (s: DvrScreen) => void }) {
   return (
     <div className="p-8 pt-4">
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        <label className="flex h-10 min-w-[260px] flex-1 items-center gap-2 rounded-[14px] border border-white/10 bg-white/[0.03] px-3 focus-within:border-[rgb(var(--dvr-accent-rgb)/0.60)]">
+        <label className="flex h-10 min-w-[180px] flex-1 items-center gap-2 rounded-[14px] border border-white/10 bg-white/[0.03] px-3 focus-within:border-[rgb(var(--dvr-accent-rgb)/0.60)]">
           <Search className="size-4 text-fg-3" />
           <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("dvr.ports.search")} className="h-full flex-1 bg-transparent text-[14px] outline-none placeholder:text-fg-4" />
         </label>

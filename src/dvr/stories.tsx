@@ -253,7 +253,7 @@ export function StoriesCard({ repo }: { repo: string }) {
                   </div>
                   <SlotLine story={s} />
                 </div>
-                <button type="button" disabled={running || !filesOk || !!view.open} onClick={() => play(s.id)} className="flex h-8 items-center gap-1.5 rounded-lg bg-[var(--dvr-accent)] px-3 text-[12.5px] font-semibold text-white hover:brightness-110 disabled:opacity-50"><Play className="size-3.5 fill-current" />{t("dvr.stories.play")}</button>
+                <button type="button" disabled={running || !filesOk || !!view.open} onClick={() => play(s.id)} className="flex h-8 items-center gap-1.5 rounded-lg bg-[var(--dvr-accent)] px-3 text-[12.5px] font-semibold text-[var(--dvr-on-accent)] hover:brightness-110 disabled:opacity-50"><Play className="size-3.5 fill-current" />{t("dvr.stories.play")}</button>
                 <Menu>
                   <MenuTrigger asChild>
                     <button type="button" aria-label={t("dvr.stories.more")} className="grid size-8 place-items-center rounded-lg border border-white/10 hover:bg-white/[0.07]"><MoreHorizontal className="size-4" /></button>

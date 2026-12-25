@@ -7,6 +7,7 @@ pub(crate) const VODKA: &str = "VODKA";
 pub(crate) const TEQUILA: &str = "Tequila";
 pub(crate) const VODKA_RDNA: &str = "Vodka-RDNA";
 pub(crate) const WHISKEY: &str = "Whiskey";
+pub(crate) const MANDY: &str = "Mandy";
 pub(crate) const XSEMU: &str = "XSEmu";
 
 const WHISKEY_REPO: &str = "thelucyyferr/whiskey";
@@ -35,6 +36,12 @@ const RDNA_HOME: Home = Home {
     program: "vodka",
 };
 
+const MANDY_HOME: Home = Home {
+    launcher: MANDY,
+    repo: Some("ProjectLeonida/mandy"),
+    program: "leonida",
+};
+
 const SHARED_HOME: Home = Home {
     launcher: VODKA,
     repo: None,
@@ -45,6 +52,7 @@ const PROFILE_HOMES: &[(&Home, &str)] = &[
     (&VODKA_HOME, "app.skuza.vodka"),
     (&TEQUILA_HOME, "app.tequila.launcher"),
     (&RDNA_HOME, "app.vglalala.vodka-rdna"),
+    (&MANDY_HOME, "app.mandy.launcher"),
 ];
 
 const LEGACY_HOMES: &[(&Home, &str)] = &[
@@ -128,7 +136,11 @@ pub(crate) fn vodka_like(home: &Home, base: &Path, out: &mut Scan) {
     {
         out.languages.push((launcher.to_owned(), language));
     }
-    let Some(program) = runtime_of(path_of(paths, "larpExe"), base, home.program) else {
+    let Some(program) = runtime_of(
+        path_of(paths, "leonidaExe").or_else(|| path_of(paths, "larpExe")),
+        base,
+        home.program,
+    ) else {
         return;
     };
     let own = program
@@ -554,6 +566,22 @@ mod tests {
         assert_eq!(found.cache.as_deref(), Some(base.join("cache").as_path()));
         assert!(found.bindings.is_none() && found.mods.is_none());
         assert!(scan.languages.is_empty());
+        let mandy = root.join("app.mandy.launcher");
+        let runtime = root.join("Mandy").join("leonida.exe");
+        file(&runtime, "MZ");
+        file(
+            &mandy.join("launcher-config.json"),
+            &format!(
+                r#"{{"paths":{{"leonidaExe":{exe}}}}}"#,
+                exe = json_path(&runtime),
+            ),
+        );
+        let mut scan = Scan::default();
+        profiles(&root, &mut scan);
+        let found = &scan.loose[1];
+        assert_eq!(found.program, runtime);
+        assert_eq!(found.hint.as_deref(), Some("ProjectLeonida/mandy"));
+        assert_eq!(found.data.as_deref(), Some(mandy.join("data").as_path()));
         let _ = std::fs::remove_dir_all(&root);
     }
 

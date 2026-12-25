@@ -1,11 +1,12 @@
 import type { Project } from "@/lib/types"
 
-export type Family = "larp" | "victory" | "darner"
+export type Family = "larp" | "mandy" | "victory" | "darner"
 
-export const FAMILY_NAMES: Record<Family, string> = { larp: "LarpCity", victory: "VIctory", darner: "Darner" }
+export const FAMILY_NAMES: Record<Family, string> = { larp: "LarpCity", mandy: "Mandy", victory: "VIctory", darner: "Darner" }
 
 const RULES: [Family, RegExp][] = [
   ["darner", /\bdarner\b/i],
+  ["mandy", /\bmandy\b/i],
   ["larp", /\b(larp(city)?|vodka|tequila|whiskey|cnf|minixs|larp-amd)\b/i],
   ["victory", /\b(n?victory|vitoria(br)?|victoryx|revictory|victibard|vividia|foxhound)\b/i],
 ]

@@ -66,7 +66,7 @@ function Shared() {
     if (folder) void run({ type: "choose_saves_dir", path: folder })
   }
   return (
-    <section className="relative overflow-hidden rounded-2xl bg-white/[0.035] p-5">
+    <section className="relative overflow-hidden dvr-card p-6">
       <div className="flex items-start gap-4">
         <div className={cn("grid size-12 shrink-0 place-items-center rounded-2xl", shared ? "bg-[#35d49a]/15 text-[#7ee6bf]" : "bg-[rgb(var(--dvr-accent-rgb)/0.20)] text-[var(--dvr-accent-text)]")}>
           {shared ? <Link2 className="size-6" /> : <Unlink className="size-6" />}
@@ -83,7 +83,7 @@ function Shared() {
               <button type="button" onClick={() => void run({ type: "use_default_saves_dir" })} className="h-10 rounded-xl border border-white/10 px-3 text-[13px] hover:bg-white/[0.07]">{t("dvr.progress.turnOff")}</button>
             </>
           ) : (
-            <button type="button" onClick={() => void turnOn()} className="h-10 rounded-xl dvr-primary px-4 text-[13px] font-bold text-white hover:brightness-110">{t("dvr.progress.turnOn")}</button>
+            <button type="button" onClick={() => void turnOn()} className="h-10 rounded-xl dvr-primary px-4 text-[13px] font-bold text-[var(--dvr-on-accent)] hover:brightness-110">{t("dvr.progress.turnOn")}</button>
           )}
         </div>
       </div>
@@ -161,7 +161,7 @@ function Bring({ repo }: { repo: string }) {
                 <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} className="mt-2.5 rounded-lg bg-[#f2b33d]/[0.08] p-2.5 text-[12px] text-[#f6cf7f]">
                   <p>{s.replaces > 0 ? t("dvr.progress.replaces", { n: s.replaces }) : t("dvr.progress.adds")} {t("dvr.progress.backupFirst")}</p>
                   <div className="mt-2 flex gap-2">
-                    <button type="button" disabled={busy} onClick={() => void bring(s)} className="flex h-8 items-center gap-1.5 rounded-lg bg-[var(--dvr-accent)] px-3 font-bold text-white disabled:opacity-60">{busy && <Loader2 className="size-3.5 animate-spin" />}{t("dvr.progress.confirm")}</button>
+                    <button type="button" disabled={busy} onClick={() => void bring(s)} className="flex h-8 items-center gap-1.5 rounded-lg bg-[var(--dvr-accent)] px-3 font-bold text-[var(--dvr-on-accent)] disabled:opacity-60">{busy && <Loader2 className="size-3.5 animate-spin" />}{t("dvr.progress.confirm")}</button>
                     <button type="button" disabled={busy} onClick={() => setConfirm(null)} className="h-8 rounded-lg border border-white/10 px-3 text-fg-2">{t("dvr.progress.cancel")}</button>
                   </div>
                 </motion.div>
@@ -260,7 +260,7 @@ export function DvrProgress() {
   const target = installed.find((p) => p.repo === repo) ?? installed.find((p) => p.repo === selected) ?? installed[0] ?? null
   return (
     <div className="space-y-5 p-8 pt-4">
-      <h1 className="font-display text-[34px] font-extrabold leading-none">{t("dvr.nav.progress")}</h1>
+      <h1 className="font-display text-[40px] tracking-[-0.02em] font-extrabold leading-none">{t("dvr.nav.progress")}</h1>
       {target && <StoryHero repo={target.repo} name={target.name} />}
       <Shared />
       {!target ? (

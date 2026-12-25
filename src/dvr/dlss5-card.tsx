@@ -76,7 +76,7 @@ function LastGame({ show, min }: { show: LastShow; min: string }) {
 }
 
 export function stepText(text: string): string {
-  return text.replace(/^\s*\d+[.)-]\s*/, "")
+  return text.replace(/^[\s\u200e\u200f\u2066-\u2069]*\d+[\u200e\u200f\u2066-\u2069]*[.)-]\s*/, "")
 }
 
 function StepTitle({ n, text, bare }: { n: number; text: string; bare?: boolean }) {
@@ -122,14 +122,13 @@ export function Dlss5View({ p, view, game, saving, change }: { p: Project; view:
   const offered = SCALE_CHOICES.filter((choice) => !scale || scale.choices.includes(choice))
   const needs = neuralNeeds(view, upscaler ? upscaler.value : null)
   return (
-    <section className="w-full overflow-hidden rounded-2xl border border-[rgb(118_185_0/0.28)] bg-[#0c0d0f] shadow-[0_18px_40px_-24px_rgb(0_0_0/0.9)]">
-      <div className="h-[3px] bg-[#76b900]" />
-      <div className="flex flex-col gap-2.5 border-b border-white/[0.06] bg-[linear-gradient(180deg,#17181b,#0c0d0f)] px-5 pb-4 pt-4">
+    <section className="dvr-card w-full overflow-hidden">
+      <div className="flex flex-col gap-3 border-b border-white/[0.06] px-6 pb-5 pt-6">
         <img src="/brands/dlss5.png" alt={t("dvr.dlss5.title")} draggable={false} className="h-[46px] w-auto self-start object-contain" />
         <p className="text-[12.5px] leading-[18px] text-fg-2">{t("dvr.dlss5.lead")}</p>
       </div>
-      <div className="px-5 pb-4">
-        <p className="mt-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-fg-4">{t("dvr.dlss5.needs")}</p>
+      <div className="px-6 pb-6">
+        <p className="mt-5 text-[13px] font-semibold text-fg">{t("dvr.dlss5.needs")}</p>
         <ul className="mt-1.5 space-y-1">
           <Need state={needs.card} text={t("dvr.dlss5.needCard")} yours={view.card ? t("dvr.dlss5.yours", { value: view.card }) : null} />
           <Need state={needs.driver} text={t("dvr.dlss5.needDriver", { min: view.min_driver })} yours={view.driver ? t("dvr.dlss5.yours", { value: view.driver }) : null} />

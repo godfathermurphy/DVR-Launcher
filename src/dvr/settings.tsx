@@ -66,7 +66,7 @@ function Row({ label, hint, children }: { label: ReactNode; hint?: ReactNode; ch
 
 function Block({ title, children }: { title?: string; children: ReactNode }) {
   return (
-    <section className="rounded-2xl bg-white/[0.035] px-5 py-1">
+    <section className="dvr-card px-6 py-2">
       {title && <h3 className="pt-3 text-[12px] font-semibold text-[var(--dvr-accent-text)]">{title}</h3>}
       {children}
     </section>
@@ -74,7 +74,7 @@ function Block({ title, children }: { title?: string; children: ReactNode }) {
 }
 
 const btn = "inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/10 px-3 text-[13px] transition hover:bg-white/[0.07] disabled:opacity-50"
-const primary = "inline-flex h-9 items-center gap-1.5 rounded-xl dvr-primary px-3.5 text-[13px] font-semibold text-white hover:brightness-110 disabled:opacity-50"
+const primary = "inline-flex h-9 items-center gap-1.5 rounded-xl dvr-primary px-3.5 text-[13px] font-semibold text-[var(--dvr-on-accent)] hover:brightness-110 disabled:opacity-50"
 
 function General() {
   const t = useT()
@@ -276,7 +276,7 @@ function Advanced() {
           <button key={x.id} type="button" onClick={() => setActive(x.id as SectionId)} className={cn("h-8 rounded-full border px-3 text-[12.5px] transition", active === x.id ? "border-[rgb(var(--dvr-accent-rgb)/0.60)] bg-[rgb(var(--dvr-accent-rgb)/0.20)] text-fg" : "border-white/10 text-fg-2 hover:bg-white/[0.06]")}>{x.label}</button>
         ))}
       </div>
-      <div className="overflow-hidden rounded-[18px] border border-white/[0.07] bg-white/[0.02]"><SettingsView /></div>
+      <div className="overflow-hidden dvr-card"><SettingsView /></div>
     </div>
   )
 }
@@ -284,7 +284,7 @@ function Advanced() {
 function About() {
   const t = useT()
   const snap = useStore((s) => s.snap)!
-  const credits = [t("dvr.set.creditVi"), t("dvr.set.creditAmericas"), t("dvr.set.creditPortwatch"), t("dvr.set.creditIgnition")]
+  const credits = [t("dvr.set.creditVi"), t("dvr.set.creditAmericas"), t("dvr.set.creditPortwatch"), t("dvr.set.creditIgnition"), t("dvr.set.creditMandy"), t("dvr.set.creditVirage")]
   return (
     <div className="space-y-3">
       <section className="relative overflow-hidden rounded-[20px] border border-white/[0.08] p-6">
@@ -322,7 +322,7 @@ export function DvrSettings({ onScreen }: { onScreen: (s: DvrScreen) => void }) 
   return (
     <div className="grid grid-cols-[230px_1fr] gap-8 p-8 pt-4">
       <aside className="self-start">
-        <h1 className="mb-6 px-1 font-display text-[34px] font-extrabold leading-none">{t("dvr.set.title")}</h1>
+        <h1 className="mb-6 px-1 font-display text-[40px] tracking-[-0.02em] font-extrabold leading-none">{t("dvr.set.title")}</h1>
         <BranchedMenu<Tab>
           label={t("dvr.set.title")}
           value={tab}

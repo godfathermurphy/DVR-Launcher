@@ -120,6 +120,19 @@ pub(crate) struct IniKey {
 }
 
 #[derive(Clone, Debug, Deserialize)]
+pub(crate) struct FirstSetting {
+    pub repo: String,
+    pub families: Vec<Family>,
+    pub file: String,
+    #[serde(default)]
+    pub section: String,
+    pub key: String,
+    pub value: String,
+    #[serde(default)]
+    pub unless: Option<String>,
+}
+
+#[derive(Clone, Debug, Deserialize)]
 pub(crate) struct Recipe {
     pub id: String,
     pub repo: String,
@@ -170,11 +183,19 @@ impl Recipe {
                 out.push(family);
             }
         }
+        if !out.contains(&Family::Mandy) && self.plan_for(Family::Mandy).is_some() {
+            out.push(Family::Mandy);
+        }
         out
     }
 
     pub(crate) fn plan_for(&self, family: Family) -> Option<&Plan> {
-        self.plans.iter().find(|p| p.families.contains(&family))
+        let plan = |family: Family| self.plans.iter().find(|p| p.families.contains(&family));
+        plan(family).or_else(|| {
+            (family == Family::Mandy && self.kind == Kind::Files)
+                .then(|| plan(Family::Larp).or_else(|| plan(Family::Vodka)))
+                .flatten()
+        })
     }
 
     pub(crate) fn key(&self) -> String {
@@ -205,6 +226,8 @@ struct Blocked {
 struct Book {
     recipes: Vec<Recipe>,
     #[serde(default)]
+    first_settings: Vec<FirstSetting>,
+    #[serde(default)]
     blocked: Vec<Blocked>,
     #[serde(default)]
     gone: Vec<String>,
@@ -217,6 +240,7 @@ fn book() -> &'static Book {
     LOADED.get_or_init(|| {
         serde_json::from_str(BOOK).unwrap_or(Book {
             recipes: Vec::new(),
+            first_settings: Vec::new(),
             blocked: Vec::new(),
             gone: Vec::new(),
         })
@@ -225,6 +249,38 @@ fn book() -> &'static Book {
 
 pub(crate) fn recipes() -> &'static [Recipe] {
     &book().recipes
+}
+
+pub(crate) fn first_settings(
+    source: &str,
+    family: Family,
+) -> impl Iterator<Item = &'static FirstSetting> {
+    let key = crate::dvr_mods::url_key(source);
+    book()
+        .first_settings
+        .iter()
+        .filter(move |s| s.families.contains(&family) && crate::dvr_mods::url_key(&s.repo) == key)
+}
+
+pub(crate) fn with_first_setting(text: &str, setting: &FirstSetting) -> Option<String> {
+    if crate::reshade::ini_get(text, &setting.section, &setting.key).is_some() {
+        return None;
+    }
+    if !setting.section.is_empty() {
+        return Some(crate::reshade::ini_set(
+            text,
+            &setting.section,
+            &setting.key,
+            &setting.value,
+        ));
+    }
+    let mut lines: Vec<String> = text.lines().map(str::to_owned).collect();
+    let at = lines
+        .iter()
+        .position(|l| l.trim_start().starts_with('['))
+        .unwrap_or(lines.len());
+    lines.insert(at, format!("{}={}", setting.key, setting.value));
+    Some(lines.join("\r\n") + "\r\n")
 }
 
 pub(crate) fn recipe(id: &str) -> Option<&'static Recipe> {
@@ -369,6 +425,7 @@ pub(crate) fn family_words(family: Family) -> &'static [&'static str] {
         Family::Vodka => &["vodka", "tequila"],
         Family::Victory => &["victory", "foxhound", "revictory", "oceandrive"],
         Family::Darner => &["darner", "justcity"],
+        Family::Mandy => &["mandy", "leonida"],
     }
 }
 
@@ -378,6 +435,7 @@ fn kin(family: Family) -> &'static [Family] {
         Family::Vodka => &[Family::Larp],
         Family::Victory => &[Family::Darner],
         Family::Darner => &[Family::Victory],
+        Family::Mandy => &[Family::Larp, Family::Vodka],
     }
 }
 
@@ -392,9 +450,7 @@ pub(crate) fn names_family(name: &str, family: Family) -> bool {
 }
 
 pub(crate) fn names_any_family(name: &str) -> bool {
-    [Family::Larp, Family::Vodka, Family::Victory, Family::Darner]
-        .into_iter()
-        .any(|f| names_family(name, f))
+    Family::ALL.into_iter().any(|f| names_family(name, f))
 }
 
 pub(crate) fn pick_index(
@@ -707,6 +763,40 @@ mod tests {
     use super::*;
 
     #[test]
+    fn first_settings_fill_only_what_is_missing() {
+        let of = |repo: &str, family| first_settings(repo, family).collect::<Vec<_>>();
+        let palm = "https://github.com/Raxu14/palmline";
+        assert_eq!(of(palm, Family::Mandy).len(), 3);
+        assert!(of(palm, Family::Larp).is_empty());
+        for s in &book().first_settings {
+            assert_eq!(s.families, [Family::Mandy], "{}", s.repo);
+            assert!(
+                !s.file.contains("..") && !s.file.starts_with('/'),
+                "{}",
+                s.file
+            );
+            assert!(host_of(&s.repo).is_some(), "{}", s.repo);
+        }
+        let open = of(palm, Family::Mandy)[0];
+        assert_eq!(
+            with_first_setting("", open).as_deref(),
+            Some("key_open=78\r\n")
+        );
+        assert_eq!(with_first_setting("key_open=41\r\n", open), None);
+        assert_eq!(
+            with_first_setting("[more]\r\na=1\r\n", open).as_deref(),
+            Some("key_open=78\r\n[more]\r\na=1\r\n")
+        );
+        let menu = of("https://github.com/PEVsufferer/VImenu", Family::Mandy)[0];
+        let text = with_first_setting("", menu).unwrap();
+        assert_eq!(
+            crate::reshade::ini_get(&text, "controls", "key_toggle_menu").as_deref(),
+            Some("0x79")
+        );
+        assert_eq!(with_first_setting(&text, menu), None);
+    }
+
+    #[test]
     fn the_recipe_book_loads_and_every_recipe_is_whole() {
         let list = recipes();
         assert!(list.len() >= 20, "{}", list.len());
@@ -790,6 +880,14 @@ mod tests {
             Some("Czft.exe")
         );
         assert_eq!(czft.families(), [Family::Larp, Family::Vodka]);
+        assert!(czft.plan_for(Family::Mandy).is_none());
+        let hook = recipe("vicehook").unwrap();
+        assert!(hook.families().contains(&Family::Mandy));
+        assert!(hook.plan_for(Family::Mandy).is_some());
+        assert!(recipe("safeExit")
+            .unwrap()
+            .plan_for(Family::Mandy)
+            .is_some());
         assert_eq!(
             pick_index(
                 &["Czft-v1.4.0.zip", "Source code.zip"],

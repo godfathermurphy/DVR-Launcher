@@ -273,6 +273,7 @@ fn family_name(exe: Option<&Path>, larp: bool) -> &'static str {
     use crate::dvr_mod_install::Family;
     match exe.and_then(Family::of) {
         Some(Family::Larp | Family::Vodka) => "larp",
+        Some(Family::Mandy) => "mandy",
         Some(Family::Victory) => "victory",
         Some(Family::Darner) => "darner",
         None if larp => "larp",
@@ -283,6 +284,7 @@ fn family_name(exe: Option<&Path>, larp: bool) -> &'static str {
 fn shown_family(family: &str) -> &'static str {
     match family {
         "larp" => "LarpCity",
+        "mandy" => "Mandy",
         "victory" => "VIctory",
         "darner" => "Darner",
         _ => "",
@@ -1014,8 +1016,15 @@ impl App {
                 let effective = current.clone().unwrap_or_else(|| global.clone());
                 current = Some(crate::larp_settings::with_switch(&effective, env, value));
             }
+            let prefix = self
+                .project(repo)
+                .ok()
+                .as_ref()
+                .and_then(dev_program)
+                .and_then(|exe| crate::launch_profile::for_program(&exe))
+                .map_or("LARP_", |profile| profile.prefix);
             for line in &switch_lines {
-                if let Some(s) = code::port_switch_by(&line.key) {
+                if let Some(s) = code::port_switch_for(&line.key, prefix) {
                     current =
                         code::port_switches_value(current.as_deref(), &global, s, line.to == "on");
                 }

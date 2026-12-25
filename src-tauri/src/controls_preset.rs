@@ -27,6 +27,13 @@ const NAMES: &[&str] = &[
     "LARP_KEYBOARD_DRIVING",
     "LARP_VEHICLE_AUTO_CENTER",
     "LARP_DS_TRIGGERS",
+    "LEONIDA_CONTROLS_INI",
+    "LEONIDA_CONTROLS",
+    "LEONIDA_PROMPTS",
+    "LEONIDA_MOUSE_CAMERA",
+    "LEONIDA_KEYBOARD_DRIVING",
+    "LEONIDA_VEHICLE_AUTO_CENTER",
+    "LEONIDA_DS_TRIGGERS",
 ];
 
 pub(crate) const NATIVE_SENSITIVITY: &str = "VICTORY_MOUSE_SENS";
@@ -93,6 +100,71 @@ flight_roll_left = NUM4, J
 flight_roll_right = NUM6, L
 flight_fire = SPACE, NUM0
 flight_gear = G
+";
+
+const MANDY: &str = "\
+profile = custom
+sensitivity = 1.0
+invert_y = 0
+wheel_invert = 0
+ads_sensitivity = 1.0
+vehicle_auto_center = auto
+keyboard_driving = 1
+gas_rise_ms = 0
+gas_fall_ms = 250
+lmb_melee = 0
+flight_mouse = 0
+move_up = W
+move_down = S
+move_left = A
+move_right = D
+sprint = SHIFT
+confirm = ENTER
+jump = SPACE
+melee = none
+reload = R
+cancel = BACKSPACE
+enter_vehicle = F
+interact = E
+weapon_wheel = TAB
+cover = Q
+crouch = CTRL
+look_behind = C
+focus = CAPSLOCK
+view = V, M
+menu = ESC
+pause = P
+map = none
+dpad_up = UP, T
+dpad_down = DOWN
+dpad_left = LEFT, G
+dpad_right = RIGHT
+aim_key = Z
+shoot_key = X
+right_stick_mouse = ALT
+walk = none
+handbrake = SPACE
+horn = E
+radio_wheel = Q
+headlights = H
+left_stick_drag = MOUSE4
+right_stick_drag = MOUSE5
+flight_throttle_up = W, NUMADD
+flight_throttle_down = S, NUMSUBTRACT
+flight_yaw_left = A, NUM7
+flight_yaw_right = D, NUM9
+flight_pitch_down = NUM8, I
+flight_pitch_up = NUM5, K
+flight_roll_left = NUM4, J
+flight_roll_right = NUM6, L
+flight_fire = SPACE, NUM0
+flight_gear = G
+online_chat = Y
+online_accept = U
+first_person_key = F7
+trainer_key = F4
+menu_key = F1
+panel_key = F3
 ";
 
 const DARNER: &str = "\
@@ -289,6 +361,7 @@ DpadRight = Right, E
 #[serde(rename_all = "snake_case")]
 pub(crate) enum Family {
     Larp,
+    Mandy,
     Vodka,
     Tequila,
     Darner,
@@ -315,9 +388,12 @@ struct Scale {
 impl Family {
     pub(crate) fn kind(self) -> Kind {
         match self {
-            Family::Larp | Family::Vodka | Family::Tequila | Family::Darner | Family::Victory => {
-                Kind::File
-            }
+            Family::Larp
+            | Family::Mandy
+            | Family::Vodka
+            | Family::Tequila
+            | Family::Darner
+            | Family::Victory => Kind::File,
             Family::Revictory => Kind::Switches,
             Family::VictoryNative => Kind::BuiltIn,
             Family::Unknown => Kind::Unknown,
@@ -326,7 +402,7 @@ impl Family {
 
     pub(crate) fn file_name(self) -> Option<&'static str> {
         match self {
-            Family::Larp | Family::Darner => Some("controls.ini"),
+            Family::Larp | Family::Mandy | Family::Darner => Some("controls.ini"),
             Family::Vodka | Family::Tequila | Family::Victory => Some("bindings.ini"),
             _ => None,
         }
@@ -335,6 +411,7 @@ impl Family {
     pub(crate) fn path_var(self) -> Option<&'static str> {
         match self {
             Family::Larp => Some("LARP_CONTROLS_INI"),
+            Family::Mandy => Some("LEONIDA_CONTROLS_INI"),
             Family::Vodka | Family::Tequila => Some("LARP_MNK_BINDINGS"),
             Family::Darner => Some("DARNER_CONTROLS_INI"),
             Family::Victory => Some("VICTORY_MNK_BINDINGS"),
@@ -345,6 +422,7 @@ impl Family {
     pub(crate) fn template(self) -> Option<&'static str> {
         match self {
             Family::Larp => Some(LARP),
+            Family::Mandy => Some(MANDY),
             Family::Darner => Some(DARNER),
             Family::Vodka => Some(VODKA),
             Family::Tequila => Some(TEQUILA),
@@ -355,7 +433,7 @@ impl Family {
 
     fn scale(self) -> Option<Scale> {
         match self {
-            Family::Larp | Family::Darner => Some(Scale {
+            Family::Larp | Family::Mandy | Family::Darner => Some(Scale {
                 keys: &["sensitivity", "mouse_sensitivity"],
                 base: 1.0,
             }),
@@ -438,7 +516,9 @@ pub(crate) fn reads(exe: &Path, name: &str) -> bool {
 
 pub(crate) fn detect(names: &[&str], program: &str) -> Family {
     let has = |name: &'static str| names.contains(&name);
-    if has("DARNER_CONTROLS_INI")
+    if has("LEONIDA_CONTROLS_INI") {
+        Family::Mandy
+    } else if has("DARNER_CONTROLS_INI")
         && (program.eq_ignore_ascii_case("darner") || !has("LARP_CONTROLS_INI"))
     {
         Family::Darner
@@ -724,12 +804,12 @@ pub(crate) fn own_files(
         .flatten();
     let mut places = Vec::new();
     match family {
-        Family::Larp | Family::Darner => {
+        Family::Larp | Family::Mandy | Family::Darner => {
             for base in root.into_iter().chain([dir]) {
                 places.push(base.join(name));
                 places.push(base.join("data").join("7952987A").join(name));
             }
-            if family == Family::Larp {
+            if family != Family::Darner {
                 places.extend(data.map(|data| data.join(name)));
             }
         }
@@ -859,8 +939,9 @@ mod tests {
     use super::*;
     use std::collections::BTreeSet;
 
-    const FILE_FAMILIES: [Family; 5] = [
+    const FILE_FAMILIES: [Family; 6] = [
         Family::Larp,
+        Family::Mandy,
         Family::Darner,
         Family::Vodka,
         Family::Tequila,
@@ -1580,7 +1661,12 @@ mod tests {
 
     #[test]
     fn the_family_follows_the_names_inside_the_program() {
-        let cases: [(&[&str], &str, Family); 10] = [
+        let cases: [(&[&str], &str, Family); 11] = [
+            (
+                &["LEONIDA_CONTROLS_INI", "LEONIDA_CONTROLS"],
+                "leonida",
+                Family::Mandy,
+            ),
             (
                 &["LARP_CONTROLS_INI", "LARP_MOUSE_CAMERA"],
                 "larp",

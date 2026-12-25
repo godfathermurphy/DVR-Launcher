@@ -176,7 +176,7 @@ pub(crate) struct Decoded {
     pub skipped: Vec<String>,
 }
 
-pub(crate) const FAMILIES: &[&str] = &["", "larp", "vodka", "victory", "darner"];
+pub(crate) const FAMILIES: &[&str] = &["", "larp", "vodka", "victory", "darner", "mandy"];
 
 fn family_code(name: &str) -> u8 {
     FAMILIES

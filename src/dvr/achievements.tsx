@@ -57,7 +57,7 @@ function Tile({ row, day }: { row: AchievementRow; day: Intl.DateTimeFormat }) {
   const done = row.percent >= 100
   return (
     <li className={cn("flex items-start gap-3 rounded-xl border px-3.5 py-3", done ? "border-[rgb(var(--dvr-accent-rgb)/0.45)] bg-[var(--dvr-accent-soft)]" : "border-white/[0.07] bg-white/[0.02]")}>
-      <span className={cn("grid size-9 shrink-0 place-items-center rounded-lg", done ? "bg-[var(--dvr-accent)] text-white" : "bg-white/[0.06] text-fg-4")}>
+      <span className={cn("grid size-9 shrink-0 place-items-center rounded-lg", done ? "bg-[var(--dvr-accent)] text-[var(--dvr-on-accent)]" : "bg-white/[0.06] text-fg-4")}>
         {done ? <Trophy className="size-[18px]" /> : <Lock className="size-4" />}
       </span>
       <div className="min-w-0 flex-1">

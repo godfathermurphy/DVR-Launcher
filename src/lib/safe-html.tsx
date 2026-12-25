@@ -42,6 +42,7 @@ export const IMAGE_HOSTS = new Set([
   "codeberg.org",
   "codefloe.com",
   "clearfieldswimming.com",
+  "git.getmandy.ch",
 ])
 
 const ENTITIES: Record<string, string> = {

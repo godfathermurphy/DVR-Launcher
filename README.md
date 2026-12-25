@@ -98,6 +98,8 @@ The Windows builds are not code-signed, so SmartScreen or an antivirus program m
 - Update notices with the list of changes. Updates are never applied automatically, and the previous build is kept for rollback.
 - Release builds are updated by extracting to a separate folder and swapping it in only after extraction succeeds. Player settings, saves and mod files are carried over, and an update is refused while the game is running.
 - Shader and pipeline preparation progress with a count and the remaining time.
+- Mandy starts straight from DVR Launcher, with about 150 of its settings, without its own launcher in between.
+- A benchmark for LARP-family ports: the camera flies the same route each time, and two or three setups are compared by average, 5% low and 1% low.
 - Import of ports, settings, key bindings, launch options, mods, ReShade, pictures and saves from LarpCity, VODKA, Tequila, Whiskey, Americas Launcher, XSEmu, VILauncher and Mandyhub. Shader caches built by another launcher can be moved or copied after confirmation.
 
 ### Settings per PC
@@ -198,6 +200,8 @@ DVR Launcher is developed by DVR (Drunk Vibes) and builds on the work of:
 - [dlss-unlocked](https://github.com/ShyVortex/dlss-unlocked) by ShyVortex and [openNR](https://github.com/clshortfuse/openNR) by clshortfuse: the DLSS 5 (Neural Rendering) files, pinned as VODKA pins them.
 - [PortWatch VI](https://github.com/4lwayz/portwatch-vi): the public tracker used for the mod list.
 - [Ignition](https://github.com/zro-zro-zro-zro/Ignition): ReShade presets.
+- [Mandy](https://git.getmandy.ch/Mandy/Mandy) by ProjectLeonida: its settings list, picture styles and PC checks, under GPL-3.0.
+- [VIrage](https://github.com/VIrage-bench/VIrage): the benchmark, under GPL-3.0.
 - The authors of every port and mod listed in the launcher.
 
 ## License

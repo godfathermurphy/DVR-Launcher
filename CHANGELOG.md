@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.1.28
+
+### Mandy starts from DVR
+- Mandy opens straight from DVR Launcher, without its own launcher in between. Its versions come from its new home, git.getmandy.ch, up to 2.2.0, and from its copy on GitHub if that page goes down.
+- All of its settings are in DVR, about 150 of them, in the launcher's languages. The first time, DVR takes over the choices you made in Mandy's own launcher and leaves that launcher as it is.
+- Preparing the shaders shows how far it is, and a crash is explained in plain words.
+- Adding a port by its address no longer hangs at the start when the port brings its own launcher.
+- On RTX 50 cards with NVIDIA drivers 616 to 620, Mandy no longer fills the PC's memory and freezes while it prepares the shaders or loads. NVIDIA's driver fails on two of its sun shadow files, so DVR leaves those two out and the port draws the shadows with the game's own programs. Driver 621.47 or newer uses them again.
+- Its shader preparation uses all of the processor with the fast shader build on. Mandy starts that work at the lowest priority, which Windows keeps on the slow cores of processors that have two kinds.
+- A line of advice that Mandy prints at its start is no longer read as a lost graphics device.
+
+### Benchmark
+- A new tab on LARP-family ports. The camera flies the same route every time, so two or three setups can be compared by average, 5% low and 1% low, and the result saved as a picture. It uses VIrage, downloaded on the first run. A run that closes before the camera takes off is started again by itself.
+
+### Picture styles
+- Seven ready looks for ports that support them, from clean and sharp to black and white, and your own colours are kept when you try one.
+
+### PC checks
+- The Windows page file and the free space are checked too, and what Windows allows is fixed with one button.
+- The Graphics tab shows how frames are generated, and which MFG Unlocker or OptiScaler files are in use.
+
+### Mods
+- 18 more mods install with one click, and 12 joined the list.
+- A mod's settings file that DVR made for it is kept when the mod is updated. It used to be deleted.
+
+### New look
+- The home page, the cards and the lists are redrawn: the scene fills the page, with larger titles and one accent colour.
+- A Play bar stays at the bottom of every page, with the progress, the log and the stop button.
+
 ## 0.1.27
 
 ### VODKA's versions and updates are back

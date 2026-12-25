@@ -335,7 +335,7 @@ fn put(dir: &Path, file: &KitFile, bytes: &[u8]) -> Result<(), String> {
 
 pub(crate) const STOPPED: &str = "stopped";
 
-fn fetch(url: &str, max: u64, watch: &dyn Fn(u64) -> bool) -> Result<Vec<u8>, String> {
+pub(crate) fn fetch(url: &str, max: u64, watch: &dyn Fn(u64) -> bool) -> Result<Vec<u8>, String> {
     let response = crate::net::download_agent()
         .get(url)
         .set("User-Agent", crate::brand::USER_AGENT)

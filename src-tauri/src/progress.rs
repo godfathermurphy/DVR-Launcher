@@ -100,10 +100,29 @@ fn parse(line: &str) -> Option<Update> {
     if !t.bytes().any(|b| b.is_ascii_digit()) && !t.starts_with("Compiling ") {
         return None;
     }
-    git(t)
+    counted(t)
+        .or_else(|| git(t))
         .or_else(|| cargo(t))
         .or_else(|| shaders(t, &line))
         .or_else(|| pipelines(t))
+}
+
+const COUNTED: &str = "@progress ";
+
+pub(crate) fn for_the_bar_only(line: &str) -> bool {
+    plain(line).trim_start().starts_with(COUNTED)
+}
+
+fn counted(t: &str) -> Option<Update> {
+    let mut words = t.strip_prefix(COUNTED)?.split_whitespace();
+    let phase = match words.next()? {
+        "shaders" => Phase::Translating,
+        "pipelines" => Phase::Pipelines,
+        _ => return None,
+    };
+    let done = words.next()?.parse().ok()?;
+    let total: u64 = words.next()?.parse().ok()?;
+    Some(Update::count(phase, done, Some(total)))
 }
 
 fn git(t: &str) -> Option<Update> {
@@ -571,6 +590,31 @@ fn segment(bytes: Vec<u8>, redraw: bool, again: bool) -> Segment {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn lines_a_port_counts_for_launchers_move_the_bar_only() {
+        for (line, phase, done, total) in [
+            ("@progress shaders 0 41000 0", Phase::Translating, 0, 41000),
+            (
+                "@progress pipelines 120 58000 34",
+                Phase::Pipelines,
+                120,
+                58000,
+            ),
+            ("@progress pipelines 7 9", Phase::Pipelines, 7, 9),
+        ] {
+            assert_eq!(counted(line), Some(Update::count(phase, done, Some(total))));
+            assert!(for_the_bar_only(line));
+        }
+        for line in [
+            "@progress mods 1 2",
+            "@progress shaders x 2",
+            "progress shaders 1 2",
+        ] {
+            assert_eq!(counted(line), None);
+        }
+        assert!(!for_the_bar_only("pipelines: 3 of 9 made"));
+    }
+
     #[test]
     fn a_build_slowed_by_low_memory_is_told() {
         let mut tracker = super::Tracker::default();

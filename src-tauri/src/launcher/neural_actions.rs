@@ -6,16 +6,17 @@ impl App {
         let p = self.project(repo)?;
         let exe = dev_program(&p).ok_or_else(|| msg_str!("Install this port first.").to_owned())?;
         let kits = crate::dvr_kits::root();
+        let profile = crate::launch_profile::for_program(&exe);
         let model = Some(crate::larp_settings::switch_value(
             &self.effective_switches(repo),
-            "LARP_DLSS_PATH",
+            profile.map_or("LARP_DLSS_PATH", |profile| profile.dlss_folder_var()),
         ))
         .filter(|value| value != crate::larp_settings::DEFAULT)
         .map(PathBuf::from);
         let supported = dlss_nr::supported(&exe);
         Ok((
             dlss_nr::Port {
-                profile: crate::launch_profile::for_program(&exe),
+                profile,
                 extras: dlss_nr::extras(&kits),
                 exe,
                 kits,

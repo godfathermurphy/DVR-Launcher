@@ -181,7 +181,7 @@ export function RuntimeGate() {
         <div className="flex w-full flex-wrap gap-2">
           <button
             type="button"
-            className="flex h-10 flex-1 items-center justify-center gap-2 rounded-xl dvr-primary px-4 text-[14px] font-semibold text-white hover:brightness-110"
+            className="flex h-10 flex-1 items-center justify-center gap-2 rounded-xl dvr-primary px-4 text-[14px] font-semibold text-[var(--dvr-on-accent)] hover:brightness-110"
             onClick={() => {
               missing.forEach((x) => x.install())
               useGate.setState({ repo: null, after: p.repo })
@@ -238,7 +238,7 @@ function PartRow({ x, i }: { x: Part; i: number }) {
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: i * 0.04 }}
-      className="flex items-center gap-4 rounded-xl bg-white/[0.035] px-4 py-3.5"
+      className="flex items-center gap-4 dvr-card rounded-[16px] px-5 py-4"
     >
       <div className="grid size-10 shrink-0 place-items-center rounded-lg bg-white/[0.05]">
         <PartIcon id={x.id} vendor={x.vendor} className="size-[18px] text-fg-2" />
@@ -275,7 +275,7 @@ export function DvrRuntime() {
           <div className="flex items-center gap-3">
             {missing.length ? <AlertTriangle className="size-6 text-[#f6cf7f]" /> : <ShieldCheck className="size-6 text-[#7ee6bf]" />}
             <div className="min-w-0 flex-1">
-              <h1 className="font-display text-[34px] font-extrabold leading-none">{data || snap.brand.platform !== "windows" ? (missing.length ? t("dvr.runtime.missing", { n: missing.length }) : t("dvr.runtime.allGood")) : t("dvr.runtime.checking")}</h1>
+              <h1 className="font-display text-[40px] tracking-[-0.02em] font-extrabold leading-none">{data || snap.brand.platform !== "windows" ? (missing.length ? t("dvr.runtime.missing", { n: missing.length }) : t("dvr.runtime.allGood")) : t("dvr.runtime.checking")}</h1>
             </div>
             <button type="button" onClick={() => void refreshRuntimes()} aria-label={t("dvr.runtime.recheck")} className="grid size-10 place-items-center rounded-xl border border-white/10 text-fg-2 hover:bg-white/[0.06]">
               <RefreshCw className={cn("size-4", loading && "animate-spin")} />
@@ -290,7 +290,7 @@ export function DvrRuntime() {
                 type="button"
                 disabled={pressed && missing.every((x) => x.busy)}
                 onClick={() => { setPressed(true); missing.filter((x) => !x.busy).forEach((x) => x.install()) }}
-                className="mt-4 flex w-full items-center justify-center gap-2 rounded-[14px] dvr-primary text-[15px] font-bold text-white hover:brightness-110 disabled:opacity-60"
+                className="mt-4 flex w-full items-center justify-center gap-2 rounded-[14px] dvr-primary text-[15px] font-bold text-[var(--dvr-on-accent)] hover:brightness-110 disabled:opacity-60"
               >
                 <Download className="size-5" />{t("dvr.runtime.installMissing")}
               </motion.button>

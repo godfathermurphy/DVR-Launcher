@@ -166,7 +166,7 @@ export function WhatsNewSheet() {
       description={t(test ? "dvr.update.testNotice" : "dvr.update.notice")}
       footer={
         <div className="flex w-full gap-2">
-          <button type="button" disabled={test && !known.includes(target)} onClick={() => { close(); if (test) void run({ type: "install_version", repo: p.repo, version: `release:${target}` }); else askUpdate(p.repo) }} className="flex h-10 flex-1 items-center justify-center gap-2 rounded-xl dvr-primary text-[14px] font-semibold text-white hover:brightness-110 disabled:opacity-50">
+          <button type="button" disabled={test && !known.includes(target)} onClick={() => { close(); if (test) void run({ type: "install_version", repo: p.repo, version: `release:${target}` }); else askUpdate(p.repo) }} className="flex h-10 flex-1 items-center justify-center gap-2 rounded-xl dvr-primary text-[14px] font-semibold text-[var(--dvr-on-accent)] hover:brightness-110 disabled:opacity-50">
             <RefreshCw className="size-4" />{t(test ? "dvr.update.testNow" : "dvr.update.now")}
           </button>
           <button type="button" onClick={() => { close(); if (test) void run({ type: "later", repo: p.repo, remote: target }) }} className="h-10 rounded-xl border border-white/10 px-4 text-[13px] hover:bg-white/[0.06]">{t(test ? "dvr.update.later" : "dvr.update.keep")}</button>
@@ -273,7 +273,7 @@ export function UpdateBell({ onMods }: { onMods: () => void }) {
     <div ref={box} className="relative">
       <button type="button" onClick={() => setOpen((o) => !o)} aria-label={t("dvr.update.bell")} aria-expanded={open} className="relative grid size-9 place-items-center rounded-xl border border-white/10 text-fg-2 transition hover:bg-white/[0.06] hover:text-fg">
         <Bell className="size-4" />
-        {count > 0 && <span className="absolute -end-1 -top-1 grid min-w-[18px] place-items-center rounded-full bg-[var(--dvr-accent)] px-1 text-[10.5px] font-bold text-white">{count}</span>}
+        {count > 0 && <span className="absolute -end-1 -top-1 grid min-w-[18px] place-items-center rounded-full bg-[var(--dvr-accent)] px-1 text-[10.5px] font-bold text-[var(--dvr-on-accent)]">{count}</span>}
       </button>
       <AnimatePresence>
         {open && (

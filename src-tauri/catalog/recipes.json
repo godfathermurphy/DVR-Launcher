@@ -702,7 +702,354 @@
       "kind": "tool",
       "plans": [{ "families": ["larp", "vodka"], "asset": "Czft-v*.zip" }],
       "run": { "file": "Czft.exe" }
+    },
+    {
+      "id": "palmline",
+      "repo": "https://github.com/Raxu14/palmline",
+      "sums": "SHA256SUMS.txt",
+      "plans": [
+        {
+          "families": ["larp", "vodka"],
+          "asset": "palmline.dll",
+          "places": [
+            { "raw": true, "to": "mods", "rename": "palmline.dll" },
+            { "raw": true, "asset": "palmline_core.dll", "to": "mods", "sub": "palmline", "rename": "palmline_core.dll" }
+          ]
+        }
+      ],
+      "marks": [
+        { "look": "mods", "name": "palmline.dll" },
+        { "look": "mods", "name": "palmline/", "role": "extra" }
+      ]
+    },
+    {
+      "id": "viceNativeEls",
+      "repo": "https://github.com/paulohenriquekavasouza/vicenativeels",
+      "needs": [{ "id": "vicehook" }],
+      "plans": [
+        {
+          "families": ["larp", "vodka", "victory", "darner"],
+          "asset": "ViceNativeELS.asi",
+          "places": [
+            { "raw": true, "to": "mods", "rename": "ViceNativeELS.asi" }
+          ]
+        }
+      ],
+      "marks": [
+        { "look": "mods", "name": "ViceNativeELS.asi" }
+      ]
+    },
+    {
+      "id": "imzMapEditor",
+      "repo": "https://github.com/TheImZguy/IMZMapEditor",
+      "needs": [{ "id": "vicehook" }],
+      "keep": ["settings.ini", "favourites.txt"],
+      "plans": [
+        {
+          "families": ["larp", "vodka", "victory", "darner"],
+          "asset": "IMZMapEditor-v*.zip",
+          "places": [
+            { "file": "IMZMapEditor.asi", "to": "mods" },
+            { "folder": "IMZMapEditor/", "to": "mods", "keep_prefix": true }
+          ]
+        }
+      ],
+      "marks": [
+        { "look": "mods", "name": "IMZMapEditor.asi" },
+        { "look": "mods", "name": "IMZMapEditor/", "role": "extra" }
+      ]
+    },
+    {
+      "id": "persistentBodyguards",
+      "repo": "https://github.com/affifuddin-hazam/persistent-bodyguard",
+      "sums": "SHA256SUMS*.txt",
+      "needs": [{ "id": "vicehook", "min": "0.10.0" }],
+      "keep": ["PersistentBodyguards.ini", "bodyguards.txt", "guard-posts.txt", "options.txt"],
+      "plans": [
+        {
+          "families": ["larp", "vodka", "victory", "darner"],
+          "asset": "PersistentBodyguard-*.zip",
+          "places": [
+            { "folder": "mods/", "to": "mods" }
+          ]
+        }
+      ],
+      "marks": [
+        { "look": "mods", "name": "PersistentBodyguards.asi" },
+        { "look": "mods", "name": "PersistentBodyguards/", "role": "extra" }
+      ]
+    },
+    {
+      "id": "localInteractive",
+      "repo": "https://github.com/Kindeeer/Local-Interactive",
+      "plans": [
+        {
+          "families": ["larp", "vodka"],
+          "asset": "local-interactive-*.zip",
+          "places": [
+            { "folder": "mods/", "to": "mods" }
+          ]
+        }
+      ],
+      "marks": [
+        { "look": "mods", "name": "local_achievements.dll" },
+        { "look": "mods", "name": "Local-interactives/", "role": "extra" }
+      ]
+    },
+    {
+      "id": "frenchTouch",
+      "repo": "https://github.com/frenchievi/french-touch",
+      "sums": "-SHA256SUMS.txt",
+      "plans": [
+        {
+          "families": ["larp", "vodka"],
+          "asset": "french-touch-*.zip",
+          "places": [
+            { "folder": "mods/", "to": "mods" }
+          ]
+        }
+      ],
+      "marks": [
+        { "look": "mods", "name": "french-touch.dll" },
+        { "look": "mods", "name": "french-touch/", "role": "extra" }
+      ]
+    },
+    {
+      "id": "noMoreForcedWalk",
+      "repo": "https://github.com/KRTBRT/NoMoreForcedWalk",
+      "needs": [{ "id": "vise" }],
+      "keep": ["NoMoreForcedWalk.ini"],
+      "plans": [
+        {
+          "families": ["larp", "vodka"],
+          "asset": "NoMoreForcedWalk-*.zip",
+          "places": [
+            { "folder": "plugins/", "to": "vise", "keep_prefix": true }
+          ]
+        }
+      ],
+      "marks": [
+        { "look": "vise", "name": "plugins/NoMoreForcedWalk.asi" },
+        { "look": "vise", "name": "plugins/disabled/NoMoreForcedWalk.asi", "role": "parked" },
+        { "look": "vise", "name": "plugins/.disabled/NoMoreForcedWalk.asi", "role": "parked" }
+      ]
+    },
+    {
+      "id": "copBlips",
+      "repo": "https://github.com/IkBrian/VI-CopBlips",
+      "needs": [{ "id": "vise" }],
+      "plans": [
+        {
+          "families": ["larp", "vodka"],
+          "asset": "VI-CopBlips.asi",
+          "places": [
+            { "raw": true, "to": "vise", "sub": "plugins", "rename": "VI-CopBlips.asi" }
+          ]
+        }
+      ],
+      "marks": [
+        { "look": "vise", "name": "plugins/VI-CopBlips.asi" },
+        { "look": "vise", "name": "plugins/disabled/VI-CopBlips.asi", "role": "parked" },
+        { "look": "vise", "name": "plugins/.disabled/VI-CopBlips.asi", "role": "parked" },
+        { "look": "mods", "name": "VI-CopBlips.dll" }
+      ]
+    },
+    {
+      "id": "volumeTiers",
+      "repo": "https://github.com/realdegrees/VolumeTiers",
+      "needs": [{ "id": "vise", "min": "0.7.1" }],
+      "plans": [
+        {
+          "families": ["larp", "vodka"],
+          "asset": "VolumeTiers.asi",
+          "places": [
+            { "raw": true, "to": "vise", "sub": "plugins", "rename": "VolumeTiers.asi" }
+          ]
+        }
+      ],
+      "marks": [
+        { "look": "vise", "name": "plugins/VolumeTiers.asi" },
+        { "look": "vise", "name": "plugins/disabled/VolumeTiers.asi", "role": "parked" },
+        { "look": "vise", "name": "plugins/.disabled/VolumeTiers.asi", "role": "parked" }
+      ]
+    },
+    {
+      "id": "x3Inferno",
+      "repo": "https://github.com/Alexr03/x3Inferno",
+      "keep": ["x3inferno.ini"],
+      "plans": [
+        {
+          "families": ["larp", "vodka"],
+          "asset": "x3Inferno-*.zip",
+          "places": [
+            { "file": "x3Inferno.dll", "to": "mods" }
+          ]
+        }
+      ],
+      "marks": [
+        { "look": "mods", "name": "x3Inferno.dll" }
+      ]
+    },
+    {
+      "id": "viPresence",
+      "repo": "https://github.com/IkBrian/VI-Presence",
+      "sums": "SHA256SUMS.txt",
+      "keep": ["VI-Presence.ini"],
+      "plans": [
+        {
+          "families": ["larp", "vodka"],
+          "asset": "VI-Presence.dll",
+          "places": [
+            { "raw": true, "to": "mods", "rename": "VI-Presence.dll" }
+          ]
+        }
+      ],
+      "marks": [
+        { "look": "mods", "name": "VI-Presence.dll" }
+      ]
+    },
+    {
+      "id": "damageReceived",
+      "repo": "https://github.com/Senescento/VI-DamageReceivedModifier",
+      "needs": [{ "id": "vicehook", "min": "0.28.1" }],
+      "keep": ["DamageReceivedModifier.ini"],
+      "plans": [
+        {
+          "families": ["larp", "vodka", "victory", "darner"],
+          "asset": "VI-DamageReceivedModifier*.zip",
+          "places": [
+            { "file": "DamageReceivedModifier.asi", "to": "mods" },
+            { "file": "DamageReceivedModifier.ini", "to": "mods" }
+          ]
+        }
+      ],
+      "marks": [
+        { "look": "mods", "name": "DamageReceivedModifier.asi" }
+      ]
+    },
+    {
+      "id": "seaLevel",
+      "repo": "https://github.com/IkBrian/VI-SeaLevel",
+      "keep": ["VI-SeaLevel.ini"],
+      "plans": [
+        {
+          "families": ["larp", "vodka"],
+          "asset": "VI-SeaLevel.dll",
+          "places": [
+            { "raw": true, "to": "mods", "rename": "VI-SeaLevel.dll" }
+          ]
+        }
+      ],
+      "marks": [
+        { "look": "mods", "name": "VI-SeaLevel.dll" }
+      ]
+    },
+    {
+      "id": "shiftWorks",
+      "repo": "https://github.com/CarbonatedSnot/Leonida-Shiftworks",
+      "needs": [{ "id": "vicehook" }],
+      "keep": ["LeonidaShiftWorks.ini"],
+      "plans": [
+        {
+          "families": ["larp", "vodka", "victory", "darner"],
+          "asset": "ShiftWorks.asi",
+          "places": [
+            { "raw": true, "to": "mods", "rename": "ShiftWorks.asi" }
+          ]
+        }
+      ],
+      "marks": [
+        { "look": "mods", "name": "ShiftWorks.asi" }
+      ]
+    },
+    {
+      "id": "simpleCamera",
+      "repo": "https://github.com/crxhvrd/simplecameraVI",
+      "needs": [{ "id": "vicehook" }],
+      "keep": ["SimpleCamera.ini"],
+      "plans": [
+        {
+          "families": ["larp", "vodka", "victory", "darner"],
+          "asset": "SimpleCamera_*.zip",
+          "places": [
+            { "file": "ViceHook/SimpleCamera.asi", "to": "mods" }
+          ]
+        }
+      ],
+      "marks": [
+        { "look": "mods", "name": "SimpleCamera.asi" }
+      ]
+    },
+    {
+      "id": "gyroAim",
+      "repo": "https://github.com/SixEyedVixen/gVIro-Aim",
+      "sums": "SHA256SUMS.txt",
+      "keep": ["GyroAim.ini"],
+      "plans": [
+        {
+          "families": ["larp", "vodka"],
+          "asset": "GyroAim-*-win64.zip",
+          "places": [
+            { "file": "GyroAim.dll", "to": "mods" }
+          ]
+        }
+      ],
+      "marks": [
+        { "look": "mods", "name": "GyroAim.dll" }
+      ]
+    },
+    {
+      "id": "radioWheel",
+      "repo": "https://github.com/qub3d2/gta6-radio-wheel",
+      "needs": [{ "id": "vicehook", "min": "0.10.0" }],
+      "keep": ["RadioWheel.ini"],
+      "plans": [
+        {
+          "families": ["larp", "vodka", "victory", "darner"],
+          "asset": "RadioWheel-v*.zip",
+          "places": [
+            { "folder": "mods/", "to": "mods" }
+          ]
+        }
+      ],
+      "marks": [
+        { "look": "mods", "name": "RadioWheel.asi" },
+        { "look": "mods", "name": "RadioWheel/", "role": "extra" }
+      ]
+    },
+    {
+      "id": "petsK9",
+      "repo": "https://github.com/alborlin/gta6-companion-pets",
+      "keep": ["companion-pets.ini"],
+      "plans": [
+        {
+          "families": ["larp", "vodka"],
+          "asset": "companion-pets.dll",
+          "places": [
+            { "raw": true, "to": "mods", "rename": "companion-pets.dll" },
+            { "raw": true, "asset": "companion-pets.ini", "to": "mods", "rename": "companion-pets.ini" }
+          ]
+        }
+      ],
+      "marks": [
+        { "look": "mods", "name": "companion-pets.dll" },
+        { "look": "mods", "name": "companion-pets.ini", "role": "part" },
+        { "look": "mods", "name": "companion-pets/", "role": "extra" }
+      ]
     }
+  ],
+  "first_settings": [
+    { "repo": "https://github.com/Raxu14/palmline", "families": ["mandy"], "file": "palmline/settings.txt", "key": "key_open", "value": "78" },
+    { "repo": "https://github.com/Raxu14/palmline", "families": ["mandy"], "file": "palmline/settings.txt", "key": "key_act", "value": "79" },
+    { "repo": "https://github.com/Raxu14/palmline", "families": ["mandy"], "file": "palmline/settings.txt", "key": "key_fp", "value": "2e" },
+    { "repo": "https://github.com/PEVsufferer/VImenu", "families": ["mandy"], "file": "VImenu.ini", "section": "controls", "key": "key_toggle_menu", "value": "0x79" },
+    { "repo": "https://github.com/TheImZguy/IMZMapEditor", "families": ["mandy"], "file": "IMZMapEditor/settings.ini", "key": "editor_key", "value": "F2" },
+    { "repo": "https://github.com/affifuddin-hazam/persistent-bodyguard", "families": ["mandy"], "file": "PersistentBodyguards/PersistentBodyguards.ini", "key": "menu", "value": "F9" },
+    { "repo": "https://github.com/Kindeeer/Local-Interactive", "families": ["mandy"], "file": "local-achievements/achievements.ini", "key": "key", "value": "End", "unless": "Local-interactives/local_achievements.txt" },
+    { "repo": "https://github.com/Alexr03/x3Inferno", "families": ["mandy"], "file": "x3inferno.ini", "section": "x3inferno", "key": "open_key", "value": "113" },
+    { "repo": "https://github.com/SixEyedVixen/gVIro-Aim", "families": ["mandy"], "file": "GyroAim.ini", "section": "gyro", "key": "menu_key", "value": "End" },
+    { "repo": "https://github.com/IkBrian/VI-SeaLevel", "families": ["mandy"], "file": "VI-SeaLevel.ini", "key": "menu_key", "value": "F9" },
+    { "repo": "https://github.com/crxhvrd/simplecameraVI", "families": ["mandy"], "file": "SimpleCamera.ini", "section": "Keys", "key": "MenuKey", "value": "0x2E" }
   ],
   "blocked": [
     { "repo": "https://github.com/ultimatejeeves/vodka-tube", "why": "patch_exe" },

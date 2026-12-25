@@ -276,6 +276,7 @@ pub(crate) fn invite_family(family: Family) -> &'static str {
     match family {
         Family::Larp => "larp",
         Family::Vodka => "vodka",
+        Family::Mandy => "mandy",
         Family::Victory => "victory",
         Family::Darner => "darner",
     }

@@ -11,6 +11,7 @@ import type { LarpOption, LarpSettingsView, Project } from "@/lib/types"
 import { cn } from "@/lib/utils"
 import { BestSettingsCard } from "@/dvr/best-settings"
 import { NeuralRuntimeRow } from "./neural-runtime"
+import { colourValues, lookNow, lookValues, looksFor, type LookChoice, type LookValues } from "./picture-looks"
 
 type PictureKey = keyof typeof larpMessages.picture
 type UntestedKey = keyof typeof larpMessages.untestedOptions
@@ -21,6 +22,7 @@ type ExtraKey = keyof typeof dvrMessages.larpx
 export const isPicture = (key: string): key is PictureKey => key in larpMessages.picture
 export const isUntested = (key: string): key is UntestedKey => key in larpMessages.untestedOptions
 export const isExtra = (key: string): key is ExtraKey => key in dvrMessages.larpx
+const isWord = (value: string): value is Exclude<keyof typeof dvrMessages.larpWords, "style"> => value !== "style" && value in dvrMessages.larpWords
 
 const RENAMED: Record<string, string> = {
   lod_scale: "object_detail_distance",
@@ -49,10 +51,12 @@ const RENAMED: Record<string, string> = {
 export const currentKey = (key: string): string => RENAMED[key] ?? key
 
 const GROUPS: { id: string; keys: string[] }[] = [
-  { id: "upscaling", keys: ["resolution", "upscaler", "upscaler_mode", "upscaler_sharpening", "upscaler_sharpener", "frame_generation", "frame_generator", "ray_reconstruction", "neural_rendering", "neural_rendering_scale", "reflex", "frame_warp", "frame_warp_reach", "antilag2", "frame_rate", "sync_interval"] },
-  { id: "picture", keys: ["hdr", "hdr_paper_white", "hdr_peak_nits", "hdr_peak_brightness", "hdr_brightness", "hdr_black_level", "exposure", "gamma", "taa", "scaling_mode", "motion_blur", "motion_blur_limit", "motion_blur_scale", "depth_of_field", "vignette", "aim_vignette", "dark_edges", "heat_haze", "film_grain", "lens_flares"] },
-  { id: "world", keys: ["draw_scale", "crowd_density", "traffic_density", "weather_fix", "rain_fix"] },
-  { id: "display", keys: ["display_mode", "texture_detail", "nvapi_cvv", "hud_placement", "hud_scale", "first_person", "first_person_fov", "panel_scale", "perf_alerts", "language"] },
+  { id: "upscaling", keys: ["resolution", "upscaler", "upscaler_mode", "upscaler_sharpening", "upscaler_sharpener", "frame_generation", "frame_generator", "ray_reconstruction", "dlss_rr", "neural_rendering", "neural_rendering_scale", "reflex", "frame_warp", "frame_warp_reach", "antilag2", "frame_rate", "frame_pacer", "sync_interval"] },
+  { id: "neural", keys: ["neural_intensity", "neural_tone", "neural_structure", "neural_skin", "neural_style", "neural_level", "neural_scale", "neural_local_tone", "neural_auto_mask"] },
+  { id: "picture", keys: ["picture_preset", "hdr", "hdr_paper_white", "hdr_peak_nits", "hdr_peak_brightness", "hdr_brightness", "hdr_black_level", "exposure", "gamma", "taa", "scaling_mode", "motion_blur", "motion_blur_limit", "motion_blur_scale", "depth_of_field", "vignette", "aim_vignette", "no_vignette", "dark_edges", "no_letterbox", "heat_haze", "film_grain", "lens_flares"] },
+  { id: "colour", keys: ["color_cine", "color_saturation", "color_contrast", "color_warmth", "color_tint_strength", "color_tint", "color_split", "color_shadow_tint", "color_light_tint", "color_two_strip", "color_neutral_greys", "color_clarity", "color_sharpness", "color_grain", "color_vignette"] },
+  { id: "world", keys: ["draw_scale", "crowd_density", "traffic_density", "full_reflections", "texture_sharpness", "sharp_at_speed", "anisotropic_16", "weather_fix", "rain_fix"] },
+  { id: "display", keys: ["display_mode", "texture_detail", "nvapi_cvv", "hud_placement", "hud_scale", "first_person", "first_person_fov", "trainer", "panel_scale", "perf_alerts", "language"] },
 ]
 
 const DEFAULTS: Partial<Record<PictureKey, string>> = {
@@ -99,6 +103,8 @@ export const PRODUCTS: Record<string, string> = {
   xess: "XeSS",
   ditto: "DittoSR",
   mvfg: "MVFG",
+  xefg: "XeSS FG",
+  "ps5-pro": "PS5 Pro",
 }
 
 const NIGHT_GAMMA = "30"
@@ -115,6 +121,45 @@ function NightTip({ locked, onSet }: { locked: boolean; onSet(): void }) {
         {t("dvr.larpNight.set")}
       </Button>
     </span>
+  )
+}
+
+const keptLook = (repo: string) => `dvr.look.${repo}`
+
+function readLook(repo: string): LookValues | null {
+  try {
+    const found: unknown = JSON.parse(localStorage.getItem(keptLook(repo)) ?? "null")
+    return Array.isArray(found) ? (found as LookValues) : null
+  } catch {
+    return null
+  }
+}
+
+function keepLook(repo: string, values: LookValues) {
+  try {
+    localStorage.setItem(keptLook(repo), JSON.stringify(values))
+  } catch {
+    return
+  }
+}
+
+function LookRow({ repo, options, locked, onSet }: { repo: string; options: LarpOption[]; locked: boolean; onSet(values: LookValues): void }) {
+  const t = useT()
+  const looks = looksFor(options)
+  if (looks.length === 0) return null
+  const current = lookNow(options)
+  const own = current === "custom" ? colourValues(options) : readLook(repo)
+  const choices: LookChoice[] = ["none", ...looks, ...(own ? (["custom"] as const) : [])]
+  const pick = (id: LookChoice) => {
+    if (id === current) return
+    if (current === "custom") keepLook(repo, colourValues(options))
+    if (id === "custom") return own && onSet(own)
+    onSet(lookValues(id, options))
+  }
+  return (
+    <Row label={t("dvr.looks.label")} hint={t(`dvr.looks.${current}.hint`)}>
+      <Select label={t("dvr.looks.label")} value={current} disabled={locked} options={choices.map((id) => ({ value: id, label: t(`dvr.looks.${id}.label`) }))} onChange={pick} />
+    </Row>
   )
 }
 
@@ -137,12 +182,19 @@ export function LarpGameSettings({ project: p, back }: { project: Project; back(
     else load()
   }
 
+  const setMany = async (values: LookValues) => {
+    const next = await run<LarpSettingsView>({ type: "set_larp_settings", repo: p.repo, values })
+    if (next) setView(next)
+    else load()
+  }
+
+  const named = (o: LarpOption) => (o.key === "language" && p.launch_profile === "mandy" ? "menu_language" : currentKey(o.key))
   const label = (o: LarpOption) => {
-    const key = currentKey(o.key)
+    const key = named(o)
     return isPicture(key) ? t(`larp.picture.${key}.label`) : isExtra(key) ? t(`dvr.larpx.${key}.label`) : isUntested(key) ? t(`larp.untestedOptions.${key}`) : (o.label ?? o.key)
   }
   const hint = (o: LarpOption) => {
-    const key = currentKey(o.key)
+    const key = named(o)
     const base = isPicture(key) ? t(`larp.picture.${key}.hint`) : isExtra(key) ? t(`dvr.larpx.${key}.hint`) : (o.about ?? "")
     return o.launch ? `${base} ${t("dvr.larpLaunch")}`.trim() : base
   }
@@ -150,7 +202,9 @@ export function LarpGameSettings({ project: p, back }: { project: Project; back(
     const word = WORDS[value.toLowerCase()]
     if (word) return t(`larp.values.${word}`)
     const extra = value.toLowerCase()
-    if (extra === "borderless" || extra === "windowed" || extra === "rcas" || extra === "cas" || extra === "auto" || extra === "always") return t(`dvr.larpWords.${extra}`)
+    const style = /^style (\d+)$/.exec(extra)
+    if (style) return t("dvr.larpWords.style", { n: style[1] })
+    if (isWord(extra)) return t(`dvr.larpWords.${extra}`)
     const product = PRODUCTS[value.toLowerCase()]
     if (product) return product
     if (key === "resolution") return value.replace("x", " × ")
@@ -190,9 +244,10 @@ export function LarpGameSettings({ project: p, back }: { project: Project; back(
           {groups.map((group) => {
             const rows = group.keys.map((key) => byKey.get(key)).filter((o): o is LarpOption => !!o)
             if (rows.length === 0) return null
-            const title = group.id === "world" ? t("dvr.larpGroups.world") : group.id === "more" ? t("dvr.larpGroups.more") : t(`larp.groups.${group.id as "upscaling" | "picture" | "display"}`)
+            const title = group.id === "world" || group.id === "more" || group.id === "neural" || group.id === "colour" ? t(`dvr.larpGroups.${group.id}`) : t(`larp.groups.${group.id as "upscaling" | "picture" | "display"}`)
             return (
               <Group key={group.id} title={title}>
+                {group.id === "colour" && <LookRow repo={p.repo} options={view.options} locked={locked} onSet={(values) => void setMany(values)} />}
                 {rows.map((o) => (
                   <Fragment key={o.key}>
                     <Row label={label(o)} hint={darkNights(o) ? <>{hint(o)}<NightTip locked={locked} onSet={() => void set(o.key, NIGHT_GAMMA)} /></> : hint(o)}>

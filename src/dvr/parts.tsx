@@ -46,9 +46,9 @@ export function Select({ value, onChange, children, className, dir, "aria-label"
 
 export function Card({ title, icon: Icon, className, children, aside }: { title: string; icon: typeof Cpu; className?: string; children: ReactNode; aside?: ReactNode }) {
   return (
-    <section className={cn("relative rounded-2xl bg-white/[0.035] p-5", className)}>
-      <div className="relative mb-4 flex items-center gap-2 text-[11.5px] font-semibold uppercase tracking-[0.14em] text-fg-3">
-        <Icon className="size-3.5" aria-hidden />
+    <section className={cn("dvr-card relative p-6", className)}>
+      <div className="relative mb-5 flex items-center gap-2.5 text-[15px] font-semibold text-fg">
+        <Icon className="size-[17px] text-fg-3" aria-hidden />
         <span>{title}</span>
         {aside && <span className="ms-auto">{aside}</span>}
       </div>
@@ -84,8 +84,8 @@ export function MainButton({ p, compact = false }: { p: Project; compact?: boole
   const alias = useAlias()
   const open = useStore((s) => s.open)
   const state = useStore(useShallow((s) => actionState(p.update ? { ...p, update: null } : p, s.snap!, (q) => alias(q).name)))
-  const base = (compact ? "relative flex h-10 flex-1 text-[14px]" : "relative flex h-14 flex-1 text-[17px]") + " items-center justify-center gap-2.5 overflow-hidden rounded-[14px] font-bold text-white transition active:scale-[0.99]"
-  const fill = "dvr-primary hover:brightness-110"
+  const base = (compact ? "relative flex h-[50px] flex-1 rounded-[14px] text-[16px]" : "relative flex h-16 flex-1 rounded-[18px] text-[20px]") + " items-center justify-center gap-3 overflow-hidden font-bold transition active:scale-[0.985]"
+  const fill = "dvr-primary"
   switch (state.kind) {
     case "play":
       return <button type="button" className={cn(base, fill)} onClick={() => void startPlay(p.repo)}><Play className="size-5 fill-current" />{t("dvr.ready.play")}</button>
@@ -137,7 +137,7 @@ function PlayingButton({ compact }: { compact: boolean }) {
     void run({ type: "stop" })
   }
   return (
-    <div className={cn("relative flex flex-1 items-center gap-1.5 rounded-[14px] border border-white/[0.12] bg-white/[0.06] p-1.5 backdrop-blur", compact ? "h-10" : "h-14")}>
+    <div className={cn("relative flex flex-1 items-center gap-1.5 border border-white/[0.12] bg-[var(--dvr-card-2)] p-1.5", compact ? "h-[50px] rounded-[14px]" : "h-16 rounded-[18px]")}>
       <div className="flex min-w-0 flex-1 items-center gap-3 ps-3">
         <span className="relative grid size-2.5 shrink-0 place-items-center">
           <span className="absolute inset-0 animate-ping rounded-full bg-[#35d49a]/60" />
@@ -208,7 +208,7 @@ export function LivePanel({ p }: { p: Project }) {
     </div>
   )
   return (
-    <div className="w-full rounded-2xl border border-white/[0.09] bg-black/40 p-4 backdrop-blur" role="status" aria-live="off">
+    <div className="dvr-card w-full p-6" role="status" aria-live="off">
       <div className="mb-3 flex items-center justify-between gap-3">
         <span className="inline-flex items-center gap-2 text-[12.5px] font-semibold text-fg"><span className="size-2 animate-pulse rounded-full bg-[#35d49a]" />{t("dvr.live.title")}</span>
         {live.making ? <span className="text-[11.5px] text-fg-3">{t("dvr.live.making", { count: live.making })}</span> : null}

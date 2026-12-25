@@ -172,7 +172,7 @@ export function TranslationView({ view, busy, actions, enmaBusy = false, advance
       aria-labelledby="dvr-translation-title"
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      className={cn("group relative flex flex-col rounded-2xl bg-white/[0.035] p-4 transition hover:bg-white/[0.055]", className)}
+      className={cn("group relative flex flex-col dvr-card p-5 transition hover:border-white/[0.18]", className)}
     >
       <div className="relative flex items-start gap-3">
         <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-xl bg-[var(--dvr-accent-soft)] font-display text-[20px] font-extrabold leading-none text-[var(--dvr-accent-text)]">ع</span>

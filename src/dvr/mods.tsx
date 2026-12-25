@@ -2,7 +2,7 @@ import { sizeText, transferParts } from "@/components/shell/job-progress"
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { create } from "zustand"
 import { AnimatePresence, motion } from "motion/react"
-import { Ban, BookOpen, Car, Check, PackageCheck, CircleAlert, CirclePause, Download, ExternalLink, FileQuestionMark, Files, FolderInput, FolderOpen, Gamepad2, Globe, Languages, LayoutGrid, Loader2, Palette, Pencil, Play, Puzzle, RefreshCw, ShieldCheck, Sparkles, Star, Trash2, Undo2, Upload, Wrench, X } from "lucide-react"
+import { Ban, BookOpen, Car, Check, CircleAlert, CirclePause, Download, ExternalLink, FileQuestionMark, Files, FolderInput, FolderOpen, Languages, Loader2, Palette, Pencil, Play, Puzzle, RefreshCw, ShieldCheck, Sparkles, Star, Trash2, Undo2, Upload, X } from "lucide-react"
 import { ModsView } from "@/features/library/mods-view"
 import { ReshadeTuning } from "@/features/library/reshade-tuning"
 import { useShallow } from "zustand/react/shallow"
@@ -78,18 +78,7 @@ const MODS: Mod[] = [
   { id: "coop4", tab: "online", repo: "vyksav/4PlayersCoop", url: gh("vyksav/4PlayersCoop"), by: "vyksav", licence: "GPL-3.0", stars: 129, status: "onePc" },
 ]
 
-const TABS: { id: Tab; icon: typeof Puzzle }[] = [
-  { id: "installed", icon: PackageCheck },
-  { id: "arabic", icon: Languages },
-  { id: "menus", icon: LayoutGrid },
-  { id: "graphics", icon: Palette },
-  { id: "story", icon: Sparkles },
-  { id: "cars", icon: Car },
-  { id: "tools", icon: Wrench },
-  { id: "online", icon: Globe },
-  { id: "manager", icon: Gamepad2 },
-  { id: "library", icon: BookOpen },
-]
+const TABS: Tab[] = ["installed", "arabic", "menus", "graphics", "story", "cars", "tools", "online", "manager", "library"]
 
 
 export function libraryId(repo: string) {
@@ -367,7 +356,7 @@ function MenuKeys() {
   const menus: DvrMenuKey[] = lib.view?.menus ?? []
   if (menus.length === 0) return null
   return (
-    <section className="mb-4 rounded-2xl border border-white/[0.07] bg-white/[0.025] px-4 py-3">
+    <section className="mb-4 dvr-card px-5 py-4">
       <h3 className="text-[13px] font-semibold text-fg">{t("dvr.modsHub.menuKeys.title")}</h3>
       <ul className="mt-1.5 space-y-1 text-[12.5px] text-fg-2">
         {menus.map((menu) => (
@@ -559,7 +548,7 @@ function Library({ installedOnly = false, skip = [], hasHub = false }: { install
                   setOpen(m.id)
                 }
               }}
-              className="flex cursor-pointer flex-col overflow-hidden rounded-2xl border border-white/[0.07] bg-white/[0.025] transition hover:border-white/[0.14] focus-visible:border-[var(--dvr-accent)] focus-visible:outline-none"
+              className="flex cursor-pointer flex-col overflow-hidden dvr-card transition hover:border-white/[0.18] focus-visible:border-[var(--dvr-accent)] focus-visible:outline-none"
             >
               <ModArt repo={m.repo} name={m.name} thumb={m.vm6?.thumb} hidden={!!m.adult && !grown} />
               <div className="flex flex-1 flex-col p-4 pt-3">
@@ -623,7 +612,7 @@ function Library({ installedOnly = false, skip = [], hasHub = false }: { install
                 setOpen(m.id)
               }
             }}
-            className="flex cursor-pointer flex-col overflow-hidden rounded-2xl border border-white/[0.07] bg-white/[0.025] transition hover:border-white/[0.14] focus-visible:border-[var(--dvr-accent)] focus-visible:outline-none"
+            className="flex cursor-pointer flex-col overflow-hidden dvr-card transition hover:border-white/[0.18] focus-visible:border-[var(--dvr-accent)] focus-visible:outline-none"
           >
             <ModArt repo={m.repo} name={m.name} thumb={m.vm6?.thumb} hidden={!!m.adult && !grown} />
             <div className="flex flex-1 flex-col p-4 pt-3">
@@ -721,6 +710,7 @@ function useInstallView() {
 const FAMILY_NAMES: Record<DvrFamily, string> = {
   larp: "LarpCity · CNF · AMD",
   vodka: "Vodka",
+  mandy: "Mandy",
   victory: "VIctory · FoxHound",
   darner: "Darner",
 }
@@ -956,7 +946,7 @@ const TOGETHER = ["viceLink", "sixm", "keroseneMulti", "coop4"] as const
 function PlayTogether() {
   const t = useT()
   return (
-    <section className="mb-4 rounded-2xl border border-white/[0.08] bg-white/[0.03] p-4">
+    <section className="mb-4 dvr-card p-5">
       <h3 className="font-display text-[16px] font-bold">{t("dvr.modsHub.together.title")}</h3>
       <p className="mt-1 text-[12.5px] text-fg-3">{t("dvr.modsHub.together.lead")}</p>
       <p className="mt-1 text-[12.5px] text-fg-3">{t("dvr.stories.launchers")}</p>
@@ -988,7 +978,7 @@ function ModCard({ m, i, state, repo, refresh }: { m: Mod; i: number; state: Dvr
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: i * 0.04 }}
-      className="group relative flex flex-col rounded-2xl bg-white/[0.035] p-4 transition hover:bg-white/[0.055]"
+      className="group relative flex flex-col dvr-card p-5 transition hover:border-white/[0.18]"
     >
       <div className="relative flex items-start gap-3">
         {m.vm6 ? <div className="grid size-11 place-items-center rounded-xl bg-[var(--dvr-accent-soft)]"><Car className="size-5 text-[var(--dvr-accent-text)]" /></div> : <Avatar owner={owner} />}
@@ -1489,7 +1479,7 @@ function LookForYourPc() {
       ].filter((chip) => chip.value)
     : []
   return (
-    <section className="relative col-span-full overflow-hidden rounded-[20px] border border-white/10 bg-white/[0.035] p-5">
+    <section className="relative col-span-full overflow-hidden dvr-card p-6">
       <div className="flex flex-wrap items-start gap-4">
         <div className="grid size-12 place-items-center rounded-2xl bg-[var(--dvr-accent-soft)]"><Sparkles className="size-6 text-[var(--dvr-accent-text)]" /></div>
         <div className="min-w-0 flex-1">
@@ -1877,7 +1867,7 @@ function OwnPanel() {
     if (path) send({ paths: [path] })
   }
   return (
-    <section id={OWN_PANEL} className="mb-4 scroll-mt-4 rounded-2xl border border-white/[0.07] bg-white/[0.025] p-4">
+    <section id={OWN_PANEL} className="mb-4 scroll-mt-4 dvr-card p-5">
       <div className="flex items-start gap-3">
         <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-[var(--dvr-accent-soft)]"><FolderInput className="size-5 text-[var(--dvr-accent-text)]" /></div>
         <div className="min-w-0 flex-1">
@@ -1965,7 +1955,7 @@ function OwnCard({ m, state, repo, refresh }: { m: DvrOwnMod; state: DvrLibMod |
   }
   const added = m.added > 0 ? dayOf(new Date(m.added * 1000).toISOString(), locale) : null
   return (
-    <div className="flex flex-col rounded-2xl border border-white/[0.07] bg-white/[0.025] p-4">
+    <div className="flex flex-col dvr-card p-5">
       <div className="flex items-start gap-3">
         <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-white/[0.05] text-fg-3">{m.link ? <GitHubMark className="size-4" /> : <Puzzle className="size-4" />}</div>
         <div className="min-w-0 flex-1">
@@ -2046,16 +2036,15 @@ export function DvrMods() {
   const shown = useMemo(() => MODS.filter((m) => m.tab === tab), [tab])
   const enmaJob = view?.mods.find((s) => s.id === "enmaArabic")?.job?.state
   return (
-    <div className="p-5">
-      <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-        <h1 className="font-display text-[34px] font-extrabold leading-none">{t("dvr.nav.mods")}</h1>
+    <div className="p-8">
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+        <h1 className="font-display text-[40px] tracking-[-0.02em] font-extrabold leading-none">{t("dvr.nav.mods")}</h1>
         <span className="text-[13px] text-fg-3" dir="auto">{port?.installed ? port.name : t("dvr.modsHub.reason.noPort")}{view?.family && <span className="ms-2" dir="ltr">· {FAMILY_NAMES[view.family]}</span>}</span>
       </div>
       <div className="mb-5 flex flex-wrap gap-1 border-b border-white/[0.07]">
-        {TABS.map(({ id, icon: Icon }) => (
-          <button key={id} type="button" onClick={() => setModsTab(id)} aria-pressed={tab === id} className={cn("relative flex h-11 items-center gap-2 px-3.5 text-[13.5px] transition-colors", tab === id ? "text-fg" : "text-fg-3 hover:text-fg-2")}>
+        {TABS.map((id) => (
+          <button key={id} type="button" onClick={() => setModsTab(id)} aria-pressed={tab === id} className={cn("relative flex h-11 items-center px-3 text-[14px] font-medium transition-colors", tab === id ? "text-fg" : "text-fg-3 hover:text-fg-2")}>
             {tab === id && <motion.span layoutId="dvr-mods-tab" transition={{ type: "spring", stiffness: 420, damping: 34 }} className="absolute inset-x-2 -bottom-px h-[2px] rounded-full bg-[var(--dvr-accent)]" />}
-            <Icon className="relative size-4" />
             <span className="relative">{t(`dvr.modsHub.tabs.${id}`)}</span>
           </button>
         ))}

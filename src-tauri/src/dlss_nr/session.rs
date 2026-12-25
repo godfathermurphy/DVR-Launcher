@@ -188,11 +188,17 @@ pub(crate) fn switched_on(value: &str) -> bool {
     )
 }
 
+fn own(name: &str, key: &str) -> bool {
+    crate::launch_profile::PROFILES
+        .iter()
+        .any(|profile| name.strip_prefix(profile.prefix) == Some(key))
+}
+
 pub(crate) fn asked(settings: Option<&str>, env: &[(String, String)]) -> bool {
     settings.is_some_and(|text| switched_on(&crate::larp_settings::current(text, super::SETTING)))
         || env
             .iter()
-            .any(|(name, value)| name == "LARP_DLSS_NR" && switched_on(value))
+            .any(|(name, value)| own(name, "DLSS_NR") && switched_on(value))
 }
 
 pub(crate) fn upscaler_off(settings: Option<&str>, env: &[(String, String)]) -> bool {
@@ -200,7 +206,7 @@ pub(crate) fn upscaler_off(settings: Option<&str>, env: &[(String, String)]) -> 
         crate::larp_settings::current(text, "upscaler").eq_ignore_ascii_case("off")
     }) || env
         .iter()
-        .any(|(name, value)| name == "LARP_UPSCALER" && value.trim().eq_ignore_ascii_case("off"))
+        .any(|(name, value)| own(name, "UPSCALER") && value.trim().eq_ignore_ascii_case("off"))
 }
 
 pub(crate) fn path(state: &Path) -> PathBuf {

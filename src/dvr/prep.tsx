@@ -106,7 +106,7 @@ export function ShaderPrep({ p }: { p: Project }) {
                   const now = i === step
                   return (
                     <li key={i} className="flex min-w-0 flex-1 items-center gap-2">
-                      <span className={cn("grid size-7 shrink-0 place-items-center rounded-full border text-[12px] transition", done ? "border-[var(--dvr-accent)] bg-[var(--dvr-accent)] text-white" : now ? "border-[var(--dvr-accent)] text-[var(--dvr-accent-text)]" : "border-white/15 text-fg-4")}>
+                      <span className={cn("grid size-7 shrink-0 place-items-center rounded-full border text-[12px] transition", done ? "border-[var(--dvr-accent)] bg-[var(--dvr-accent)] text-[var(--dvr-on-accent)]" : now ? "border-[var(--dvr-accent)] text-[var(--dvr-accent-text)]" : "border-white/15 text-fg-4")}>
                         {done ? <Check className="size-3.5" /> : <s.icon className="size-3.5" />}
                       </span>
                       <span className={cn("truncate text-[12.5px]", now ? "font-semibold text-fg" : done ? "text-fg-2" : "text-fg-4")}>{s.label}</span>

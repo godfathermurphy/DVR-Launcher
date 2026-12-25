@@ -391,6 +391,9 @@ fn refused_in_summary(line: &str) -> Option<u64> {
 }
 
 fn device_removed(line: &str) -> bool {
+    if diagnose::only_advice(line) {
+        return false;
+    }
     let lower = line.to_ascii_lowercase();
     diagnose::DEVICE_REMOVED_TOKENS
         .iter()
@@ -473,6 +476,20 @@ mod tests {
             Some(vec![diagnose::LOG_DEVICE_REMOVED.to_string()])
         );
         assert_eq!(diag.sw, Some(3));
+    }
+
+    #[test]
+    fn advice_about_a_lost_device_is_not_a_lost_device() {
+        let advice = "[advisor] NVIDIA shader heap is at default 512 MiB (can cause 0x887A0005 Device Lost crashes).";
+        assert!(!device_removed(advice));
+        assert!(!diagnose::from_log_ids(&[advice])
+            .iter()
+            .any(|(id, _)| *id == diagnose::LOG_DEVICE_REMOVED));
+        let lost = "Present failed: 0x887A0005";
+        assert!(device_removed(lost));
+        assert!(diagnose::from_log_ids(&[advice, lost])
+            .iter()
+            .any(|(id, _)| *id == diagnose::LOG_DEVICE_REMOVED));
     }
 
     #[test]

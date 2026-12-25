@@ -691,7 +691,7 @@ fn layout(p: &Prepared, entries: &[Entry]) -> Result<(Writes, Vec<String>, Vec<N
                     names = inner;
                 }
             }
-            let native = matches!(port.family, Family::Larp | Family::Vodka);
+            let native = port.family.native_loader();
             let mut handed = Vec::new();
             for place in &plan.places {
                 if place.starts_vicehook && native {
@@ -1542,6 +1542,7 @@ fn write_all(
         }
         written.push(path.clone());
     }
+    let mut set_up: Vec<PathBuf> = Vec::new();
     if let Some(r) = p.target.recipe() {
         for ini in &r.ini {
             let Ok(base) = dest_dir(port, ini.to, None) else {
@@ -1553,6 +1554,7 @@ fn write_all(
                 }
             }
             let path = at(&base, &ini.file);
+            set_up.push(path.clone());
             let before = fs::read_to_string(&path).ok();
             if before
                 .as_deref()
@@ -1569,6 +1571,40 @@ fn write_all(
             if fs::write(&path, text).is_ok() && before.is_none() {
                 written.push(path);
             }
+        }
+    }
+    if let Some(mods) = port.dir(Dest::Mods) {
+        for setting in book::first_settings(p.target.source(), port.family) {
+            if setting
+                .unless
+                .as_deref()
+                .is_some_and(|other| at(&mods, other).exists())
+            {
+                continue;
+            }
+            let path = at(&mods, &setting.file);
+            set_up.push(path.clone());
+            let before = match fs::read_to_string(&path) {
+                Ok(text) => Some(text),
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
+                Err(_) => continue,
+            };
+            let Some(text) = book::with_first_setting(before.as_deref().unwrap_or(""), setting)
+            else {
+                continue;
+            };
+            if let Some(parent) = path.parent() {
+                let _ = fs::create_dir_all(parent);
+            }
+            if fs::write(&path, text).is_ok() && before.is_none() {
+                written.push(path);
+            }
+        }
+    }
+    for path in set_up {
+        let listed = |files: &[PathBuf]| files.iter().any(|f| inst::same_path(f, &path));
+        if path.is_file() && listed(&mine) && !listed(&written) {
+            written.push(path);
         }
     }
     for old in mine
@@ -2155,7 +2191,7 @@ pub(crate) fn parked_path(port: &Port, file: &Path) -> Option<PathBuf> {
     if in_mods && (ext == "dll" || ext == "asi") {
         return Some(if port.tequila() {
             parent.join("disabled").join(&name)
-        } else if port.family == Family::Vodka {
+        } else if matches!(port.family, Family::Vodka | Family::Mandy) {
             parent.join(format!("{name}.disabled"))
         } else {
             parent.join(format!("{name}.off"))
@@ -3365,6 +3401,41 @@ mod apply_tests {
     }
 
     #[test]
+    fn a_first_setting_is_made_once_and_the_players_change_outlives_an_update() {
+        let root = scratch("firstset");
+        let layer = root.join("Mandy").join("bin").join("leonida.exe");
+        let port = Port {
+            family: Family::Mandy,
+            ..port_at(layer.clone())
+        };
+        let mods = port.dir(Dest::Mods).unwrap();
+        let zip = root.join("sea.zip");
+        zip_at(&zip, &[("VI-SeaLevel.asi", b"MZ sea")]);
+        let ctx = Ctx::new(|| {});
+        let key = "test/sealevel";
+        let ini = mods.join("VI-SeaLevel.ini");
+        let first = prepared(recipe("seaLevel"), &port, "VI-SeaLevel.zip", "v1.0.0");
+        apply_files(&first, &zip, &BTreeMap::new(), "aa", key, None, &ctx).unwrap();
+        assert_eq!(fs::read_to_string(&ini).unwrap(), "menu_key=F9\r\n");
+        put(ini.clone(), b"menu_key=F2\r\nheight=4\r\n");
+        let next = prepared(recipe("seaLevel"), &port, "VI-SeaLevel.zip", "v1.1.0");
+        apply_files(&next, &zip, &BTreeMap::new(), "bb", key, None, &ctx).unwrap();
+        assert_eq!(
+            fs::read_to_string(&ini).unwrap(),
+            "menu_key=F2\r\nheight=4\r\n"
+        );
+        let larp = port_at(root.join("Larp").join("bin").join("larp.exe"));
+        let there = prepared(recipe("seaLevel"), &larp, "VI-SeaLevel.zip", "v1.0.0");
+        apply_files(&there, &zip, &BTreeMap::new(), "aa", key, None, &ctx).unwrap();
+        assert!(!larp
+            .dir(Dest::Mods)
+            .unwrap()
+            .join("VI-SeaLevel.ini")
+            .exists());
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
     fn a_download_shows_its_speed_and_time_left_from_real_bytes() {
         let start = Instant::now();
         let mut rate = Rate {
@@ -3899,7 +3970,9 @@ mod live {
     fn real_releases_resolve_to_a_plan_before_anything_is_downloaded() {
         let dir = std::env::temp_dir().join(format!("dvr-live-{}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
-        let exe = dir.join("Vodka").join("vodka.exe");
+        let program = std::env::var("DVR_LIVE_PORT").unwrap_or_else(|_| "vodka".into());
+        let from = std::env::var("DVR_LIVE_FROM").map_or(0, |n| n.parse().unwrap());
+        let exe = dir.join("Port").join(format!("{program}.exe"));
         fs::create_dir_all(exe.parent().unwrap()).unwrap();
         fs::write(&exe, b"MZ").unwrap();
         let mut vodka = Port::from_program(exe).unwrap();
@@ -3925,9 +3998,28 @@ mod live {
             "https://github.com/maruyamajin/wheel-bridge",
             "https://github.com/hamzahadu/SafeExit",
             "https://github.com/dimouch-design/Leonida-Map-Tracker",
+            "https://github.com/Raxu14/palmline",
+            "https://github.com/paulohenriquekavasouza/vicenativeels",
+            "https://github.com/TheImZguy/IMZMapEditor",
+            "https://github.com/affifuddin-hazam/persistent-bodyguard",
+            "https://github.com/Kindeeer/Local-Interactive",
+            "https://github.com/frenchievi/french-touch",
+            "https://github.com/KRTBRT/NoMoreForcedWalk",
+            "https://github.com/IkBrian/VI-CopBlips",
+            "https://github.com/realdegrees/VolumeTiers",
+            "https://github.com/Alexr03/x3Inferno",
+            "https://github.com/IkBrian/VI-Presence",
+            "https://github.com/Senescento/VI-DamageReceivedModifier",
+            "https://github.com/IkBrian/VI-SeaLevel",
+            "https://github.com/CarbonatedSnot/Leonida-Shiftworks",
+            "https://github.com/crxhvrd/simplecameraVI",
+            "https://github.com/SixEyedVixen/gVIro-Aim",
+            "https://github.com/qub3d2/gta6-radio-wheel",
+            "https://github.com/alborlin/gta6-companion-pets",
         ];
         let mut targets: Vec<(String, Target)> = sources
             .iter()
+            .skip(from)
             .map(|s| (s.to_string(), target_for(s, None, None).unwrap()))
             .collect();
         targets.push((
@@ -3960,6 +4052,9 @@ mod live {
                         p.main.sha.is_some(),
                         p.remote.as_ref().map_or(0, Vec::len)
                     );
+                    if !shown.as_ref().is_ok_and(|s| !s.contains("missing")) {
+                        println!("LIVE {source}: holds {:?}", p.remote);
+                    }
                 }
                 Err(e) => println!("LIVE {source}: error {e}"),
             }

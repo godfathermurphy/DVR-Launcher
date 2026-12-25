@@ -58,6 +58,11 @@ const PRESET_PREFIX = "preset:"
 const presetOf = (id: string) => (id.startsWith(PRESET_PREFIX) ? PRESETS.find((p) => p.id === id.slice(PRESET_PREFIX.length)) : undefined)
 export const presetId = (id: string) => PRESET_PREFIX + id
 
+const channel = (v: number) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4)
+const luminance = ([r, g, b]: RGB) => 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b)
+
+export const inkOn = (hex: string) => (1.05 / (luminance(hexRgb(hex)) + 0.05) >= 3 ? "#ffffff" : "#0d0b10")
+
 function dvrVars(accent: string, accent2: string, ground: string): Record<string, string> {
   const a = hexRgb(accent)
   const b = hexRgb(accent2)
@@ -66,6 +71,7 @@ function dvrVars(accent: string, accent2: string, ground: string): Record<string
   return {
     "--dvr-accent": accent,
     "--dvr-accent-2": accent2,
+    "--dvr-on-accent": inkOn(accent),
     "--dvr-accent-rgb": a.join(" "),
     "--dvr-accent-2-rgb": b.join(" "),
     "--dvr-accent-soft": rgba(a, 0.2),

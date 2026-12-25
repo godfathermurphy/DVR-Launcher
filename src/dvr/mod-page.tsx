@@ -77,7 +77,7 @@ function Gallery({ pictures, hidden, name }: { pictures: Picture[]; hidden: bool
 
 function Section({ title, children, aside }: { title: string; children: ReactNode; aside?: ReactNode }) {
   return (
-    <section className="rounded-2xl border border-white/[0.07] bg-white/[0.025] p-5">
+    <section className="dvr-card p-6">
       <div className="mb-3 flex items-center justify-between gap-3">
         <h3 className="font-display text-[15px] font-bold text-fg">{title}</h3>
         {aside}

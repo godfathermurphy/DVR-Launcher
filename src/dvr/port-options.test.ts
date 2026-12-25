@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { PORT_SWITCHES, offered, portSwitchesValue, sameSwitches, switchOn, withSwitch } from "./port-options"
+import { PORT_SWITCHES, offered, portSwitchesValue, sameSwitches, switchOn, switchesOf, withSwitch } from "./port-options"
 
 const by = (id: string) => PORT_SWITCHES.find((s) => s.id === id)!
 
@@ -50,7 +50,9 @@ describe("port options", () => {
     expect(withSwitch("OTHER=1\nLARP_DSTORAGE_WORKERS=6", roads, false)).toBe("OTHER=1")
     expect(offered(roads, ["LARP_RT"])).toBe(false)
     expect(offered(roads, ["LARP_DSTORAGE_WORKERS"])).toBe(true)
-    expect(PORT_SWITCHES.filter((s) => s.beside).map((s) => s.id)).toEqual(["roads", "fastStart"])
+    expect(PORT_SWITCHES.filter((s) => s.beside).map((s) => s.id)).toEqual(["roads", "roads", "fastStart"])
+    expect(switchesOf("mandy").map((s) => s.key)).toEqual(["LEONIDA_DSTORAGE_WORKERS"])
+    expect(switchesOf("larp").filter((s) => s.id === "roads")).toHaveLength(1)
   })
 
   it("leaves fast start to DVR unless the player switches it", () => {

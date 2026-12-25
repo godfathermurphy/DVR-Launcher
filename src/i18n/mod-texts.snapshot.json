@@ -381,5 +381,17 @@
   {"id": "dvr-bunniejin-joker-shades-up", "keys": ["dvr-bunniejin-joker-shades-up", "github.com/bunniejin-joker/shades-up"], "name": "Shades Up", "repo": "https://github.com/bunniejin-joker/shades-up"},
   {"id": "dvr-wuruoye-gta6-mods", "keys": ["dvr-wuruoye-gta6-mods", "github.com/wuruoye/gta6-mods"], "name": "GTA6-Mods (NightShift QoL suite)", "repo": "https://github.com/wuruoye/GTA6-Mods"},
   {"id": "dvr-vicemods6-com-mods-seiko-octane-vice-city-edition", "keys": ["dvr-vicemods6-com-mods-seiko-octane-vice-city-edition", "vicemods6.com/mods/seiko/octane-vice-city-edition"], "name": "Octane: Vice City Edition", "repo": "https://vicemods6.com/mods/seiko/octane-vice-city-edition"},
-  {"id": "dvr-jannes-31-vodka-bink-fix", "keys": ["dvr-jannes-31-vodka-bink-fix", "github.com/jannes-31/vodka-bink-fix"], "name": "vodka-bink-fix", "repo": "https://github.com/jannes-31/vodka-bink-fix"}
+  {"id": "dvr-jannes-31-vodka-bink-fix", "keys": ["dvr-jannes-31-vodka-bink-fix", "github.com/jannes-31/vodka-bink-fix"], "name": "vodka-bink-fix", "repo": "https://github.com/jannes-31/vodka-bink-fix"},
+  {"id": "dvr-alexr03-x3inferno", "keys": ["dvr-alexr03-x3inferno", "github.com/alexr03/x3inferno"], "name": "x3Inferno", "repo": "https://github.com/Alexr03/x3Inferno"},
+  {"id": "dvr-carbonatedsnot-leonida-shiftworks", "keys": ["dvr-carbonatedsnot-leonida-shiftworks", "github.com/carbonatedsnot/leonida-shiftworks"], "name": "Leonida ShiftWorks", "repo": "https://github.com/CarbonatedSnot/Leonida-Shiftworks"},
+  {"id": "dvr-ikbrian-vi-copblips", "keys": ["dvr-ikbrian-vi-copblips", "github.com/ikbrian/vi-copblips"], "name": "VI-CopBlips", "repo": "https://github.com/IkBrian/VI-CopBlips"},
+  {"id": "dvr-ikbrian-vi-presence", "keys": ["dvr-ikbrian-vi-presence", "github.com/ikbrian/vi-presence"], "name": "VI-Presence", "repo": "https://github.com/IkBrian/VI-Presence"},
+  {"id": "dvr-ikbrian-vi-sealevel", "keys": ["dvr-ikbrian-vi-sealevel", "github.com/ikbrian/vi-sealevel"], "name": "VI-SeaLevel", "repo": "https://github.com/IkBrian/VI-SeaLevel"},
+  {"id": "dvr-krtbrt-nomoreforcedwalk", "keys": ["dvr-krtbrt-nomoreforcedwalk", "github.com/krtbrt/nomoreforcedwalk"], "name": "NoMoreForcedWalk", "repo": "https://github.com/KRTBRT/NoMoreForcedWalk"},
+  {"id": "dvr-realdegrees-volumetiers", "keys": ["dvr-realdegrees-volumetiers", "github.com/realdegrees/volumetiers"], "name": "VolumeTiers", "repo": "https://github.com/realdegrees/VolumeTiers"},
+  {"id": "dvr-senescento-vi-damagereceivedmodifier", "keys": ["dvr-senescento-vi-damagereceivedmodifier", "github.com/senescento/vi-damagereceivedmodifier"], "name": "Damage Received Modifier", "repo": "https://github.com/Senescento/VI-DamageReceivedModifier"},
+  {"id": "dvr-kindeeer-local-interactive", "keys": ["dvr-kindeeer-local-interactive", "github.com/kindeeer/local-interactive"], "name": "Local-Interactive", "repo": "https://github.com/Kindeeer/Local-Interactive"},
+  {"id": "dvr-sixeyedvixen-gviro-aim", "keys": ["dvr-sixeyedvixen-gviro-aim", "github.com/sixeyedvixen/gviro-aim"], "name": "gVIro-Aim", "repo": "https://github.com/SixEyedVixen/gVIro-Aim"},
+  {"id": "dvr-qub3d2-gta6-radio-wheel", "keys": ["dvr-qub3d2-gta6-radio-wheel", "github.com/qub3d2/gta6-radio-wheel"], "name": "Radio Wheel", "repo": "https://github.com/qub3d2/gta6-radio-wheel"},
+  {"id": "dvr-alborlin-gta6-companion-pets", "keys": ["dvr-alborlin-gta6-companion-pets", "github.com/alborlin/gta6-companion-pets"], "name": "Companion Pets K9", "repo": "https://github.com/alborlin/gta6-companion-pets"}
 ]

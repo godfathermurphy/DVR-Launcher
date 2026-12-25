@@ -73,7 +73,7 @@ fn agility_dir() -> PathBuf {
     dir().join("agility").join("D3D12")
 }
 
-fn system32() -> PathBuf {
+pub(crate) fn system32() -> PathBuf {
     std::env::var_os("SystemRoot")
         .map(|r| Path::new(&r).join("System32"))
         .unwrap_or_else(|| PathBuf::from(r"C:\Windows\System32"))
@@ -96,6 +96,16 @@ pub(crate) fn windows_build() -> u32 {
         .and_then(|v| v.trim().parse().ok())
         .unwrap_or(0)
     })
+}
+
+#[cfg(windows)]
+pub(crate) fn reg_text(key: &str, name: &str) -> Option<String> {
+    reg_value(key, name)
+}
+
+#[cfg(not(windows))]
+pub(crate) fn reg_text(_key: &str, _name: &str) -> Option<String> {
+    None
 }
 
 #[cfg(windows)]
@@ -138,7 +148,7 @@ fn parse_reg_value(text: &str, name: &str) -> Option<String> {
     text.lines().find_map(|line| {
         let line = line.trim();
         let rest = line.strip_prefix(name)?.trim_start();
-        let (kind, value) = rest.split_once(char::is_whitespace)?;
+        let (kind, value) = rest.split_once(char::is_whitespace).unwrap_or((rest, ""));
         kind.starts_with("REG_").then(|| value.trim().to_string())
     })
 }

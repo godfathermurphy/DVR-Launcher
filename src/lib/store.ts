@@ -6,7 +6,7 @@ import { act as send, getBackend } from "./api"
 import type { Action, BulkKind, CoopMod, PlayChoice, Project, Snapshot } from "./types"
 
 export type View = "library" | "mods" | "settings"
-export type ProjectTab = "overview" | "graphics" | "controls" | "launch" | "notes" | "activity" | "changes"
+export type ProjectTab = "overview" | "graphics" | "controls" | "launch" | "notes" | "activity" | "changes" | "benchmark"
 
 export type Dialog =
   | { kind: "import"; folder?: string }

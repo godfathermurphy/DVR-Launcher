@@ -381,5 +381,17 @@
   "dvr-bunniejin-joker-shades-up": "ترفع النظارة الشمسية فوق الراس أو تنزلها لـJason أو Lucia بزر واحد (Num 5)، وتنحفظ وضعيتها لكل تسريحة. بيتا لـVODKA مع Kerosene 0.11.1-alpha: المثبّت يحط Kerosene.asi معدّل ويحتفظ بالأصلي.",
   "dvr-wuruoye-gta6-mods": "إضافات تسهّل اللعب: AutosaveRing يحتفظ بآخر 30 حفظ تلقائي، وHiddenMapBlips يبيّن 358 مكان مخفي على الخريطة، وWantedManager للمطلوبية، وSaveStudio يحفظ أماكن ترجع لها، وAlwaysNonLethal يخلي الضربة القاتلة إغماء، ومعها مدير NightShift. يحتاج ViceHook وKerosene على VODKA أو larp أو Nerr أو VIctory، والمنيوهات بالصيني.",
   "dvr-vicemods6-com-mods-seiko-octane-vice-city-edition": "يبدّل سيارة Bandito بسيارة Octane حق Rocket League، تقدر تعدّلها بلونين وتتضرر مع الصدمات. مجانية في متجر Vice Mods VI، وتحتاج برنامج Vice Mods VI ومحمّل المودات حقه على نسخة 1.0.2.1.",
-  "dvr-jannes-31-vodka-bink-fix": "يمنع كراش معيّن في VODKA بفك فيديوهات Bink وقت المشاهد السينمائية (0xC0000005 في larp-image-…dll+0x14f88)، وتأكد من launcher.log أول إنه نفس الكراش. ملف DLL واحد في مجلد mods حق VODKA، مسوّى لـVODKA 0.7.3."
+  "dvr-jannes-31-vodka-bink-fix": "يمنع كراش معيّن في VODKA بفك فيديوهات Bink وقت المشاهد السينمائية (0xC0000005 في larp-image-…dll+0x14f88)، وتأكد من launcher.log أول إنه نفس الكراش. ملف DLL واحد في مجلد mods حق VODKA، مسوّى لـVODKA 0.7.3.",
+  "dvr-alexr03-x3inferno": "الطيارة أو الهليكوبتر إذا طاحت تترك حريق ودخان أسود يبقى دقايق بدال انفجار ثانيتين. المدة والحجم من منيو المود.",
+  "dvr-carbonatedsnot-leonida-shiftworks": "قير عادي للسيارات: غيارات وكلتش وريوس، والمكينة تطفي إذا غلطت. تشغّله بـM أو L3 وأنت بالسيارة، وشاشاته بـF6.",
+  "dvr-ikbrian-vi-copblips": "يبيّن لك الشرطة القريبة على الخريطة الصغيرة بنقط حمرا وزرقا، والدورية نقطتها أكبر.",
+  "dvr-ikbrian-vi-presence": "يعرض بملفك في ديسكورد وين أنت ووش تسوق والجو أو المهمة. وبـF12 تختار وش ينعرض.",
+  "dvr-ikbrian-vi-sealevel": "يرفع البحر لين تغرق الشوارع، أو ينزّله وتمشي على القاع. وما يدخل شي بحفظتك.",
+  "dvr-krtbrt-nomoreforcedwalk": "يخليك تركض بالفنادق والمحلات والأماكن اللي تجبرك اللعبة تمشي فيها. ومشي المهمات يبقى مثل ما هو.",
+  "dvr-realdegrees-volumetiers": "يضيف زر الصوت حق اللعبة (واطي، وسط، عالي) لعجلة الراديو بالسيارة وبالسماعات.",
+  "dvr-senescento-vi-damagereceivedmodifier": "الرصاص والحوادث والطيحات توجعك أكثر، وكل وحدة بنسبتها. تشغّله وتقفله بـPage Up.",
+  "dvr-kindeeer-local-interactive": "إنجازات وخريطة أماكن وقائمة مهام، وكلها على جهازك بس. صور الأماكن حزمة ثانية حجمها 700 ميقا من صفحته.",
+  "dvr-sixeyedvixen-gviro-aim": "تصويب بتحريك اليد وسواقة بالإمالة ليد DualShock 4 وDualSense وغيرها. المنيو حقه بـF4.",
+  "dvr-qub3d2-gta6-radio-wheel": "عجلة راديو مثل حقت GTA V: محطات وأغاني وبودكاست. اضغط مطوّل Z، أو يسار الأسهم باليد.",
+  "dvr-alborlin-gta6-companion-pets": "كلب يركب معك ويلعب ويشم المخدرات ويطيّح المطلوبين. نسخة معدّلة من Companion Pets بحركات كلاب الشرطة، والمنيو بـF6."
 }

@@ -168,7 +168,7 @@ function Tick({ on, onChange, label, disabled }: { on: boolean; onChange(on: boo
       aria-label={label}
       disabled={disabled}
       onClick={() => onChange(!on)}
-      className={cn("grid size-5 shrink-0 place-items-center rounded-md border transition disabled:opacity-35", on ? "border-[var(--dvr-accent)] bg-[var(--dvr-accent)] text-white" : "border-white/25 bg-white/[0.04] hover:border-white/45")}
+      className={cn("grid size-5 shrink-0 place-items-center rounded-md border transition disabled:opacity-35", on ? "border-[var(--dvr-accent)] bg-[var(--dvr-accent)] text-[var(--dvr-on-accent)]" : "border-white/25 bg-white/[0.04] hover:border-white/45")}
     >
       {on && <Check className="size-3.5" strokeWidth={3} />}
     </button>
@@ -397,9 +397,9 @@ export function QuickSets({ p, onOpenMods, className }: { p: Project; onOpenMods
     void refreshSetups(p.repo)
   }
   return (
-    <div className={cn("rounded-[14px] border border-white/10 bg-white/[0.04] px-4 py-3", className)}>
+    <div className={cn("border-t border-white/[0.06] px-5 py-4", className)}>
       <div className="flex items-center justify-between gap-3">
-        <span className="flex min-w-0 items-center gap-2.5 text-[14px] font-semibold"><Layers className="size-4 shrink-0 text-fg-3" /><span className="truncate">{t("dvr.sets.title")}</span></span>
+        <span className="flex min-w-0 items-center gap-2.5 text-[14.5px] font-semibold"><Layers className="size-[18px] shrink-0 text-fg-3" /><span className="truncate">{t("dvr.sets.title")}</span></span>
         {setups.length > 0 && <button type="button" onClick={() => setManage(true)} className="shrink-0 text-[12.5px] text-fg-3 transition hover:text-fg">{t("dvr.sets.manage")}</button>}
       </div>
       <div className="mt-2.5 flex flex-wrap items-center gap-2">

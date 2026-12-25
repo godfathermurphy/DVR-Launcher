@@ -223,21 +223,17 @@ fn family_dir(dir: &str) -> Option<Family> {
     let plain = words.iter().all(|w| {
         FOLDER_WORDS.contains(&w.as_str())
             || w.chars().all(|c| c.is_ascii_digit())
-            || [Family::Vodka, Family::Larp, Family::Victory, Family::Darner]
-                .into_iter()
-                .any(|f| names_family(w, f))
+            || Family::ALL.into_iter().any(|f| names_family(w, f))
     });
     if !plain {
         return None;
     }
-    [Family::Vodka, Family::Larp, Family::Victory, Family::Darner]
-        .into_iter()
-        .find(|f| names_family(dir, *f))
+    Family::ALL.into_iter().find(|f| names_family(dir, *f))
 }
 
 fn kin(family: Family) -> Family {
     match family {
-        Family::Larp => Family::Vodka,
+        Family::Larp | Family::Mandy => Family::Vodka,
         Family::Vodka => Family::Larp,
         Family::Victory => Family::Darner,
         Family::Darner => Family::Victory,
@@ -287,7 +283,7 @@ fn need(id: &str) -> Need {
 }
 
 fn vise_family(family: Family) -> bool {
-    matches!(family, Family::Larp | Family::Vodka)
+    family.native_loader()
 }
 
 pub(crate) fn raw(asset: &str, family: Family) -> Result<Route, String> {

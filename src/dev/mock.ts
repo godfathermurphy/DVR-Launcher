@@ -5,6 +5,7 @@ import { MOCK_NO_LOADER, mockChoosePreset, mockViceMods, mockViceModsBuild } fro
 import { mockOnline, mockOnlineBadge } from "./mock-online"
 import { HOST_CARS, mockCarName, mockCarNotes, mockCarRestore, mockCars } from "./mock-cars"
 import { mockBackUp, mockSaveBackups, mockSavePicture, mockSaveRename, mockSaveRestore, mockSaveSlots, mockTransferImport, mockTransferScan, mockWgsImport, mockWgsScan } from "./mock-saves"
+import { mockBenchmark, mockBenchmarkRemove, mockBenchmarkStart, mockBenchmarkStop } from "./mock-benchmark"
 import { mockFrameFix, mockPerfStep, mockPerfView } from "./mock-perf"
 import { mockNeuralFetch, mockNeuralGet, mockNeuralRemove, mockNeuralStop, mockNeuralView } from "./mock-neural"
 import { mockArabicStep, mockEnmaApplied, mockTranslationInstall, mockTranslationRemove, mockTranslationSet, mockTranslationSource, mockTranslationView } from "./mock-translation"
@@ -674,15 +675,15 @@ const MOCK_MOD_UPDATES: DvrModUpdate[] = [
   { repo: "larpcity/larp", port: "LarpCity", id: "dvrArabic", key: "", tag: "arabic-2", latest: "arabic-3", notes: "", date: null },
 ]
 
-const CONTROLS_FAMILIES: ControlsFamily[] = ["larp", "vodka", "tequila", "darner", "victory", "victory_native", "revictory", "unknown"]
+const CONTROLS_FAMILIES: ControlsFamily[] = ["larp", "vodka", "tequila", "mandy", "darner", "victory", "victory_native", "revictory", "unknown"]
 
 function controlsView(repo: string): ControlsView {
   const installed = state.installed.has(repo)
   const asked = params.get("controls") as ControlsFamily | null
   const family: ControlsFamily = !installed ? "unknown" : asked && CONTROLS_FAMILIES.includes(asked) ? asked : "vodka"
-  const kind: ControlsKind = ["larp", "vodka", "tequila", "darner", "victory"].includes(family) ? "file" : family === "revictory" ? "switches" : family === "victory_native" ? "built_in" : "unknown"
+  const kind: ControlsKind = ["larp", "vodka", "tequila", "mandy", "darner", "victory"].includes(family) ? "file" : family === "revictory" ? "switches" : family === "victory_native" ? "built_in" : "unknown"
   const preset = state.controlsPreset.has(repo)
-  const name = family === "larp" || family === "darner" ? "controls.ini" : "bindings.ini"
+  const name = family === "larp" || family === "mandy" || family === "darner" ? "controls.ini" : "bindings.ini"
   return {
     family,
     kind,
@@ -929,6 +930,8 @@ async function act(a: Action): Promise<unknown> {
       state.cacheAnswered.add(a.repo)
       break
     case "stop":
+      mockBenchmarkStop()
+      if (state.job?.stage === "Measuring performance") state.job = null
       if (cacheTimer) {
         clearInterval(cacheTimer)
         cacheTimer = null
@@ -1231,15 +1234,39 @@ async function act(a: Action): Promise<unknown> {
     case "online_newest":
     case "online_dismiss":
       return mockOnline(a)
+    case "frame_tools":
+      return { found: [{ name: "MFG Unlocker", version: "1.4", used: true }], way: "streamline", why: "mfg_unlocker", held: false, warning: null }
+    case "benchmark_view":
+      return mockBenchmark(a.repo)
+    case "benchmark_start":
+      mockBenchmarkStart()
+      state.job = { repo: a.repo, stage: "Measuring performance" }
+      state.generation += 1
+      break
+    case "benchmark_remove":
+      mockBenchmarkRemove(a.id)
+      break
+    case "benchmark_picture":
+      return null
+    case "pc_fix":
+      return true
     case "pc_checks":
       return [
         { id: "driver", status: "ok", value: "591.44" },
-        { id: "hags", status: params.get("hags") === "off" ? "warn" : "ok", value: null },
+        { id: "hags", status: params.get("hags") === "off" ? "warn" : "ok", value: null, fix: params.get("hags") === "off" ? "hags" : undefined },
+        { id: "pagefile", status: "warn", value: "8", fix: "pagefile" },
+        { id: "space", status: "ok", value: "412" },
         { id: "remappers", status: "warn", value: "DS4Windows" },
       ]
     case "set_auto_tune":
       state.autoTuneOff = !a.on
       break
+    case "set_larp_settings": {
+      const values = state.larpSettings.get(a.repo) ?? new Map<string, string>()
+      for (const [key, value] of a.values) values.set(key, value)
+      state.larpSettings.set(a.repo, values)
+      return larpSettingsView(a.repo)
+    }
     case "set_larp_setting": {
       if (params.get("larp") === "running") throw new Error("Close the game first: its own menu saves the settings it started with, which would undo this change.")
       if (params.get("larp") === "missing") throw new Error("The game's settings appear after its first start. Play once, then change them here.")

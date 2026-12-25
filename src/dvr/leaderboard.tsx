@@ -174,7 +174,7 @@ export function Leaderboard({ limit = 10, onOpen, onTab }: { limit?: number; onO
   }, [data, tab, limit, source])
   const tabs: Tab[] = ["yours", "NVIDIA", "AMD", "Intel"]
   return (
-    <section className="rounded-[22px] border border-white/[0.07] bg-white/[0.025] p-5">
+    <section className="dvr-card p-6">
       <div className="flex flex-wrap items-start gap-3">
         <div className="grid size-10 place-items-center rounded-xl bg-[rgb(var(--dvr-accent-rgb)/0.16)] text-[var(--dvr-accent-text)]"><Trophy className="size-5" /></div>
         <div className="min-w-0 flex-1">

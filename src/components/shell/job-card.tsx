@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils"
 import { shortStage } from "@/lib/format"
 import { JobBar, progressLabel } from "./job-progress"
 
-export function JobCard({ onLog }: { onLog?: (repo: string | null) => void }) {
+export function JobCard({ onLog, docked }: { onLog?: (repo: string | null) => void; docked?: string }) {
   const t = useT()
 
   const snap = useStore(useShallow((s) => (s.snap ? { list: s.snap.list, custom: s.snap.custom, selected: s.snap.selected } : null)))
@@ -27,7 +27,7 @@ export function JobCard({ onLog }: { onLog?: (repo: string | null) => void }) {
   useEffect(() => {
     if (job?.running) setDismissed(null)
   }, [job?.running])
-  const show = !!job && !!job.stage && dismissed !== key && job.stage_kind !== "playing"
+  const show = !!job && !!job.stage && dismissed !== key && job.stage_kind !== "playing" && !(job.running && docked && job.repo === docked && builds.length < 2)
   const project = job?.repo ? projects.find((p) => p.repo === job.repo) : undefined
   const title = project ? alias(project).name : "DVR Launcher"
   return (

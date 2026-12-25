@@ -12,6 +12,7 @@ const MAX_MANIFEST: u64 = 1 << 20;
 const MAX_DISPLAY: usize = 200;
 const PICTURE_SCAN: u64 = 16 << 20;
 const MAX_PICTURE: usize = 8 << 20;
+const MANDY: &str = "Mandy";
 const NEVER_COPY: &[&str] = &["settings.ini", "temp"];
 
 fn invalid(message: &str) -> io::Error {
@@ -279,6 +280,7 @@ pub struct Places {
     pub roaming: Option<PathBuf>,
     pub profile: Option<PathBuf>,
     pub larp_data_dir: Option<PathBuf>,
+    pub leonida_data_dir: Option<PathBuf>,
     pub darner_data_dir: Option<PathBuf>,
     pub darner_home: Option<PathBuf>,
     pub extra: Vec<(String, PathBuf)>,
@@ -296,6 +298,7 @@ impl Places {
             roaming: var("APPDATA"),
             profile: var("USERPROFILE"),
             larp_data_dir: var("LARP_DATA_DIR"),
+            leonida_data_dir: var("LEONIDA_DATA_DIR"),
             darner_data_dir: var("DARNER_DATA_DIR"),
             darner_home: var("DARNER_HOME")
                 .filter(|_| std::env::var_os("DARNER_HOME_PICKED").is_none_or(|v| v != "1")),
@@ -357,9 +360,24 @@ pub fn find(places: &Places, own: &[PathBuf]) -> Vec<Source> {
         .collect();
     if let Some(local) = &places.local {
         candidates.push((Kind::Larp, String::new(), local.join("larp").join("data")));
+        candidates.push((
+            Kind::Fork,
+            MANDY.to_owned(),
+            local.join("leonida").join("data"),
+        ));
     }
     if let Some(data) = &places.larp_data_dir {
         candidates.push((Kind::LarpEnv, String::new(), data.clone()));
+    }
+    if let Some(data) = &places.leonida_data_dir {
+        candidates.push((Kind::Fork, MANDY.to_owned(), data.clone()));
+    }
+    if let Some(roaming) = &places.roaming {
+        candidates.push((
+            Kind::Fork,
+            MANDY.to_owned(),
+            roaming.join("app.mandy.launcher").join("data"),
+        ));
     }
     for data in places.darner() {
         candidates.push((Kind::Darner, String::new(), data));

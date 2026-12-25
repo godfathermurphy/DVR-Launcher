@@ -15,9 +15,22 @@ pub(crate) enum Family {
     Vodka,
     Victory,
     Darner,
+    Mandy,
 }
 
 impl Family {
+    pub(crate) const ALL: [Family; 5] = [
+        Family::Vodka,
+        Family::Larp,
+        Family::Victory,
+        Family::Darner,
+        Family::Mandy,
+    ];
+
+    pub(crate) fn native_loader(self) -> bool {
+        matches!(self, Family::Larp | Family::Vodka | Family::Mandy)
+    }
+
     pub(crate) fn of(program: &Path) -> Option<Family> {
         let full = program.to_string_lossy().to_ascii_lowercase();
         let name = full.rsplit(['/', '\\']).next()?;
@@ -28,6 +41,7 @@ impl Family {
                 Some(Family::Victory)
             }
             "darner.exe" => Some(Family::Darner),
+            "leonida.exe" => Some(Family::Mandy),
             _ => {
                 let stem = name.strip_suffix(".exe")?;
                 if crate::own_launcher::is_launcher_name(stem) {
@@ -38,6 +52,8 @@ impl Family {
                     Some(Family::Larp)
                 } else if stem.starts_with("darner") {
                     Some(Family::Darner)
+                } else if stem.starts_with("leonida") {
+                    Some(Family::Mandy)
                 } else if ["victory", "foxhound", "revictory", "oceandrive"]
                     .iter()
                     .any(|word| stem.starts_with(word))
@@ -64,6 +80,10 @@ fn a_ports_family_follows_its_runtime_not_its_front_end() {
     assert_eq!(of(r"C:\x\bin\larp.exe"), Some(Family::Larp));
     assert_eq!(of(r"C:\x\Whiskey.exe"), None);
     assert_eq!(of(r"C:\x\notes.exe"), None);
+    assert_eq!(of(r"C:\x\leonida.exe"), Some(Family::Mandy));
+    assert_eq!(of(r"C:\x\leonida-launcher.exe"), None);
+    assert_eq!(of(r"C:\x\mandy-launcher.exe"), None);
+    assert_eq!(of(r"C:\x\Mandy.exe"), None);
 }
 
 const OFF: [&str; 2] = [".disabled", ".off"];
@@ -239,7 +259,7 @@ impl Port {
         Some(match dest {
             Dest::Exe | Dest::Vise => self.exe_dir(),
             Dest::Mods => match self.family {
-                Family::Larp => self.larp_root().join("mods"),
+                Family::Larp | Family::Mandy => self.larp_root().join("mods"),
                 Family::Vodka => self
                     .mods
                     .clone()
@@ -266,6 +286,7 @@ impl Port {
                     "{}-{}",
                     match self.family {
                         Family::Vodka => "vodka",
+                        Family::Mandy => "mandy",
                         _ => "larp",
                     },
                     hex(&digest.as_ref()[..6])

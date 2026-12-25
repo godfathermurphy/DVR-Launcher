@@ -12,7 +12,7 @@ const MAX_LINES: usize = 400;
 const MAX_MODS: usize = 40;
 const MAX_SKIPPED: usize = 60;
 
-pub(crate) const FAMILIES: &[&str] = &["larp", "victory", "darner", "other"];
+pub(crate) const FAMILIES: &[&str] = &["larp", "victory", "darner", "other", "mandy"];
 pub(crate) const LAUNCHERS: &[&str] = &["Whiskey", "Vodka", "Tequila"];
 pub(crate) const VENDORS: &[&str] = &["nvidia", "amd", "intel", "apple", "other"];
 pub(crate) const TIERS: &[&str] = &["4", "6", "8", "12", "16"];
@@ -813,10 +813,13 @@ pub(crate) const PORT_SWITCHES: &[PortSwitch] = &[
     port_switch("tearing", "LARP_NO_TEARING", "", "1", true, false),
     port_switch("async", "LARP_ASYNC_COMPUTE", "", "0", true, false),
     port_switch("roads", "LARP_DSTORAGE_WORKERS", "6", "", false, true),
+    port_switch("roads", "LEONIDA_DSTORAGE_WORKERS", "6", "", false, true),
 ];
 
-pub(crate) fn port_switch_by(id: &str) -> Option<&'static PortSwitch> {
-    PORT_SWITCHES.iter().find(|s| s.id == id)
+pub(crate) fn port_switch_for(id: &str, prefix: &str) -> Option<&'static PortSwitch> {
+    PORT_SWITCHES
+        .iter()
+        .find(|s| s.id == id && s.key.starts_with(prefix))
 }
 
 fn switch_lines(text: &str) -> impl Iterator<Item = &str> {
@@ -1295,11 +1298,11 @@ mod tests {
         {
             let id = field(line, "id").unwrap();
             seen.push(id.clone());
-            let Some(s) = port_switch_by(&id) else {
+            let key = field(line, "key").unwrap();
+            let Some(s) = PORT_SWITCHES.iter().find(|s| s.id == id && s.key == key) else {
                 assert_eq!(id, "fastStart", "{id} is missing from the shared switches");
                 continue;
             };
-            assert_eq!(field(line, "key").as_deref(), Some(s.key), "{id}");
             assert_eq!(field(line, "on").as_deref(), Some(s.on), "{id}");
             assert_eq!(field(line, "off").as_deref(), Some(s.off), "{id}");
             assert_eq!(
@@ -1324,7 +1327,12 @@ mod tests {
 
     #[test]
     fn port_switches_match_the_options_screen() {
-        let by = |id: &str| port_switch_by(id).unwrap();
+        let by = |id: &str| port_switch_for(id, "LARP_").unwrap();
+        assert_eq!(
+            port_switch_for("roads", "LEONIDA_").map(|s| s.key),
+            Some("LEONIDA_DSTORAGE_WORKERS")
+        );
+        assert!(port_switch_for("rt", "LEONIDA_").is_none());
         assert!(switch_on(None, by("rt")));
         assert!(!switch_on(None, by("ultrawide")));
         assert!(switch_on(None, by("tearing")));
@@ -1357,7 +1365,7 @@ mod tests {
                 .filter(|s| s.beside)
                 .map(|s| s.id)
                 .collect::<Vec<_>>(),
-            vec!["roads"]
+            vec!["roads", "roads"]
         );
     }
 

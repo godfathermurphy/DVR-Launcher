@@ -32,7 +32,7 @@ export interface LarpSettingsView {
   from_source: boolean
 }
 
-export type ControlsFamily = "larp" | "vodka" | "tequila" | "darner" | "victory" | "victory_native" | "revictory" | "unknown"
+export type ControlsFamily = "larp" | "vodka" | "tequila" | "mandy" | "darner" | "victory" | "victory_native" | "revictory" | "unknown"
 
 export type ControlsKind = "file" | "switches" | "built_in" | "unknown"
 
@@ -62,10 +62,11 @@ export interface LarpOption {
 }
 
 export interface PcCheck {
-  id: "driver" | "amdDriver" | "intelDriver" | "hags" | "remappers" | "overlays"
+  id: "driver" | "amdDriver" | "intelDriver" | "hags" | "remappers" | "overlays" | "pagefile" | "space"
   status: "ok" | "warn" | "info"
   value: string | null
   port?: string | null
+  fix?: "pagefile" | "hags"
 }
 
 export interface AutoTuneChange {
@@ -317,6 +318,55 @@ export interface PortSettingField {
   kind: "switch" | "choice"
   choices: string[]
   value: string
+}
+export interface FrameToolsView {
+  found: { name: string; version: string | null; used: boolean }[]
+  way: string
+  why: string
+  held: boolean
+  warning: string | null
+}
+export interface BenchmarkVariant {
+  resolution: string
+  profile: string
+  upscaler: string
+  upscaler_mode: string
+  texture_detail: string
+}
+export interface BenchmarkNumbers {
+  fps: number
+  p95_ms: number
+  p99_ms: number
+}
+export interface BenchmarkRun {
+  id: string
+  batch: string
+  track: string
+  variant: number
+  repeat: number
+  warmup: boolean
+  started: number
+  secs: number | null
+  status: string
+  code: string | null
+  reason: string | null
+  settings: Record<string, string>
+  port: string | null
+  virage: string
+  card: string | null
+  track_hash: string | null
+  numbers: BenchmarkNumbers | null
+  passes: { name: string; status: string; numbers: BenchmarkNumbers | null }[]
+}
+export interface BenchmarkView {
+  ready: boolean
+  version: string
+  mb: number
+  active: boolean
+  tracks: { id: string; minutes: number }[]
+  choices: Record<keyof BenchmarkVariant, string[]>
+  now: Record<string, string>
+  runs: BenchmarkRun[]
 }
 export interface PortSettingsView {
   launcher: string
@@ -1147,7 +1197,7 @@ export interface DvrRuntime {
   install: { state: "running" } | { state: "done" } | { state: "failed"; error: string } | null
 }
 
-export type DvrFamily = "larp" | "vodka" | "victory" | "darner"
+export type DvrFamily = "larp" | "vodka" | "mandy" | "victory" | "darner"
 
 export interface DvrModInstalled {
   id: string
@@ -1610,6 +1660,11 @@ export type Action =
   | { type: "dvr_translation_set"; repo: string; key: DvrTranslationKey; value: string }
   | { type: "dvr_translation_open"; repo: string }
   | { type: "port_settings"; repo: string }
+  | { type: "frame_tools"; repo: string }
+  | { type: "benchmark_view"; repo: string }
+  | { type: "benchmark_start"; repo: string; request: { track: string; repeats: number; warmup: boolean; uncapped: boolean; variants: BenchmarkVariant[] } }
+  | { type: "benchmark_remove"; id: string }
+  | { type: "benchmark_picture"; path: string; bytes: number[] }
   | { type: "set_port_setting"; repo: string; key: string; value: string }
   | { type: "install_runtime"; id: string }
   | { type: "open_dev_tool_page"; id: string }
@@ -1700,7 +1755,9 @@ export type Action =
   | { type: "online_dismiss" }
   | { type: "set_auto_tune"; on: boolean }
   | { type: "pc_checks" }
+  | { type: "pc_fix"; id: "pagefile" | "hags" }
   | { type: "set_larp_setting"; repo: string; key: string; value: string }
+  | { type: "set_larp_settings"; repo: string; values: [string, string][] }
   | { type: "console_pro"; repo: string }
   | { type: "set_console_pro"; repo: string; on: boolean }
   | { type: "addons"; repo: string }

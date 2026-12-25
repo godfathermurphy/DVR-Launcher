@@ -312,6 +312,16 @@ pub(crate) fn boost_program(pid: u32) {
     let _ = pid;
 }
 
+pub(crate) fn lift_idle_workers(parent: u32) -> usize {
+    #[cfg(windows)]
+    return windows::lift_idle_workers(parent);
+    #[cfg(not(windows))]
+    {
+        let _ = parent;
+        0
+    }
+}
+
 #[cfg(any(windows, test))]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum PlayKind {
@@ -609,6 +619,17 @@ fn windowed_programs_are_told_apart_from_console_runtimes() {
     assert!(!gui_subsystem(&pe(3)));
     assert!(!gui_subsystem(b"MZ not a program"));
     assert!(!gui_subsystem(&[]));
+}
+
+pub(crate) fn display_names() -> Vec<String> {
+    #[cfg(windows)]
+    {
+        windows::display_names()
+    }
+    #[cfg(not(windows))]
+    {
+        Vec::new()
+    }
 }
 
 pub(crate) fn hdr_on() -> Option<bool> {
@@ -920,6 +941,38 @@ pub(crate) fn own_process_group(c: &mut Command) {
     }
     #[cfg(windows)]
     windows::hide_window(c);
+}
+
+pub(crate) struct Family {
+    #[cfg(windows)]
+    job: Option<windows::KillJob>,
+}
+
+impl Family {
+    pub(crate) fn of(child: &std::process::Child) -> Family {
+        #[cfg(not(windows))]
+        let _ = child;
+        Family {
+            #[cfg(windows)]
+            job: windows::KillJob::of(child),
+        }
+    }
+
+    pub(crate) fn alive(&self) -> bool {
+        #[cfg(windows)]
+        return self.job.as_ref().is_some_and(windows::KillJob::alive);
+        #[cfg(not(windows))]
+        false
+    }
+
+    pub(crate) fn end(&self, child: &mut std::process::Child) {
+        #[cfg(windows)]
+        if let Some(job) = &self.job {
+            job.end();
+            return;
+        }
+        let _ = child.kill();
+    }
 }
 
 pub(crate) fn stop_tree(pid: u32) {

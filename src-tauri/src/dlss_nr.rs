@@ -14,7 +14,6 @@ use std::time::{Duration, Instant, UNIX_EPOCH};
 pub(crate) const VERSION: &str = "310.9.16";
 pub(crate) const DLL: &str = "nvngx_dlssnr.dll";
 pub(crate) const SETTING: &str = "neural_rendering";
-const DLSS_VAR: &str = "LARP_DLSS_PATH";
 const MIN_DRIVER: (u32, u32) = (610, 88);
 const MAX_MEMBER: u64 = 276_162_560;
 const TAIL: u64 = 96 << 10;
@@ -231,7 +230,9 @@ impl Port {
         let Some(profile) = self.profile else {
             return program.join(SIGNED.folder);
         };
-        if let Some(found) = profile.folder_for(DLSS_VAR, &self.exe, Some(&self.kits)) {
+        if let Some(found) =
+            profile.folder_for(profile.dlss_folder_var(), &self.exe, Some(&self.kits))
+        {
             return found;
         }
         if program.join("nvngx_dlss.dll").is_file() {

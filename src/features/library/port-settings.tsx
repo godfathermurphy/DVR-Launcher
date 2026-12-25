@@ -1,4 +1,4 @@
-import { useEffect } from "react"
+import { useEffect, useState } from "react"
 import { create } from "zustand"
 import { Group, Row } from "@/components/ui/group"
 import { Select } from "@/components/ui/select"
@@ -6,13 +6,13 @@ import { Switch } from "@/components/ui/switch"
 import { useT } from "@/i18n"
 import { act } from "@/lib/api"
 import { run } from "@/lib/store"
-import type { PortSettingField, PortSettingsView, Project } from "@/lib/types"
+import type { FrameToolsView, PortSettingField, PortSettingsView, Project } from "@/lib/types"
 import dvrMessages from "@/i18n/messages/en/dvr"
 import { PRODUCTS, WORDS } from "./larp-game-settings"
 
 type FieldKey = keyof typeof dvrMessages.portSettings.fields
 type HintKey = keyof typeof dvrMessages.portSettings.hints
-type ValueKey = keyof typeof dvrMessages.portSettings.values
+type ValueKey = Exclude<keyof typeof dvrMessages.portSettings.values, "screen">
 const isField = (key: string): key is FieldKey => key in dvrMessages.portSettings.fields
 const isHint = (key: string): key is HintKey => key in dvrMessages.portSettings.hints
 const SHARED = { ultrawide: "ultrawide", allow_tearing: "tearing", vsync: "vsync", async_compute: "async", weather_fix: "weather", skip_intro: "skip" } as const
@@ -77,6 +77,14 @@ const VALUE_WORDS: Record<string, ValueKey> = {
   red: "red",
   magenta: "magenta",
   white: "white",
+  small: "small",
+  last: "last",
+  primary: "primary",
+  stronger: "stronger",
+  max: "strongest",
+  map: "mapOnly",
+  swipes: "swipesOnly",
+  split: "split",
 }
 
 const NAMES: Record<string, string> = {
@@ -97,6 +105,8 @@ export function useValueLabel() {
   return (key: string, value: string) => {
     const lower = value.toLowerCase()
     if (lower === "default") return t("larp.default")
+    const screen = /^\\\\\.\\display(\d+)$/.exec(lower)
+    if (screen) return t("dvr.portSettings.values.screen", { n: screen[1] ?? "" })
     if (value === "0" && OFF_AT_ZERO.has(key)) return t("larp.values.off")
     if (value === "0" && AUTO_AT_ZERO.has(key)) return t("dvr.portSettings.values.auto")
     if (value === "1" && (key === "perf_overlay" || key === "vehicle_auto_center")) return t("larp.values.on")
@@ -129,6 +139,33 @@ function FieldRow({ field, onChange }: { field: PortSettingField; onChange(value
   )
 }
 
+const WAYS: Record<string, string> = { streamline: "NVIDIA Streamline", ngx: "NVIDIA NGX" }
+const REASONS = ["optiscaler", "mfg_unlocker", "rtx_40_50", "named"] as const
+const isReason = (why: string): why is (typeof REASONS)[number] => (REASONS as readonly string[]).includes(why)
+
+function FrameToolsRow({ project: p, fields }: { project: Project; fields: PortSettingField[] }) {
+  const t = useT()
+  const [tools, setTools] = useState<FrameToolsView | null>(null)
+  const chosen = fields.find((f) => f.key === "mfg_unlocker")?.value
+  useEffect(() => {
+    let live = true
+    void act<FrameToolsView | null>({ type: "frame_tools", repo: p.repo })
+      .then((found) => live && setTools(found))
+      .catch(() => live && setTools(null))
+    return () => {
+      live = false
+    }
+  }, [p.repo, chosen])
+  if (!tools) return null
+  const found = tools.found.map((tool) => [tool.name, tool.version].filter(Boolean).join(" ") + (tool.used ? "" : ` (${t("dvr.frameTools.unused")})`)).join(", ")
+  const why = isReason(tools.why) ? t(`dvr.frameTools.why.${tools.why}`) : t("dvr.frameTools.why.usual")
+  return (
+    <Row label={t("dvr.frameTools.label")} hint={`${found ? t("dvr.frameTools.found", { list: found }) : t("dvr.frameTools.none")} ${tools.held ? t("dvr.frameTools.held") : why}`}>
+      <span className="text-[13px] text-fg-2" dir="ltr">{WAYS[tools.way] ?? tools.way}</span>
+    </Row>
+  )
+}
+
 export function PortSettingsGroups({ project: p, heading = true }: { project: Project; heading?: boolean }) {
   const t = useT()
   const { view, set } = usePortSettings(p)
@@ -137,7 +174,7 @@ export function PortSettingsGroups({ project: p, heading = true }: { project: Pr
     <div className="space-y-8">
       <div>
         {heading && <h3 className="text-[16px] font-semibold text-fg">{t("dvr.portSettings.title", { launcher: view.launcher })}</h3>}
-        <p className={heading ? "mt-1 text-[13px] leading-relaxed text-fg-3" : "text-[13px] leading-relaxed text-fg-3"}>{t("dvr.portSettings.lead", { launcher: view.launcher })}</p>
+        <p className={heading ? "mt-1 text-[13px] leading-relaxed text-fg-3" : "text-[13px] leading-relaxed text-fg-3"}>{t(p.launch_profile === "mandy" ? "dvr.portSettings.leadOwn" : "dvr.portSettings.lead", { launcher: view.launcher })}</p>
       </div>
       {GROUPS.map((group: GroupId) => {
         const fields = view.fields.filter((f) => f.group === group)
@@ -147,6 +184,7 @@ export function PortSettingsGroups({ project: p, heading = true }: { project: Pr
             {fields.map((field) => (
               <FieldRow key={field.key} field={field} onChange={(value) => void set(field.key, value)} />
             ))}
+            {group === "upscaling" && p.launch_profile === "mandy" && <FrameToolsRow project={p} fields={fields} />}
           </Group>
         )
       })}

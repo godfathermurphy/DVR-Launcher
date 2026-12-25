@@ -1,7 +1,8 @@
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::path::Path;
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub(crate) struct Def {
     pub key: String,
     pub untested: bool,
@@ -12,11 +13,23 @@ pub(crate) struct Def {
     pub launch_only: bool,
 }
 
-pub(crate) const SOURCE: &str = "crates/larp-game/src/settings.rs";
+const SOURCES: &[&str] = &[
+    "crates/larp-game/src/settings.rs",
+    "crates/leonida-game/src/settings.rs",
+];
 
 pub(crate) fn for_repo(root: &Path) -> Option<Vec<Def>> {
-    let text = std::fs::read_to_string(root.join(SOURCE)).ok()?;
-    parse(&text).filter(|defs| defs.len() >= 5)
+    SOURCES
+        .iter()
+        .filter_map(|source| std::fs::read_to_string(root.join(source)).ok())
+        .find_map(|text| parse(&text).filter(|defs| defs.len() >= 5))
+}
+
+pub(crate) fn mandy() -> &'static [Def] {
+    static DEFS: std::sync::OnceLock<Vec<Def>> = std::sync::OnceLock::new();
+    DEFS.get_or_init(|| {
+        serde_json::from_str(include_str!("../catalog/mandy-settings.json")).unwrap_or_default()
+    })
 }
 
 fn without_comments(src: &str) -> String {
@@ -235,6 +248,10 @@ fn from_block(block: &str, named: &HashMap<String, Vec<String>>) -> Option<Def> 
             .then(|| literal(v, 0).map(|(t, _)| t))
             .flatten()
     });
+    let launch_only = target.contains("OutputSize")
+        && env
+            .as_deref()
+            .is_none_or(|env: &str| env.starts_with("LARP_"));
     Some(Def {
         key: text("key")?,
         untested: field(block, "page").is_some_and(|p| p.contains("Untested")),
@@ -242,7 +259,7 @@ fn from_block(block: &str, named: &HashMap<String, Vec<String>>) -> Option<Def> 
         about: text("about").unwrap_or_default(),
         choices: choice_texts(field(block, "choices")?, named)?,
         env,
-        launch_only: target.contains("OutputSize"),
+        launch_only,
     })
 }
 
@@ -273,7 +290,9 @@ fn valid(def: &Def) -> bool {
             !c.is_empty() && c.len() <= 40 && !c.contains(['\n', '\r', '=', ';', '#', '[', ']'])
         })
         && def.env.as_deref().is_none_or(|e| {
-            e.starts_with("LARP_")
+            ["LARP_", "LEONIDA_"]
+                .iter()
+                .any(|prefix| e.starts_with(prefix))
                 && e.chars()
                     .all(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || c == '_')
         })
@@ -415,6 +434,37 @@ pub const SETTINGS: &[Setting] = &[
     }
 
     #[test]
+    fn mandys_own_table_is_whole_and_safe() {
+        let defs = mandy();
+        assert_eq!(defs.len(), 150);
+        assert!(defs.iter().all(valid));
+        assert!(defs.iter().all(|def| !def.launch_only));
+        assert!(defs.iter().all(|def| !def.label.is_empty()));
+        for key in [
+            "resolution",
+            "frame_pacer",
+            "color_grain",
+            "picture_preset",
+            "no_letterbox",
+            "dlss_rr",
+        ] {
+            assert!(
+                defs.iter().any(|def| def.key == key && !def.untested),
+                "{key}"
+            );
+        }
+        let root = std::env::temp_dir().join(format!("dvr-mandy-source-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let file = root.join("crates/leonida-game/src/settings.rs");
+        std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+        std::fs::write(&file, SAMPLE.replace("LARP_", "LEONIDA_")).unwrap();
+        let read = for_repo(&root).unwrap();
+        assert_eq!(read[0].env.as_deref(), Some("LEONIDA_RESOLUTION"));
+        assert!(!read[0].launch_only);
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
     fn junk_gives_nothing() {
         assert!(parse("fn main() {}").is_none());
         assert!(parse(
@@ -432,5 +482,8 @@ pub const SETTINGS: &[Setting] = &[
             println!("{:28} {:5} {:?} {:?}", d.key, d.untested, d.env, d.choices);
         }
         println!("{} settings", defs.len());
+        if let Some(out) = std::env::var_os("DEFS_OUT") {
+            std::fs::write(out, serde_json::to_string_pretty(&defs).unwrap() + "\n").unwrap();
+        }
     }
 }

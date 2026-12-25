@@ -1,9 +1,10 @@
 {
-  "edition": 2,
+  "edition": 3,
   "hosts": [
     "git.gtahub.st",
     "git.larpcity.xyz",
     "git.victorybogdy.com",
+    "git.getmandy.ch",
     "codeberg.org"
   ],
   "homes": {
@@ -11,6 +12,7 @@
     "ClemEsBot1/vodka-continued": "git.gtahub.st/ClemEsBot1/vodka-continued",
     "larpcity/larp": "git.larpcity.xyz/larpcity/larp",
     "iceboerg00/larp-amd": "git.gtahub.st/iceboerg00/larp-amd",
+    "ProjectLeonida/mandy": "git.getmandy.ch/Mandy/Mandy",
     "ByBogdy/victory-bogdy": "git.victorybogdy.com/victory-bogdy/victory-bogdy",
     "DekompileDisDih/larp-xmem": "git.gtahub.st/github/DekompileDisDih--larp-xmem",
     "lobomfz/VIctory-xmem": "git.gtahub.st/github/lobomfz--VIctory-xmem",
@@ -19,10 +21,15 @@
   "copies": {
     "skuza-oss/vodka": ["git.gtahub.st/github/skuza-oss--vodka"]
   },
+  "spares": {
+    "ProjectLeonida/mandy": ["github.com/MandyFR/mandy"]
+  },
   "archive": "git.gtahub.st/github",
   "renamed": {
     "jadeowaowa/scarlett-layer": "vampiiblood/scarlett-layer",
-    "kylepelham/El1xr": "bonemeld/El1xr"
+    "kylepelham/El1xr": "bonemeld/El1xr",
+    "MandyFR/mandy": "ProjectLeonida/mandy",
+    "https://clearfieldswimming.com/leonida/mandy": "ProjectLeonida/mandy"
   },
   "gone": [
     "brcly/TuxBox"

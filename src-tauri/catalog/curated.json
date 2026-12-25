@@ -1268,5 +1268,120 @@
   "repo": "https://github.com/jannes-31/vodka-bink-fix",
   "adult": false,
   "needs": "Native mods on in VODKA"
+ },
+ {
+  "id": "dvr-alexr03-x3inferno",
+  "name": "x3Inferno",
+  "summary": "A crashed plane or helicopter leaves a ground fire and a column of black smoke for minutes instead of a two-second fireball. How long and how big is set in its menu.",
+  "category": "fun",
+  "license": "MIT",
+  "repo": "https://github.com/Alexr03/x3Inferno",
+  "adult": false
+ },
+ {
+  "id": "dvr-carbonatedsnot-leonida-shiftworks",
+  "name": "Leonida ShiftWorks",
+  "summary": "A manual gearbox: gears, clutch, reverse, and an engine that stalls. M or L3 takes over in a car; its screens open with F6.",
+  "category": "vehicles",
+  "license": "MIT",
+  "repo": "https://github.com/CarbonatedSnot/Leonida-Shiftworks",
+  "adult": false,
+  "needs": "ViceHook"
+ },
+ {
+  "id": "dvr-ikbrian-vi-copblips",
+  "name": "VI-CopBlips",
+  "summary": "Shows the police near you on the minimap as red and blue dots, with a bigger one for a patrol car.",
+  "category": "tools",
+  "license": "MIT",
+  "repo": "https://github.com/IkBrian/VI-CopBlips",
+  "adult": false,
+  "needs": "VISE"
+ },
+ {
+  "id": "dvr-ikbrian-vi-presence",
+  "name": "VI-Presence",
+  "summary": "Shows on your Discord profile where you are, what you drive, the weather or the mission. F12 picks what is shown.",
+  "category": "tools",
+  "license": "MIT",
+  "repo": "https://github.com/IkBrian/VI-Presence",
+  "adult": false,
+  "needs": "The Discord desktop app"
+ },
+ {
+  "id": "dvr-ikbrian-vi-sealevel",
+  "name": "VI-SeaLevel",
+  "summary": "Raises the sea until the streets flood, or lowers it so you can walk on the seabed. Nothing goes into your save.",
+  "category": "fun",
+  "license": "MIT",
+  "repo": "https://github.com/IkBrian/VI-SeaLevel",
+  "adult": false
+ },
+ {
+  "id": "dvr-krtbrt-nomoreforcedwalk",
+  "name": "NoMoreForcedWalk",
+  "summary": "Lets you run in hotels, shops and other places where the game makes you walk. Walks that belong to a mission stay as they are.",
+  "category": "scripts",
+  "license": "MIT",
+  "repo": "https://github.com/KRTBRT/NoMoreForcedWalk",
+  "adult": false,
+  "needs": "VISE"
+ },
+ {
+  "id": "dvr-realdegrees-volumetiers",
+  "name": "VolumeTiers",
+  "summary": "Adds the game's own Volume button (low, medium, high) to the radio wheel in cars and with headphones.",
+  "category": "audio",
+  "license": "MIT",
+  "repo": "https://github.com/realdegrees/VolumeTiers",
+  "adult": false,
+  "needs": "VISE 0.7.1"
+ },
+ {
+  "id": "dvr-senescento-vi-damagereceivedmodifier",
+  "name": "Damage Received Modifier",
+  "summary": "Bullets, crashes and falls hurt you more, each by its own percentage. Page Up turns it on and off.",
+  "category": "scripts",
+  "license": "MIT",
+  "repo": "https://github.com/Senescento/VI-DamageReceivedModifier",
+  "adult": false,
+  "needs": "ViceHook 0.28.1"
+ },
+ {
+  "id": "dvr-kindeeer-local-interactive",
+  "name": "Local-Interactive",
+  "summary": "Achievements, a map of places and a checklist, kept on your PC only. The photos of places are a separate 700 MB pack on its page.",
+  "category": "tools",
+  "license": "GPL-3.0",
+  "repo": "https://github.com/Kindeeer/Local-Interactive",
+  "adult": false
+ },
+ {
+  "id": "dvr-sixeyedvixen-gviro-aim",
+  "name": "gVIro-Aim",
+  "summary": "Gyro aiming and tilt steering for DualShock 4, DualSense and other motion pads. Its menu opens with F4.",
+  "category": "tools",
+  "license": "GPL-3.0",
+  "repo": "https://github.com/SixEyedVixen/gVIro-Aim",
+  "adult": false
+ },
+ {
+  "id": "dvr-qub3d2-gta6-radio-wheel",
+  "name": "Radio Wheel",
+  "summary": "A radio wheel like GTA V's: stations, songs and podcasts. Hold Z, or D-pad Left on a controller.",
+  "category": "audio",
+  "license": "MIT",
+  "repo": "https://github.com/qub3d2/gta6-radio-wheel",
+  "adult": false,
+  "needs": "ViceHook 0.10.0"
+ },
+ {
+  "id": "dvr-alborlin-gta6-companion-pets",
+  "name": "Companion Pets K9",
+  "summary": "A dog that rides along, fetches, sniffs out drugs and takes suspects down. A fork of Companion Pets with police-dog moves. F6 opens its menu.",
+  "category": "fun",
+  "license": "MIT",
+  "repo": "https://github.com/alborlin/gta6-companion-pets",
+  "adult": false
  }
 ]

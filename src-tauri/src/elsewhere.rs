@@ -1215,6 +1215,7 @@ const OWN_FRONT_ENDS: &[(&str, &str)] = &[
     ("whiskey.exe", "thelucyyferr/whiskey"),
     ("tequila-launcher.exe", "recompdev/tequila"),
     ("vodka-continued-launcher.exe", "ClemEsBot1/vodka-continued"),
+    ("mandy-launcher.exe", "ProjectLeonida/mandy"),
 ];
 
 const SHARED_FRONT_ENDS: &[(&str, &str)] = &[("vodka-launcher.exe", "skuza-oss/vodka")];
@@ -1930,7 +1931,7 @@ mod tests {
             name,
             mirror: match repo {
                 "skuza-oss/vodka" => Some("https://git.gtahub.st/skuza/vodka"),
-                "ProjectLeonida/mandy" => Some("https://clearfieldswimming.com/leonida/mandy"),
+                "ProjectLeonida/mandy" => Some("https://git.getmandy.ch/Mandy/Mandy"),
                 _ => None,
             },
         })

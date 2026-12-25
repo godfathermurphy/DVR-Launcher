@@ -552,5 +552,19 @@
   "Files of this port are missing: {shown}. An antivirus often removes them after the install: look in Windows Security, Protection history. Then install the port again.": "Не хватает файлов этого порта: {shown}. Часто их удаляет антивирус после установки: посмотри журнал защиты в «Безопасности Windows». Потом установи порт заново.",
   "The mods could not be turned off for this session, so the game was not started: {error}": "Не удалось отключить моды на этот сеанс, поэтому игра не запущена: {error}",
   "{key} does not take that value.": "{key} не принимает это значение.",
-  "The mod changed this file in the meantime. Open its settings again.": "Мод тем временем изменил этот файл. Откройте его настройки заново."
+  "The mod changed this file in the meantime. Open its settings again.": "Мод тем временем изменил этот файл. Откройте его настройки заново.",
+  "Checking that this build's shaders are made": "Проверка, что шейдеры этой сборки готовы",
+  "This graphics card or its driver cannot run the game.": "Эта видеокарта или её драйвер не может запустить игру.",
+  "The port looked at the card and stopped before the game opened: it needs DirectX 12 with ray tracing (GeForce RTX 20 series, Radeon RX 6000 series, Intel Arc, or newer) and a driver that is not too old. If your card is one of these, install its newest driver, set the port's program to High performance in Windows Settings, System, Display, Graphics, then Play again. The log names the card it found and what it lacks.": "Порт проверил карту и остановился до запуска игры: ему нужны DirectX 12 с трассировкой лучей (GeForce RTX 20, Radeon RX 6000, Intel Arc или новее) и не слишком старый драйвер. Если ваша карта из этого списка, установите новейший драйвер, выберите для программы порта «Высокая производительность» в Параметрах Windows (Система, Дисплей, Графика) и запустите снова. В журнале указаны найденная карта и то, чего ей не хватает.",
+  "This benchmark cannot be run: one of its choices is not offered by this port.": "Этот тест нельзя запустить: порт не поддерживает один из вариантов.",
+  "That benchmark result is not on this PC any more.": "Этого результата больше нет на этом ПК.",
+  "Could not delete the benchmark result: {e}": "Не удалось удалить результат теста: {e}",
+  "The benchmark runs on Windows, on an installed port of the LARP family.": "Тест работает в Windows на установленном порте семейства LARP.",
+  "Benchmark finished": "Тест завершён",
+  "The benchmark did not finish (see its result)": "Тест не завершён (см. результат)",
+  "Getting the benchmark tool": "Загрузка инструмента теста",
+  "Benchmark: run {at} of {of}": "Тест: проход {at} из {of}",
+  "Benchmark: run {at} of {of} (warm-up)": "Тест: проход {at} из {of} (прогрев)",
+  "Only a PNG picture can be saved here.": "Здесь можно сохранить только картинку PNG.",
+  "Could not save the picture: {e}": "Не удалось сохранить картинку: {e}"
 }

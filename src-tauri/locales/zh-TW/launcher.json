@@ -552,5 +552,19 @@
   "Files of this port are missing: {shown}. An antivirus often removes them after the install: look in Windows Security, Protection history. Then install the port again.": "這個移植版缺少檔案：{shown}。防毒軟體常在安裝後把它們刪掉：請在 Windows 安全性查看保護歷程記錄，然後重新安裝移植版。",
   "The mods could not be turned off for this session, so the game was not started: {error}": "無法在這次遊戲中關閉模組，因此沒有啟動遊戲：{error}",
   "{key} does not take that value.": "{key} 不接受該值。",
-  "The mod changed this file in the meantime. Open its settings again.": "模組在此期間變更了這個檔案。請重新開啟它的設定。"
+  "The mod changed this file in the meantime. Open its settings again.": "模組在此期間變更了這個檔案。請重新開啟它的設定。",
+  "Checking that this build's shaders are made": "正在檢查此版本的著色器是否已產生",
+  "This graphics card or its driver cannot run the game.": "此顯示卡或其驅動程式無法執行遊戲。",
+  "The port looked at the card and stopped before the game opened: it needs DirectX 12 with ray tracing (GeForce RTX 20 series, Radeon RX 6000 series, Intel Arc, or newer) and a driver that is not too old. If your card is one of these, install its newest driver, set the port's program to High performance in Windows Settings, System, Display, Graphics, then Play again. The log names the card it found and what it lacks.": "移植版檢查顯示卡後，在遊戲開啟前停止了：它需要支援光線追蹤的 DirectX 12（GeForce RTX 20 系列、Radeon RX 6000 系列、Intel Arc 或更新），且驅動程式不能太舊。如果您的顯示卡符合，請安裝最新驅動程式，在 Windows 設定的「系統」「顯示器」「圖形」中把移植版的程式設為高效能，然後再玩。記錄檔寫有找到的顯示卡及其缺少的功能。",
+  "This benchmark cannot be run: one of its choices is not offered by this port.": "無法執行此測試：此移植版不提供其中一個選項。",
+  "That benchmark result is not on this PC any more.": "此測試結果已不在這台電腦上。",
+  "Could not delete the benchmark result: {e}": "無法刪除測試結果：{e}",
+  "The benchmark runs on Windows, on an installed port of the LARP family.": "測試需要 Windows 和已安裝的 LARP 系列移植版。",
+  "Benchmark finished": "測試完成",
+  "The benchmark did not finish (see its result)": "測試未完成（請看結果）",
+  "Getting the benchmark tool": "正在取得測試工具",
+  "Benchmark: run {at} of {of}": "測試：第 {at} 輪，共 {of} 輪",
+  "Benchmark: run {at} of {of} (warm-up)": "測試：第 {at} 輪，共 {of} 輪（暖機）",
+  "Only a PNG picture can be saved here.": "這裡只能儲存 PNG 圖片。",
+  "Could not save the picture: {e}": "無法儲存圖片：{e}"
 }

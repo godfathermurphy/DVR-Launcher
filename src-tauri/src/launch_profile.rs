@@ -47,9 +47,22 @@ pub(crate) struct Profile {
     pub first_run_folder: &'static str,
     pub broken_versions: &'static [&'static str],
     pub prebuilt: Option<Prebuilt>,
+    pub base_env: &'static [(&'static str, &'static str)],
+    pub game_dir_var: Option<&'static str>,
+    pub collapse_fix: Option<&'static str>,
+    pub shaders_first: Option<ShadersFirst>,
+    pub switches: &'static [&'static str],
 }
 
-pub(crate) const PROFILES: &[Profile] = &[Profile {
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) struct ShadersFirst {
+    pub command: &'static str,
+    pub done_flag: &'static str,
+}
+
+pub(crate) const PROFILES: &[Profile] = &[LARP, MANDY];
+
+const LARP: Profile = Profile {
     id: "larp",
     program: "larp",
     prefix: "LARP_",
@@ -112,7 +125,98 @@ pub(crate) const PROFILES: &[Profile] = &[Profile {
         sha256: "3b52013c4a48c7a4df31032da8358b23bdf798f12def71d2b099cadfe11ed9ac",
         replacements: "bin/shader-replace",
     }),
-}];
+    base_env: &[],
+    game_dir_var: None,
+    collapse_fix: Some(COLLAPSE_FIX),
+    shaders_first: None,
+    switches: &[
+        "LARP_RT",
+        "LARP_ULTRAWIDE",
+        "LARP_WEATHER_FIX",
+        "LARP_VSYNC",
+        "LARP_NO_TEARING",
+        "LARP_ASYNC_COMPUTE",
+        "LARP_DSTORAGE_WORKERS",
+        "LARP_LAZY_PIPELINES",
+    ],
+};
+
+const MANDY: Profile = Profile {
+    id: "mandy",
+    program: "leonida",
+    prefix: "LEONIDA_",
+    cache_var: "LEONIDA_CACHE_DIR",
+    data_var: "LEONIDA_DATA_DIR",
+    frame_rate_var: "LEONIDA_FRAME_RATE",
+    default_frame_rate: 60,
+    dlss_model_var: "LEONIDA_DLSS_PRESET",
+    fsr_exposure_off: ("LEONIDA_FSR_AUTO_EXPOSURE", "0"),
+    shader_wait: ("LEONIDA_PIPELINE_WAIT_MS", "8"),
+    beside_program: &[("LEONIDA_DLSS_PATH", "dlss"), ("LEONIDA_FSR_PATH", "fsr")],
+    kits: &[
+        ("LEONIDA_DLSS_PATH", "dlss", "nvngx_dlss.dll"),
+        ("LEONIDA_FSR_PATH", "fsr", "amd_fidelityfx_loader_dx12.dll"),
+        ("LEONIDA_XESS_PATH", "xess", "libxess_fg.dll"),
+        ("LEONIDA_SDL_PATH", "sdl", "SDL3.dll"),
+        ("LEONIDA_LATEWARP_DIR", "dlss", "nvngx_latewarp.dll"),
+    ],
+    streamline_var: Some("LEONIDA_STREAMLINE_DIR"),
+    mfg_var: Some("LEONIDA_MFG_UNLOCKER"),
+    bindings_var: None,
+    controls_ini_var: Some("LEONIDA_CONTROLS_INI"),
+    mods_var: Some("LEONIDA_MODS"),
+    replacements: None,
+    stream_budget: "--stream-budget",
+    controls: &[
+        (
+            Controls::Keyboard,
+            &[
+                ("LEONIDA_CONTROLS", "mnk"),
+                ("LEONIDA_PROMPTS", "keys"),
+                ("LEONIDA_MOUSE_CAMERA", "direct"),
+                ("LEONIDA_KEYBOARD_DRIVING", "1"),
+                ("LEONIDA_VEHICLE_AUTO_CENTER", "auto"),
+            ],
+        ),
+        (
+            Controls::Xbox,
+            &[("LEONIDA_CONTROLS", "pad"), ("LEONIDA_PROMPTS", "xbox")],
+        ),
+        (
+            Controls::PlayStation,
+            &[
+                ("LEONIDA_CONTROLS", "pad"),
+                ("LEONIDA_PROMPTS", "playstation"),
+                ("LEONIDA_DS_TRIGGERS", "1"),
+            ],
+        ),
+    ],
+    shader_heap_command: Some("nv-profile"),
+    skip_intro: &["-skipToIIS"],
+    clear_on_version_change: &[],
+    first_run_folder: "pipelines",
+    broken_versions: &[],
+    prebuilt: None,
+    base_env: &[
+        ("LEONIDA_LOG", "info"),
+        ("NO_COLOR", "1"),
+        ("MANDY_LAUNCHER", "1"),
+        ("LEONIDA_ONLINE_READS", "1"),
+    ],
+    game_dir_var: Some("LEONIDA_GAME_DIR"),
+    collapse_fix: None,
+    shaders_first: Some(ShadersFirst {
+        command: "first-start",
+        done_flag: "--first-start-tried",
+    }),
+    switches: &[
+        "LEONIDA_ULTRAWIDE",
+        "LEONIDA_WEATHER_FIX",
+        "LEONIDA_VSYNC",
+        "LEONIDA_NO_TEARING",
+        "LEONIDA_DSTORAGE_WORKERS",
+    ],
+};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -502,17 +606,6 @@ fn mentions(exe: &Path, needle: &'static str) -> bool {
     found
 }
 
-pub(crate) const PORT_SWITCHES: &[&str] = &[
-    "LARP_RT",
-    "LARP_ULTRAWIDE",
-    "LARP_WEATHER_FIX",
-    "LARP_VSYNC",
-    "LARP_NO_TEARING",
-    "LARP_ASYNC_COMPUTE",
-    "LARP_DSTORAGE_WORKERS",
-    "LARP_LAZY_PIPELINES",
-];
-
 pub(crate) fn switches_in(exe: &Path) -> Option<Vec<&'static str>> {
     use std::collections::HashMap;
     use std::sync::Mutex;
@@ -530,9 +623,9 @@ pub(crate) fn switches_in(exe: &Path) -> Option<Vec<&'static str>> {
         return Some(found.clone());
     }
     let bytes = std::fs::read(exe).ok()?;
-    let found: Vec<&'static str> = PORT_SWITCHES
+    let found: Vec<&'static str> = PROFILES
         .iter()
-        .copied()
+        .flat_map(|profile| profile.switches.iter().copied())
         .filter(|name| bytes.windows(name.len()).any(|w| w == name.as_bytes()))
         .collect();
     seen.get_or_insert_with(HashMap::new)
@@ -552,7 +645,17 @@ fn port_options_offer_only_the_switches_the_program_reads() {
     .unwrap();
     let cnf = dir.join("larp.exe");
     std::fs::write(&cnf, b"MZ LARP_DATA_DIR LARP_RT LARP_NO_TEARING").unwrap();
-    assert_eq!(switches_in(&vodka).unwrap(), PORT_SWITCHES);
+    assert_eq!(switches_in(&vodka).unwrap(), LARP.switches);
+    let mandy = dir.join("leonida.exe");
+    std::fs::write(
+        &mandy,
+        b"MZ LEONIDA_DATA_DIR LEONIDA_ULTRAWIDE LEONIDA_VSYNC",
+    )
+    .unwrap();
+    assert_eq!(
+        switches_in(&mandy).unwrap(),
+        ["LEONIDA_ULTRAWIDE", "LEONIDA_VSYNC"]
+    );
     assert_eq!(switches_in(&cnf).unwrap(), ["LARP_RT", "LARP_NO_TEARING"]);
     assert_eq!(switches_in(&dir.join("missing.exe")), None);
     std::fs::remove_dir_all(dir).unwrap();
@@ -569,6 +672,13 @@ fn a_renamed_fork_of_larp_is_larp() {
     assert_eq!(for_program(&fork).map(|p| p.id), Some("larp"));
     assert!(for_program(&other).is_none());
     assert!(for_program(&dir.join("missing.exe")).is_none());
+    let renamed = dir.join("my-build.exe");
+    std::fs::write(&renamed, b"MZ...reads LEONIDA_DATA_DIR at start...").unwrap();
+    assert_eq!(for_program(&renamed).map(|p| p.id), Some("mandy"));
+    assert_eq!(
+        for_program(&dir.join("leonida.exe")).map(|p| p.id),
+        Some("mandy")
+    );
     std::fs::remove_dir_all(dir).unwrap();
 }
 
@@ -670,6 +780,7 @@ impl Profile {
             self.controls_ini_var,
             self.mods_var,
             self.replacements.map(|(var, _)| var),
+            self.game_dir_var,
         ];
         own.contains(&Some(name))
             || self.beside_program.iter().any(|(var, _)| *var == name)
@@ -699,6 +810,26 @@ impl Profile {
             .filter(|(path, marker)| path.join(marker).is_file())
             .map(|(path, _)| path)
             .next_back()
+    }
+
+    pub(crate) fn dlss_folder_var(&self) -> &'static str {
+        self.kits
+            .iter()
+            .find(|(_, _, marker)| *marker == "nvngx_dlss.dll")
+            .map_or("LARP_DLSS_PATH", |(var, _, _)| *var)
+    }
+
+    pub(crate) fn makes_shaders_first(&self, exe: &Path) -> Option<&ShadersFirst> {
+        self.shaders_first
+            .as_ref()
+            .filter(|first| mentions(exe, first.command))
+    }
+
+    pub(crate) fn shaders_done_flag(&self, exe: &Path) -> Option<&'static str> {
+        self.shaders_first
+            .as_ref()
+            .map(|first| first.done_flag)
+            .filter(|flag| mentions(exe, flag.trim_start_matches('-')))
     }
 
     pub(crate) fn offered_prebuilt(&self) -> Option<&Prebuilt> {
@@ -761,6 +892,12 @@ impl Profile {
         command
             .env(self.cache_var, folders.cache)
             .env(self.data_var, folders.data);
+        for (name, value) in self.base_env {
+            command.env(name, value);
+        }
+        if let (Some(var), Some(game_dir)) = (self.game_dir_var, game_exe.parent()) {
+            command.env(var, game_dir);
+        }
         if let Some(fps) = options.frame_rate.filter(|fps| FRAME_RATES.contains(fps)) {
             command.env(self.frame_rate_var, fps.to_string());
         }
@@ -827,8 +964,10 @@ impl Profile {
                 }
             }
         }
-        if vram_gb.is_some_and(|gb| gb > 0.0 && gb < SMALL_CARD_GB) && knows_collapse_fix(exe) {
-            command.env(COLLAPSE_FIX, "1");
+        if let Some(fix) = self.collapse_fix {
+            if vram_gb.is_some_and(|gb| gb > 0.0 && gb < SMALL_CARD_GB) && mentions(exe, fix) {
+                command.env(fix, "1");
+            }
         }
         for line in switches.lines() {
             if let Some((name, value)) = line.trim().split_once('=') {

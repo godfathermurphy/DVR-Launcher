@@ -71,7 +71,7 @@ export function DvrReleases() {
           const asset = assetFor(r.assets, platform)
           const mine = r.tag.replace(/^v/, "") === version.replace(/^v/, "")
           return (
-            <article key={r.tag} className={cn("rounded-[18px] border bg-white/[0.025] p-4", mine ? "border-[var(--dvr-accent-line)]" : "border-white/[0.07]")}>
+            <article key={r.tag} className={cn("dvr-card p-5", mine ? "border-[var(--dvr-accent-line)]" : "border-white/[0.07]")}>
               <div className="flex flex-wrap items-center gap-2">
                 <Tag className="size-4 text-[var(--dvr-accent-text)]" />
                 <h3 className="font-display text-[16px] font-bold rtl:text-right" dir="ltr">{r.name}</h3>

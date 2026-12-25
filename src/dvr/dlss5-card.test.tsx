@@ -63,6 +63,8 @@ it.each(LOCALES)("explains what it needs, what it costs, the four steps and why 
     expect(html).toContain(markup(key.startsWith("dvr.dlss5.step") ? stepText(t(key)) : t(key)))
   }
   expect(html).toContain(markup(t("dvr.dlss5.needDriver", { min: "610.88" })))
+  expect(stepText("\u20681\u2069. Get its file")).toBe("Get its file")
+  expect(stepText("2. Turn it on")).toBe("Turn it on")
   for (const hint of ["full", "most", "half", "quarter"] as const) expect(html).toContain(markup(t(`dvr.dlss5.scale.${hint}`)))
   expect(html).toContain(markup(t("dvr.dlss5.yours", { value: "NVIDIA GeForce RTX 5050" })))
 })

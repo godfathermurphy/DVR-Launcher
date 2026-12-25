@@ -11,6 +11,7 @@ struct Table {
     hosts: Vec<String>,
     moved: Vec<(String, String)>,
     copies: Vec<(String, Vec<String>)>,
+    spares: Vec<(String, Vec<String>)>,
     archive: Option<String>,
     renamed: Vec<(String, String)>,
     gone: Vec<String>,
@@ -29,9 +30,14 @@ impl Home {
     }
 
     pub(crate) fn api(&self, rest: &str) -> String {
+        if self.host == GITHUB {
+            return format!("https://api.github.com/repos/{}/{rest}", self.path);
+        }
         format!("https://{}/api/v1/repos/{}/{rest}", self.host, self.path)
     }
 }
+
+const GITHUB: &str = "github.com";
 
 fn plain(link: &str) -> &str {
     let link = link.trim();
@@ -70,17 +76,26 @@ fn parse(body: &[u8]) -> Option<Table> {
         .iter()
         .filter_map(|(repo, link)| Some((crate::release::github_repo(repo)?, known(link)?)))
         .collect();
-    let copies = json["copies"]
-        .as_object()
-        .into_iter()
-        .flatten()
-        .filter_map(|(repo, links)| {
-            Some((
-                crate::release::github_repo(repo)?,
-                links.as_array()?.iter().filter_map(known).collect(),
-            ))
+    let kept_in = |key: &str, fits: &dyn Fn(&serde_json::Value) -> Option<String>| {
+        json[key]
+            .as_object()
+            .into_iter()
+            .flatten()
+            .filter_map(|(repo, links)| {
+                Some((
+                    crate::release::github_repo(repo)?,
+                    links.as_array()?.iter().filter_map(fits).collect(),
+                ))
+            })
+            .collect::<Vec<(String, Vec<String>)>>()
+    };
+    let copies = kept_in("copies", &known);
+    let spares = kept_in("spares", &|link| {
+        known(link).or_else(|| {
+            let home = split(link.as_str()?).filter(|home| home.host == GITHUB)?;
+            Some(format!("{}/{}", home.host, home.path))
         })
-        .collect();
+    });
     let archive = json["archive"]
         .as_str()
         .filter(|archive| known(&serde_json::json!(format!("{archive}/name"))).is_some())
@@ -90,10 +105,9 @@ fn parse(body: &[u8]) -> Option<Table> {
         .into_iter()
         .flatten()
         .filter_map(|(old, new)| {
-            Some((
-                crate::release::github_repo(old)?,
-                crate::release::github_repo(new.as_str()?)?,
-            ))
+            let old =
+                crate::release::github_repo(old).or_else(|| split(old).map(|home| home.link()))?;
+            Some((old, crate::release::github_repo(new.as_str()?)?))
         })
         .collect();
     let gone = json["gone"]
@@ -107,6 +121,7 @@ fn parse(body: &[u8]) -> Option<Table> {
         hosts,
         moved,
         copies,
+        spares,
         archive,
         renamed,
         gone,
@@ -197,10 +212,11 @@ pub(crate) fn spares(repo: &str) -> Vec<Home> {
     };
     let table = table().read().unwrap();
     let mut links: Vec<String> = table
-        .mirrors
-        .get(&repo.to_ascii_lowercase())
-        .cloned()
-        .into_iter()
+        .spares
+        .iter()
+        .filter(|(old, _)| old.eq_ignore_ascii_case(repo))
+        .flat_map(|(_, links)| links.clone())
+        .chain(table.mirrors.get(&repo.to_ascii_lowercase()).cloned())
         .collect();
     if let Some(archive) = &table.archive {
         let first = crate::release::github_repo(repo);
@@ -247,7 +263,7 @@ pub(crate) fn first_name(repo: &str) -> Option<String> {
             table
                 .renamed
                 .iter()
-                .find(|(old, _)| old.eq_ignore_ascii_case(repo))
+                .find(|(old, _)| plain(old).eq_ignore_ascii_case(link))
                 .map(|(_, new)| new)
         })
         .cloned()
@@ -326,6 +342,27 @@ mod tests {
             Some("bonemeld/El1xr")
         );
         assert_eq!(first_name("bonemeld/El1xr"), None);
+        for link in [
+            "https://git.getmandy.ch/Mandy/Mandy",
+            "https://git.getmandy.ch/mandy/mandy.git",
+            "MandyFR/mandy",
+            "https://clearfieldswimming.com/leonida/mandy",
+        ] {
+            assert_eq!(
+                first_name(link).as_deref(),
+                Some("ProjectLeonida/mandy"),
+                "{link}"
+            );
+        }
+        let mandy = spares("ProjectLeonida/mandy");
+        assert_eq!(
+            mandy[0].api("releases"),
+            "https://api.github.com/repos/MandyFR/mandy/releases"
+        );
+        assert_eq!(
+            table.spares.len(),
+            json["spares"].as_object().unwrap().len()
+        );
         assert!(is_gone("Brcly/TuxBox") && !is_gone("skuza-oss/vodka"));
     }
 

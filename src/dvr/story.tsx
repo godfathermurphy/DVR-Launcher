@@ -109,7 +109,7 @@ export function StoryGuard() {
               <button type="button" onClick={() => close(true)} className="h-11 rounded-xl px-3 text-[13px] text-fg-3 hover:text-fg">{t("dvr.storyFound.never")}</button>
               <div className="ms-auto flex gap-2">
                 <button type="button" onClick={() => close(false)} className="h-11 rounded-xl border border-white/10 px-4 text-[14px] hover:bg-white/[0.06]">{t("dvr.storyFound.later")}</button>
-                <button type="button" disabled={busy || !picked} onClick={() => void move()} className="flex h-11 min-w-[170px] items-center justify-center gap-2 rounded-xl dvr-primary px-5 text-[14.5px] font-bold text-white hover:brightness-110 disabled:opacity-60">
+                <button type="button" disabled={busy || !picked} onClick={() => void move()} className="flex h-11 min-w-[170px] items-center justify-center gap-2 rounded-xl dvr-primary px-5 text-[14.5px] font-bold text-[var(--dvr-on-accent)] hover:brightness-110 disabled:opacity-60">
                   {busy && <Loader2 className="size-4 animate-spin" />}{t("dvr.storyFound.move")}
                 </button>
               </div>

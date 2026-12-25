@@ -1164,8 +1164,7 @@ pub(crate) fn preflight_with_permissions(check: &Check, probe_permissions: bool)
         LogContext {
             agility_in_place: check.installed && agility_ready(check.exe, check.repo_dir),
             commit_fix: check.commit_fix,
-            larp: crate::launch_profile::for_program(check.exe)
-                .is_some_and(|profile| profile.id == "larp"),
+            larp: crate::launch_profile::for_program(check.exe).is_some(),
             ..LogContext::default()
         },
     );
@@ -1220,6 +1219,7 @@ fn amd_compiler_frame(line: &str) -> bool {
     line.starts_with('#') && line.to_ascii_lowercase().contains("amdxc64.dll+0x")
 }
 pub(crate) const LOG_LARP_CRASH: &str = "log-larp-crash";
+pub(crate) const LOG_CARD_REFUSED: &str = "log-card-refused";
 pub(crate) const LOG_LARP_WATER_TARGET: &str = "log-larp-water-target";
 pub(crate) const LOG_NVIDIA_SHADER_HEAP: &str = "log-nvidia-shader-heap";
 
@@ -1234,10 +1234,22 @@ const UNHANDLED_EXCEPTION_TOKENS: &[&str] = &[
     "VIctory: unhandled exception",
     "Leonida: unhandled exception",
     "larp: unhandled exception",
+    "leonida: unhandled exception",
+    "vodka: unhandled exception",
+];
+
+const TITLE_IMAGES: &[&str] = &["larp-image-", "leonida-image-", "vodka-image-"];
+
+const CARD_REFUSED: &[&str] = &[
+    "unsupported GPU:",
+    "cannot run the game: ",
+    "ended with exit code: 78",
 ];
 
 fn larp_crash_offset(line: &str) -> Option<String> {
-    let (_, rest) = line.split_once("larp-image-")?;
+    let (_, rest) = TITLE_IMAGES
+        .iter()
+        .find_map(|image| line.split_once(image))?;
     let (_, rest) = rest.split_once("+0x")?;
     let hex: String = rest.chars().take_while(char::is_ascii_hexdigit).collect();
     let hex = hex.trim_start_matches('0').to_ascii_lowercase();
@@ -1348,12 +1360,21 @@ pub(crate) enum CommitFix {
     Nothing,
 }
 
+pub(crate) fn only_advice(line: &str) -> bool {
+    line.contains("[advisor]")
+}
+
 pub(crate) const DEVICE_REMOVED_TOKENS: &[&str] = &[
     "DXGI_ERROR_DEVICE_REMOVED",
+    "DXGI_ERROR_DEVICE_HUNG",
     "0x887A0005",
+    "0x887A0006",
     "0x887A0007",
+    "0x887A0020",
     "0x887a0005",
+    "0x887a0006",
     "0x887a0007",
+    "0x887a0020",
     "device removed",
 ];
 
@@ -1432,7 +1453,7 @@ fn problem_group(id: &str, fix: Option<&str>) -> &'static str {
         _ => {}
     }
     match id {
-        LOG_SHADER_MODEL | LOG_AMD_COMPILER => "driver",
+        LOG_SHADER_MODEL | LOG_AMD_COMPILER | LOG_CARD_REFUSED => "driver",
         LOG_DEVICE_REMOVED => "device",
         LOG_OUT_OF_MEMORY | LOG_COMMIT_MEMORY | LOG_XMEM_RESERVE => "memory",
         LOG_GAME_PROGRAM_NOT_FOUND | LOG_TITLE_DLLS | LOG_UNKNOWN_GAME_BUILD => "game_files",
@@ -1535,6 +1556,16 @@ fn from_log_ids_in<S: AsRef<str>>(
             advice: None,
         }));
     }
+    if has(CARD_REFUSED) {
+        found.push((LOG_CARD_REFUSED, Finding {
+            title: msg_str!("This graphics card or its driver cannot run the game.").to_string(),
+            detail: msg_str!("The port looked at the card and stopped before the game opened: it needs DirectX 12 with ray tracing (GeForce RTX 20 series, Radeon RX 6000 series, Intel Arc, or newer) and a driver that is not too old. If your card is one of these, install its newest driver, set the port's program to High performance in Windows Settings, System, Display, Graphics, then Play again. The log names the card it found and what it lacks.").to_string(),
+            fix: Some(FIX_DRIVER_PAGE),
+            heavy: true,
+            data: None,
+            advice: None,
+        }));
+    }
     if has(&["starts only from its own launcher"]) {
         found.push((LOG_OWN_LAUNCHER, Finding {
             title: "This build starts only from its own launcher.".to_string(),
@@ -1574,7 +1605,12 @@ fn from_log_ids_in<S: AsRef<str>>(
     let refused = has(&["out of memory", "0x8007000E", "0x8007000e"]);
     let commit =
         has(&["left to commit"]) || refused && has(&["the commit left would fall under its floor"]);
-    let device_removed = has(DEVICE_REMOVED_TOKENS);
+    let device_removed = lines.iter().map(AsRef::as_ref).any(|line| {
+        !only_advice(line)
+            && DEVICE_REMOVED_TOKENS
+                .iter()
+                .any(|token| line.contains(token))
+    });
     let larp_crash = lines
         .iter()
         .filter_map(|line| larp_crash_offset(line.as_ref()))
@@ -2821,6 +2857,27 @@ mod tests {
         assert_eq!(other.len(), 1);
         assert_eq!(other[0].0, LOG_UNHANDLED_EXCEPTION);
         assert!(other[0].1.detail.contains("0xc0000005"));
+    }
+
+    #[test]
+    fn mandys_lines_are_read_like_larps() {
+        let one = |line: &str| from_log_ids(&[line]);
+        let found = one("leonida: unhandled exception 0x80000003 at leonida-image-b99f876b74d4a77f.dll+0x3e42541 on thread 7");
+        assert_eq!(found[0].0, LOG_LARP_CRASH);
+        let found = one("leonida: unhandled exception 0xc0000005 at nvwgf2umx.dll+0x1");
+        assert_eq!(found[0].0, LOG_UNHANDLED_EXCEPTION);
+        let found = one("leonida: host GPU failure: queue 1 submission; device removed: x (0x887A0006); no debug layer messages");
+        assert!(found.iter().any(|(id, _)| *id == LOG_DEVICE_REMOVED));
+        for line in [
+            "Error: This PC's graphics card cannot run the game: it has no DirectX 12",
+            "ERROR leonida_gpu::host: host device: unsupported GPU: it reports no DirectX ray tracing",
+            r#"ERROR: "leonida.exe" ended with exit code: 78"#,
+        ] {
+            let found = one(line);
+            assert_eq!(found[0].0, LOG_CARD_REFUSED, "{line}");
+            assert_eq!(found[0].1.fix, Some(FIX_DRIVER_PAGE));
+        }
+        assert!(one(r#"ERROR: "leonida.exe" ended with exit code: 1"#).is_empty());
     }
 
     #[test]

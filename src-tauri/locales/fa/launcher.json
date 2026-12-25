@@ -552,5 +552,19 @@
   "Files of this port are missing: {shown}. An antivirus often removes them after the install: look in Windows Security, Protection history. Then install the port again.": "فایل‌هایی از این پورت نیست: {shown}. آنتی‌ویروس اغلب بعد از نصب آن‌ها را پاک می‌کند: در امنیت ویندوز، تاریخچهٔ محافظت را ببین. بعد پورت را دوباره نصب کن.",
   "The mods could not be turned off for this session, so the game was not started: {error}": "مادها برای این جلسه خاموش نشدند، پس بازی اجرا نشد: {error}",
   "{key} does not take that value.": "{key} این مقدار را نمی‌پذیرد.",
-  "The mod changed this file in the meantime. Open its settings again.": "ماد در این میان فایلش را تغییر داد. تنظیماتش را دوباره باز کن."
+  "The mod changed this file in the meantime. Open its settings again.": "ماد در این میان فایلش را تغییر داد. تنظیماتش را دوباره باز کن.",
+  "Checking that this build's shaders are made": "بررسی آماده بودن شیدرهای این نسخه",
+  "This graphics card or its driver cannot run the game.": "این کارت گرافیک یا درایور آن نمی‌تواند بازی را اجرا کند.",
+  "The port looked at the card and stopped before the game opened: it needs DirectX 12 with ray tracing (GeForce RTX 20 series, Radeon RX 6000 series, Intel Arc, or newer) and a driver that is not too old. If your card is one of these, install its newest driver, set the port's program to High performance in Windows Settings, System, Display, Graphics, then Play again. The log names the card it found and what it lacks.": "پورت کارت را بررسی کرد و پیش از باز شدن بازی ایستاد: به DirectX 12 با رهگیری پرتو (GeForce RTX 20، Radeon RX 6000، Intel Arc یا جدیدتر) و درایوری که قدیمی نباشد نیاز دارد. اگر کارت شما یکی از این‌هاست، جدیدترین درایور را نصب کنید، برنامهٔ پورت را در تنظیمات ویندوز، سیستم، نمایشگر، گرافیک روی کارایی بالا بگذارید و دوباره بازی کنید. نام کارت و کمبود آن در گزارش نوشته شده است.",
+  "This benchmark cannot be run: one of its choices is not offered by this port.": "این آزمون اجرا نمی‌شود: این پورت یکی از گزینه‌ها را ندارد.",
+  "That benchmark result is not on this PC any more.": "این نتیجه دیگر روی این رایانه نیست.",
+  "Could not delete the benchmark result: {e}": "نتیجهٔ آزمون حذف نشد: {e}",
+  "The benchmark runs on Windows, on an installed port of the LARP family.": "آزمون روی ویندوز و با یک پورت نصب‌شده از خانوادهٔ LARP اجرا می‌شود.",
+  "Benchmark finished": "آزمون تمام شد",
+  "The benchmark did not finish (see its result)": "آزمون تمام نشد (نتیجه را ببینید)",
+  "Getting the benchmark tool": "دریافت ابزار آزمون",
+  "Benchmark: run {at} of {of}": "آزمون: اجرای {at} از {of}",
+  "Benchmark: run {at} of {of} (warm-up)": "آزمون: اجرای {at} از {of} (گرم‌کردن)",
+  "Only a PNG picture can be saved here.": "اینجا فقط تصویر PNG ذخیره می‌شود.",
+  "Could not save the picture: {e}": "تصویر ذخیره نشد: {e}"
 }

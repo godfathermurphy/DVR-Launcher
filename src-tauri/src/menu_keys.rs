@@ -35,6 +35,7 @@ const VICEMENU_KEYS: &[&str] = &[
 pub(crate) fn kerosene_default(family: Family) -> &'static str {
     match family {
         Family::Larp | Family::Vodka => "F4",
+        Family::Mandy => "F6",
         Family::Victory => "F7",
         Family::Darner => "F6",
     }
@@ -42,7 +43,7 @@ pub(crate) fn kerosene_default(family: Family) -> &'static str {
 
 pub(crate) fn free_keys(family: Family) -> &'static [&'static str] {
     match family {
-        Family::Larp | Family::Vodka => &["NEXT", "PRIOR", "F13"],
+        Family::Larp | Family::Vodka | Family::Mandy => &["NEXT", "PRIOR", "F13"],
         Family::Victory => &["NEXT", "PRIOR", "F8", "F9"],
         Family::Darner => &["NEXT", "PRIOR", "F9", "F5"],
     }

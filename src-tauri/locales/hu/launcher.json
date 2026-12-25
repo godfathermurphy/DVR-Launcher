@@ -552,5 +552,19 @@
   "Files of this port are missing: {shown}. An antivirus often removes them after the install: look in Windows Security, Protection history. Then install the port again.": "A port fájljai hiányoznak: {shown}. A telepítés után gyakran víruskereső törli őket: nézd meg a Windows biztonságban a Védelmi előzményeket. Utána telepítsd újra a portot.",
   "The mods could not be turned off for this session, so the game was not started: {error}": "A modokat nem sikerült kikapcsolni erre a menetre, ezért a játék nem indult el: {error}",
   "{key} does not take that value.": "A(z) {key} nem fogadja el ezt az értéket.",
-  "The mod changed this file in the meantime. Open its settings again.": "A mod közben megváltoztatta ezt a fájlt. Nyisd meg újra a beállításait."
+  "The mod changed this file in the meantime. Open its settings again.": "A mod közben megváltoztatta ezt a fájlt. Nyisd meg újra a beállításait.",
+  "Checking that this build's shaders are made": "Ellenőrzés: elkészültek-e ennek a buildnek a shaderei",
+  "This graphics card or its driver cannot run the game.": "Ez a videokártya vagy az illesztőprogramja nem tudja futtatni a játékot.",
+  "The port looked at the card and stopped before the game opened: it needs DirectX 12 with ray tracing (GeForce RTX 20 series, Radeon RX 6000 series, Intel Arc, or newer) and a driver that is not too old. If your card is one of these, install its newest driver, set the port's program to High performance in Windows Settings, System, Display, Graphics, then Play again. The log names the card it found and what it lacks.": "A port megvizsgálta a kártyát, és leállt, mielőtt a játék megnyílt volna: DirectX 12 kell hozzá sugárkövetéssel (GeForce RTX 20, Radeon RX 6000, Intel Arc vagy újabb), és nem túl régi illesztőprogram. Ha a kártyád ezek közé tartozik, telepítsd a legújabb illesztőprogramját, állítsd a port programját Nagy teljesítményre a Windows beállításaiban (Rendszer, Kijelző, Grafika), majd indítsd újra. A napló megnevezi a talált kártyát és azt, ami hiányzik.",
+  "This benchmark cannot be run: one of its choices is not offered by this port.": "Ez a teszt nem futtatható: az egyik beállítást ez a port nem kínálja.",
+  "That benchmark result is not on this PC any more.": "Ez az eredmény már nincs ezen a gépen.",
+  "Could not delete the benchmark result: {e}": "A teszteredmény nem törölhető: {e}",
+  "The benchmark runs on Windows, on an installed port of the LARP family.": "A teszt Windowson fut, a LARP család egy telepített portjával.",
+  "Benchmark finished": "A teszt kész",
+  "The benchmark did not finish (see its result)": "A teszt nem ért véget (lásd az eredményt)",
+  "Getting the benchmark tool": "A teszteszköz letöltése",
+  "Benchmark: run {at} of {of}": "Teszt: {at}. futás / {of}",
+  "Benchmark: run {at} of {of} (warm-up)": "Teszt: {at}. futás / {of} (bemelegítés)",
+  "Only a PNG picture can be saved here.": "Ide csak PNG kép menthető.",
+  "Could not save the picture: {e}": "A kép nem menthető: {e}"
 }

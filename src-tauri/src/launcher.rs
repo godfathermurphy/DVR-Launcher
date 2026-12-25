@@ -885,6 +885,7 @@ pub(crate) struct Problem {
 #[derive(Default)]
 pub(crate) struct Job {
     running: bool,
+    benchmark: bool,
     dev_run: bool,
     dev_live: Option<crate::dev_run::LiveLog>,
     harness: Option<Arc<crate::harness::Live>>,
@@ -967,6 +968,7 @@ struct Launch {
     share_reports: Option<Vec<String>>,
     dlss_guard: Option<crate::auto_tune::Guard>,
     nvidia_files: bool,
+    compiler_runs_out: bool,
     controls_preset: bool,
 }
 
@@ -1342,6 +1344,7 @@ pub(crate) enum Kind {
     Rollback,
     DevRun,
     Harness(Box<crate::harness::Scenario>),
+    Benchmark(Box<crate::virage::Request>),
     OwnLauncher,
     ShaderHeap,
     NvCache,
@@ -1828,7 +1831,12 @@ fn remote_head(p: &Project) -> Option<String> {
 
 fn repo_state(p: &Project) -> RepoState {
     let mut state = repo_state_of_build(p);
-    if state.installed {
+    let covered = || {
+        project_exe(p).is_ok_and(|exe| {
+            crate::launch_profile::for_program(&exe).is_some_and(|profile| profile.id == "mandy")
+        })
+    };
+    if state.installed && !covered() {
         state.own_launcher = own_launcher_of(p);
     }
     state
@@ -2444,7 +2452,8 @@ fn fill_cards(list: &mut [Project]) {
 pub(crate) fn found_data_dir(program_dir: &Path) -> PathBuf {
     let beside = found_beside(program_dir, "data");
     if in_port_source_tree(&beside) {
-        return port_default_dir("data", |key| std::env::var_os(key)).unwrap_or(beside);
+        return port_default_dir(own_folder(&beside), "data", |key| std::env::var_os(key))
+            .unwrap_or(beside);
     }
     beside
 }
@@ -2454,14 +2463,26 @@ pub(crate) fn found_cache_dir(program_dir: &Path) -> Option<PathBuf> {
     (dir.is_dir() && !in_port_source_tree(&dir)).then_some(dir)
 }
 
-const PORT_ROOT_MARKERS: [&str; 2] = [".larp-root", ".victory-root"];
+const PORT_ROOT_MARKERS: [&str; 3] = [".larp-root", ".victory-root", ".leonida-root"];
 
 fn in_port_source_tree(path: &Path) -> bool {
     path.ancestors()
         .any(|dir| PORT_ROOT_MARKERS.iter().any(|m| dir.join(m).is_file()))
 }
 
+fn own_folder(path: &Path) -> &'static str {
+    if path
+        .ancestors()
+        .any(|dir| dir.join(".leonida-root").is_file())
+    {
+        "leonida"
+    } else {
+        "larp"
+    }
+}
+
 fn port_default_dir(
+    folder: &str,
     name: &str,
     var: impl Fn(&str) -> Option<std::ffi::OsString>,
 ) -> Option<PathBuf> {
@@ -2470,7 +2491,7 @@ fn port_default_dir(
         .or_else(|| var("XDG_CACHE_HOME"))
         .map(PathBuf::from)
         .or_else(|| var("HOME").map(|home| PathBuf::from(home).join(".cache")))?;
-    Some(base.join("larp").join(name))
+    Some(base.join(folder).join(name))
 }
 
 pub(crate) fn found_cache_dirs(program: &Path, game_dir: &Path) -> Vec<PathBuf> {
@@ -3007,10 +3028,11 @@ fn fetch_projects() -> Result<Vec<Project>, String> {
     }
 }
 
-const MOVED: &[(&str, &str, &str)] = &[(
+const KEPT: &[(&str, &str, &[&str], &str)] = &[(
     "ProjectLeonida/mandy",
-    "https://clearfieldswimming.com/leonida/mandy",
     "Mandy",
+    &["NVIDIA", "AMD", "Intel"],
+    "Fast, clean GTA VI port for every card, with its own F1 menu, DLSS, FSR, frame generation, colour looks, controller support and a mods folder beside the game.",
 )];
 
 struct NewPort {
@@ -3127,23 +3149,21 @@ fn moved(list: Vec<Project>) -> Vec<Project> {
             p.listing.nuked = Some(MISSING_NOTE.to_owned());
         }
     }
-    for (repo, home, name) in MOVED {
+    for (repo, name, gpu, summary) in KEPT {
         let key = project_key(repo);
         match list.iter_mut().find(|p| project_key(&p.repo) == key) {
             Some(p) => {
-                p.listing.mirror = Some((*home).to_owned());
-                p.listing.nuked = None;
                 p.name = (*name).to_owned();
+                if p.summary.trim().is_empty() {
+                    p.summary = (*summary).to_owned();
+                }
             }
             None => list.push(Project {
-                listing: Listing {
-                    mirror: Some((*home).to_owned()),
-                    ..Listing::default()
-                },
+                listing: Listing::default(),
                 name: (*name).to_owned(),
                 repo: (*repo).to_owned(),
                 branch: None,
-                gpu: Vec::new(),
+                gpu: gpu.iter().map(|vendor| (*vendor).to_owned()).collect(),
                 fps: None,
                 render: None,
                 verified: false,
@@ -3186,17 +3206,19 @@ fn a_port_that_left_github_is_cloned_from_its_new_home() {
     assert!(kept[0].listing.nuked.is_none());
     let list = moved(vec![gone]);
     assert_eq!(list.len(), 1);
-    assert_eq!(
-        list[0].clone_url(),
-        "https://clearfieldswimming.com/leonida/mandy"
-    );
+    assert_eq!(list[0].clone_url(), "https://git.getmandy.ch/Mandy/Mandy");
+    assert!(!list[0].off_github());
     assert!(list[0].listing.nuked.is_none());
     assert_eq!(list[0].name, "Mandy");
     let list = moved(Vec::new());
-    assert_eq!(
-        list[0].web_url(),
-        "https://clearfieldswimming.com/leonida/mandy"
-    );
+    assert_eq!(list[0].web_url(), "https://git.getmandy.ch/Mandy/Mandy");
+    let added = Project {
+        repo: "https://git.getmandy.ch/Mandy/Mandy".into(),
+        ..test_project()
+    };
+    let list = moved(vec![added]);
+    assert_eq!(list.len(), 1);
+    assert_eq!(list[0].repo, "ProjectLeonida/mandy");
 }
 
 #[cfg(test)]
@@ -4179,6 +4201,7 @@ impl App {
                 repo: Some(p.repo.clone()),
                 play_stats: matches!(kind, Kind::Play(_)).then(|| self.saved.play_stats.clone()),
                 dev_run: matches!(kind, Kind::DevRun | Kind::Harness(_)),
+                benchmark: matches!(kind, Kind::Benchmark(_)),
                 last_log: last,
                 ..Default::default()
             };
@@ -4270,6 +4293,7 @@ impl App {
             found_exe,
             dlss_guard,
             nvidia_files: false,
+            compiler_runs_out: self.nvidia_compiler_runs_out(),
             controls_preset: settings.is_some_and(|settings| settings.controls_preset),
         };
         let (ctx, repos) = (ctx.clone(), self.repos.clone());
@@ -4319,6 +4343,7 @@ impl App {
                     .inspect(|()| restore_launcher_profile(&p)),
                 Kind::DevRun => play(&job, &ctx, &p, &mut launch, &saves::LaunchSave::Continue),
                 Kind::Harness(scenario) => harness_run(&job, &ctx, &p, &mut launch, scenario),
+                Kind::Benchmark(request) => benchmark_job(&job, &ctx, &p, &launch, request),
                 Kind::OwnLauncher => open_own_launcher(&job, &ctx, &p),
                 Kind::ShaderHeap => shader_heap_job(&job, &ctx, &p, &launch),
                 Kind::NvCache => nv_cache_job(&job, &ctx, &p, &launch),
@@ -4385,6 +4410,7 @@ impl App {
                             Kind::ClearCache => msg_str!("Shader cache cleared").into(),
                             Kind::DevRun => msg_str!("Developer run ended").into(),
                             Kind::Harness(_) => msg_str!("Test harness: passed").into(),
+                            Kind::Benchmark(_) => msg_str!("Benchmark finished").into(),
                             Kind::OwnLauncher => {
                                 msg_str!("The project's own launcher is open").into()
                             }
@@ -4413,6 +4439,9 @@ impl App {
                             Kind::DevRun => msg_str!("Developer run failed (see the log)").into(),
                             Kind::Harness(_) => {
                                 msg_str!("Test harness: did not pass (see the verdict)").into()
+                            }
+                            Kind::Benchmark(_) => {
+                                msg_str!("The benchmark did not finish (see its result)").into()
                             }
                             Kind::ClearCache => {
                                 msg_str!("Clearing the shader cache failed (see the log)").into()
@@ -7530,6 +7559,7 @@ fn test_launch(dir: PathBuf) -> Launch {
         share_reports: None,
         dlss_guard: None,
         nvidia_files: false,
+        compiler_runs_out: false,
         controls_preset: false,
     }
 }
@@ -8708,7 +8738,7 @@ fn profile_command(
             Err(error) => say(format!("Could not empty the old version's caches: {error}")),
         }
     }
-    if profile.first_run(cache) {
+    if profile.shaders_first.is_none() && profile.first_run(cache) {
         job.lock().unwrap().in_game_prep = true;
         say("First run of this build: it holds the game at its menu, with a count across the top, while it makes about 58,000 pipelines (minutes to an hour, depending on the processor). Later runs reuse them, so keep the cache.".to_owned());
     }
@@ -9146,6 +9176,35 @@ fn note_dlss_outcome(job: &Arc<Mutex<Job>>, p: &Project, ran: bool) {
     }
 }
 
+fn shadow_source(play: &Command, var: &str, exe: &Path) -> Option<PathBuf> {
+    play.get_envs()
+        .find(|(name, _)| *name == var)
+        .and_then(|(_, value)| value.map(PathBuf::from))
+        .or_else(|| Some(exe.parent()?.join(crate::shadow_files::BESIDE)))
+}
+
+fn say_shadow_files(
+    job: &Arc<Mutex<Job>>,
+    l: &Launch,
+    prefix: &str,
+    exe: &Path,
+    cache: &Path,
+    play: &Command,
+) {
+    let var = crate::shadow_files::variable(prefix);
+    let Some(source) = shadow_source(play, &var, exe).filter(|_| l.compiler_runs_out) else {
+        return;
+    };
+    let line = if crate::shadow_files::is_ours(&source) {
+        "NVIDIA's drivers 616 to 620 run out of memory on RTX 50 cards while they compile two of this build's sun shadow files. DVR leaves those two out, and the port draws the same shadows with its own translated programs. With driver 621.47 or newer the files are used again.".to_owned()
+    } else if let Some(Err(error)) = crate::shadow_files::without_them(&source, cache) {
+        format!("DVR could not leave out the two shadow files NVIDIA's drivers 616 to 620 run out of memory on: {error}")
+    } else {
+        return;
+    };
+    job.lock().unwrap().log.push(line);
+}
+
 fn profile_play_command(
     profile: &crate::launch_profile::Profile,
     l: &Launch,
@@ -9206,6 +9265,15 @@ fn profile_play_command(
             command.env(name, value);
         }
     }
+    if l.compiler_runs_out {
+        let var = crate::shadow_files::variable(profile.prefix);
+        let source = shadow_source(&command, &var, exe).filter(|_| !l.extra.contains(&var));
+        if let Some(Ok(ours)) =
+            source.and_then(|source| crate::shadow_files::without_them(&source, cache))
+        {
+            command.env(var, ours);
+        }
+    }
     command
 }
 
@@ -9252,15 +9320,52 @@ fn a_port_built_from_its_source_keeps_its_data_outside_the_source_tree() {
         (key == "LOCALAPPDATA").then(|| std::ffi::OsString::from("C:\\Users\\p\\AppData\\Local"))
     };
     assert_eq!(
-        port_default_dir("data", fake),
+        port_default_dir("larp", "data", fake),
         Some(
             PathBuf::from("C:\\Users\\p\\AppData\\Local")
                 .join("larp")
                 .join("data")
         )
     );
-    assert_eq!(port_default_dir("data", |_| None), None);
+    assert_eq!(port_default_dir("larp", "data", |_| None), None);
+    let mandy = root.join("mandy");
+    std::fs::create_dir_all(mandy.join("target").join("release")).unwrap();
+    std::fs::write(mandy.join(".leonida-root"), b"").unwrap();
+    assert!(found_data_dir(&mandy.join("target").join("release"))
+        .ends_with(Path::new("leonida").join("data")));
     let _ = std::fs::remove_dir_all(&root);
+}
+
+#[test]
+fn the_shadow_files_that_fill_the_memory_are_left_out_only_where_they_do() {
+    let root = std::env::temp_dir().join(format!("dvr-shadow-play-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    let (cache, data) = (root.join("cache"), root.join("data"));
+    let app = root.join("app");
+    let exe = app.join("leonida.exe");
+    let files = app.join("shader-replace");
+    std::fs::create_dir_all(&files).unwrap();
+    std::fs::write(&exe, "MZ LEONIDA_DATA_DIR").unwrap();
+    for name in ["922e1d0ee1e19a85", "191ecaed66eea3b1"] {
+        std::fs::write(files.join(format!("{name}.compute.dxil")), "x").unwrap();
+    }
+    let profile = crate::launch_profile::for_program(&exe).unwrap();
+    let mut l = test_launch(root.clone());
+    let folder = |l: &Launch| {
+        profile_play_command(profile, l, &exe, &[], &cache, &data)
+            .get_envs()
+            .find(|(name, _)| *name == "LEONIDA_SHADER_REPLACE")
+            .and_then(|(_, value)| value.map(PathBuf::from))
+    };
+    assert_eq!(folder(&l), None);
+    l.compiler_runs_out = true;
+    let ours = folder(&l).unwrap();
+    assert!(crate::shadow_files::is_ours(&ours));
+    assert!(ours.join("191ecaed66eea3b1.compute.dxil").is_file());
+    assert!(!ours.join("922e1d0ee1e19a85.compute.dxil").exists());
+    l.extra = "LEONIDA_SHADER_REPLACE=C:\\mine".to_owned();
+    assert_eq!(folder(&l), Some(PathBuf::from("C:\\mine")));
+    std::fs::remove_dir_all(&root).unwrap();
 }
 
 #[test]
@@ -9391,9 +9496,10 @@ fn warm(job: &Arc<Mutex<Job>>, ctx: &Ctx, p: &Project, l: &Launch) -> Result<(),
     }) {
         let (exe, _) = crate::platform::program_for(&runnable(exe)?);
         agility_before_warm(job, ctx, p, &exe);
-        let translates = victory_help(&exe, "prepare-shaders").is_some();
+        let first = profile.makes_shaders_first(&exe);
+        let translates = first.is_none() && victory_help(&exe, "prepare-shaders").is_some();
         let preloads = profile.id == "larp" && preloads_pipelines(&exe);
-        if !translates && !preloads {
+        if first.is_none() && !translates && !preloads {
             return Err(format!(
                 "{} makes its shaders and pipelines itself on its first run, so the launcher's warm-up is not used for it",
                 profile.id
@@ -9411,6 +9517,12 @@ fn warm(job: &Arc<Mutex<Job>>, ctx: &Ctx, p: &Project, l: &Launch) -> Result<(),
             &data,
         );
         let play = through_arabic(job, ctx, l, &exe, play)?;
+        if let Some(first) = first {
+            return match shaders_first(job, ctx, l, &exe, first, &cache, &play)? {
+                ShadersFirstEnd::Made | ShadersFirstEnd::Already => Ok(()),
+                ShadersFirstEnd::Failed(why) => Err(why),
+            };
+        }
         let stamp = prepared_stamp(&exe, &l.game_dir);
         let translated = stamp.as_deref().is_some_and(|stamp| {
             std::fs::read_to_string(cache.join(PREPARED_MARK))
@@ -9547,9 +9659,271 @@ pub(crate) fn shaders_ready(p: &Project, game_dir: &Path, ctx: &Ctx) -> Option<b
     if have.trim() == stamp {
         return Some(true);
     }
+    if profile.makes_shaders_first(&exe).is_some() {
+        return Some(false);
+    }
     match help_known(&exe, "prepare-shaders", ctx)? {
         Help::Text(_) => Some(false),
         Help::NoCommand => None,
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum ShadersFirstEnd {
+    Made,
+    Already,
+    Failed(String),
+}
+
+fn shaders_first_end(line: &str) -> Option<ShadersFirstEnd> {
+    let line = line.trim();
+    if line.starts_with("The pipeline list is made") {
+        return Some(ShadersFirstEnd::Made);
+    }
+    if line.starts_with("pipelines: the list was made before") {
+        return Some(ShadersFirstEnd::Already);
+    }
+    let rest = line.strip_prefix("The pipeline list's precompile ")?;
+    [
+        "failed",
+        "was stopped",
+        "could not be set up",
+        "could not be started",
+    ]
+    .iter()
+    .any(|word| rest.starts_with(word))
+    .then(|| ShadersFirstEnd::Failed(line.to_owned()))
+}
+
+fn shaders_first_command(
+    play: &Command,
+    first: &crate::launch_profile::ShadersFirst,
+    game_dir: &Path,
+) -> Command {
+    let mut c = Command::new(play.get_program());
+    for (key, value) in play.get_envs() {
+        match value {
+            Some(value) => c.env(key, value),
+            None => c.env_remove(key),
+        };
+    }
+    if let Some(dir) = play.get_current_dir() {
+        c.current_dir(dir);
+    }
+    c.arg(first.command).arg(game_dir.join(EXE_NAME));
+    c
+}
+
+fn with_run_flag(play: Command, flag: &str) -> Command {
+    let mut c = Command::new(play.get_program());
+    for (key, value) in play.get_envs() {
+        match value {
+            Some(value) => c.env(key, value),
+            None => c.env_remove(key),
+        };
+    }
+    if let Some(dir) = play.get_current_dir() {
+        c.current_dir(dir);
+    }
+    let mut added = false;
+    for arg in play.get_args() {
+        c.arg(arg);
+        if !added && arg == "--execute" {
+            c.arg(flag);
+            added = true;
+        }
+    }
+    c
+}
+
+const WORKERS_LOOK: std::time::Duration = std::time::Duration::from_millis(500);
+
+fn lift_workers(parent: u32, made: Arc<std::sync::atomic::AtomicBool>) {
+    std::thread::spawn(move || {
+        while !made.load(std::sync::atomic::Ordering::Relaxed) {
+            crate::platform::lift_idle_workers(parent);
+            std::thread::sleep(WORKERS_LOOK);
+        }
+    });
+}
+
+fn shaders_first(
+    job: &Arc<Mutex<Job>>,
+    ctx: &Ctx,
+    l: &Launch,
+    exe: &Path,
+    first: &crate::launch_profile::ShadersFirst,
+    cache: &Path,
+    play: &Command,
+) -> Result<ShadersFirstEnd, String> {
+    let mark = cache.join(PREPARED_MARK);
+    let stamp = prepared_stamp(exe, &l.game_dir);
+    let have = std::fs::read_to_string(&mark).unwrap_or_default();
+    let known = stamp.as_deref().is_some_and(|stamp| stamp == have.trim());
+    stage(
+        job,
+        ctx,
+        if known {
+            msg_str!("Checking that this build's shaders are made")
+        } else {
+            msg_str!("Preparing the game's shaders with the whole PC before it opens (fast build)")
+        },
+    );
+    if !known {
+        job.lock().unwrap().log.push(
+            "This build makes every shader and pipeline before the game, once for each build and graphics driver (about 13 to 90 minutes, about 5 GB). DVR runs that step itself, so its progress is here; Stop keeps what is made and the next start goes on from there."
+                .to_owned(),
+        );
+    }
+    if let Some(profile) = crate::launch_profile::for_program(exe) {
+        say_shadow_files(job, l, profile.prefix, exe, cache, play);
+    }
+    let mut command = shaders_first_command(play, first, &l.game_dir);
+    let _awake = crate::platform::keep_awake();
+    let began = std::time::Instant::now();
+    let end = Arc::new(Mutex::new(None::<ShadersFirstEnd>));
+    let heard = end.clone();
+    job.lock().unwrap().stoppable = true;
+    let made = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let result = run_with_output(
+        job,
+        ctx,
+        &mut command,
+        |pid| {
+            crate::platform::boost_program(pid);
+            if l.fast_shaders {
+                lift_workers(pid, made.clone());
+            }
+            job.lock().unwrap().pid = Some(pid)
+        },
+        move |line| {
+            if let Some(found) = shaders_first_end(&line) {
+                *heard
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(found);
+            }
+            Some(line)
+        },
+    );
+    made.store(true, std::sync::atomic::Ordering::Relaxed);
+    shader_prep_took(job, began);
+    let stopped = {
+        let mut j = job.lock().unwrap();
+        j.stoppable = false;
+        j.pid = None;
+        j.progress.reset();
+        j.stopped
+    };
+    if stopped {
+        return Err("stopped".into());
+    }
+    let heard = end
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .take();
+    let end = match (result, heard) {
+        (_, Some(ShadersFirstEnd::Failed(why))) => ShadersFirstEnd::Failed(why),
+        (Err(error), _) => ShadersFirstEnd::Failed(error),
+        (Ok(()), Some(end)) => end,
+        (Ok(()), None) => ShadersFirstEnd::Already,
+    };
+    match &end {
+        ShadersFirstEnd::Made | ShadersFirstEnd::Already => {
+            if let Some(stamp) = stamp {
+                let _ = std::fs::create_dir_all(cache);
+                let _ = std::fs::write(&mark, stamp);
+            }
+            if end == ShadersFirstEnd::Made {
+                job.lock().unwrap().log.push(format!(
+                    "Every shader and pipeline of this build is made, in {} min.",
+                    began.elapsed().as_secs().div_ceil(60)
+                ));
+            }
+        }
+        ShadersFirstEnd::Failed(_) => {
+            let _ = std::fs::remove_file(&mark);
+        }
+    }
+    Ok(end)
+}
+
+#[cfg(test)]
+#[test]
+fn a_port_that_makes_its_shaders_first_is_asked_for_them_and_told_not_to_do_it_again() {
+    let first = crate::launch_profile::for_program(Path::new("leonida.exe"))
+        .and_then(|profile| profile.shaders_first.as_ref())
+        .unwrap();
+    let game = Path::new("G:/game");
+    let mut play = Command::new("C:/m/leonida.exe");
+    play.env("LEONIDA_CACHE_DIR", "C:/c")
+        .env_remove("LEONIDA_OLD")
+        .current_dir("C:/m")
+        .args(["run", "G:/game/game_scarlett_master.exe", "--execute"])
+        .args(["--console", "series-s", "--", "-skipToIIS"]);
+    let step = shaders_first_command(&play, first, game);
+    let args = |c: &Command| -> Vec<String> {
+        c.get_args()
+            .map(|a| a.to_string_lossy().into_owned())
+            .collect()
+    };
+    assert_eq!(
+        args(&step),
+        [
+            "first-start".to_owned(),
+            game.join(EXE_NAME).to_string_lossy().into_owned()
+        ]
+    );
+    assert!(step
+        .get_envs()
+        .any(|(k, v)| k == "LEONIDA_CACHE_DIR" && v.is_some()));
+    assert!(step
+        .get_envs()
+        .any(|(k, v)| k == "LEONIDA_OLD" && v.is_none()));
+    let run = with_run_flag(play, first.done_flag);
+    assert_eq!(
+        args(&run),
+        [
+            "run",
+            "G:/game/game_scarlett_master.exe",
+            "--execute",
+            "--first-start-tried",
+            "--console",
+            "series-s",
+            "--",
+            "-skipToIIS"
+        ]
+    );
+    assert_eq!(run.get_current_dir(), Some(Path::new("C:/m")));
+}
+
+#[cfg(test)]
+#[test]
+fn the_shader_steps_last_words_say_how_it_ended() {
+    assert_eq!(
+        shaders_first_end("The pipeline list is made: later starts make only what is missing."),
+        Some(ShadersFirstEnd::Made)
+    );
+    assert_eq!(
+        shaders_first_end("pipelines: the list was made before (41 ms)"),
+        Some(ShadersFirstEnd::Already)
+    );
+    for line in [
+        "The pipeline list's precompile failed (no room): what is made is kept. Free 4 GB on drive C, then start the game again: it goes on from there.",
+        "The pipeline list's precompile was stopped: the next start goes on.",
+        "The pipeline list's precompile failed twice on this PC: the game starts without it (some pipelines are made while playing).",
+        "The pipeline list's precompile could not be set up (no file can be written in C:\\x: denied); the game starts without it.",
+    ] {
+        assert_eq!(
+            shaders_first_end(line),
+            Some(ShadersFirstEnd::Failed(line.to_owned()))
+        );
+    }
+    for line in [
+        "The pipeline list's precompile may need up to 6 GB more on drive C: it looks once the shaders are translated.",
+        "The pipeline list's precompile runs again: this PC's shaders changed",
+        "94156 pipelines known, 0 made; 94156 to make, 14 processes",
+    ] {
+        assert_eq!(shaders_first_end(line), None, "{line}");
     }
 }
 
@@ -9991,6 +10365,11 @@ fn prepare_ahead(
     l: &Launch,
     exe: &Path,
 ) -> Result<(), String> {
+    if crate::launch_profile::for_program(exe)
+        .is_some_and(|profile| profile.makes_shaders_first(exe).is_some())
+    {
+        return Ok(());
+    }
     let cache = run_cache(&p.repo, &l.game_dir);
     let rpf = l.game_dir.join("shaders.rpf");
     if !l.warm_first && rpf.is_file() && victory_help(exe, "shaders").is_some() {
@@ -12012,7 +12391,7 @@ fn apply_finding(
         diagnose::FIX_GRAPHICS_MEMORY => fix_graphics(job, p, l, true),
         diagnose::FIX_COMMIT_MEMORY => fix_commit(job, p, l),
         diagnose::FIX_GRAPHICS_DEVICE => {
-            let larp = crate::launch_profile::for_program(exe).filter(|pr| pr.id == "larp");
+            let larp = crate::launch_profile::for_program(exe);
             fix_graphics_device(job, p, l, larp)
         }
         diagnose::FIX_DRIVER_PAGE => open_driver_page(l.gpu_vendor),
@@ -12844,6 +13223,89 @@ fn harness_of(j: &Job) -> Option<Arc<crate::harness::Live>> {
     j.harness.clone().filter(|_| j.stage == msg_str!("Playing"))
 }
 
+fn benchmark_job(
+    job: &Arc<Mutex<Job>>,
+    ctx: &Ctx,
+    p: &Project,
+    l: &Launch,
+    request: &crate::virage::Request,
+) -> Result<(), String> {
+    use crate::virage;
+    let say = |line: String| {
+        job.lock().unwrap().log.push(line);
+        ctx.request_repaint();
+    };
+    let stopped = || job.lock().unwrap().stopped;
+    place_build_outputs(job, p);
+    let (exe, _) = crate::platform::program_for(&runnable(project_exe(p)?)?);
+    let profile = crate::launch_profile::for_program(&exe).ok_or_else(|| {
+        msg_str!("The benchmark runs on Windows, on an installed port of the LARP family.")
+            .to_owned()
+    })?;
+    if !l.game_dir.join(EXE_NAME).is_file() {
+        return Err("the game files were not found: choose their folder in Settings".into());
+    }
+    let root = virage::root();
+    stage(job, ctx, msg_str!("Getting the benchmark tool"));
+    job.lock().unwrap().stoppable = true;
+    let package = virage::install(&root, &|_| !stopped())?;
+    agility_before_warm(job, ctx, p, &exe);
+    let cache = run_cache(&p.repo, &l.game_dir);
+    let data = saves::active_data(&project_data(&p.repo))
+        .map_err(|error| format!("Could not prepare saves: {error}"))?;
+    let play = profile_play_command(
+        profile,
+        l,
+        &exe,
+        &replacement_places(&p.repo, profile),
+        &cache,
+        &data,
+    );
+    let play = through_arabic(job, ctx, l, &exe, play)?;
+    let play = match profile.makes_shaders_first(&exe) {
+        Some(first) => {
+            if let ShadersFirstEnd::Failed(why) =
+                shaders_first(job, ctx, l, &exe, first, &cache, &play)?
+            {
+                return Err(why);
+            }
+            with_run_flag(play, first.done_flag)
+        }
+        None => play,
+    };
+    let settings =
+        std::fs::read_to_string(data.join(crate::larp_settings::FILE)).unwrap_or_default();
+    let port = virage::Port {
+        play: &play,
+        prefix: profile.prefix,
+        native: profile.id == "mandy",
+        game: &l.game_dir.join(EXE_NAME),
+        cache: &cache,
+        settings: &settings,
+        version: build_identity(p),
+        repo: &p.repo,
+    };
+    job.lock().unwrap().stoppable = true;
+    let on_step = |at: usize, of: usize, step: virage::Step| {
+        let shown = if step.repeat == 0 {
+            msg!("Benchmark: run {at} of {of} (warm-up)")
+        } else {
+            msg!("Benchmark: run {at} of {of}")
+        };
+        stage(job, ctx, &shown);
+    };
+    virage::Runner {
+        root: &root,
+        package: &package,
+        port: &port,
+        request,
+        stopped: &stopped,
+        on_step: &on_step,
+        say: &say,
+    }
+    .run()
+}
+
 fn harness_run(
     job: &Arc<Mutex<Job>>,
     ctx: &Ctx,
@@ -13098,7 +13560,7 @@ fn play(
     if let Some(problem) = game_program_problem(&l.game_dir) {
         return Err(problem);
     }
-    if profile.is_some_and(|profile| profile.id == "larp") {
+    if profile.is_some() {
         let (stop, notes) = larp_game_folder_problem(&l.game_dir);
         job.lock().unwrap().log.extend(notes);
         if let Some(stop) = stop {
@@ -13127,7 +13589,7 @@ fn play(
     }
     prepare_ahead(job, ctx, p, l, &exe)?;
     prepare_pad_bridge(job, &exe);
-    if profile.is_some_and(|profile| profile.id == "larp") {
+    if profile.is_some() {
         l.nvidia_files = nvidia_files(job, ctx, l, &exe)?;
         if job.lock().unwrap().stopped {
             return Err("stopped".into());
@@ -13166,14 +13628,12 @@ fn play(
     let project_data = project_data(&p.repo);
     let data = save_guard::before_play(job, p, &project_data, choice)?;
     let crash_sizes = crate::harness::crash_sizes(&data);
-    if let (Some(profile), Some(facts)) = (profile, l.auto.clone()) {
-        if profile.id == "larp" {
-            let measured = crate::auto_tune::read_measured(&crate::auto_tune::measured_path(
-                &workspace(),
-                &slug(&p.repo),
-            ));
-            auto_tune_larp(job, l, facts, measured.as_ref());
-        }
+    if let (Some(_), Some(facts)) = (profile, l.auto.clone()) {
+        let measured = crate::auto_tune::read_measured(&crate::auto_tune::measured_path(
+            &workspace(),
+            &slug(&p.repo),
+        ));
+        auto_tune_larp(job, l, facts, measured.as_ref());
     }
     let mut c = if let Some(profile) = profile {
         profile_command(
@@ -13246,7 +13706,20 @@ fn play(
     if profile.is_some() {
         c = through_arabic(job, ctx, l, &exe, c)?;
     }
-    if profile.is_some_and(|profile| profile.first_run(&cache)) {
+    if let Some((profile, first)) = profile.and_then(|profile| {
+        let first = profile.makes_shaders_first(&exe)?;
+        Some((profile, first))
+    }) {
+        if let ShadersFirstEnd::Failed(why) = shaders_first(job, ctx, l, &exe, first, &cache, &c)? {
+            job.lock().unwrap().log.push(format!(
+                "The shaders are not all made ({why}); the game starts and makes the rest while playing."
+            ));
+        }
+        if let Some(flag) = profile.shaders_done_flag(&exe) {
+            c = with_run_flag(c, flag);
+        }
+        stage(job, ctx, msg_str!("Playing"));
+    } else if profile.is_some_and(|profile| profile.first_run(&cache)) {
         fast_shader_prep(job, ctx, l, &exe, &cache, &c, false)?;
         if l.fast_shaders {
             let trimmed = crate::platform::trim_other_programs();
@@ -13329,7 +13802,7 @@ fn play(
         j.pid = None;
         j.stopped
     };
-    if profile.is_some_and(|profile| profile.id == "larp") && l.nvidia_files && !stopped {
+    if profile.is_some() && l.nvidia_files && !stopped {
         note_dlss_outcome(job, p, result.is_ok());
     }
     let outcome = if stopped {
@@ -13730,9 +14203,7 @@ fn report_known_problems(job: &Arc<Mutex<Job>>, p: &Project, l: &Launch, ended: 
         agility_in_place: project_exe(p)
             .is_ok_and(|exe| diagnose::agility_ready(&exe, &repo_dir(&p.repo))),
         commit_fix: commit_fix_reach(p, l),
-        larp: project_exe(p).is_ok_and(|exe| {
-            crate::launch_profile::for_program(&exe).is_some_and(|pr| pr.id == "larp")
-        }),
+        larp: project_exe(p).is_ok_and(|exe| crate::launch_profile::for_program(&exe).is_some()),
         nvidia: l
             .hardware
             .gpus
@@ -14331,6 +14802,12 @@ fn run_with_output(
                     continue;
                 }
                 let line = segment.text;
+                if crate::progress::for_the_bar_only(&line) {
+                    if job.lock().unwrap().progress.observe(&line) {
+                        ctx.request_repaint();
+                    }
+                    continue;
+                }
                 if let Some(live) = &live {
                     crate::dev_run::append(live, &line);
                 }

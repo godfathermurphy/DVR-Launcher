@@ -113,7 +113,7 @@ pub(crate) enum CacheFamily {
 impl CacheFamily {
     pub(crate) fn of(program: &Path) -> CacheFamily {
         use crate::dvr_mod_install::Family;
-        if matches!(Family::of(program), Some(Family::Larp | Family::Vodka))
+        if Family::of(program).is_some_and(Family::native_loader)
             || crate::launch_profile::for_program(program).is_some()
         {
             CacheFamily::Larp
@@ -192,12 +192,15 @@ const LAUNCHER_PROFILES: &[&str] = &[
     "app.skuza.vodka",
     "app.tequila.launcher",
     "app.vglalala.vodka-rdna",
+    "app.mandy.launcher",
 ];
 
 fn profile_cache(base: &Path, program: &Path, portable: bool) -> Option<PathBuf> {
     let config = read_json(&base.join("launcher-config.json"))?;
     let paths = &config["paths"];
-    match json_path(&paths["larpExe"], Some(base)) {
+    let chosen = json_path(&paths["larpExe"], Some(base))
+        .or_else(|| json_path(&paths["leonidaExe"], Some(base)));
+    match chosen {
         Some(exe) if !same_place(&exe, program) => return None,
         None if !portable => return None,
         _ => {}
@@ -243,11 +246,14 @@ pub(crate) fn family_caches(
                     .filter_map(|(base, portable)| profile_cache(base, program, *portable)),
             );
             list.extend(larp_cache_beside(game_dir));
+            let own = crate::launch_profile::for_program(program)
+                .filter(|profile| profile.id == "mandy")
+                .map_or("larp", |profile| profile.program);
             list.extend(
                 places
                     .local
                     .as_ref()
-                    .map(|local| local.join("larp").join("cache")),
+                    .map(|local| local.join(own).join("cache")),
             );
         }
         CacheFamily::Victory => {

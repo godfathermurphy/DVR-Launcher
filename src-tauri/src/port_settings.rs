@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 pub(crate) enum Adapter {
     Whiskey { root: PathBuf },
     Vodka { app: PathBuf, tequila: bool },
+    Mandy { app: PathBuf },
 }
 
 pub(crate) fn adapter_for(exe: &Path) -> Option<Adapter> {
@@ -12,6 +13,11 @@ pub(crate) fn adapter_for(exe: &Path) -> Option<Adapter> {
         return Some(Adapter::Whiskey { root });
     }
     let name = exe.file_name()?.to_string_lossy().to_ascii_lowercase();
+    if name == "leonida.exe" {
+        return Some(Adapter::Mandy {
+            app: exe.parent()?.to_path_buf(),
+        });
+    }
     let tequila = match name.as_str() {
         "vodka.exe" | "vodka-continued.exe" => false,
         "tequila.exe" => true,
@@ -40,6 +46,7 @@ pub(crate) fn own(exe: &Path) -> Option<Own> {
     let path = match &adapter {
         Adapter::Whiskey { .. } => crate::whiskey::config_path()?,
         Adapter::Vodka { app, tequila } => crate::vodka_settings::config_path(app, *tequila)?,
+        Adapter::Mandy { .. } => crate::mandy_settings::config_path(),
     };
     Some(Own { adapter, path })
 }
@@ -73,6 +80,7 @@ impl Own {
             Adapter::Whiskey { .. } => crate::whiskey::LAUNCHER_NAME,
             Adapter::Vodka { tequila: false, .. } => "Vodka",
             Adapter::Vodka { tequila: true, .. } => "Tequila",
+            Adapter::Mandy { .. } => "Mandy",
         }
     }
 
@@ -86,6 +94,7 @@ impl Own {
                     *tequila,
                     crate::vodka_settings::rain_fix_by_default(app),
                 ),
+                Adapter::Mandy { .. } => crate::mandy_settings::view(&self.path),
             },
         }
     }
@@ -96,6 +105,7 @@ impl Own {
             Adapter::Vodka { tequila, .. } => {
                 crate::vodka_settings::save(&self.path, *tequila, key, value)
             }
+            Adapter::Mandy { .. } => crate::mandy_settings::save(&self.path, key, value),
         }
     }
 
@@ -108,6 +118,7 @@ impl Own {
                 .save("console", if series_s { "series-s" } else { "series-x" })
                 .and_then(|()| self.save("skip_intro", if skip_intro { "on" } else { "off" })),
             Adapter::Vodka { .. } => crate::vodka_settings::seed(&self.path, series_s, skip_intro),
+            Adapter::Mandy { .. } => crate::mandy_settings::seed(&self.path, series_s, skip_intro),
         };
     }
 
@@ -118,6 +129,9 @@ impl Own {
             }
             Adapter::Vodka { app, tequila } => {
                 crate::vodka_settings::launch(&self.path, *tequila, app, game_dir)
+            }
+            Adapter::Mandy { app } => {
+                crate::mandy_settings::launch(&self.path, app, &crate::dvr_kits::root())
             }
         }
     }
@@ -132,7 +146,7 @@ impl Own {
     ) -> Vec<(&'static str, String, String)> {
         match &self.adapter {
             Adapter::Whiskey { .. } => crate::whiskey::recommended_changes(&self.path, m),
-            Adapter::Vodka { .. } => Vec::new(),
+            Adapter::Vodka { .. } | Adapter::Mandy { .. } => Vec::new(),
         }
     }
 
@@ -142,7 +156,7 @@ impl Own {
     ) -> Vec<(&'static str, String, String)> {
         match &self.adapter {
             Adapter::Whiskey { .. } => crate::whiskey::tuning_changes(&self.path, m),
-            Adapter::Vodka { .. } => Vec::new(),
+            Adapter::Vodka { .. } | Adapter::Mandy { .. } => Vec::new(),
         }
     }
 
@@ -154,6 +168,7 @@ impl Own {
             Adapter::Vodka { tequila, .. } => {
                 crate::vodka_settings::tune_value(&self.path, *tequila, key)
             }
+            Adapter::Mandy { .. } => None,
         }
     }
 
@@ -161,6 +176,7 @@ impl Own {
         match self.adapter {
             Adapter::Whiskey { .. } => crate::whiskey::tune_field(key).is_some(),
             Adapter::Vodka { .. } => key == "resolution",
+            Adapter::Mandy { .. } => false,
         }
     }
 
@@ -179,6 +195,10 @@ impl Own {
                     | crate::vodka_settings::Kind::Number(c)
                     | crate::vodka_settings::Kind::Maybe(c) => c,
                 }),
+            Adapter::Mandy { .. } => crate::mandy_settings::FIELDS
+                .iter()
+                .find(|f| f.key == key)
+                .map(|f| f.choices),
         }
     }
 
@@ -186,6 +206,7 @@ impl Own {
         match self.adapter {
             Adapter::Whiskey { .. } => crate::whiskey::tuned_to(key, value),
             Adapter::Vodka { .. } => crate::vodka_settings::tuned_to(key, value),
+            Adapter::Mandy { .. } => None,
         }
     }
 
@@ -210,6 +231,7 @@ impl Own {
         match self.adapter {
             Adapter::Whiskey { .. } => crate::whiskey::backup_path(&self.path),
             Adapter::Vodka { .. } => crate::vodka_settings::backup_path(&self.path),
+            Adapter::Mandy { .. } => crate::mandy_settings::backup_path(&self.path),
         }
     }
 
@@ -255,6 +277,10 @@ fn a_port_with_its_own_launcher_gets_its_adapter() {
         })
     );
     assert_eq!(adapter_for(&root.join("victory.exe")), None);
+    assert_eq!(
+        adapter_for(&root.join("leonida.exe")),
+        Some(Adapter::Mandy { app: root.clone() })
+    );
     let whiskey = Own {
         adapter: Adapter::Whiskey { root: root.clone() },
         path: root.join("whiskey-config.json"),

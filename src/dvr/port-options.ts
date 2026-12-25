@@ -15,8 +15,11 @@ export const PORT_SWITCHES: PortSwitch[] = [
   { id: "tearing", key: "LARP_NO_TEARING", on: "", off: "1", fallback: true },
   { id: "async", key: "LARP_ASYNC_COMPUTE", on: "", off: "0", fallback: true },
   { id: "roads", key: "LARP_DSTORAGE_WORKERS", on: "6", off: "", fallback: false, beside: true },
+  { id: "roads", key: "LEONIDA_DSTORAGE_WORKERS", on: "6", off: "", fallback: false, beside: true },
   { id: "fastStart", key: "LARP_LAZY_PIPELINES", on: "1", off: "0", fallback: false, beside: true },
 ]
+
+export const switchesOf = (profile: string | null) => PORT_SWITCHES.filter((s) => s.key.startsWith(profile === "mandy" ? "LEONIDA_" : "LARP_"))
 
 function lines(text: string | null) {
   return (text ?? "").split(/\r?\n/).filter((line) => line.trim() !== "")

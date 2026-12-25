@@ -552,5 +552,19 @@
   "Files of this port are missing: {shown}. An antivirus often removes them after the install: look in Windows Security, Protection history. Then install the port again.": "ملفات من هالبورت ناقصة: {shown}. مضاد الفيروسات كثير يحذفها بعد التثبيت: شيك سجل الحماية في أمان الويندوز، وبعدها ثبّت البورت من جديد.",
   "The mods could not be turned off for this session, so the game was not started: {error}": "ما قدرنا نوقف المودات لهالجلسة، فما شغّلنا اللعبة: {error}",
   "{key} does not take that value.": "{key} ما يقبل هالقيمة.",
-  "The mod changed this file in the meantime. Open its settings again.": "المود غيّر ملفه وأنت تعدّل. افتح إعداداته من جديد."
+  "The mod changed this file in the meantime. Open its settings again.": "المود غيّر ملفه وأنت تعدّل. افتح إعداداته من جديد.",
+  "Checking that this build's shaders are made": "نتأكد إن شيدرات هالنسخة جاهزة",
+  "This graphics card or its driver cannot run the game.": "كرت الشاشة هذا أو تعريفه ما يقدر يشغل اللعبة.",
+  "The port looked at the card and stopped before the game opened: it needs DirectX 12 with ray tracing (GeForce RTX 20 series, Radeon RX 6000 series, Intel Arc, or newer) and a driver that is not too old. If your card is one of these, install its newest driver, set the port's program to High performance in Windows Settings, System, Display, Graphics, then Play again. The log names the card it found and what it lacks.": "البورت فحص الكرت ووقف قبل ما تفتح اللعبة: يحتاج DirectX 12 مع تتبع الأشعة (GeForce RTX 20 أو Radeon RX 6000 أو Intel Arc أو أحدث) وتعريف مو قديم. إذا كرتك واحد من هذي، ركّب أحدث تعريف له، وخل برنامج البورت على الأداء العالي من إعدادات الويندوز، النظام، الشاشة، الرسومات، وبعدها اضغط تشغيل. السجل مكتوب فيه اسم الكرت اللي لقاه والشي الناقص.",
+  "This benchmark cannot be run: one of its choices is not offered by this port.": "ما ينفع نشغّل هالاختبار: واحد من خياراته ما يدعمه هالبورت.",
+  "That benchmark result is not on this PC any more.": "هالنتيجة ما عادت موجودة على الجهاز.",
+  "Could not delete the benchmark result: {e}": "ما قدرنا نحذف نتيجة الاختبار: {e}",
+  "The benchmark runs on Windows, on an installed port of the LARP family.": "اختبار الأداء يشتغل على ويندوز، ومع بورت مثبّت من عائلة LARP.",
+  "Benchmark finished": "خلص اختبار الأداء",
+  "The benchmark did not finish (see its result)": "اختبار الأداء ما كمّل (شوف نتيجته)",
+  "Getting the benchmark tool": "ننزّل أداة القياس",
+  "Benchmark: run {at} of {of}": "اختبار الأداء: جولة {at} من {of}",
+  "Benchmark: run {at} of {of} (warm-up)": "اختبار الأداء: جولة {at} من {of} (تسخين)",
+  "Only a PNG picture can be saved here.": "هنا تنحفظ صور PNG فقط.",
+  "Could not save the picture: {e}": "ما قدرنا نحفظ الصورة: {e}"
 }

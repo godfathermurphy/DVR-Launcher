@@ -178,7 +178,7 @@ function Port() {
               <motion.button key={p.repo} type="button" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.08 * i }} onClick={() => void run({ type: "select", repo: p.repo })} className={cn("group overflow-hidden rounded-2xl border text-start transition", on ? "border-[var(--dvr-accent)] shadow-[0_0_0_3px_rgb(var(--dvr-accent-rgb)/0.25)]" : "border-white/10 hover:border-[rgb(var(--dvr-accent-rgb)/0.50)]")}>
                 <div className="relative h-[120px]">
                   <PortArt p={p} className="absolute inset-0 transition duration-500 group-hover:scale-[1.04]" />
-                  {on && <span className="absolute start-2.5 top-2.5 inline-flex items-center gap-1 rounded-md bg-[var(--dvr-accent)] px-2 py-0.5 text-[11px] font-semibold text-white"><Check className="size-3" />{t("dvr.welcome.port.picked")}</span>}
+                  {on && <span className="absolute start-2.5 top-2.5 inline-flex items-center gap-1 rounded-md bg-[var(--dvr-accent)] px-2 py-0.5 text-[11px] font-semibold text-[var(--dvr-on-accent)]"><Check className="size-3" />{t("dvr.welcome.port.picked")}</span>}
                   {i === 0 && rank !== null && <span className="absolute end-2.5 top-2.5 inline-flex items-center gap-1 rounded-md bg-black/60 px-2 py-0.5 text-[11px] font-semibold text-[#ffd479] backdrop-blur"><Trophy className="size-3" />{t("dvr.welcome.port.best")}</span>}
                 </div>
                 <div className="p-3">
@@ -257,7 +257,7 @@ export function Welcome() {
                   <Back className="size-4" />{t("dvr.welcome.back")}
                 </button>
               )}
-              <button type="button" onClick={() => (last ? finish() : go(1))} className="flex h-11 min-w-[150px] items-center justify-center gap-2 rounded-xl dvr-primary px-5 text-[14.5px] font-bold text-white hover:brightness-110">
+              <button type="button" onClick={() => (last ? finish() : go(1))} className="flex h-11 min-w-[150px] items-center justify-center gap-2 rounded-xl dvr-primary px-5 text-[14.5px] font-bold text-[var(--dvr-on-accent)] hover:brightness-110">
                 {last ? t("dvr.welcome.finish") : t("dvr.welcome.next")}
                 {!last && <Next className="size-4" />}
               </button>

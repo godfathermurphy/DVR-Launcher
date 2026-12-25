@@ -1,11 +1,13 @@
 import { motion } from "motion/react"
 import { useEffect, useRef } from "react"
+import { platformName } from "@/lib/api"
 import { create } from "zustand"
 import { type Key, useT } from "@/i18n"
 import { useStore, type ProjectTab } from "@/lib/store"
 import type { Project } from "@/lib/types"
 import { cn } from "@/lib/utils"
 import { ActivityTab } from "./activity-tab"
+import { BenchmarkTab } from "./benchmark-tab"
 import { GraphicsTab } from "./graphics-tab"
 import { ChangesTab } from "./changes-tab"
 import { ControlsTab } from "./controls-tab"
@@ -18,6 +20,7 @@ const TABS = [
   { id: "graphics", labelKey: "library.tabs.graphics" },
   { id: "controls", labelKey: "library.tabs.controls" },
   { id: "launch", labelKey: "library.tabs.launch" },
+  { id: "benchmark", labelKey: "dvr.benchmark.tab" },
   { id: "changes", labelKey: "library.tabs.changes" },
   { id: "notes", labelKey: "library.tabs.notes" },
   { id: "activity", labelKey: "library.tabs.activity" },
@@ -44,10 +47,13 @@ export function jumpToTab(tab: ProjectTab) {
 
 export function ProjectTabs({ project }: { project: Project }) {
   const t = useT()
-  const tab = useStore((s) => s.tab)
+  const chosen = useStore((s) => s.tab)
   const setTab = useStore((s) => s.setTab)
   const running = useStore((s) => s.snap?.job.running || (s.snap?.active_builds ?? 0) > 0)
   const screenshot = useStore((s) => s.screenshot)
+  const measures = platformName() !== "macos" && project.installed && !!project.launch_profile
+  const tabs = TABS.filter((x) => x.id !== "benchmark" || measures)
+  const tab = chosen === "benchmark" && !measures ? "overview" : chosen
   const listRef = useRef<HTMLDivElement>(null)
   const jump = useJump((s) => s.n)
   useEffect(() => {
@@ -59,19 +65,19 @@ export function ProjectTabs({ project }: { project: Project }) {
   const hidden = screenshot && (tab === "launch" || tab === "notes" || tab === "activity" || tab === "changes")
 
   const onKey = (e: React.KeyboardEvent) => {
-    const i = TABS.findIndex((x) => x.id === tab)
+    const i = tabs.findIndex((x) => x.id === tab)
     const rtl = document.documentElement.dir === "rtl"
     const next =
-      e.key === (rtl ? "ArrowLeft" : "ArrowRight") ? (i + 1) % TABS.length : e.key === (rtl ? "ArrowRight" : "ArrowLeft") ? (i - 1 + TABS.length) % TABS.length : e.key === "Home" ? 0 : e.key === "End" ? TABS.length - 1 : -1
+      e.key === (rtl ? "ArrowLeft" : "ArrowRight") ? (i + 1) % tabs.length : e.key === (rtl ? "ArrowRight" : "ArrowLeft") ? (i - 1 + tabs.length) % tabs.length : e.key === "Home" ? 0 : e.key === "End" ? tabs.length - 1 : -1
     if (next < 0) return
     e.preventDefault()
-    setTab(TABS[next].id)
-    listRef.current?.querySelector<HTMLElement>(`#${tabId(TABS[next].id)}`)?.focus()
+    setTab(tabs[next].id)
+    listRef.current?.querySelector<HTMLElement>(`#${tabId(tabs[next].id)}`)?.focus()
   }
   return (
     <div id={ROOT} className="w-full scroll-mt-14 px-10 pb-16">
       <div ref={listRef} role="tablist" aria-label={t("library.tabs.label")} onKeyDown={onKey} className="flex flex-wrap gap-x-8 border-b border-line">
-        {TABS.map((x) => (
+        {tabs.map((x) => (
           <button
             key={x.id}
             id={tabId(x.id)}
@@ -112,6 +118,8 @@ export function ProjectTabs({ project }: { project: Project }) {
           <ControlsTab project={project} />
         ) : tab === "launch" ? (
           <LaunchTab project={project} />
+        ) : tab === "benchmark" ? (
+          <BenchmarkTab key={project.repo} project={project} />
         ) : tab === "changes" ? (
           <ChangesTab project={project} />
         ) : tab === "notes" ? (

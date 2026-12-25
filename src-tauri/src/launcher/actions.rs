@@ -312,6 +312,9 @@ pub(crate) enum Action {
     PortSettings {
         repo: String,
     },
+    FrameTools {
+        repo: String,
+    },
     SetPortSetting {
         repo: String,
         key: String,
@@ -660,6 +663,9 @@ pub(crate) enum Action {
     },
     OnlineDismiss,
     PcChecks,
+    PcFix {
+        id: String,
+    },
     SetAutoTune {
         on: bool,
     },
@@ -668,12 +674,30 @@ pub(crate) enum Action {
         key: String,
         value: String,
     },
+    SetLarpSettings {
+        repo: String,
+        values: Vec<(String, String)>,
+    },
     ConsolePro {
         repo: String,
     },
     SetConsolePro {
         repo: String,
         on: bool,
+    },
+    BenchmarkView {
+        repo: String,
+    },
+    BenchmarkStart {
+        repo: String,
+        request: crate::virage::Request,
+    },
+    BenchmarkRemove {
+        id: String,
+    },
+    BenchmarkPicture {
+        path: PathBuf,
+        bytes: Vec<u8>,
     },
     Addons {
         repo: String,
@@ -2124,9 +2148,17 @@ impl App {
                 let parsed = parse_git_link(&link).ok_or(msg_str!(
                     "Enter an HTTPS or SSH clone link without a password in it."
                 ))?;
-                let repo = parsed.repo.clone();
-                self.add_custom(repo.clone(), parsed.branch);
-                json!(repo)
+                let known = crate::homes::first_name(&parsed.repo)
+                    .filter(|_| parsed.branch.is_none() && !project_installed(&parsed.repo))
+                    .filter(|first| self.project(first).is_ok());
+                match known {
+                    Some(first) => json!(first),
+                    None => {
+                        let repo = parsed.repo.clone();
+                        self.add_custom(repo.clone(), parsed.branch);
+                        json!(repo)
+                    }
+                }
             }
             Action::AddDownload { link, file, name } => {
                 let repo = crate::download::checked(&link)?.to_string();
@@ -2420,7 +2452,7 @@ impl App {
                 self.undo_settings(&repo)?;
                 Value::Null
             }
-            Action::PcChecks => Value::Null,
+            Action::PcChecks | Action::PcFix { .. } | Action::FrameTools { .. } => Value::Null,
             Action::SetAutoTune { on } => {
                 self.saved.auto_tune_off = !on;
                 Value::Null
@@ -2450,10 +2482,32 @@ impl App {
                         self.tidy_launch(&repo);
                         json!(self.larp_settings(&repo)?)
                     }
-                    None => json!(self.set_larp_setting(&repo, &key, &value)?),
+                    None => json!(self.set_larp_settings(&repo, &[(key, value)])?),
                 }
             }
+            Action::SetLarpSettings { repo, values } => {
+                json!(self.set_larp_settings(&repo, &values)?)
+            }
             Action::ConsolePro { repo } => json!(self.console_pro(&repo)),
+            Action::BenchmarkView { .. } => Value::Null,
+            Action::BenchmarkStart { repo, request } => {
+                let p = self.project(&repo)?;
+                if self.job_running().0 || self.larp_game_running(&repo) {
+                    return Err(msg_str!("Wait for the current job to finish.").into());
+                }
+                let ask = self.benchmark_ask(&repo)?;
+                crate::virage::check(&request, &ask.choices)?;
+                self.start(&ctx, p, Kind::Benchmark(Box::new(request)));
+                Value::Null
+            }
+            Action::BenchmarkPicture { path, bytes } => {
+                crate::virage::save_picture(&path, &bytes)?;
+                Value::Null
+            }
+            Action::BenchmarkRemove { id } => {
+                crate::virage::remove(&crate::virage::root(), &id)?;
+                Value::Null
+            }
             Action::SetConsolePro { repo, on } => {
                 self.set_console_pro(&repo, on)?;
                 json!(self.console_pro(&repo))
@@ -3231,13 +3285,19 @@ impl App {
     }
 
     fn larp_schema(&self, repo: &str) -> Option<Vec<crate::larp_schema::Def>> {
-        let defs = crate::larp_schema::for_repo(&repo_dir(repo))?;
-        Some(
-            match self.project(repo).ok().as_ref().and_then(dev_program) {
-                Some(exe) => crate::larp_settings::with_read_by(&exe, defs),
-                None => defs,
-            },
-        )
+        let exe = self.project(repo).ok().as_ref().and_then(dev_program);
+        let source = crate::larp_schema::for_repo(&repo_dir(repo));
+        if let Some(exe) = exe.as_deref().filter(|exe| {
+            crate::launch_profile::for_program(exe).is_some_and(|profile| profile.id == "mandy")
+        }) {
+            let defs = source.unwrap_or_else(|| crate::larp_schema::mandy().to_vec());
+            return Some(crate::larp_settings::read_by(exe, defs));
+        }
+        let defs = source?;
+        Some(match exe {
+            Some(exe) => crate::larp_settings::with_read_by(&exe, defs),
+            None => defs,
+        })
     }
 
     fn larp_settings(&self, repo: &str) -> Result<crate::larp_settings::View, String> {
@@ -3330,11 +3390,10 @@ impl App {
         marked(on)
     }
 
-    fn set_larp_setting(
+    fn set_larp_settings(
         &self,
         repo: &str,
-        key: &str,
-        value: &str,
+        values: &[(String, String)],
     ) -> Result<crate::larp_settings::View, String> {
         if self.larp_game_running(repo) {
             return Err(msg_str!(
@@ -3354,11 +3413,15 @@ impl App {
             Err(error) => return Err(msg!("Could not read the game's settings: {error}")),
         };
         let defs = self.larp_schema(repo);
-        let changed = match &defs {
-            Some(defs) => crate::larp_settings::change_from(&text, key, value, defs),
-            None => crate::larp_settings::change(&text, key, value),
-        }
-        .map_err(|_| msg_str!("That is not a value larp offers for this setting.").to_owned())?;
+        let changed = values
+            .iter()
+            .try_fold(text, |text, (key, value)| match &defs {
+                Some(defs) => crate::larp_settings::change_from(&text, key, value, defs),
+                None => crate::larp_settings::change(&text, key, value),
+            })
+            .map_err(|_| {
+                msg_str!("That is not a value larp offers for this setting.").to_owned()
+            })?;
         let changed = match self.project(repo).ok().and_then(|p| project_exe(&p).ok()) {
             Some(exe) if crate::larp_settings::reads_old_names(&exe) => {
                 crate::larp_settings::old_spelling(&changed)
@@ -3367,7 +3430,9 @@ impl App {
         };
         crate::larp_settings::write(&path, &changed)
             .map_err(|error| msg!("Could not save the game's settings: {error}"))?;
-        crate::auto_tune::mark_mine(&path, key);
+        for (key, _) in values {
+            crate::auto_tune::mark_mine(&path, key);
+        }
         Ok(match &defs {
             Some(defs) => crate::larp_settings::view_from(
                 Some(&changed),
@@ -3488,6 +3553,19 @@ impl App {
         Ok(())
     }
 
+    pub(crate) fn nvidia_compiler_runs_out(&self) -> bool {
+        let system = self.system.lock().unwrap();
+        system.as_ref().is_some_and(|system| {
+            crate::system::main_gpu(&system.gpus).is_some_and(|gpu| {
+                let driver = system
+                    .driver_of(&gpu.name)
+                    .and_then(|version| crate::pc_checks::nvidia_version(&version));
+                gpu.vendor == crate::system::Vendor::Nvidia
+                    && crate::shadow_files::compiler_runs_out(&gpu.name, driver)
+            })
+        })
+    }
+
     pub(crate) fn nvidia_driver(&self) -> Option<String> {
         let system = self.system.lock().unwrap();
         let system = system.as_ref()?;
@@ -3496,6 +3574,10 @@ impl App {
             .iter()
             .find(|g| g.vendor == crate::system::Vendor::Nvidia)?;
         system.driver_of(&gpu.name).filter(|v| !v.is_empty())
+    }
+
+    pub(crate) fn ram_gb(&self) -> Option<f64> {
+        self.system.lock().unwrap().as_ref()?.ram_gb
     }
 
     pub(crate) fn main_card_driver(&self) -> Option<(crate::system::Vendor, String)> {
@@ -3620,6 +3702,56 @@ impl App {
         }
     }
 
+    pub(crate) fn frame_tools_ask(
+        &self,
+        repo: &str,
+    ) -> Option<(std::path::PathBuf, Vec<(String, String)>)> {
+        let exe = dev_program(&self.project(repo).ok()?)?;
+        let profile = crate::launch_profile::for_program(&exe)?;
+        if profile.id != "mandy" || !cfg!(windows) {
+            return None;
+        }
+        let own = crate::port_settings::own(&exe)?;
+        let game = PathBuf::from(self.saved.game_dir.trim());
+        Some((exe, own.launch(&game).env))
+    }
+
+    pub(crate) fn benchmark_ask(&self, repo: &str) -> Result<BenchmarkAsk, String> {
+        let p = self.project(repo)?;
+        let exe = dev_program(&p);
+        let profile = exe.as_deref().and_then(crate::launch_profile::for_program);
+        let (Some(exe), Some(profile), true) = (exe, profile, cfg!(windows)) else {
+            return Err(msg_str!(
+                "The benchmark runs on Windows, on an installed port of the LARP family."
+            )
+            .into());
+        };
+        let defs = self
+            .larp_schema(repo)
+            .unwrap_or_else(crate::larp_settings::static_defs);
+        let ini = self
+            .larp_settings_file(repo)
+            .ok()
+            .and_then(|path| std::fs::read_to_string(path).ok())
+            .unwrap_or_default();
+        let game = PathBuf::from(self.saved.game_dir.trim());
+        let own = crate::port_settings::own(&exe).map(|own| own.launch(&game));
+        let series_s = own.as_ref().map_or_else(
+            || self.saved.graphics_for(&p.repo).series_s,
+            |own| own.series_s,
+        );
+        let env = own.map(|own| own.env).unwrap_or_default();
+        Ok(BenchmarkAsk {
+            repo: p.repo.clone(),
+            active: self.project_job(&p.repo).is_some_and(|job| {
+                let job = job.lock().unwrap();
+                job.running && job.benchmark
+            }),
+            choices: crate::virage::choices(&defs),
+            now: crate::virage::now_values(profile.prefix, &env, series_s, &ini),
+        })
+    }
+
     fn port_own(&self, repo: &str) -> Result<Option<crate::port_settings::Own>, String> {
         let p = self.project(repo)?;
         Ok(dev_program(&p)
@@ -3643,13 +3775,11 @@ impl App {
         facts.driver_bug_seen =
             std::fs::read_to_string(super::project_state(&p.repo).join("last-run.txt"))
                 .is_ok_and(|log| crate::auto_tune::shows_driver_bug(&log));
-        let larp = exe
-            .as_deref()
-            .and_then(crate::launch_profile::for_program)
-            .is_some_and(|profile| profile.id == "larp");
+        let profile = exe.as_deref().and_then(crate::launch_profile::for_program);
+        let larp = profile.is_some();
         facts.collapse_fix = exe
             .as_deref()
-            .filter(|_| larp)
+            .filter(|_| profile.is_some_and(|profile| profile.collapse_fix.is_some()))
             .map(crate::launch_profile::knows_collapse_fix);
         let version = exe
             .as_deref()
@@ -4175,6 +4305,7 @@ impl App {
             .map_or("", |family| match family {
                 Family::Larp => "larp",
                 Family::Vodka => "vodka",
+                Family::Mandy => "mandy",
                 Family::Victory => "victory",
                 Family::Darner => "darner",
             });
@@ -4457,6 +4588,19 @@ struct AddonView {
     switches: Vec<String>,
     on: bool,
     fits: Option<bool>,
+}
+
+pub(crate) struct BenchmarkAsk {
+    repo: String,
+    active: bool,
+    pub(super) choices: crate::virage::Choices,
+    now: std::collections::BTreeMap<String, String>,
+}
+
+impl BenchmarkAsk {
+    pub(crate) fn view(self) -> crate::virage::Overview {
+        crate::virage::overview(&self.repo, self.active, self.choices, self.now)
+    }
 }
 
 pub(super) fn stop_play(job: &Arc<Mutex<Job>>) {

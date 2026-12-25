@@ -6,6 +6,8 @@ const p = (repo: string, name = repo.split("/")[1], summary = "") => ({ repo, na
 describe("familyOf", () => {
   it("puts LarpCity and the ports built on it together", () => {
     expect(familyOf(p("larpcity/larp"))).toBe("larp")
+    expect(familyOf(p("ProjectLeonida/mandy", "Mandy"))).toBe("mandy")
+    expect(familyOf(p("https://git.getmandy.ch/Mandy/Mandy"))).toBe("mandy")
     expect(familyOf(p("skuza-oss/vodka"))).toBe("larp")
     expect(familyOf(p("recompdev/tequila", "Tequila"))).toBe("larp")
     expect(familyOf(p("thelucyyferr/whiskey", "Whiskey"))).toBe("larp")

@@ -37,6 +37,7 @@ import { StoryGuard } from "./story"
 import { CacheOfferDialog } from "./cache-offer"
 import { PerfPlayDialog } from "./perf-check"
 import { BroughtOverNotice } from "./brought-over"
+import { PlayDock, useDocked } from "./play-dock"
 import { StoryBlockedDialog } from "./story-blocked"
 import { Welcome } from "./welcome"
 import { ViceCityNeon } from "@/components/fx/dvr-neon"
@@ -77,7 +78,7 @@ function Rail({ screen, onScreen }: { screen: DvrScreen; onScreen: (s: DvrScreen
     return null
   }
   return (
-    <nav aria-label={t("dvr.nav.label")} className={cn("relative z-40 flex shrink-0 flex-col gap-1 border-e border-white/[0.06] bg-black/30 py-3 backdrop-blur-xl transition-[width] duration-200 rtl:pt-12", small ? "w-[68px] items-center" : "w-[236px] px-3")}>
+    <nav aria-label={t("dvr.nav.label")} className={cn("relative z-40 flex shrink-0 flex-col gap-1 border-e border-[var(--dvr-hair)] bg-[var(--dvr-rail)] py-3 transition-[width] duration-200 rtl:pt-12", small ? "w-[68px] items-center" : "w-[236px] px-3")}>
       <div data-tauri-drag-region className="drag absolute inset-x-0 top-0 hidden h-11 rtl:block" />
       <div className={cn("mb-3 flex items-center", small ? "flex-col gap-2" : "gap-2.5 px-1")}>
         <button type="button" onClick={() => onScreen("home")} aria-label={t("dvr.nav.home")} className="shrink-0">
@@ -103,14 +104,14 @@ function Rail({ screen, onScreen }: { screen: DvrScreen; onScreen: (s: DvrScreen
               <button type="button" onClick={() => onScreen(id)} aria-label={text} aria-current={on ? "page" : undefined} className={cn("relative flex items-center rounded-xl transition-colors", small ? "size-11 justify-center" : "h-10 w-full gap-3 px-3", on ? "text-fg" : "text-fg-3 hover:bg-white/[0.05] hover:text-fg")}>
                 {on && <motion.span layoutId="dvr-rail-on" transition={{ type: "spring", stiffness: 460, damping: 36 }} className="absolute inset-0 rounded-xl bg-white/[0.08]" />}
                 {on && <motion.span layoutId="dvr-rail-bar" transition={{ type: "spring", stiffness: 460, damping: 36 }} className={cn("absolute top-2.5 h-5 w-[3px] rounded-full bg-[var(--dvr-accent)]", small ? "-start-3" : "-start-3")} />}
-                <Icon className="relative size-[19px] shrink-0" strokeWidth={1.8} aria-hidden />
+                <Icon className={cn("relative size-[19px] shrink-0", on && "text-[var(--dvr-accent-text)]")} strokeWidth={1.8} aria-hidden />
                 {!small && <span className="relative truncate text-[14px] font-medium">{text}</span>}
               </button>,
             )}
           </div>
         )
       })}
-      {ports.length > 0 && (small ? <span className="my-2 h-px w-7 bg-white/10" /> : <div className="mt-4 mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-[0.12em] text-fg-4">{t("dvr.nav.myPorts")}</div>)}
+      {ports.length > 0 && (small ? <span className="my-2 h-px w-7 bg-white/10" /> : <div className="mt-4 mb-1.5 px-3 text-[12.5px] font-semibold text-fg-3">{t("dvr.nav.myPorts")}</div>)}
       <div className={cn("flex min-h-0 flex-col overflow-y-auto [scrollbar-width:none]", small ? "items-center gap-2" : "gap-1")}>
         {ports.map((p) => {
           const on = p.repo === selected
@@ -200,6 +201,7 @@ export function DvrApp() {
     }
     goTo("ports")
   }
+  const docked = useDocked()
   const setAside = useStore((s) => s.snap?.settings_set_aside ?? null)
   const played = usePlayed()
   const playedRef = useRef(played)
@@ -329,9 +331,10 @@ export function DvrApp() {
               <DvrSettings key={visit} onScreen={setScreen} />
             )}
           </div>
-          <div className="pointer-events-none absolute bottom-4 end-4 z-30 flex w-[300px] flex-col gap-2 [&>*]:pointer-events-auto">
+          <PlayDock p={ready ? docked : null} onOpen={() => { setScreen("home"); document.querySelector("[data-dvr-scroll]")?.scrollTo({ top: 0 }) }} onLog={openLog} />
+          <div className={cn("pointer-events-none absolute end-4 z-30 flex w-[300px] flex-col gap-2 [&>*]:pointer-events-auto", ready && docked ? "bottom-[96px]" : "bottom-4")}>
             {ready && <LauncherUpdate />}
-            {ready && <JobCard onLog={openLog} />}
+            {ready && <JobCard onLog={openLog} docked={docked?.repo} />}
           </div>
           {ready && <OfflineStrip onOpen={openFolders} />}
           </div>

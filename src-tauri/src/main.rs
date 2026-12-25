@@ -63,6 +63,7 @@ mod launcher;
 mod leaderboard;
 mod live_stats;
 mod log_keep;
+mod mandy_settings;
 mod menu_keys;
 mod mod_config;
 mod mod_details;
@@ -105,6 +106,7 @@ mod script_preset;
 mod session_record;
 mod settings_store;
 mod shader_cache;
+mod shadow_files;
 mod share_settings;
 mod splash;
 mod start_hold;
@@ -126,6 +128,7 @@ mod vice_mods;
 mod vicemods_bridge;
 mod vicemods_feed;
 mod vicemods_status;
+mod virage;
 mod vodka_settings;
 mod webview_guard;
 mod whiskey;
@@ -216,7 +219,37 @@ async fn act(action: Action, handle: tauri::AppHandle) -> Result<serde_json::Val
                 dvr_runtimes::hags_on(),
                 &pc_checks::processes(),
             );
+            let mut checks = checks;
+            let ram = state.app().ram_gb();
+            let room = pc_checks::Room::here(ram, &launcher::workspace());
+            checks.extend(pc_checks::room(&room));
             serde_json::to_value(checks).map_err(|e| e.to_string())
+        })
+        .await;
+    }
+    if let Action::FrameTools { repo } = &action {
+        let repo = repo.clone();
+        return off_window(handle, move |state, _| {
+            let ask = state.app().frame_tools_ask(&repo);
+            let tools = ask.and_then(|(exe, env)| mandy_settings::frame_tools(&exe, &env));
+            serde_json::to_value(tools).map_err(|error| error.to_string())
+        })
+        .await;
+    }
+    if let Action::BenchmarkView { repo } = &action {
+        let repo = repo.clone();
+        return off_window(handle, move |state, _| {
+            let ask = state.app().benchmark_ask(&repo)?;
+            serde_json::to_value(ask.view()).map_err(|error| error.to_string())
+        })
+        .await;
+    }
+    if let Action::PcFix { id } = &action {
+        let id = id.clone();
+        return off_window(handle, move |_, _| {
+            pc_checks::fix(&id)
+                .map(|()| serde_json::Value::Bool(true))
+                .map_err(|error| i18n::localize(&error))
         })
         .await;
     }

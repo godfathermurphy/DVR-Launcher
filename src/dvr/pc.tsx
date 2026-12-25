@@ -7,7 +7,7 @@ import { useT } from "@/i18n"
 import { assess, type Level } from "@/lib/compat"
 import { UPLOAD_HEAPS_BUILD } from "@/lib/hardware"
 import { act } from "@/lib/api"
-import { allProjects, useStore } from "@/lib/store"
+import { allProjects, run, useStore } from "@/lib/store"
 import type { FoundSpot, Hardware, ImportedSettings, PcCheck, SystemInfo } from "@/lib/types"
 import { BrandMark, brandOf, shortChip, type Brand } from "./brands"
 import { cn } from "@/lib/utils"
@@ -30,7 +30,7 @@ function LevelIcon({ level }: { level: Level }) {
 
 function Spec({ icon: Icon, label, value, sub, maker }: { icon: typeof Cpu; label: string; value: ReactNode; sub?: ReactNode; maker?: Brand | null }) {
   return (
-    <div className="rounded-[18px] border border-white/[0.08] bg-white/[0.025] p-4">
+    <div className="dvr-card p-5">
       <div className="flex items-center gap-2 text-[12px] text-fg-3"><Icon className="size-4 text-[var(--dvr-accent-text)]" />{label}{maker && <BrandMark brand={maker} className="ms-auto text-[15px]" />}</div>
       <div className="mt-2 truncate text-[15px] font-semibold">{value}</div>
       {sub && <div className="mt-1 text-[12px] text-fg-3">{sub}</div>}
@@ -53,6 +53,12 @@ function Feature({ ok, label }: { ok: boolean | null; label: string }) {
 function SetupChecks() {
   const t = useT()
   const [checks, setChecks] = useState<PcCheck[] | null>(null)
+  const [fixes, setFixes] = useState<Partial<Record<PcCheck["id"], "busy" | "done">>>({})
+  const fix = async (id: PcCheck["id"], what: NonNullable<PcCheck["fix"]>) => {
+    setFixes((s) => ({ ...s, [id]: "busy" }))
+    const done = await run<boolean>({ type: "pc_fix", id: what })
+    setFixes((s) => ({ ...s, [id]: done ? "done" : undefined }))
+  }
   useEffect(() => {
     void act<PcCheck[]>({ type: "pc_checks" }).then(setChecks).catch(() => setChecks([]))
   }, [])
@@ -63,10 +69,15 @@ function SetupChecks() {
         {checks.map((c) => (
           <div key={c.id} className="flex items-start gap-2.5 text-[13px]">
             {c.status === "ok" ? <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-[#7ee6bf]" /> : c.status === "warn" ? <TriangleAlert className="mt-0.5 size-4 shrink-0 text-[#f6cf7f]" /> : <CircleHelp className="mt-0.5 size-4 shrink-0 text-fg-3" />}
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <div className="text-fg-2">{t(`dvr.checks.${c.id}.title`)}</div>
-              <div className="text-[12px] text-fg-3">{t(`dvr.checks.${c.id}.${c.status}`, { value: c.value ?? "", port: c.port ?? "" })}</div>
+              <div className="text-[12px] text-fg-3">{fixes[c.id] === "done" ? t("dvr.checks.fixed") : t(`dvr.checks.${c.id}.${c.status}`, { value: c.value ?? "", port: c.port ?? "" })}</div>
             </div>
+            {c.fix && fixes[c.id] !== "done" && (
+              <button type="button" disabled={fixes[c.id] === "busy"} onClick={() => c.fix && void fix(c.id, c.fix)} className="h-8 shrink-0 rounded-lg bg-white/[0.08] px-3 text-[12px] font-semibold text-fg transition hover:bg-white/[0.14] disabled:opacity-60">
+                {fixes[c.id] === "busy" ? t("dvr.checks.fixing") : t("dvr.checks.fix")}
+              </button>
+            )}
           </div>
         ))}
       </div>
@@ -165,8 +176,8 @@ export function DvrPc() {
   const counts = judged.reduce<Record<Level, number>>((c, j) => ({ ...c, [j.a.level]: c[j.a.level] + 1 }), { good: 0, close: 0, concern: 0, unknown: 0 })
   return (
     <div className="space-y-5 p-8 pt-4">
-      <h1 className="font-display text-[34px] font-extrabold leading-none">{t("dvr.nav.pc")}</h1>
-      <div className="grid grid-cols-4 gap-3">
+      <h1 className="font-display text-[40px] tracking-[-0.02em] font-extrabold leading-none">{t("dvr.nav.pc")}</h1>
+      <div className="grid grid-cols-[repeat(4,minmax(0,1fr))] gap-3">
         <Spec icon={Cpu} label={t("dvr.pc.cpu")} value={<bdi dir="ltr" title={sys?.cpu ?? undefined}>{shortChip(sys?.cpu) ?? t("dvr.pc.unknown")}</bdi>} sub={hw?.cpu_physical && sys?.cpu_cores ? [t("dvr.myPc.coresThreads", { n: hw.cpu_physical, threads: sys.cpu_cores }), hw.cpu_mhz ? t("dvr.myPc.upTo", { n: (hw.cpu_mhz / 1000).toFixed(1) }) : null].filter(Boolean).join(" · ") : sys?.cpu_cores ? t("dvr.myPc.cores", { n: sys.cpu_cores }) : null} maker={brandOf(sys?.cpu, true)} />
         <Spec icon={Gpu} label={t("dvr.pc.gpu")} value={<bdi dir="ltr" title={gpu?.name ?? undefined}>{shortChip(gpu?.name) ?? t("dvr.pc.unknown")}</bdi>} sub={gpu?.vram_gb ? t("dvr.myPc.vram", { size: gb(gpu.vram_gb) }) : null} maker={brandOf(gpu?.name ?? gpu?.vendor)} />
         <Spec icon={MemoryStick} label={t("dvr.pc.ram")} value={<bdi dir="ltr">{[gb(sys?.ram_gb), mem?.kind, (mem?.configured_mhz ?? mem?.speed_mhz) ? `${mem?.configured_mhz ?? mem?.speed_mhz} MHz` : null].filter(Boolean).join(" · ")}</bdi>} sub={memoryLine(hw, t) ?? (sys?.commit_limit_gb ? t("dvr.myPc.commit", { size: gb(sys.commit_limit_gb) }) : null)} />
@@ -179,7 +190,7 @@ export function DvrPc() {
           <Spec icon={CircuitBoard} label={t("dvr.myPc.board")} value={<bdi dir="ltr" title={hw.board ?? undefined}>{hw.board ?? t("dvr.pc.unknown")}</bdi>} />
         </div>
       )}
-      <div className="grid grid-cols-[1fr_2fr] gap-4">
+      <div className="grid grid-cols-[minmax(0,5fr)_minmax(0,6fr)] gap-4">
         <div className="space-y-4">
           <Card title={t("dvr.myPc.features")} icon={Monitor}>
             <Feature ok={g?.mesh_shaders ?? null} label={t("dvr.myPc.mesh")} />

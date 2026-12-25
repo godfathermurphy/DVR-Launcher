@@ -552,5 +552,19 @@
   "Files of this port are missing: {shown}. An antivirus often removes them after the install: look in Windows Security, Protection history. Then install the port again.": "Bu portun dosyaları eksik: {shown}. Antivirüs bunları kurulumdan sonra sık sık siler: Windows Güvenliği'nde Koruma geçmişine bak. Sonra portu yeniden kur.",
   "The mods could not be turned off for this session, so the game was not started: {error}": "Modlar bu oturum için kapatılamadı, bu yüzden oyun başlatılmadı: {error}",
   "{key} does not take that value.": "{key} bu değeri kabul etmiyor.",
-  "The mod changed this file in the meantime. Open its settings again.": "Mod bu arada dosyayı değiştirdi. Ayarlarını yeniden aç."
+  "The mod changed this file in the meantime. Open its settings again.": "Mod bu arada dosyayı değiştirdi. Ayarlarını yeniden aç.",
+  "Checking that this build's shaders are made": "Bu sürümün gölgelendiricileri hazır mı kontrol ediliyor",
+  "This graphics card or its driver cannot run the game.": "Bu ekran kartı ya da sürücüsü oyunu çalıştıramıyor.",
+  "The port looked at the card and stopped before the game opened: it needs DirectX 12 with ray tracing (GeForce RTX 20 series, Radeon RX 6000 series, Intel Arc, or newer) and a driver that is not too old. If your card is one of these, install its newest driver, set the port's program to High performance in Windows Settings, System, Display, Graphics, then Play again. The log names the card it found and what it lacks.": "Port kartı inceledi ve oyun açılmadan durdu: ışın izlemeli DirectX 12 (GeForce RTX 20, Radeon RX 6000, Intel Arc ya da daha yenisi) ve çok eski olmayan bir sürücü gerekir. Kartınız bunlardan biriyse en yeni sürücüsünü kurun, Windows Ayarları, Sistem, Ekran, Grafik bölümünde portun programını Yüksek performans yapın, sonra yeniden oynayın. Günlükte bulduğu kart ve eksiği yazar.",
+  "This benchmark cannot be run: one of its choices is not offered by this port.": "Bu test çalıştırılamıyor: bu port seçeneklerden birini sunmuyor.",
+  "That benchmark result is not on this PC any more.": "Bu sonuç artık bu bilgisayarda değil.",
+  "Could not delete the benchmark result: {e}": "Test sonucu silinemedi: {e}",
+  "The benchmark runs on Windows, on an installed port of the LARP family.": "Test Windows'ta, LARP ailesinden kurulu bir portla çalışır.",
+  "Benchmark finished": "Test bitti",
+  "The benchmark did not finish (see its result)": "Test bitmedi (sonucuna bak)",
+  "Getting the benchmark tool": "Test aracı alınıyor",
+  "Benchmark: run {at} of {of}": "Test: tur {at} / {of}",
+  "Benchmark: run {at} of {of} (warm-up)": "Test: tur {at} / {of} (ısınma)",
+  "Only a PNG picture can be saved here.": "Buraya yalnızca PNG resmi kaydedilebilir.",
+  "Could not save the picture: {e}": "Resim kaydedilemedi: {e}"
 }

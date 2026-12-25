@@ -6,7 +6,7 @@ import { lastJob, repoOwner } from "./port-job"
 import { motion } from "motion/react"
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { flushSync } from "react-dom"
-import { Check, Flame, History, Layers, PanelRightOpen, Puzzle, RefreshCw, SlidersHorizontal, Sparkles, Star, TriangleAlert, Trophy, X } from "lucide-react"
+import { Check, Flame, History, Layers, Puzzle, RefreshCw, SlidersHorizontal, Sparkles, Star, TriangleAlert, Trophy, X } from "lucide-react"
 import { Drawer } from "@/components/ui/drawer"
 import { Dialog } from "@/components/ui/dialog"
 import { VersionsList, foundPort, hasVersions } from "@/features/library/versions-list"
@@ -21,6 +21,7 @@ import type { DvrScreen } from "./shell"
 import type { Project } from "@/lib/types"
 import { Dlss5Card } from "./dlss5-card"
 import { LivePanel, MainButton, usePlayed } from "./parts"
+import { usePlayRow } from "./play-dock"
 import { ShaderPrep } from "./prep"
 import { CacheCard } from "./cache-offer"
 import { PortArt } from "./art"
@@ -34,19 +35,19 @@ import { BestSettingsButton } from "./best-settings"
 import { PerfCard } from "./perf-check"
 import { QuickSets, ShareSettingsButton } from "./share-settings"
 import { PlayWithFriendsButton } from "./online"
-import { PORT_SWITCHES, offered, portSwitchesValue, switchOn as portSwitchOn } from "./port-options"
+import { offered, portSwitchesValue, switchOn as portSwitchOn, switchesOf } from "./port-options"
 import { Toggle } from "./settings"
 
 function Stat({ value, label }: { value: string; label: string }) {
   return (
-    <div className="min-w-[72px]">
-      <div className="font-display text-[26px] font-bold leading-none tabular-nums"><bdi>{value}</bdi></div>
-      <div className="mt-1.5 text-[11px] uppercase tracking-[0.14em] text-fg-3">{label}</div>
+    <div className="border-white/15 not-first:border-s not-first:ps-7">
+      <div className="font-display text-[30px] font-bold leading-none"><bdi>{value}</bdi></div>
+      <div className="mt-2 text-[12.5px] leading-none text-fg-2">{label}</div>
     </div>
   )
 }
 
-const iconBtn = "grid size-14 place-items-center rounded-[14px] bg-white/[0.08] text-fg backdrop-blur transition hover:bg-white/[0.14] disabled:opacity-40"
+const iconBtn = "disabled:opacity-40"
 
 function UpdateTools({ p }: { p: Project }) {
   const t = useT()
@@ -136,7 +137,7 @@ function Board({ cells }: { cells: BoardCell[] }) {
   }, [ids])
   const byId = new Map(cells.map((cell) => [cell.id, cell]))
   return (
-    <div className="mt-8">
+    <div>
       <div ref={probe} />
       <div ref={box} data-count={plan.count} style={plan.count > 1 ? { columnCount: plan.count, columnGap: 20 } : undefined} className={cn(plan.count === 1 && "max-w-[720px]")}>
         {plan.order.map((id) => {
@@ -159,9 +160,10 @@ export function Hero({ onScreen, port, top, onOpen }: { onScreen: (s: DvrScreen)
   const p = port ?? played
   const system = useStore((s) => s.snap?.system ?? null)
   const spot = useStore((s) => s.snap?.found_elsewhere?.find((f) => f.repo === p?.repo) ?? null)
+  const playRow = usePlayRow(p?.repo)
   const listing = useStore((s) => s.snap?.list.status === "loading")
   if (!p && listing) {
-    return <section aria-busy className="relative flex min-h-[560px] flex-1 items-end overflow-hidden bg-[radial-gradient(120%_80%_at_80%_0%,rgb(var(--dvr-accent-rgb)/0.10),transparent_60%)]" />
+    return <section aria-busy className="relative flex min-h-[560px] flex-1" />
   }
   if (!p) {
     return (
@@ -178,64 +180,77 @@ export function Hero({ onScreen, port, top, onOpen }: { onScreen: (s: DvrScreen)
   const fits = matchesCard(p, system)
   const version = p.release || p.kind === "local" ? p.built : shortCommit(p.built)
   return (
-    <section className="relative flex min-h-[580px] items-end overflow-hidden">
-      {top && <div className="absolute inset-x-0 top-0 z-20 flex items-center gap-2 px-8 pt-14">{top}</div>}
-      <div className="absolute inset-x-0 top-0 h-full max-h-[640px]">
-        <PortArt key={`art-${p.repo}`} p={p} big className="absolute inset-0" avatar={false} />
-        <div className="absolute inset-0 bg-[linear-gradient(90deg,rgb(var(--dvr-ground-rgb)/0.92)_0%,rgb(var(--dvr-ground-rgb)/0.55)_45%,transparent_75%)] rtl:bg-[linear-gradient(270deg,rgb(var(--dvr-ground-rgb)/0.92)_0%,rgb(var(--dvr-ground-rgb)/0.55)_45%,transparent_75%)]" />
-        <div className="absolute inset-0 bg-[linear-gradient(0deg,var(--dvr-ground)_0%,var(--dvr-ground)_16%,transparent_48%)]" />
-        <div className="absolute inset-y-0 left-0 hidden w-1/3 bg-[linear-gradient(90deg,rgb(var(--dvr-ground-rgb)/0.9)_0%,rgb(var(--dvr-ground-rgb)/0.45)_45%,transparent_100%)] rtl:block" />
+    <section className="relative overflow-hidden">
+      {top && <div className="absolute inset-x-0 top-0 z-20 flex items-center gap-2 px-12 pt-14">{top}</div>}
+      <div className="dvr-scene absolute inset-x-0 top-0 h-[min(92vh,820px)] overflow-hidden">
+        <motion.div key={`art-${p.repo}`} initial={{ opacity: 0, scale: 1.05 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 1.1, ease: [0.22, 1, 0.36, 1] }} className="absolute inset-0">
+          <PortArt p={p} big className="absolute inset-0" avatar={false} />
+        </motion.div>
+        <div className="absolute inset-0 bg-[linear-gradient(90deg,rgb(var(--dvr-ground-rgb)/0.86)_0%,rgb(var(--dvr-ground-rgb)/0.58)_34%,transparent_66%)] rtl:bg-[linear-gradient(270deg,rgb(var(--dvr-ground-rgb)/0.86)_0%,rgb(var(--dvr-ground-rgb)/0.58)_34%,transparent_66%)]" />
+        <div className="absolute inset-x-0 top-0 h-28 bg-[linear-gradient(180deg,rgb(var(--dvr-ground-rgb)/0.6),transparent)]" />
       </div>
-      <motion.div key={`text-${p.repo}`} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, ease: "easeOut" }} className={cn("relative w-full p-10 pb-12", top && "pt-28")}>
-        <div className="max-w-[680px]">
+      <motion.div key={`text-${p.repo}`} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }} className={cn("relative w-full px-12 pb-12", top ? "pt-28" : "pt-20")}>
+        <div className="flex min-h-[min(58vh,520px)] max-w-[760px] flex-col justify-end">
           <div className="flex flex-wrap items-center gap-2 text-[12px]">
-            {p.gpu.map((g) => <BrandChip key={g} text={g} className={cn("h-7 rounded-md px-2.5 text-[13px] font-semibold", fits === false ? "bg-[#f2b33d]/15 text-[#f6cf7f] ring-1 ring-[#f2b33d]/35" : "bg-white/10 text-fg")} />)}
-            {spot && foundPort(p) && <span className="inline-flex h-7 items-center rounded-md bg-white/10 px-2.5 text-[12.5px] font-semibold text-fg" dir="auto">{spot.launcher ? t("dvr.home.from", { launcher: spot.launcher }) : t("dvr.home.fromPc")}</span>}
+            <span className="relative size-11 shrink-0 overflow-hidden rounded-[13px] ring-1 ring-white/15">
+              <PortArt p={p} className="absolute inset-0" avatar={false} fill />
+            </span>
+            {p.gpu.map((g) => <BrandChip key={g} text={g} className={cn("h-8 rounded-[10px] px-3 text-[13px] font-semibold", fits === false ? "bg-[#f2b33d]/15 text-[#f6cf7f] ring-1 ring-[#f2b33d]/35" : "bg-black/35 text-fg ring-1 ring-white/10")} />)}
+            {spot && foundPort(p) && <span className="inline-flex h-8 items-center rounded-[10px] bg-black/35 px-3 text-[12.5px] font-semibold text-fg ring-1 ring-white/10" dir="auto">{spot.launcher ? t("dvr.home.from", { launcher: spot.launcher }) : t("dvr.home.fromPc")}</span>}
             {p.update && (
-              <button type="button" onClick={() => openWhatsNew(p.repo)} className="inline-flex items-center gap-1.5 rounded-md bg-[var(--dvr-accent)] px-2 py-1 font-semibold text-white">
+              <button type="button" onClick={() => openWhatsNew(p.repo)} className="inline-flex h-8 items-center gap-1.5 rounded-[10px] bg-[var(--dvr-accent)] px-3 font-semibold text-[var(--dvr-on-accent)]">
                 <Sparkles className="size-3.5" />{t("dvr.update.available")}
               </button>
             )}
           </div>
-          <div className="mt-4 flex items-center gap-4">
-            <span className="relative size-[68px] shrink-0 overflow-hidden rounded-[18px]">
-              <PortArt p={p} className="absolute inset-0" avatar={false} fill />
-            </span>
-            <h1 className="min-w-0 font-display text-[64px] font-extrabold leading-[0.95] tracking-tight"><bdi>{p.name}</bdi></h1>
-          </div>
-          <p className="mt-3 text-[14px] text-fg-2"><bdi>{p.owner ?? repoOwner(p.repo)}</bdi>{p.activity?.updated_ago ? <> · <bdi>{p.activity.updated_ago}</bdi></> : null}</p>
-          <div className="mt-7 flex gap-8">
+          <h1 className="mt-5 min-w-0 font-display text-[clamp(56px,6.6vw,92px)] font-extrabold leading-[0.95] tracking-[-0.03em] [overflow-wrap:anywhere]"><bdi>{p.name}</bdi></h1>
+          <p className="mt-4 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[15px] text-fg-2">
+            {[p.owner ?? repoOwner(p.repo), version, p.activity?.updated_ago].filter(Boolean).map((x, i) => (
+              <span key={i} className="flex items-center gap-2.5">
+                {i > 0 && <span className="size-[3px] rounded-full bg-white/35" />}
+                <bdi>{x}</bdi>
+              </span>
+            ))}
+          </p>
+          <div className="mt-8 flex gap-7">
             {p.personal_fps != null && <Stat value={p.personal_fps.toFixed(1)} label={t("library.hero.personalFps")} />}
-            <Stat value={p.fps != null ? String(Math.round(p.fps)) : "—"} label={t("dvr.home.fps")} />
-            <Stat value={p.listing.stars != null ? String(p.listing.stars) : "—"} label={t("dvr.home.stars")} />
-            <Stat value={version ?? "—"} label={t("dvr.home.version")} />
+            {p.fps != null && <Stat value={String(Math.round(p.fps))} label={t("dvr.home.fps")} />}
+            {p.listing.stars != null && <Stat value={String(p.listing.stars)} label={t("dvr.home.stars")} />}
+          </div>
+          <div ref={playRow} className="mt-9 flex flex-wrap items-center gap-3">
+            <div className="flex w-[300px]"><MainButton p={p} /></div>
+            <div className="dvr-tools">
+              {!port && <button type="button" onClick={() => onScreen("ports")} aria-label={t("dvr.ready.change")} title={t("dvr.ready.change")}><Layers className="size-5" /></button>}
+              <button type="button" onClick={() => onScreen("mods")} aria-label={t("dvr.nav.mods")} title={t("dvr.nav.mods")}><Puzzle className="size-5" /></button>
+              <UpdateTools p={p} />
+              <Kebab project={p} />
+            </div>
           </div>
           <TabShortcuts />
-          <div className="mt-8 flex items-center gap-2.5">
-            <div className="flex w-[320px]"><MainButton p={p} /></div>
-            {!port && <button type="button" onClick={() => onScreen("ports")} aria-label={t("dvr.ready.change")} title={t("dvr.ready.change")} className="grid size-14 place-items-center rounded-[14px] bg-white/[0.08] text-fg backdrop-blur transition hover:bg-white/[0.14]"><Layers className="size-5" /></button>}
-            <button type="button" onClick={() => onScreen("mods")} aria-label={t("dvr.nav.mods")} title={t("dvr.nav.mods")} className="grid size-14 place-items-center rounded-[14px] bg-white/[0.08] text-fg backdrop-blur transition hover:bg-white/[0.14]"><Puzzle className="size-5" /></button>
-            <UpdateTools p={p} />
-            <Kebab project={p} />
-          </div>
           <ProblemCard p={p} />
         </div>
+        {p.installed && !!p.launch_profile && <ConsolePicker p={p} />}
         <Board
           cells={[
             { id: "perf", className: "space-y-3", node: p.installed && <PerfCard p={p} /> },
-            { id: "console", node: p.installed && p.launch_profile === "larp" && <ConsolePicker p={p} /> },
             { id: "dlss5", node: p.installed && <Dlss5Card p={p} /> },
             {
               id: "actions",
-              className: "grid grid-cols-2 gap-2.5",
+              className: "space-y-3",
               node: p.installed && (
                 <>
-                  {p.launch_profile === "larp" && <BestSettingsButton p={p} quiet className="col-span-2 w-full" />}
-                  {(!!p.launch_profile || !p.standalone) && <ShareSettingsButton p={p} onOpenMods={() => onScreen("mods")} className="min-w-0 px-3 text-center leading-tight" />}
-                  {(!!p.launch_profile || !p.standalone) && <PlayWithFriendsButton p={p} className="min-w-0 px-3 text-center leading-tight" />}
-                  {p.cache_from?.length ? <CacheCard p={p} className="col-span-2 w-full" /> : p.shaders_ready === false && <WarmButton p={p} />}
-                  {(!!p.launch_profile || !p.standalone) && <QuickSets key={`sets-${p.repo}`} p={p} onOpenMods={() => onScreen("mods")} className="col-span-2" />}
-                  {p.launch_profile === "larp" && <PortOptions p={p} />}
+                  {p.cache_from?.length ? <CacheCard p={p} className="w-full" /> : p.shaders_ready === false && <WarmButton p={p} />}
+                  {(!!p.launch_profile || !p.standalone) && (
+                    <div className="dvr-card overflow-hidden">
+                      <div className="dvr-rows">
+                        {!!p.launch_profile && <BestSettingsButton p={p} quiet />}
+                        <ShareSettingsButton p={p} onOpenMods={() => onScreen("mods")} />
+                        <PlayWithFriendsButton p={p} />
+                        {!!p.launch_profile && <PortOptions p={p} />}
+                      </div>
+                      <QuickSets key={`sets-${p.repo}`} p={p} onOpenMods={() => onScreen("mods")} />
+                    </div>
+                  )}
                 </>
               ),
             },
@@ -270,8 +285,8 @@ function FamilyCard({ p, onOpen }: { p: Project; onOpen: (repo: string) => void 
   const others = useMemo(() => (family ? projects.filter((x) => familyOf(x) === family && !x.listing.nuked && !ranked.some((r) => r.project.repo === x.repo)).sort((a, b) => a.name.localeCompare(b.name)) : []), [family, projects, ranked])
   if (!family) return null
   return (
-    <div className="w-full rounded-[16px] border border-white/10 bg-black/30 p-4 backdrop-blur">
-      <div className="mb-2.5 flex items-center gap-2 text-[13px] font-semibold"><Trophy className="size-4 text-[#ffd479]" />{t("dvr.family.title", { family: FAMILY_NAMES[family] })}</div>
+    <div className="dvr-card w-full p-6">
+      <div className="mb-3 flex items-center gap-2.5 text-[15px] font-semibold"><Trophy className="size-4 text-[#ffd479]" />{t("dvr.family.title", { family: FAMILY_NAMES[family] })}</div>
       {ranked.length === 0 ? (
         <p className="text-[12.5px] text-fg-3">{t("dvr.family.none")}</p>
       ) : (
@@ -369,9 +384,9 @@ function SeriesXGlyph({ className }: { className?: string }) {
 function TabShortcuts() {
   const t = useT()
   return (
-    <div className="mt-5 flex flex-wrap gap-1.5">
+    <div className="mt-6 flex flex-wrap gap-x-7 gap-y-2">
       {SHORTCUT_TABS.map((id) => (
-        <button key={id} type="button" onClick={() => jumpToTab(id)} className="h-8 rounded-lg bg-white/[0.07] px-3 text-[12.5px] font-medium text-fg-2 backdrop-blur transition hover:bg-white/[0.13] hover:text-fg">
+        <button key={id} type="button" onClick={() => jumpToTab(id)} className="h-7 border-b border-white/20 text-[14px] font-medium text-fg-2 transition-colors hover:border-white/70 hover:text-fg">
           {t(tabLabelKey(id))}
         </button>
       ))}
@@ -427,8 +442,8 @@ function ConsolePicker({ p }: { p: Project }) {
     await setConsole(id === "series-s")
   }
   return (
-    <div className="w-full">
-      <div role="radiogroup" aria-label={t("dvr.console.title")} className="grid grid-cols-3 gap-1 rounded-2xl border border-white/[0.09] bg-[rgb(10_8_14/0.62)] p-1.5 backdrop-blur-md">
+    <div className="mt-10 mb-4 w-full">
+      <div role="radiogroup" aria-label={t("dvr.console.title")} className="dvr-card grid grid-cols-3 gap-1.5 p-2">
         {CONSOLES.map(({ id, name, hintKey, Glyph }) => {
           const on = current === id
           return (
@@ -438,16 +453,18 @@ function ConsolePicker({ p }: { p: Project }) {
               role="radio"
               aria-checked={on}
               onClick={() => void pick(id)}
-              className="group relative flex min-w-0 items-center gap-2.5 rounded-xl px-2.5 py-2.5 text-start outline-none focus-visible:shadow-[0_0_0_2px_var(--color-focus)]"
+              className="group relative flex min-w-0 items-center gap-4 rounded-[14px] px-3.5 py-3 text-start outline-none focus-visible:shadow-[0_0_0_2px_var(--color-focus)]"
             >
-              {suggest === id && <span className="absolute -top-2.5 end-3 z-10 rounded-full bg-[var(--dvr-accent)] px-2 py-px text-[10px] leading-4 font-bold whitespace-nowrap text-white shadow-[0_2px_8px_rgb(0_0_0/0.45)]">{t("dvr.console.yours")}</span>}
-              {on && <motion.span layoutId={`console-${p.repo}`} transition={{ type: "spring", stiffness: 520, damping: 40 }} className="absolute inset-0 rounded-xl bg-white/[0.085] shadow-[inset_0_0_0_1px_rgb(var(--dvr-accent-rgb)/0.6)]" />}
-              <span className={cn("relative grid size-12 shrink-0 place-items-center rounded-[13px] bg-[linear-gradient(180deg,rgb(255_255_255/0.09),rgb(255_255_255/0.02))] ring-1 transition", on ? "ring-[rgb(var(--dvr-accent-rgb)/0.45)]" : "opacity-90 ring-white/[0.08] group-hover:opacity-100")}>
-                <Glyph className="size-10" />
+              {on && <motion.span layoutId={`console-${p.repo}`} transition={{ type: "spring", stiffness: 520, damping: 40 }} className="absolute inset-0 rounded-[14px] bg-white/[0.07] shadow-[inset_0_0_0_1.5px_var(--dvr-accent)]" />}
+              <span className={cn("relative grid size-14 shrink-0 place-items-center transition-opacity", on ? "" : "opacity-70 group-hover:opacity-100")}>
+                <Glyph className="size-14" />
               </span>
               <span className="relative min-w-0 flex-1">
-                <span className={cn("block font-display text-[15px] leading-5 font-extrabold whitespace-nowrap transition-colors", on ? "text-fg" : "text-fg-2")} dir="ltr">{name}</span>
-                <span className="mt-0.5 line-clamp-2 block text-[11px] leading-[14px] text-fg-3">{t(hintKey)}</span>
+                <span className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
+                  <span className={cn("font-display text-[18px] leading-6 font-bold whitespace-nowrap transition-colors", on ? "text-fg" : "text-fg-2")} dir="ltr">{name}</span>
+                  {suggest === id && <span className="text-[12px] font-semibold text-[var(--dvr-accent-text)]">{t("dvr.console.yours")}</span>}
+                </span>
+                <span className="mt-0.5 line-clamp-2 block text-[12.5px] leading-[17px] text-fg-3">{t(hintKey)}</span>
               </span>
             </button>
           )
@@ -477,14 +494,14 @@ function PortOptions({ p }: { p: Project }) {
   const global = useStore((s) => s.snap?.settings.extra_env ?? "")
   const switches = p.launch.switches ?? global
   const g = p.launch.graphics
-  const portSwitches = PORT_SWITCHES.map((s) => (s.id === "fastStart" ? { ...s, fallback: !!p.fast_start_auto } : s))
+  const portSwitches = switchesOf(p.launch_profile).map((s) => (s.id === "fastStart" ? { ...s, fallback: !!p.fast_start_auto } : s))
   const beside = portSwitches.filter((s) => s.beside && offered(s, p.port_switches))
   const close = useCallback(() => setOpen(false), [])
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className="col-span-2 flex w-full items-center justify-between gap-3 rounded-[14px] border border-white/10 bg-white/[0.04] px-4 py-3 text-[14px] font-semibold transition hover:bg-white/[0.08]">
-        <span className="flex min-w-0 items-center gap-2.5"><SlidersHorizontal className="size-4 shrink-0 text-fg-3" /><span className="truncate">{t("dvr.portOptions.title")}</span></span>
-        <PanelRightOpen className="size-4 shrink-0 text-fg-3" />
+      <button type="button" onClick={() => setOpen(true)} >
+        <SlidersHorizontal className="size-[18px]" />
+        {t("dvr.portOptions.title")}
       </button>
       <Drawer open={open} onClose={close} title={own ? t("dvr.portSettings.title", { launcher: own.launcher }) : t("dvr.portOptions.title")}>
         {own ? (
@@ -533,7 +550,7 @@ function ProblemCard({ p }: { p: Project }) {
   const said = problem.detail && plain === "unknown" ? problem.detail : t(`dvr.problem.groups.${plain}`)
   const action = reinstall || problem.group === "agility" || problem.group === "game_files" ? "install" : problem.group === "driver" ? "driver" : "fix"
   return (
-    <div role="alert" className="mt-3 w-[320px] rounded-[14px] border border-[#ff7a7a]/30 bg-[#ff7a7a]/[0.07] p-4">
+    <div role="alert" className="mt-5 max-w-[520px] rounded-[18px] border border-[#ff7a7a]/35 bg-[color-mix(in_oklab,var(--dvr-ground),#ff7a7a_10%)] p-5">
       <div className="flex items-start gap-3">
         <TriangleAlert className="mt-0.5 size-5 shrink-0 text-[#ff9b9b]" />
         <div className="min-w-0 flex-1">
@@ -567,7 +584,7 @@ function WarmButton({ p }: { p: Project }) {
   const busy = useStore((s) => !!s.snap?.job.running)
   const filesOk = useStore((s) => !!s.snap?.files.ok)
   return (
-    <button type="button" disabled={busy || !filesOk} onClick={() => void run({ type: "warm", repo: p.repo })} className="col-span-2 flex w-full items-center gap-3 rounded-[14px] border border-[#f6cf7f]/30 bg-[#f6cf7f]/[0.07] px-4 py-3 text-start transition hover:bg-[#f6cf7f]/[0.12] disabled:opacity-50">
+    <button type="button" disabled={busy || !filesOk} onClick={() => void run({ type: "warm", repo: p.repo })} className="flex w-full items-center gap-3 rounded-[20px] border border-[#f6cf7f]/30 bg-[#f6cf7f]/[0.07] px-4 py-3 text-start transition hover:bg-[#f6cf7f]/[0.12] disabled:opacity-50">
       <Flame className="size-5 shrink-0 text-[#f6cf7f]" />
       <span className="min-w-0">
         <span className="block text-[14px] font-semibold">{t("library.menu.warm")}</span>
@@ -598,11 +615,11 @@ function LarpTips({ p }: { p: Project }) {
   const wide = typeof window !== "undefined" && window.screen.width / Math.max(1, window.screen.height) >= 2.2
   const ultrawide = switchOn(switches, "LARP_ULTRAWIDE")
   return (
-    <div className="rounded-2xl bg-white/[0.035] p-5">
+    <div className="dvr-card p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h3 className="text-[15px] font-semibold">{t("dvr.tips.title")}</h3>
         {(wide || ultrawide) && (
-          <button type="button" role="switch" aria-checked={ultrawide} onClick={() => void run({ type: "set_project_switches", repo: p.repo, value: withSwitch(switches, "LARP_ULTRAWIDE", !ultrawide) })} className={cn("h-8 rounded-full px-3.5 text-[12.5px] font-semibold transition", ultrawide ? "bg-[var(--dvr-accent)] text-white" : "bg-white/[0.08] text-fg-2 hover:bg-white/[0.14]")}>
+          <button type="button" role="switch" aria-checked={ultrawide} onClick={() => void run({ type: "set_project_switches", repo: p.repo, value: withSwitch(switches, "LARP_ULTRAWIDE", !ultrawide) })} className={cn("h-8 rounded-full px-3.5 text-[12.5px] font-semibold transition", ultrawide ? "bg-[var(--dvr-accent)] text-[var(--dvr-on-accent)]" : "bg-white/[0.08] text-fg-2 hover:bg-white/[0.14]")}>
             {t("dvr.tips.ultrawide")}
           </button>
         )}
@@ -625,11 +642,11 @@ export function Details({ port, before }: { port?: Project; before?: React.React
   const p = port ?? played
   if (!p) return null
   return (
-    <section className="space-y-4 px-10 pb-10">
+    <section className="space-y-4 px-12 pb-12">
       {before}
       <ShaderPrep p={p} />
       <LarpTips p={p} />
-      <div className="rounded-2xl bg-white/[0.035] p-5">
+      <div className="dvr-card pt-4">
         <ProjectTabs project={p} />
       </div>
     </section>
@@ -645,9 +662,9 @@ function TopPorts({ onScreen }: { onScreen: (s: DvrScreen) => void }) {
   const selected = useStore((s) => s.snap?.selected ?? null)
   if (items.length === 0) return null
   return (
-    <section className="px-10 pb-10">
-      <div className="mb-3 flex items-baseline justify-between">
-        <h2 className="text-[13px] font-semibold uppercase tracking-[0.14em] text-fg-3">{best.length > 0 ? t("dvr.board.sortBest") : t("dvr.race.title")}</h2>
+    <section className="px-12 pb-12">
+      <div className="mb-4 flex items-baseline justify-between">
+        <h2 className="font-display text-[22px] font-bold tracking-[-0.01em]">{best.length > 0 ? t("dvr.board.sortBest") : t("dvr.race.title")}</h2>
         <button type="button" onClick={() => onScreen("ports")} className="text-[13px] text-fg-3 hover:text-fg">{t("dvr.home.all")}</button>
       </div>
       <div className="grid grid-cols-5 gap-3">

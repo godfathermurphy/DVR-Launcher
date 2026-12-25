@@ -24,6 +24,7 @@ pub(crate) const SOURCE_HOSTS: &[&str] = &[
     "git.larpcity.xyz",
     "codefloe.com",
     "clearfieldswimming.com",
+    "git.getmandy.ch",
 ];
 const LABELS: &[&str] = &[
     "github",
