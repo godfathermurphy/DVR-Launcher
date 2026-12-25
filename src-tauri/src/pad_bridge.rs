@@ -42,11 +42,22 @@ fn machine_of(head: &[u8]) -> Option<u16> {
     ))
 }
 
-pub fn prepare(program: &Path, workspace: &Path) -> Option<String> {
-    prepare_with(program, workspace, ON.load(Ordering::Relaxed), DLL)
+pub fn prepare(program: &Path, workspace: &Path, bases: &[PathBuf]) -> Option<String> {
+    prepare_in(program, workspace, bases, ON.load(Ordering::Relaxed), DLL)
 }
 
+#[cfg(test)]
 fn prepare_with(program: &Path, workspace: &Path, on: bool, dll: &[u8]) -> Option<String> {
+    prepare_in(program, workspace, &[workspace.to_path_buf()], on, dll)
+}
+
+fn prepare_in(
+    program: &Path,
+    workspace: &Path,
+    bases: &[PathBuf],
+    on: bool,
+    dll: &[u8],
+) -> Option<String> {
     if dll.is_empty() {
         return None;
     }
@@ -56,7 +67,7 @@ fn prepare_with(program: &Path, workspace: &Path, on: bool, dll: &[u8]) -> Optio
             "PS4/PS5 controllers: the bridge is off; removed it from the program's folder.".into()
         });
     }
-    if !dir.starts_with(workspace) {
+    if !bases.iter().any(|base| dir.starts_with(base)) {
         return Some(
             "PS4/PS5 controllers: this program is outside the launcher's folder, so the controller bridge is not put beside it.".into(),
         );

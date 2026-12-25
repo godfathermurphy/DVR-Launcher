@@ -8,6 +8,7 @@ export default {
     pipelines: "يجهّز خطوط الرسم",
     storing: "يحفظ خطوط الرسم",
     copying: "ينسخ الشيدرات",
+    moving: "ينقل",
     downloading: "يحمّل",
   },
   amount: "{done} من {total}",

@@ -210,6 +210,14 @@ fn agility() -> bool {
     AGILITY_DLLS.iter().all(|f| d.join(f).is_file())
 }
 
+pub(crate) fn busy() -> bool {
+    INSTALLS
+        .lock()
+        .unwrap()
+        .values()
+        .any(|install| matches!(install, Install::Running))
+}
+
 pub(crate) fn install_state(id: &str) -> Option<Install> {
     INSTALLS.lock().unwrap().get(id).cloned()
 }

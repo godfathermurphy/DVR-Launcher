@@ -8,6 +8,7 @@ export default {
     pipelines: "Preparing pipelines",
     storing: "Storing pipelines",
     copying: "Copying shaders",
+    moving: "Moving",
     downloading: "Downloading",
   },
   amount: "{done} of {total}",

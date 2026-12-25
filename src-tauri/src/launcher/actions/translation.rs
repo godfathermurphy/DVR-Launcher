@@ -22,9 +22,7 @@ impl App {
         if self.larp_game_running(repo) {
             return true;
         }
-        let ws = workspace();
-        let name = slug(repo);
-        let covered = [ws.join("repos").join(&name), ws.join("target").join(&name)];
+        let covered = [repo_dir(repo), target_dir(repo)];
         let mut dirs: Vec<PathBuf> = Vec::new();
         for dir in [port.exe_dir(), port.translation_runner()] {
             if !covered.iter().any(|c| dir.starts_with(c)) && !dirs.contains(&dir) {

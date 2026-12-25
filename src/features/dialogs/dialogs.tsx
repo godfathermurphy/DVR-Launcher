@@ -12,6 +12,7 @@ import { startPlay } from "@/features/library/primary-action"
 import { UpdateWarningDialog } from "@/features/library/update-button"
 import { SignInDialog } from "@/features/library/vicemods"
 import { ResponsibilityDialog } from "@/features/shared/responsibility"
+import { PlaceDialog } from "@/dvr/place-dialog"
 import { StoryPickDialog } from "@/dvr/stories"
 import { formatList, useT } from "@/i18n"
 import { pickFile, pickFolder, probeLink, saveFile } from "@/lib/api"
@@ -40,6 +41,7 @@ export function Dialogs() {
       {dialog?.kind === "bulk" && <BulkDialog action={dialog.action} repos={dialog.repos} onClose={close} />}
       {dialog?.kind === "setup" && <SetupDialog repo={dialog.repo} onClose={close} />}
       {dialog?.kind === "trust" && <TrustDialog repo={dialog.repo} onClose={close} />}
+      {dialog?.kind === "place" && <PlaceDialog key={dialog.repo} repo={dialog.repo} moving={dialog.moving} onClose={close} />}
       {dialog?.kind === "saves" && <SavesDialog repo={dialog.repo} onClose={close} />}
       {dialog?.kind === "story" && <StoryPickDialog repo={dialog.repo} coop={dialog.coop} onClose={close} />}
       {dialog?.kind === "presets" && <PresetsDialog repo={dialog.repo} choice={dialog.choice} onClose={close} />}
@@ -370,8 +372,8 @@ function MoveDialog() {
     <Dialog
       open
       onOpenChange={(o) => !o && answer("cancel")}
-      title={t("dialogs.move.title")}
-      description={t("dialogs.move.description")}
+      title={t(pending.what === "cache" ? "dvr.place.cacheTitle" : "dialogs.move.title")}
+      description={t(pending.what === "cache" ? "dvr.place.cacheLead" : "dialogs.move.description")}
       footer={
         <>
           <Button variant="primary" onClick={() => answer("move")}>{t("dialogs.move.move")}</Button>
@@ -381,8 +383,8 @@ function MoveDialog() {
       }
     >
       <dl className="space-y-2 rounded-lg border border-line bg-fill-1 p-3 font-mono text-caption">
-        <div className="flex gap-3"><dt className="w-10 text-fg-3">{t("dialogs.move.from")}</dt><dd className="break-all text-fg-2">{pending[0]}</dd></div>
-        <div className="flex gap-3"><dt className="w-10 text-fg-3">{t("dialogs.move.to")}</dt><dd className="break-all text-fg">{pending[1]}</dd></div>
+        <div className="flex gap-3"><dt className="w-10 text-fg-3">{t("dialogs.move.from")}</dt><dd className="break-all text-fg-2">{pending.old}</dd></div>
+        <div className="flex gap-3"><dt className="w-10 text-fg-3">{t("dialogs.move.to")}</dt><dd className="break-all text-fg">{pending.new}</dd></div>
       </dl>
     </Dialog>
   )

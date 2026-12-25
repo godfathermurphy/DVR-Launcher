@@ -465,14 +465,17 @@ mod tests {
         assert!(app.should_queue(&app.project(&repos[0]).unwrap()));
         app.act(Action::Install {
             repo: repos[0].clone(),
+            place: None,
         })
         .unwrap();
         app.act(Action::Install {
             repo: repos[1].clone(),
+            place: None,
         })
         .unwrap();
         app.act(Action::Install {
             repo: repos[0].clone(),
+            place: None,
         })
         .unwrap();
         let bulk = app.bulk.as_ref().unwrap();

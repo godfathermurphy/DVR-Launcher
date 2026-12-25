@@ -18,6 +18,7 @@ mod bulk_tests;
 mod controls_actions;
 mod elsewhere_actions;
 mod find_actions;
+pub(crate) mod move_files;
 #[cfg(all(test, windows))]
 pub(crate) mod parallel_install_tests;
 mod perf_hooks;
@@ -190,6 +191,12 @@ pub(crate) struct Saved {
     install_dir: String,
     cache_dir: String,
     saves_dir: String,
+    #[serde(skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    port_places: std::collections::BTreeMap<String, String>,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    last_place: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    open_move: Option<move_files::OpenMove>,
     later: Vec<(String, String)>,
     branches: Vec<(String, String)>,
     selected: Option<String>,
@@ -294,12 +301,17 @@ impl Saved {
     }
 
     pub(crate) fn chosen_dirs(&self) -> Vec<String> {
-        vec![
-            self.install_dir.clone(),
-            self.cache_dir.clone(),
-            self.saves_dir.clone(),
-            self.game_dir.clone(),
+        [
+            &self.install_dir,
+            &self.cache_dir,
+            &self.saves_dir,
+            &self.game_dir,
+            &self.last_place,
         ]
+        .into_iter()
+        .chain(self.port_places.values())
+        .cloned()
+        .collect()
     }
 }
 
@@ -885,6 +897,7 @@ pub(crate) struct Problem {
 #[derive(Default)]
 pub(crate) struct Job {
     running: bool,
+    moving: bool,
     benchmark: bool,
     dev_run: bool,
     dev_live: Option<crate::dev_run::LiveLog>,
@@ -1203,7 +1216,9 @@ pub(crate) struct App {
     pub(crate) bulk: Option<bulk::Bulk>,
     files: Vec<(&'static str, bool)>,
     files_for: String,
-    pub(crate) pending_move: Option<(PathBuf, PathBuf)>,
+    pub(crate) pending_move: Option<move_files::PendingMove>,
+    turns: move_files::Turns,
+    healing: Arc<std::sync::atomic::AtomicBool>,
     empty: bool,
     unplugged: bool,
     files_checked: Option<Instant>,
@@ -1494,10 +1509,10 @@ fn project_installed(repo: &str) -> bool {
     }
 }
 fn repo_dir(repo: &str) -> PathBuf {
-    workspace().join("repos").join(slug(repo))
+    move_files::port_base(repo).join("repos").join(slug(repo))
 }
 fn target_dir(repo: &str) -> PathBuf {
-    workspace().join("target").join(slug(repo))
+    move_files::port_base(repo).join("target").join(slug(repo))
 }
 
 fn place_build_outputs(job: &Arc<Mutex<Job>>, p: &Project) {
@@ -1755,11 +1770,13 @@ fn built_file(repo: &str) -> PathBuf {
 }
 
 fn previous_dir(repo: &str) -> PathBuf {
-    workspace().join("previous").join(slug(repo))
+    move_files::port_base(repo)
+        .join("previous")
+        .join(slug(repo))
 }
 
 fn kept_dir(repo: &str) -> PathBuf {
-    workspace().join("kept").join(slug(repo))
+    move_files::port_base(repo).join("kept").join(slug(repo))
 }
 
 impl App {
@@ -2403,7 +2420,7 @@ fn project_cache(repo: &str) -> PathBuf {
         .unwrap()
         .get(&project_key(repo))
         .cloned()
-        .unwrap_or_else(|| cache_root().join(slug(repo)))
+        .unwrap_or_else(|| move_files::cache_home(repo).join(slug(repo)))
 }
 
 fn run_cache(repo: &str, game_dir: &Path) -> PathBuf {
@@ -2558,84 +2575,6 @@ fn project_state(repo: &str) -> PathBuf {
 
 fn controls_dir(repo: &str) -> PathBuf {
     default_workspace().join("controls").join(slug(repo))
-}
-
-const PROJECT_PARTS: &[&str] = &[
-    "repos",
-    "target",
-    "cache",
-    "data",
-    "checkpoints",
-    "deleted-saves",
-];
-
-fn has_projects(dir: &Path) -> bool {
-    std::fs::read_dir(dir.join("repos"))
-        .map(|mut d| d.next().is_some())
-        .unwrap_or(false)
-}
-
-fn move_dir(from: &Path, to: &Path, log: &dyn Fn(String)) -> std::io::Result<()> {
-    if !from.exists() {
-        return Ok(());
-    }
-    if let Some(parent) = to.parent() {
-        std::fs::create_dir_all(parent)?;
-    }
-    if !to.exists() && std::fs::rename(from, to).is_ok() {
-        return Ok(());
-    }
-    copy_dir(from, to, log)?;
-    std::fs::remove_dir_all(from)
-}
-
-fn copy_dir(from: &Path, to: &Path, log: &dyn Fn(String)) -> std::io::Result<()> {
-    std::fs::create_dir_all(to)?;
-    for e in std::fs::read_dir(from)? {
-        let e = e?;
-        let target = to.join(e.file_name());
-        if crate::platform::is_dir_link(&e.path()) && !e.path().is_file() {
-            let points_at = std::fs::read_link(e.path())?;
-            if points_at.is_dir() {
-                crate::platform::create_dir_link(&points_at, &target)
-                    .map_err(std::io::Error::other)?;
-            } else {
-                log(format!(
-                    "skipped {}: it points at a missing folder",
-                    e.path().display()
-                ));
-            }
-        } else if e.file_type()?.is_dir() {
-            copy_dir(&e.path(), &target, log)?;
-        } else {
-            std::fs::copy(e.path(), &target)?;
-        }
-    }
-    log(format!("copied {}", from.display()));
-    Ok(())
-}
-
-#[cfg(test)]
-#[test]
-fn moving_a_folder_keeps_its_folder_links_as_links() {
-    let root = std::env::temp_dir().join(format!("dvr-copy-links-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&root);
-    let (from, to, elsewhere) = (root.join("from"), root.join("to"), root.join("elsewhere"));
-    std::fs::create_dir_all(from.join("repos")).unwrap();
-    std::fs::create_dir_all(&elsewhere).unwrap();
-    std::fs::write(elsewhere.join("big.bin"), b"data").unwrap();
-    std::fs::write(from.join("settings.txt"), b"x").unwrap();
-    crate::platform::create_dir_link(&elsewhere, &from.join("repos").join("adopted")).unwrap();
-    copy_dir(&from, &to, &|_| {}).unwrap();
-    let moved = to.join("repos").join("adopted");
-    assert!(crate::platform::is_dir_link(&moved));
-    assert_eq!(std::fs::read(moved.join("big.bin")).unwrap(), b"data");
-    assert_eq!(std::fs::read(to.join("settings.txt")).unwrap(), b"x");
-    for link in [from.join("repos").join("adopted"), moved] {
-        crate::platform::remove_dir_link(&link).unwrap();
-    }
-    assert!(elsewhere.join("big.bin").is_file());
-    let _ = std::fs::remove_dir_all(&root);
 }
 
 const NAMES: &[&[u8]] = &[
@@ -3684,6 +3623,8 @@ impl App {
             files: Vec::new(),
             files_for: String::new(),
             pending_move: None,
+            turns: Default::default(),
+            healing: Default::default(),
             empty: false,
             unplugged: false,
             files_checked: None,
@@ -3741,6 +3682,8 @@ impl App {
         app.bring_over_pictures();
         set_install_dir(&app.saved.install_dir);
         set_cache_dir(&app.saved.cache_dir);
+        move_files::set_places(&app.saved.port_places);
+        app.heal_move();
         crate::github::set_store(workspace().join("cache").join("github"));
         empty_trash_in_background();
         set_saves_dir(&app.saved.saves_dir);
@@ -4639,7 +4582,7 @@ fn install(
     if updating {
         save_guard::before_build_change(job, ctx, p, &l.program_args, "update")?;
     }
-    let ws = workspace();
+    let ws = move_files::port_base(&p.repo);
     std::fs::create_dir_all(ws.join("repos")).map_err(|e| {
         if !drive_connected(&ws) || drive_dropped(&[e.to_string()]) {
             msg_str!("The drive with the install folder is not connected or not responding. Plug it back in (an external drive works best plugged straight into the PC), or choose an install folder on another drive in Settings › Storage. Then press Install again.").to_owned()
@@ -6842,7 +6785,7 @@ fn uninstall(job: &Arc<Mutex<Job>>, ctx: &Ctx, p: &Project, l: &Launch) -> Resul
             ctx.request_repaint();
             if crate::platform::is_dir_link(&dir) {
                 remove_tree_forcibly(&dir, &|line| job.lock().unwrap().log.push(line))?;
-            } else if move_to_trash(&dir).is_some() {
+            } else if move_to_trash_in(&move_files::trash_of(&dir), &dir).is_some() {
                 moved = true;
             } else {
                 remove_tree_forcibly(&dir, &|line| job.lock().unwrap().log.push(line))?;
@@ -6853,14 +6796,6 @@ fn uninstall(job: &Arc<Mutex<Job>>, ctx: &Ctx, p: &Project, l: &Launch) -> Resul
         empty_trash_in_background();
     }
     Ok(())
-}
-
-fn trash_dir() -> PathBuf {
-    workspace().join("trash")
-}
-
-fn move_to_trash(dir: &Path) -> Option<PathBuf> {
-    move_to_trash_in(&trash_dir(), dir)
 }
 
 fn move_to_trash_in(trash: &Path, dir: &Path) -> Option<PathBuf> {
@@ -6889,9 +6824,14 @@ pub(crate) fn empty_trash_in_background() {
         return;
     }
     std::thread::spawn(|| {
+        let trash: Vec<PathBuf> = move_files::bases()
+            .iter()
+            .map(|base| base.join("trash"))
+            .collect();
         loop {
-            let entries: Vec<PathBuf> = std::fs::read_dir(trash_dir())
-                .into_iter()
+            let entries: Vec<PathBuf> = trash
+                .iter()
+                .filter_map(|dir| std::fs::read_dir(dir).ok())
                 .flatten()
                 .flatten()
                 .map(|entry| entry.path())
@@ -6907,7 +6847,9 @@ pub(crate) fn empty_trash_in_background() {
                 break;
             }
         }
-        let _ = std::fs::remove_dir(trash_dir());
+        for dir in &trash {
+            let _ = std::fs::remove_dir(dir);
+        }
         RUNNING.store(false, std::sync::atomic::Ordering::SeqCst);
     });
 }
@@ -11791,7 +11733,7 @@ fn clear_shader_cache_job(
 }
 
 fn clear_shader_cache(p: &Project) -> Result<String, String> {
-    let root = cache_root();
+    let root = move_files::cache_home(&p.repo);
     let dir = project_cache(&p.repo);
     let bytes = crate::shader_cache::clear(&root, &dir)?;
     Ok(format!(
@@ -11973,23 +11915,28 @@ fn free_other_caches(
 }
 
 fn game_running_from(name: &str) -> bool {
-    let ws = workspace();
-    [ws.join("repos").join(name), ws.join("target").join(name)]
+    move_files::bases()
         .iter()
-        .any(|dir| dir.is_dir() && crate::platform::programs_running_under(dir))
+        .flat_map(|base| {
+            [
+                base.join("repos").join(name),
+                base.join("target").join(name),
+            ]
+        })
+        .any(|dir| dir.is_dir() && crate::platform::programs_running_under(&dir))
 }
 
 fn fix_disk(p: &Project, job: &Arc<Mutex<Job>>, game: &Path) -> Result<String, String> {
-    let ws = workspace();
+    let root = move_files::cache_home(&p.repo);
     let (removed, skipped) = free_other_caches(
-        &cache_root(),
+        &root,
         Some(game),
         &slug(&p.repo),
         &game_running_from,
         &|dir| std::fs::remove_dir_all(dir),
         &|line| job.lock().unwrap().log.push(line),
     );
-    disk_fix_outcome(removed.len(), skipped.len(), free_bytes(&ws))
+    disk_fix_outcome(removed.len(), skipped.len(), free_bytes(&root))
 }
 
 fn disk_fix_outcome(removed: usize, skipped: usize, after: Option<u64>) -> Result<String, String> {
@@ -12422,7 +12369,6 @@ fn run_fixes(
     all: bool,
 ) -> Result<(), String> {
     let exe = project_exe(p)?;
-    let ws = workspace();
     let data = project_data(&p.repo);
     let cache = run_cache(&p.repo, &l.game_dir);
     let last_log = job.lock().unwrap().last_log.clone();
@@ -12438,7 +12384,7 @@ fn run_fixes(
         game_ok: game_files_ok(&l.game_dir),
         unplugged: !drive_connected(&l.game_dir),
         slow: all,
-        free_bytes: all.then(|| free_bytes(&ws)).flatten(),
+        free_bytes: all.then(|| free_bytes(&cache)).flatten(),
         gpu: l.gpu_vendor,
         hardware: Some(&l.hardware),
         commit_fix: if last_log.is_empty() {
@@ -14182,7 +14128,7 @@ fn follow_quit_hotkey(job: &Arc<Mutex<Job>>, keys: crate::quit_hotkey::Setting, 
 }
 
 fn prepare_pad_bridge(job: &Arc<Mutex<Job>>, exe: &Path) {
-    if let Some(line) = crate::pad_bridge::prepare(exe, &workspace()) {
+    if let Some(line) = crate::pad_bridge::prepare(exe, &workspace(), &move_files::bases()) {
         job.lock().unwrap().log.push(line);
     }
 }
@@ -15076,74 +15022,6 @@ impl App {
                     j.log.push(format!("ERROR: {e}"));
                 }
             }
-            ctx.request_repaint();
-        });
-    }
-
-    fn choose_install_dir(&mut self, new: PathBuf) {
-        let old = workspace();
-        if new == old {
-            return;
-        }
-        if has_projects(&old) {
-            self.pending_move = Some((old, new));
-        } else {
-            self.apply_install_dir(&new);
-        }
-    }
-
-    fn apply_install_dir(&mut self, new: &Path) {
-        self.saved.install_dir = if new == default_workspace() {
-            String::new()
-        } else {
-            new.display().to_string()
-        };
-        set_install_dir(&self.saved.install_dir);
-        self.repos.lock().unwrap().clear();
-        self.last_auto_check = None;
-    }
-
-    fn start_move(&mut self, ctx: &Ctx, old: PathBuf, new: PathBuf) {
-        if self.builds.running() > 0 {
-            return;
-        }
-        let job = self.job.clone();
-        {
-            let mut j = job.lock().unwrap();
-            if j.running {
-                return;
-            }
-            *j = Job {
-                running: true,
-                stage: msg_str!("Moving installed projects").into(),
-                ..Default::default()
-            };
-        }
-        let (ctx, repos) = (ctx.clone(), self.repos.clone());
-        std::thread::spawn(move || {
-            let log = |line: String| {
-                job.lock().unwrap().log.push(line);
-                ctx.request_repaint();
-            };
-            let mut result = Ok(());
-            for part in PROJECT_PARTS {
-                log(format!("moving {}", old.join(part).display()));
-                if let Err(e) = move_dir(&old.join(part), &new.join(part), &log) {
-                    result = Err(format!("could not move {}: {e}", old.join(part).display()));
-                    break;
-                }
-            }
-            let mut j = job.lock().unwrap();
-            j.running = false;
-            match result {
-                Ok(()) => j.stage = msg_str!("Moved: projects are in the new folder").into(),
-                Err(e) => {
-                    j.failed = true;
-                    j.stage = msg_str!("Failed").into();
-                    j.log.push(format!("ERROR: {e}"));
-                }
-            }
-            repos.lock().unwrap().clear();
             ctx.request_repaint();
         });
     }

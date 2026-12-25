@@ -11,6 +11,7 @@ export default {
     pipelines: "Preparando pipelines",
     storing: "Guardando pipelines",
     copying: "Copiando shaders",
+    moving: "Movendo",
     downloading: "Baixando",
   },
   amount: "{done} de {total}",

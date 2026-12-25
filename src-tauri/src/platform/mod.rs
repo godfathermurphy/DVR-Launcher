@@ -831,6 +831,17 @@ pub(crate) fn free_bytes(dir: &Path) -> Option<u64> {
     }
 }
 
+pub(crate) fn drives() -> Vec<crate::places::Drive> {
+    #[cfg(windows)]
+    {
+        windows::drives()
+    }
+    #[cfg(not(windows))]
+    {
+        Vec::new()
+    }
+}
+
 pub(crate) fn run_setup(program: &Path, arguments: &str) -> Result<i32, crate::elevation::NotRun> {
     #[cfg(windows)]
     {

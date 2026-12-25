@@ -11,6 +11,7 @@ export default {
     pipelines: "آماده‌سازی پایپ‌لاین‌ها",
     storing: "ذخیرهٔ پایپ‌لاین‌ها",
     copying: "در حال کپی شیدرها",
+    moving: "در حال انتقال",
     downloading: "در حال دانلود",
   },
   amount: "{done} از {total}",

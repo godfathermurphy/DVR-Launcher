@@ -78,6 +78,7 @@ mod patches;
 mod pc_checks;
 mod perf_check;
 mod perf_test;
+mod places;
 mod platform;
 mod play_stats;
 mod port_settings;
@@ -221,9 +222,24 @@ async fn act(action: Action, handle: tauri::AppHandle) -> Result<serde_json::Val
             );
             let mut checks = checks;
             let ram = state.app().ram_gb();
-            let room = pc_checks::Room::here(ram, &launcher::workspace());
+            let room = pc_checks::Room::here(ram, &state.app().room_dir());
             checks.extend(pc_checks::room(&room));
             serde_json::to_value(checks).map_err(|e| e.to_string())
+        })
+        .await;
+    }
+    if let Action::Places { repo } = &action {
+        let repo = repo.clone();
+        return off_window(handle, move |state, _| {
+            let ask = state.app().places_ask(repo.as_deref())?;
+            serde_json::to_value(ask.view()).map_err(|error| error.to_string())
+        })
+        .await;
+    }
+    if matches!(action, Action::StorageScan) {
+        return off_window(handle, |state, _| {
+            let ask = state.app().storage_ask();
+            serde_json::to_value(ask.view()).map_err(|error| error.to_string())
         })
         .await;
     }
@@ -639,7 +655,12 @@ fn main() {
             let handle = tauri_app.handle().clone();
             std::thread::spawn(move || loop {
                 std::thread::sleep(std::time::Duration::from_secs(2));
-                handle.state::<Shared>().app().advance_bulk();
+                let state = handle.state::<Shared>();
+                let mut app = state.app();
+                app.advance_bulk();
+                if app.settle_move() {
+                    state.persist(&app);
+                }
             });
             let handle = tauri_app.handle().clone();
             std::thread::spawn(move || {

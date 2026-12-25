@@ -31,6 +31,11 @@ pub fn load() -> Saved {
         .unwrap_or_default()
 }
 
+pub(crate) fn on_disk() -> Option<serde_json::Value> {
+    let text = std::fs::read_to_string(file()).ok()?;
+    serde_json::from_str(&text).ok()
+}
+
 pub(crate) fn read_folder(dir: &Path) -> Option<Saved> {
     std::fs::read_to_string(dir.join("settings.json"))
         .ok()

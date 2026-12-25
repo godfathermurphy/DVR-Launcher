@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils"
 import type { DvrScreen } from "./shell"
 import { DvrReleases } from "./releases"
 import { openWelcome } from "./welcome"
+import { PortSpace } from "./port-space"
 import { DvrNeon } from "@/components/fx/dvr-neon"
 import { BranchedMenu } from "@/components/ui/branched-menu"
 import { DiscordPreview } from "./discord-preview"
@@ -240,6 +241,7 @@ function Folders({ onScreen }: { onScreen: (s: DvrScreen) => void }) {
           <button type="button" className={primary} onClick={() => onScreen("progress")}>{t("dvr.set.openProgress")}</button>
         </Row>
       </Block>
+      <PortSpace />
     </div>
   )
 }

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import type * as React from "react"
 import { NeverAskShareRow } from "@/features/bench/never-ask-row"
 import { ExternalLink, FolderOpen, RefreshCw, Search } from "lucide-react"
@@ -24,7 +24,7 @@ import { useDraft } from "@/lib/hooks"
 import { validProxy } from "@/lib/proxy"
 import { run, useStore } from "@/lib/store"
 import type { FoundBuild } from "@/lib/types"
-import type { StorageView } from "@/lib/types"
+import { useDiskSpace, useSizeParts } from "./use-disk-space"
 import { type SectionId, useCurrentSection } from "./sections"
 
 export function SettingsView() {
@@ -325,40 +325,8 @@ function LanguageRow() {
 function DiskSpace() {
   const t = useT()
   const busy = useStore((s) => s.snap!.job.running || s.snap!.active_builds > 0)
-  const [view, setView] = useState<StorageView | null>(null)
-  const [scanning, setScanning] = useState(false)
-
-  const [armed, setArmed] = useState<string | null>(null)
-
-  const scan = useCallback(async () => {
-    setScanning(true)
-    const next = await run<StorageView>({ type: "storage_scan" })
-    if (next) setView(next)
-    setScanning(false)
-  }, [])
-
-  useEffect(() => {
-    void scan()
-  }, [scan])
-
-  const clear = async (kind: "cache" | "previous", repo: string, key: string) => {
-    if (armed !== key) {
-      setArmed(key)
-      return
-    }
-    setArmed(null)
-    await run(
-      kind === "cache" ? { type: "clear_cache", repo } : { type: "clear_previous", repo },
-      kind === "cache" ? t("settings.disk.cacheCleared") : t("settings.disk.previousCleared"),
-    )
-    await scan()
-  }
-
-  const rows = (view?.projects ?? [])
-    .map((p) => ({ ...p, total: p.sources + p.builds + p.previous + p.cache + p.saves }))
-    .filter((p) => p.total > 0)
-    .sort((a, b) => b.total - a.total)
-  const freeable = rows.reduce((sum, p) => sum + p.previous + p.cache, 0)
+  const { view, rows, freeable, scanning, armed, scan, clear } = useDiskSpace()
+  const sizes = useSizeParts()
 
   return (
     <Group title={t("settings.disk.title")} description={t("settings.disk.description")}>
@@ -381,13 +349,7 @@ function DiskSpace() {
       {rows.map((row) => {
         const cacheKey = `cache:${row.slug}`
         const previousKey = `previous:${row.slug}`
-        const parts = [
-          row.builds > 0 && t("settings.disk.build", { size: formatBytes(row.builds) }),
-          row.sources > 0 && t("settings.disk.sources", { size: formatBytes(row.sources) }),
-          row.previous > 0 && t("settings.disk.previous", { size: formatBytes(row.previous) }),
-          row.cache > 0 && t("settings.disk.cache", { size: formatBytes(row.cache) }),
-          row.saves > 0 && t("settings.disk.saves", { size: formatBytes(row.saves) }),
-        ].filter(Boolean)
+        const parts = sizes(row, formatBytes)
         return (
           <div key={row.slug} className="py-4">
             <div className="flex items-baseline justify-between gap-4">

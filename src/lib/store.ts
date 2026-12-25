@@ -15,6 +15,7 @@ export type Dialog =
   | { kind: "bulk"; action: BulkKind; repos: string[] }
   | { kind: "setup"; repo: string }
   | { kind: "trust"; repo: string }
+  | { kind: "place"; repo: string; moving: boolean }
   | { kind: "saves"; repo: string }
   | { kind: "story"; repo: string; coop: CoopMod[] }
   | { kind: "presets"; repo: string; choice: PlayChoice }

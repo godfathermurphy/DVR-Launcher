@@ -17,6 +17,7 @@ pub enum Phase {
     Pipelines,
     Storing,
     Copying,
+    Moving,
     Downloading,
 }
 
@@ -342,12 +343,18 @@ impl Tracker {
         self.downloading("", done, Some(total))
     }
 
+    pub fn moving(&mut self, done: u64, total: u64) -> bool {
+        self.transfer(Phase::Moving, "", done, Some(total))
+    }
+
     pub fn downloading(&mut self, name: &str, done: u64, total: Option<u64>) -> bool {
+        self.transfer(Phase::Downloading, name, done, total)
+    }
+
+    fn transfer(&mut self, phase: Phase, name: &str, done: u64, total: Option<u64>) -> bool {
         let now = Instant::now();
         let fresh = self.now.as_ref().is_none_or(|p| {
-            p.phase != Phase::Downloading
-                || p.name.as_deref().unwrap_or("") != name
-                || done < p.done
+            p.phase != phase || p.name.as_deref().unwrap_or("") != name || done < p.done
         });
         if fresh {
             self.rate_sample = Some((now, done));
@@ -370,10 +377,10 @@ impl Tracker {
                 .get_or_insert_with(Instant::now)
                 .elapsed()
                 .as_secs_f64();
-            self.eta.note(at, Phase::Downloading, done, total);
+            self.eta.note(at, phase, done, total);
         }
         self.now = Some(Progress {
-            phase: Phase::Downloading,
+            phase,
             done,
             total,
             failed: 0,

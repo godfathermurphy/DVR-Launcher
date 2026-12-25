@@ -566,5 +566,20 @@
   "Benchmark: run {at} of {of}": "اختبار الأداء: جولة {at} من {of}",
   "Benchmark: run {at} of {of} (warm-up)": "اختبار الأداء: جولة {at} من {of} (تسخين)",
   "Only a PNG picture can be saved here.": "هنا تنحفظ صور PNG فقط.",
-  "Could not save the picture: {e}": "ما قدرنا نحفظ الصورة: {e}"
+  "Could not save the picture: {e}": "ما قدرنا نحفظ الصورة: {e}",
+  "There is not enough free space on {drive}: the move needs {need} GB and {free} GB is free. Nothing was moved.": "المساحة الفاضية في {drive} ما تكفي: النقل يحتاج {need} جيجا والفاضي {free} جيجا. ما انتقل شي.",
+  "Other files are already at {path}, so nothing was moved. Choose another folder.": "فيه ملفات ثانية في {path}، فما انتقل شي. اختر مجلد ثاني.",
+  "The files could not be moved ({error}). Everything is still where it was.": "ما قدرنا ننقل الملفات ({error}). كل شي باقي مكانه.",
+  "A program is still running from {path}. Close it, then try again: nothing was moved.": "فيه برنامج شغّال من {path}. سكّره وجرّب مرة ثانية: ما انتقل شي.",
+  "The new folder could not be saved in the settings, so everything was put back. Free some space on the Windows drive, then try again.": "ما قدرنا نحفظ المجلد الجديد في الإعدادات، فرجع كل شي مكانه. فضّ مساحة بقرص ويندوز وجرّب مرة ثانية.",
+  "Removing the old copy": "نشيل النسخة القديمة",
+  "The drive of {path} is not connected. Choose another folder.": "القرص حق {path} مو موصول. اختر مجلد ثاني.",
+  "Choose a folder outside the game's own folder.": "اختر مجلد برّا مجلد اللعبة نفسها.",
+  "Choose a folder that is not inside the current one.": "اختر مجلد مو داخل المجلد الحالي.",
+  "DVR Launcher cannot write to {path} ({error}). Choose another folder.": "ما يقدر DVR Launcher يكتب في {path} ({error}). اختر مجلد ثاني.",
+  "The port is already in that folder.": "البورت موجود بهالمجلد من قبل.",
+  "Moving the port's files": "ننقل ملفات البورت",
+  "Moved: ready to play": "انتقل: جاهز للعب",
+  "The drive with this port ({drive}) is not connected. Plug it in, then try again.": "القرص اللي فيه هالبورت ({drive}) مو موصول. وصّله وجرّب مرة ثانية.",
+  "The files are being moved. Wait until the move is done.": "الملفات تنتقل الحين. انتظر لين يخلص النقل."
 }

@@ -566,5 +566,20 @@
   "Benchmark: run {at} of {of}": "Teszt: {at}. futás / {of}",
   "Benchmark: run {at} of {of} (warm-up)": "Teszt: {at}. futás / {of} (bemelegítés)",
   "Only a PNG picture can be saved here.": "Ide csak PNG kép menthető.",
-  "Could not save the picture: {e}": "A kép nem menthető: {e}"
+  "Could not save the picture: {e}": "A kép nem menthető: {e}",
+  "There is not enough free space on {drive}: the move needs {need} GB and {free} GB is free. Nothing was moved.": "Nincs elég szabad hely itt: {drive}. Az áthelyezéshez {need} GB kell, és {free} GB szabad. Semmi sem került át.",
+  "Other files are already at {path}, so nothing was moved. Choose another folder.": "Már vannak más fájlok itt: {path}, ezért semmi sem került át. Válassz másik mappát.",
+  "The files could not be moved ({error}). Everything is still where it was.": "A fájlokat nem sikerült áthelyezni ({error}). Minden a helyén maradt.",
+  "A program is still running from {path}. Close it, then try again: nothing was moved.": "Még fut egy program innen: {path}. Zárd be, majd próbáld újra: semmi sem került át.",
+  "The new folder could not be saved in the settings, so everything was put back. Free some space on the Windows drive, then try again.": "Az új mappát nem sikerült a beállításokba menteni, ezért minden visszakerült. Szabadíts fel helyet a Windows-meghajtón, majd próbáld újra.",
+  "Removing the old copy": "A régi másolat eltávolítása",
+  "The drive of {path} is not connected. Choose another folder.": "{path} meghajtója nincs csatlakoztatva. Válassz másik mappát.",
+  "Choose a folder outside the game's own folder.": "Válassz a játék mappáján kívüli mappát.",
+  "Choose a folder that is not inside the current one.": "Olyan mappát válassz, amely nincs a jelenlegiben.",
+  "DVR Launcher cannot write to {path} ({error}). Choose another folder.": "A DVR Launcher nem tud írni ide: {path} ({error}). Válassz másik mappát.",
+  "The port is already in that folder.": "A port már ebben a mappában van.",
+  "Moving the port's files": "A port fájljainak áthelyezése",
+  "Moved: ready to play": "Áthelyezve: játékra kész",
+  "The drive with this port ({drive}) is not connected. Plug it in, then try again.": "A port meghajtója ({drive}) nincs csatlakoztatva. Csatlakoztasd, majd próbáld újra.",
+  "The files are being moved. Wait until the move is done.": "A fájlok áthelyezése folyamatban van. Várd meg, amíg befejeződik."
 }

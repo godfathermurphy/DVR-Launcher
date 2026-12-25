@@ -11,6 +11,7 @@ export default {
     pipelines: "Pipeline'lar hazırlanıyor",
     storing: "Pipeline'lar saklanıyor",
     copying: "Gölgelendiriciler kopyalanıyor",
+    moving: "Taşınıyor",
     downloading: "İndiriliyor",
   },
   amount: "{done} / {total}",

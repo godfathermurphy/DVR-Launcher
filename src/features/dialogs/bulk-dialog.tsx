@@ -1,11 +1,25 @@
 import { X } from "lucide-react"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Dialog } from "@/components/ui/dialog"
+import { PlacePicker, usePlaces } from "@/dvr/place-picker"
 import { useT } from "@/i18n"
 import { allProjects, run, useAlias, useStore } from "@/lib/store"
 import type { BulkKind } from "@/lib/types"
 import { source, TrustPoints } from "./trust-dialog"
+
+function InstallPlace({ onPlace }: { onPlace: (place: string | null) => void }) {
+  const t = useT()
+  const { view, place, setPlace } = usePlaces(null)
+  useEffect(() => onPlace(place), [onPlace, place])
+  return (
+    <>
+      <h3 className="mt-5 text-body font-medium text-fg">{t("dvr.place.pick")}</h3>
+      <p className="mt-1 mb-3 text-secondary text-fg-3">{t("dvr.place.installLead")}</p>
+      <PlacePicker view={view} place={place} onPlace={setPlace} />
+    </>
+  )
+}
 
 export function BulkDialog({ action, repos, onClose }: { action: BulkKind; repos: string[]; onClose(): void }) {
   const t = useT()
@@ -16,6 +30,7 @@ export function BulkDialog({ action, repos, onClose }: { action: BulkKind; repos
   const [chosen, setChosen] = useState(repos)
   const [agreed, setAgreed] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [place, setPlace] = useState<string | null>(null)
   const rows = allProjects(snap).filter((p) => chosen.includes(p.repo))
   const untrusted = action === "install" ? rows.filter((p) => !p.custom && !snap.settings.trusted.includes(p.repo)) : []
 
@@ -30,7 +45,7 @@ export function BulkDialog({ action, repos, onClose }: { action: BulkKind; repos
     }
     onClose()
     clearPicks()
-    await run({ type: "start_bulk", kind: action, repos: rows.map((p) => p.repo) })
+    await run({ type: "start_bulk", kind: action, repos: rows.map((p) => p.repo), place: place ?? undefined })
   }
 
   return (
@@ -72,6 +87,7 @@ export function BulkDialog({ action, repos, onClose }: { action: BulkKind; repos
           </li>
         ))}
       </ul>
+      {action === "install" && <InstallPlace onPlace={setPlace} />}
       {untrusted.length > 0 && (
         <>
           <p className="mt-4 text-body text-fg-2">{t("dialogs.bulk.trust.body")}</p>

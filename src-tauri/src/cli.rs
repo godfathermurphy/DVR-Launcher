@@ -971,7 +971,10 @@ fn run_job(app: &mut App, kind: JobKind, repo: &str, json: bool, private: &[Stri
         return fail(REFUSED, "Wait for the current job to finish.", json);
     }
     let started = match kind {
-        JobKind::Install | JobKind::Update => app.act(Action::Install { repo: repo.clone() }),
+        JobKind::Install | JobKind::Update => app.act(Action::Install {
+            repo: repo.clone(),
+            place: None,
+        }),
         JobKind::Fix => app.act(Action::Fix { repo: repo.clone() }),
         JobKind::DevRun => app.act(Action::DevRun { repo: repo.clone() }),
         JobKind::Play => match app.act(Action::Play {

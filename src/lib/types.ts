@@ -630,6 +630,7 @@ export interface Project {
   commit_short: boolean | null
   custom: boolean
   kind: "git" | "zip" | "local"
+  place?: string
   binary: "windows" | "native" | "script" | "unknown" | null
   web_url: string | null
   installed: boolean
@@ -828,7 +829,7 @@ export interface Snapshot {
     total: number
     limited_until: number | null
   }
-  pending_move: [string, string] | null
+  pending_move: { old: string; new: string; what: "main" | "cache" } | null
   presets: LaunchPreset[]
   backgrounds: string[]
   system: SystemInfo | null
@@ -931,7 +932,7 @@ export interface JobProgress {
   rate?: number | null
 }
 
-export type ProgressPhase = "receiving" | "resolving" | "checking_out" | "compiling" | "translating" | "pipelines" | "storing" | "copying" | "downloading"
+export type ProgressPhase = "receiving" | "resolving" | "checking_out" | "compiling" | "translating" | "pipelines" | "storing" | "copying" | "moving" | "downloading"
 
 export type StageKind =
   | "update_failed"
@@ -1104,7 +1105,26 @@ export interface StorageView {
     previous: number
     cache: number
     saves: number
+    place: string
   }[]
+}
+
+export interface DriveView {
+  root: string
+  name: string | null
+  free: number
+  total: number
+  media: "SSD" | "HDD" | null
+  system: boolean
+  folder: string
+}
+
+export interface PlacesView {
+  drives: DriveView[]
+  current: string
+  main: string
+  suggested: string
+  installed: boolean
 }
 
 export interface AddonView {
@@ -1595,11 +1615,13 @@ export type Action =
   | { type: "open_link"; url: string }
   | { type: "set_spec"; ram_gb: number | null; vram_gb: number | null }
   | { type: "check_repo"; repo: string }
-  | { type: "install"; repo: string }
+  | { type: "install"; repo: string; place?: string }
+  | { type: "places"; repo: string | null }
+  | { type: "move_port"; repo: string; place: string }
   | { type: "later"; repo: string; remote: string }
   | { type: "set_favorite"; repo: string; on: boolean }
   | { type: "set_watched"; repo: string; on: boolean }
-  | { type: "start_bulk"; kind: BulkKind; repos: string[] }
+  | { type: "start_bulk"; kind: BulkKind; repos: string[]; place?: string }
   | { type: "stop_bulk" }
   | { type: "move_queued"; repo: string; up: boolean }
   | { type: "unqueue"; repo: string }

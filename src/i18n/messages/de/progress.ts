@@ -11,6 +11,7 @@ export default {
     pipelines: "Pipelines vorbereiten",
     storing: "Pipelines speichern",
     copying: "Shader kopieren",
+    moving: "Wird verschoben",
     downloading: "Wird heruntergeladen",
   },
   amount: "{done} von {total}",

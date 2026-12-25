@@ -566,5 +566,20 @@
   "Benchmark: run {at} of {of}": "Test: przejazd {at} z {of}",
   "Benchmark: run {at} of {of} (warm-up)": "Test: przejazd {at} z {of} (rozgrzewka)",
   "Only a PNG picture can be saved here.": "Można tu zapisać tylko obraz PNG.",
-  "Could not save the picture: {e}": "Nie udało się zapisać obrazu: {e}"
+  "Could not save the picture: {e}": "Nie udało się zapisać obrazu: {e}",
+  "There is not enough free space on {drive}: the move needs {need} GB and {free} GB is free. Nothing was moved.": "Na {drive} jest za mało miejsca: przeniesienie wymaga {need} GB, a wolne jest {free} GB. Nic nie przeniesiono.",
+  "Other files are already at {path}, so nothing was moved. Choose another folder.": "W {path} są już inne pliki, więc nic nie przeniesiono. Wybierz inny folder.",
+  "The files could not be moved ({error}). Everything is still where it was.": "Nie udało się przenieść plików ({error}). Wszystko jest tam, gdzie było.",
+  "A program is still running from {path}. Close it, then try again: nothing was moved.": "Program z {path} nadal działa. Zamknij go i spróbuj ponownie: nic nie przeniesiono.",
+  "The new folder could not be saved in the settings, so everything was put back. Free some space on the Windows drive, then try again.": "Nie udało się zapisać nowego folderu w ustawieniach, więc wszystko wróciło na miejsce. Zwolnij miejsce na dysku Windows i spróbuj ponownie.",
+  "Removing the old copy": "Usuwanie starej kopii",
+  "The drive of {path} is not connected. Choose another folder.": "Dysk {path} nie jest podłączony. Wybierz inny folder.",
+  "Choose a folder outside the game's own folder.": "Wybierz folder poza folderem gry.",
+  "Choose a folder that is not inside the current one.": "Wybierz folder, który nie leży w obecnym.",
+  "DVR Launcher cannot write to {path} ({error}). Choose another folder.": "DVR Launcher nie może zapisywać w {path} ({error}). Wybierz inny folder.",
+  "The port is already in that folder.": "Port już jest w tym folderze.",
+  "Moving the port's files": "Przenoszenie plików portu",
+  "Moved: ready to play": "Przeniesiono: gotowe do gry",
+  "The drive with this port ({drive}) is not connected. Plug it in, then try again.": "Dysk z tym portem ({drive}) nie jest podłączony. Podłącz go i spróbuj ponownie.",
+  "The files are being moved. Wait until the move is done.": "Pliki są przenoszone. Poczekaj na zakończenie."
 }

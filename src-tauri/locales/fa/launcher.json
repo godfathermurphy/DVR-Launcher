@@ -566,5 +566,20 @@
   "Benchmark: run {at} of {of}": "آزمون: اجرای {at} از {of}",
   "Benchmark: run {at} of {of} (warm-up)": "آزمون: اجرای {at} از {of} (گرم‌کردن)",
   "Only a PNG picture can be saved here.": "اینجا فقط تصویر PNG ذخیره می‌شود.",
-  "Could not save the picture: {e}": "تصویر ذخیره نشد: {e}"
+  "Could not save the picture: {e}": "تصویر ذخیره نشد: {e}",
+  "There is not enough free space on {drive}: the move needs {need} GB and {free} GB is free. Nothing was moved.": "فضای خالی {drive} کافی نیست: انتقال به {need} گیگابایت نیاز دارد و {free} گیگابایت خالی است. چیزی منتقل نشد.",
+  "Other files are already at {path}, so nothing was moved. Choose another folder.": "فایل‌های دیگری در {path} هستند، پس چیزی منتقل نشد. پوشهٔ دیگری انتخاب کنید.",
+  "The files could not be moved ({error}). Everything is still where it was.": "فایل‌ها منتقل نشدند ({error}). همه چیز سر جایش است.",
+  "A program is still running from {path}. Close it, then try again: nothing was moved.": "هنوز برنامه‌ای از {path} در حال اجراست. آن را ببندید و دوباره امتحان کنید: چیزی منتقل نشد.",
+  "The new folder could not be saved in the settings, so everything was put back. Free some space on the Windows drive, then try again.": "پوشهٔ جدید در تنظیمات ذخیره نشد، پس همه چیز برگردانده شد. کمی از درایو ویندوز را خالی کنید و دوباره امتحان کنید.",
+  "Removing the old copy": "در حال حذف نسخهٔ قدیمی",
+  "The drive of {path} is not connected. Choose another folder.": "درایو {path} وصل نیست. پوشهٔ دیگری انتخاب کنید.",
+  "Choose a folder outside the game's own folder.": "پوشه‌ای بیرون از پوشهٔ خود بازی انتخاب کنید.",
+  "Choose a folder that is not inside the current one.": "پوشه‌ای انتخاب کنید که داخل پوشهٔ فعلی نباشد.",
+  "DVR Launcher cannot write to {path} ({error}). Choose another folder.": "DVR Launcher نمی‌تواند در {path} بنویسد ({error}). پوشهٔ دیگری انتخاب کنید.",
+  "The port is already in that folder.": "پورت از قبل در همین پوشه است.",
+  "Moving the port's files": "در حال انتقال فایل‌های پورت",
+  "Moved: ready to play": "منتقل شد: آمادهٔ بازی",
+  "The drive with this port ({drive}) is not connected. Plug it in, then try again.": "درایوی که این پورت در آن است ({drive}) وصل نیست. آن را وصل کنید و دوباره امتحان کنید.",
+  "The files are being moved. Wait until the move is done.": "فایل‌ها در حال انتقال هستند. تا پایان انتقال صبر کنید."
 }

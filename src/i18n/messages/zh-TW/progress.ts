@@ -11,6 +11,7 @@ export default {
     pipelines: "正在準備管線",
     storing: "正在儲存管線",
     copying: "正在複製著色器",
+    moving: "正在移動",
     downloading: "正在下載",
   },
   amount: "{done} / {total}",

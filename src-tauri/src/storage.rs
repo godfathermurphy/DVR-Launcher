@@ -1,5 +1,5 @@
 use serde::Serialize;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 #[derive(Serialize, Clone, Debug, PartialEq)]
 pub(crate) struct ProjectUse {
@@ -11,6 +11,19 @@ pub(crate) struct ProjectUse {
     pub(crate) previous: u64,
     pub(crate) cache: u64,
     pub(crate) saves: u64,
+    pub(crate) place: String,
+}
+
+pub(crate) struct Dirs {
+    pub(crate) repo: String,
+    pub(crate) label: String,
+    pub(crate) slug: String,
+    pub(crate) sources: PathBuf,
+    pub(crate) builds: PathBuf,
+    pub(crate) previous: Vec<PathBuf>,
+    pub(crate) cache: PathBuf,
+    pub(crate) saves: PathBuf,
+    pub(crate) place: PathBuf,
 }
 
 #[derive(Serialize, Clone, Debug, PartialEq)]
@@ -45,32 +58,33 @@ pub(crate) fn dir_size(path: &Path) -> u64 {
     total
 }
 
-pub(crate) fn scan(workspace: &Path, cache_root: &Path, slugs: &[String]) -> StorageView {
-    let outside_cache = !cache_root.starts_with(workspace);
+pub(crate) fn scan(workspace: &Path, rows: &[Dirs]) -> StorageView {
     let mut total_bytes = dir_size(workspace);
     let mut projects_total = 0u64;
-    let projects = slugs
+    let projects = rows
         .iter()
-        .map(|slug| {
-            let folder = |name: &str| dir_size(&workspace.join(name).join(slug));
-            let project = ProjectUse {
-                slug: slug.clone(),
-                repo: slug.clone(),
-                label: slug.clone(),
-                sources: folder("repos"),
-                builds: folder("target"),
-                previous: folder("previous") + folder("kept"),
-                cache: dir_size(&cache_root.join(slug)),
-                saves: folder("data"),
+        .map(|row| {
+            let mut size = |dir: &Path| {
+                let bytes = dir_size(dir);
+                projects_total += bytes;
+                if !crate::places::inside(dir, workspace) {
+                    total_bytes += bytes;
+                }
+                bytes
             };
-            projects_total +=
-                project.sources + project.builds + project.previous + project.cache + project.saves;
-            project
+            ProjectUse {
+                slug: row.slug.clone(),
+                repo: row.repo.clone(),
+                label: row.label.clone(),
+                sources: size(&row.sources),
+                builds: size(&row.builds),
+                previous: row.previous.iter().map(|dir| size(dir)).sum(),
+                cache: size(&row.cache),
+                saves: size(&row.saves),
+                place: row.place.display().to_string(),
+            }
         })
         .collect::<Vec<_>>();
-    if outside_cache {
-        total_bytes += projects.iter().map(|p| p.cache).sum::<u64>();
-    }
     StorageView {
         total_bytes,
         other_bytes: total_bytes.saturating_sub(projects_total),
@@ -154,8 +168,26 @@ mod tests {
         write(&ws.join("repos").join("other_c").join("x.rs"), 11);
         write(&ws.join("checkpoints").join("note.txt"), 9);
 
-        let slugs = vec!["a_b".to_string(), "missing_proj".to_string()];
-        let view = scan(&ws, &ws.join("cache"), &slugs);
+        let away = temp_root("scan-away");
+        write(&away.join("cache").join("a_b").join("shaders.bin"), 600);
+        let row = |slug: &str, cache: &Path| Dirs {
+            repo: slug.replace('_', "/"),
+            label: slug.to_string(),
+            slug: slug.to_string(),
+            sources: ws.join("repos").join(slug),
+            builds: ws.join("target").join(slug),
+            previous: vec![ws.join("previous").join(slug), ws.join("kept").join(slug)],
+            cache: cache.join("cache").join(slug),
+            saves: ws.join("data").join(slug),
+            place: cache.to_path_buf(),
+        };
+        let moved = scan(&ws, &[row("a_b", &away)]);
+        assert_eq!(moved.projects[0].cache, 600);
+        assert_eq!(moved.projects[0].place, away.display().to_string());
+        assert_eq!(moved.total_bytes, 100 + 200 + 30 + 4 + 50 + 11 + 9 + 600);
+        assert_eq!(moved.other_bytes, 30 + 11 + 9);
+        let _ = std::fs::remove_dir_all(&away);
+        let view = scan(&ws, &[row("a_b", &ws), row("missing_proj", &ws)]);
 
         assert_eq!(view.total_bytes, 100 + 200 + 30 + 4 + 50 + 11 + 9);
         assert_eq!(view.other_bytes, 11 + 9);

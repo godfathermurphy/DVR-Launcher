@@ -566,5 +566,20 @@
   "Benchmark: run {at} of {of}": "Benchmark: Lauf {at} von {of}",
   "Benchmark: run {at} of {of} (warm-up)": "Benchmark: Lauf {at} von {of} (Aufwärmen)",
   "Only a PNG picture can be saved here.": "Hier lässt sich nur ein PNG-Bild speichern.",
-  "Could not save the picture: {e}": "Das Bild konnte nicht gespeichert werden: {e}"
+  "Could not save the picture: {e}": "Das Bild konnte nicht gespeichert werden: {e}",
+  "There is not enough free space on {drive}: the move needs {need} GB and {free} GB is free. Nothing was moved.": "Auf {drive} ist nicht genug Platz: Das Verschieben braucht {need} GB, frei sind {free} GB. Es wurde nichts verschoben.",
+  "Other files are already at {path}, so nothing was moved. Choose another folder.": "Unter {path} liegen schon andere Dateien, daher wurde nichts verschoben. Wähle einen anderen Ordner.",
+  "The files could not be moved ({error}). Everything is still where it was.": "Die Dateien konnten nicht verschoben werden ({error}). Alles ist noch, wo es war.",
+  "A program is still running from {path}. Close it, then try again: nothing was moved.": "Aus {path} läuft noch ein Programm. Schließe es und versuche es erneut: Es wurde nichts verschoben.",
+  "The new folder could not be saved in the settings, so everything was put back. Free some space on the Windows drive, then try again.": "Der neue Ordner konnte nicht in den Einstellungen gespeichert werden, daher wurde alles zurückgelegt. Schaffe Platz auf dem Windows-Laufwerk und versuche es erneut.",
+  "Removing the old copy": "Alte Kopie wird entfernt",
+  "The drive of {path} is not connected. Choose another folder.": "Das Laufwerk von {path} ist nicht verbunden. Wähle einen anderen Ordner.",
+  "Choose a folder outside the game's own folder.": "Wähle einen Ordner außerhalb des Spielordners.",
+  "Choose a folder that is not inside the current one.": "Wähle einen Ordner, der nicht im aktuellen liegt.",
+  "DVR Launcher cannot write to {path} ({error}). Choose another folder.": "DVR Launcher kann nicht in {path} schreiben ({error}). Wähle einen anderen Ordner.",
+  "The port is already in that folder.": "Der Port liegt schon in diesem Ordner.",
+  "Moving the port's files": "Dateien des Ports werden verschoben",
+  "Moved: ready to play": "Verschoben: spielbereit",
+  "The drive with this port ({drive}) is not connected. Plug it in, then try again.": "Das Laufwerk mit diesem Port ({drive}) ist nicht verbunden. Schließe es an und versuche es erneut.",
+  "The files are being moved. Wait until the move is done.": "Die Dateien werden gerade verschoben. Warte, bis das fertig ist."
 }

@@ -11,6 +11,7 @@ export default {
     pipelines: "Préparation des pipelines",
     storing: "Enregistrement des pipelines",
     copying: "Copie des shaders",
+    moving: "Déplacement",
     downloading: "Téléchargement",
   },
   amount: "{done} sur {total}",

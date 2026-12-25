@@ -566,5 +566,20 @@
   "Benchmark: run {at} of {of}": "测试：第 {at} 轮，共 {of} 轮",
   "Benchmark: run {at} of {of} (warm-up)": "测试：第 {at} 轮，共 {of} 轮（预热）",
   "Only a PNG picture can be saved here.": "这里只能保存 PNG 图片。",
-  "Could not save the picture: {e}": "无法保存图片：{e}"
+  "Could not save the picture: {e}": "无法保存图片：{e}",
+  "There is not enough free space on {drive}: the move needs {need} GB and {free} GB is free. Nothing was moved.": "{drive} 可用空间不足：移动需要 {need} GB，可用 {free} GB。没有移动任何内容。",
+  "Other files are already at {path}, so nothing was moved. Choose another folder.": "{path} 已有其他文件，因此没有移动任何内容。请选择其他文件夹。",
+  "The files could not be moved ({error}). Everything is still where it was.": "无法移动文件（{error}）。所有内容仍在原处。",
+  "A program is still running from {path}. Close it, then try again: nothing was moved.": "仍有程序正从 {path} 运行。请关闭后重试：没有移动任何内容。",
+  "The new folder could not be saved in the settings, so everything was put back. Free some space on the Windows drive, then try again.": "新文件夹无法保存到设置中，因此已全部放回原处。请在 Windows 驱动器上腾出一些空间后重试。",
+  "Removing the old copy": "正在删除旧副本",
+  "The drive of {path} is not connected. Choose another folder.": "{path} 所在的驱动器未连接。请选择其他文件夹。",
+  "Choose a folder outside the game's own folder.": "请选择游戏文件夹以外的文件夹。",
+  "Choose a folder that is not inside the current one.": "请选择不在当前文件夹内的文件夹。",
+  "DVR Launcher cannot write to {path} ({error}). Choose another folder.": "DVR Launcher 无法写入 {path}（{error}）。请选择其他文件夹。",
+  "The port is already in that folder.": "移植版已在该文件夹中。",
+  "Moving the port's files": "正在移动移植版的文件",
+  "Moved: ready to play": "已移动：可以开始游戏",
+  "The drive with this port ({drive}) is not connected. Plug it in, then try again.": "此移植版所在的驱动器（{drive}）未连接。请接上后重试。",
+  "The files are being moved. Wait until the move is done.": "文件正在移动。请等待移动完成。"
 }

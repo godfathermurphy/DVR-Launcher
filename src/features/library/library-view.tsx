@@ -1,4 +1,4 @@
-import { BadgeCheck, ChevronDown, Copy, ExternalLink, Eye, EyeOff, FolderOpen, RefreshCw, RotateCcw, ShieldCheck, Star, SquareTerminal, Trash2, Undo2, Wrench, X } from "lucide-react"
+import { BadgeCheck, ChevronDown, Copy, ExternalLink, Eye, EyeOff, FolderInput, FolderOpen, RefreshCw, RotateCcw, ShieldCheck, Star, SquareTerminal, Trash2, Undo2, Wrench, X } from "lucide-react"
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { toast } from "sonner"
 import { Aurora } from "@/components/art/aurora"
@@ -8,7 +8,7 @@ import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@/compo
 import { Spinner } from "@/components/ui/spinner"
 import { Tooltip } from "@/components/ui/tooltip"
 import { Trans, useT } from "@/i18n"
-import { copyText, openLink, pickFolder } from "@/lib/api"
+import { copyText, openLink } from "@/lib/api"
 import { useBackdrop } from "@/lib/backdrops"
 import { fps, hideHome, shortCommit, shortStage } from "@/lib/format"
 import { allProjects, run, useAlias, useSelected, useStore } from "@/lib/store"
@@ -490,7 +490,7 @@ function DownloadsLine({ project: p }: { project: Project }) {
   const open = useStore((s) => s.open)
   const screenshot = useStore((s) => s.screenshot)
 
-  const path = screenshot ? "C:\\Games\\DVR Launcher" : hideHome(snap.settings.workspace)
+  const path = screenshot ? "C:\\Games\\DVR Launcher" : hideHome(p.place ?? snap.settings.workspace)
   const busy = snap.job.running
   return (
     <p className="mt-[22px] flex flex-wrap items-center gap-x-[16px] gap-y-1 text-[13px] leading-[18px] whitespace-nowrap text-white/60 opacity-[calc(1-var(--squish,0)*2.2)] [text-shadow:0_1px_6px_rgb(20_10_35/0.6)]">
@@ -516,10 +516,7 @@ function DownloadsLine({ project: p }: { project: Project }) {
         type="button"
         disabled={busy}
         title={busy ? t("library.downloads.wait") : undefined}
-        onClick={async () => {
-          const dir = await pickFolder(t("library.downloads.pickTitle"))
-          if (dir) void run({ type: "choose_install_dir", path: dir })
-        }}
+        onClick={() => requestInstall(p)}
         className="cursor-pointer rounded-[2px] text-accent-art underline-offset-2 hover:underline disabled:cursor-default disabled:opacity-50 disabled:hover:no-underline"
       >
         {t("library.downloads.change")}
@@ -604,6 +601,11 @@ export function Kebab({ project: p }: { project: Project }) {
         {!screenshot && (
           <MenuItem disabled={!p.installed} onSelect={() => void run({ type: "open", what: "project_folder", repo: p.repo })}>
             <FolderOpen /> {t("library.menu.showInFolder")}
+          </MenuItem>
+        )}
+        {p.installed && p.kind !== "local" && (
+          <MenuItem disabled={busy} onSelect={() => open({ kind: "place", repo: p.repo, moving: true })}>
+            <FolderInput /> {t("dvr.place.menu")}
           </MenuItem>
         )}
         {p.web_url && !screenshot && (

@@ -11,6 +11,7 @@ export default {
     pipelines: "Pipeline-ok előkészítése",
     storing: "Pipeline-ok tárolása",
     copying: "Árnyalók másolása",
+    moving: "Áthelyezés",
     downloading: "Letöltés",
   },
   amount: "{done} / {total}",

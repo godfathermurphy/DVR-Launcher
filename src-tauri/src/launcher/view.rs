@@ -4,6 +4,13 @@ use crate::updater::State as UpdaterState;
 use serde::Serialize;
 
 #[derive(Serialize)]
+pub(crate) struct PendingMoveView {
+    old: String,
+    new: String,
+    what: super::move_files::What,
+}
+
+#[derive(Serialize)]
 pub(crate) struct Snapshot {
     version: &'static str,
     locale: &'static str,
@@ -24,7 +31,7 @@ pub(crate) struct Snapshot {
     active_builds: usize,
     bulk: Option<BulkView>,
     updater: UpdaterView,
-    pending_move: Option<(String, String)>,
+    pending_move: Option<PendingMoveView>,
     presets: Vec<LaunchPreset>,
     backgrounds: Vec<String>,
     system: Option<crate::system::SystemInfo>,
@@ -165,6 +172,7 @@ pub(crate) struct AdviceView {
 pub(crate) struct ProjectView {
     name: String,
     repo: String,
+    place: String,
     owner: Option<String>,
     gpu: Vec<String>,
     fps: Option<f64>,
@@ -575,7 +583,7 @@ pub(crate) fn stage_kind(stage: &str) -> &'static str {
         }
         s if s.starts_with("Installing tools") => "installing_tools",
         s if s.starts_with("Uninstalling") => "uninstalling",
-        s if s.starts_with("Moving") => "moving",
+        s if s.starts_with("Moving") || s.starts_with("Removing the old copy") => "moving",
         s if s.starts_with("Extracting") => "importing",
         s if s.starts_with("Checking") => "checking",
         "Waiting for the other build to finish" => "queued",
@@ -843,10 +851,11 @@ impl App {
             active_builds: self.builds.running(),
             bulk: self.bulk.as_ref().map(BulkView::from),
             updater: self.updater_view(),
-            pending_move: self
-                .pending_move
-                .as_ref()
-                .map(|(a, b)| (a.display().to_string(), b.display().to_string())),
+            pending_move: self.pending_move.as_ref().map(|wait| PendingMoveView {
+                old: wait.old.display().to_string(),
+                new: wait.new.display().to_string(),
+                what: wait.what,
+            }),
             presets: self.saved.launch_presets.clone(),
             backgrounds: crate::backgrounds::pictures()
                 .iter()
@@ -1072,6 +1081,7 @@ impl App {
         ProjectView {
             name: p.name.clone(),
             repo: p.repo.clone(),
+            place: super::move_files::port_base(&p.repo).display().to_string(),
             owner,
             gpu: p.gpu.clone(),
             fps: p.fps,
@@ -1215,6 +1225,7 @@ impl App {
         self.updater.poll();
         crate::runner::apply(&self.saved.mac_runner);
         self.apply_all_job_results();
+        self.settle_move();
         self.advance_bulk();
         let found = {
             let mut finding = self.finding.lock().unwrap();

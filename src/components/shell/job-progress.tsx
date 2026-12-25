@@ -35,7 +35,7 @@ export function transferParts(done: number, total: number | null | undefined, sp
 export function progressLabel(p: JobProgress | null | undefined, left?: number | null): string | null {
   if (!p) return null
   const phase = t(`progress.phase.${p.phase}`)
-  if (p.phase === "downloading") return [p.name ? `${phase} ${p.name}` : phase, ...transferParts(p.done, p.total, p.rate, left)].join(" · ")
+  if (p.phase === "downloading" || p.phase === "moving") return [p.name ? `${phase} ${p.name}` : phase, ...transferParts(p.done, p.total, p.rate, left)].join(" · ")
   const share = progressShare(p)
   if (share !== null && p.total) {
     if (AS_SHARE.includes(p.phase)) return t("progress.percent", { phase, percent: formatNumber(Math.floor(share * 100) / 100, { style: "percent" }) })

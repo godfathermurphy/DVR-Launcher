@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.1.29
+
+### Choose where a port goes
+- Before a port is installed, DVR Launcher asks which drive it goes on. Every drive is shown with its free space, whether it is an SSD or a hard disk, and which one suits best. Any other folder can be picked too, and installing several ports at once asks the same way.
+- The port itself is small, but the shaders it prepares for your PC grow to about 20 GB, so they go to the drive you pick as well and stop filling the Windows drive.
+
+### Move an installed port
+- "Move to another drive" is in every port's menu. The program, its shaders and its older versions move together, your mods and settings keep working, and nothing has to be prepared again. Saves stay where they are.
+- The old copy is removed only after every file has arrived and the new place is saved. If the drive fills up, the PC turns off or something goes wrong, everything is still where it was.
+- Settings, Folders lists what each port takes and on which drive, with buttons to move it or clear its shaders and older versions.
+- Changing the main folder or the shader folder in Settings now moves the files that are already there, with the progress shown.
+- A port on a drive that is not plugged in says so instead of asking to be installed again.
+
 ## 0.1.28
 
 ### Mandy starts from DVR

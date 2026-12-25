@@ -11,6 +11,7 @@ export default {
     pipelines: "Przygotowanie potoków",
     storing: "Zapisywanie potoków",
     copying: "Kopiowanie shaderów",
+    moving: "Przenoszenie",
     downloading: "Pobieranie",
   },
   amount: "{done} z {total}",

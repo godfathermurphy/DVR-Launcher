@@ -3,6 +3,7 @@ import { useEffect, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Dialog } from "@/components/ui/dialog"
 import { useT } from "@/i18n"
+import { PlacePicker, usePlaces } from "@/dvr/place-picker"
 import { openLink } from "@/lib/api"
 import { allProjects, run, useAlias, useStore } from "@/lib/store"
 import type { Project } from "@/lib/types"
@@ -10,7 +11,8 @@ import type { Project } from "@/lib/types"
 export function requestInstall(p: Project) {
   const snap = useStore.getState().snap
   const trusted = snap?.settings.trusted.includes(p.repo) ?? false
-  if (p.installed || p.custom || p.kind !== "git" || trusted) void run({ type: "install", repo: p.repo })
+  if (p.installed || p.kind === "local") void run({ type: "install", repo: p.repo })
+  else if (p.custom || p.kind !== "git" || trusted) useStore.getState().open({ kind: "place", repo: p.repo, moving: false })
   else useStore.getState().open({ kind: "trust", repo: p.repo })
 }
 
@@ -43,6 +45,7 @@ export function TrustDialog({ repo, onClose }: { repo: string; onClose(): void }
   const screenshot = useStore((s) => s.screenshot)
   const [agreed, setAgreed] = useState(false)
   const [busy, setBusy] = useState(false)
+  const { view, place, setPlace } = usePlaces(repo)
   const p = allProjects(snap).find((q) => q.repo === repo)
   useEffect(() => setAgreed(false), [repo])
   if (!p) return null
@@ -54,7 +57,7 @@ export function TrustDialog({ repo, onClose }: { repo: string; onClose(): void }
     setBusy(false)
     if (saved === undefined) return
     onClose()
-    void run({ type: "install", repo: p.repo })
+    void run({ type: "install", repo: p.repo, place: place ?? undefined })
   }
 
   return (
@@ -65,7 +68,7 @@ export function TrustDialog({ repo, onClose }: { repo: string; onClose(): void }
       title={t("dialogs.trust.title")}
       footer={
         <>
-          <Button variant="primary" disabled={!agreed || busy || snap.job.running} onClick={() => void install()}>
+          <Button variant="primary" disabled={!agreed || busy || !view || snap.job.running} onClick={() => void install()}>
             {t("common.install")}
           </Button>
           <Button variant="ghost" onClick={onClose}>
@@ -86,6 +89,9 @@ export function TrustDialog({ repo, onClose }: { repo: string; onClose(): void }
         </Button>
       )}
       <TrustPoints />
+      <h3 className="mt-5 text-body font-medium text-fg">{t("dvr.place.pick")}</h3>
+      <p className="mt-1 mb-3 text-secondary text-fg-3">{t("dvr.place.installLead")}</p>
+      <PlacePicker view={view} place={place} onPlace={setPlace} />
       <label className="mt-5 flex cursor-pointer items-start gap-2.5 text-body text-fg-2">
         <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-1 size-4" />
         {t("dialogs.trust.accept")}

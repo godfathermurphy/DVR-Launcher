@@ -566,5 +566,20 @@
   "Benchmark: run {at} of {of}": "Тест: проход {at} из {of}",
   "Benchmark: run {at} of {of} (warm-up)": "Тест: проход {at} из {of} (прогрев)",
   "Only a PNG picture can be saved here.": "Здесь можно сохранить только картинку PNG.",
-  "Could not save the picture: {e}": "Не удалось сохранить картинку: {e}"
+  "Could not save the picture: {e}": "Не удалось сохранить картинку: {e}",
+  "There is not enough free space on {drive}: the move needs {need} GB and {free} GB is free. Nothing was moved.": "На {drive} не хватает места: для переноса нужно {need} ГБ, свободно {free} ГБ. Ничего не перенесено.",
+  "Other files are already at {path}, so nothing was moved. Choose another folder.": "В {path} уже есть другие файлы, поэтому ничего не перенесено. Выберите другую папку.",
+  "The files could not be moved ({error}). Everything is still where it was.": "Не удалось перенести файлы ({error}). Всё осталось на своих местах.",
+  "A program is still running from {path}. Close it, then try again: nothing was moved.": "Из {path} ещё запущена программа. Закройте её и попробуйте снова: ничего не перенесено.",
+  "The new folder could not be saved in the settings, so everything was put back. Free some space on the Windows drive, then try again.": "Не удалось сохранить новую папку в настройках, поэтому всё возвращено на место. Освободите место на диске Windows и попробуйте снова.",
+  "Removing the old copy": "Удаление старой копии",
+  "The drive of {path} is not connected. Choose another folder.": "Диск папки {path} не подключён. Выберите другую папку.",
+  "Choose a folder outside the game's own folder.": "Выберите папку вне папки самой игры.",
+  "Choose a folder that is not inside the current one.": "Выберите папку, которая не лежит внутри текущей.",
+  "DVR Launcher cannot write to {path} ({error}). Choose another folder.": "DVR Launcher не может писать в {path} ({error}). Выберите другую папку.",
+  "The port is already in that folder.": "Порт уже находится в этой папке.",
+  "Moving the port's files": "Перенос файлов порта",
+  "Moved: ready to play": "Перенесено: можно играть",
+  "The drive with this port ({drive}) is not connected. Plug it in, then try again.": "Диск с этим портом ({drive}) не подключён. Подключите его и попробуйте снова.",
+  "The files are being moved. Wait until the move is done.": "Файлы переносятся. Дождитесь окончания."
 }

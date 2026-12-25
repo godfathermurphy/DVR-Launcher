@@ -200,9 +200,9 @@ fn whiskey_switches(text: &str, carry: &mut Carry) {
 }
 
 pub(crate) fn dvrs_own(dir: &Path) -> bool {
-    let lower = |p: &Path| p.to_string_lossy().replace('/', "\\").to_ascii_lowercase();
-    let root = lower(&crate::launcher::workspace());
-    !root.is_empty() && lower(dir).starts_with(&root)
+    crate::launcher::move_files::bases()
+        .iter()
+        .any(|base| crate::places::inside(dir, base))
 }
 
 pub(crate) fn whiskey(local: &Path, out: &mut Scan) {

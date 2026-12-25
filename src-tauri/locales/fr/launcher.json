@@ -566,5 +566,20 @@
   "Benchmark: run {at} of {of}": "Test : tour {at} sur {of}",
   "Benchmark: run {at} of {of} (warm-up)": "Test : tour {at} sur {of} (chauffe)",
   "Only a PNG picture can be saved here.": "Seule une image PNG peut être enregistrée ici.",
-  "Could not save the picture: {e}": "Impossible d'enregistrer l'image : {e}"
+  "Could not save the picture: {e}": "Impossible d'enregistrer l'image : {e}",
+  "There is not enough free space on {drive}: the move needs {need} GB and {free} GB is free. Nothing was moved.": "Il n'y a pas assez de place sur {drive} : le déplacement demande {need} Go et {free} Go sont libres. Rien n'a été déplacé.",
+  "Other files are already at {path}, so nothing was moved. Choose another folder.": "D'autres fichiers se trouvent déjà dans {path}, donc rien n'a été déplacé. Choisissez un autre dossier.",
+  "The files could not be moved ({error}). Everything is still where it was.": "Les fichiers n'ont pas pu être déplacés ({error}). Tout est resté en place.",
+  "A program is still running from {path}. Close it, then try again: nothing was moved.": "Un programme tourne encore depuis {path}. Fermez-le puis réessayez : rien n'a été déplacé.",
+  "The new folder could not be saved in the settings, so everything was put back. Free some space on the Windows drive, then try again.": "Le nouveau dossier n'a pas pu être enregistré dans les réglages, donc tout a été remis en place. Libérez de la place sur le disque de Windows puis réessayez.",
+  "Removing the old copy": "Suppression de l'ancienne copie",
+  "The drive of {path} is not connected. Choose another folder.": "Le disque de {path} n'est pas connecté. Choisissez un autre dossier.",
+  "Choose a folder outside the game's own folder.": "Choisissez un dossier en dehors de celui du jeu.",
+  "Choose a folder that is not inside the current one.": "Choisissez un dossier qui n'est pas dans le dossier actuel.",
+  "DVR Launcher cannot write to {path} ({error}). Choose another folder.": "DVR Launcher ne peut pas écrire dans {path} ({error}). Choisissez un autre dossier.",
+  "The port is already in that folder.": "Le port est déjà dans ce dossier.",
+  "Moving the port's files": "Déplacement des fichiers du port",
+  "Moved: ready to play": "Déplacé : prêt à jouer",
+  "The drive with this port ({drive}) is not connected. Plug it in, then try again.": "Le disque de ce port ({drive}) n'est pas connecté. Branchez-le puis réessayez.",
+  "The files are being moved. Wait until the move is done.": "Les fichiers sont en cours de déplacement. Attendez la fin."
 }

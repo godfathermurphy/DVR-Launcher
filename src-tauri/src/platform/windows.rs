@@ -11,7 +11,10 @@ pub(super) fn create_junction(
     link: &std::path::Path,
 ) -> Result<(), String> {
     let mut c = Command::new("cmd");
-    c.args(["/D", "/C", "mklink", "/J"]).arg(link).arg(target);
+    let native = |path: &std::path::Path| path.components().collect::<PathBuf>();
+    c.args(["/D", "/C", "mklink", "/J"])
+        .arg(native(link))
+        .arg(native(target));
     hide_window(&mut c);
     let out = c.output().map_err(|error| error.to_string())?;
     if out.status.success() && link.is_dir() {
@@ -1073,25 +1076,110 @@ pub(super) fn primary_screen() -> Option<(u32, u32)> {
 }
 
 pub(super) fn free_bytes(dir: &Path) -> Option<u64> {
-    let drive: String = dir
-        .components()
-        .take(2)
-        .collect::<PathBuf>()
-        .display()
-        .to_string();
-    let mut c = Command::new("fsutil");
-    c.args(["volume", "diskfree", &drive]);
-    hide_window(&mut c);
-    let output = c.output().ok()?;
-    let text = String::from_utf8_lossy(&output.stdout);
-    let after = text.lines().next()?.split(':').nth(1)?;
-    let digits: String = after
-        .split('(')
-        .next()?
-        .chars()
-        .filter(|c| c.is_ascii_digit())
+    room(&dir.components().take(2).collect::<PathBuf>()).map(|(free, _)| free)
+}
+
+fn room(root: &Path) -> Option<(u64, u64)> {
+    use std::os::windows::ffi::OsStrExt;
+    use windows_sys::Win32::Storage::FileSystem::GetDiskFreeSpaceExW;
+    let wide: Vec<u16> = root.as_os_str().encode_wide().chain([0]).collect();
+    let (mut free, mut total) = (0u64, 0u64);
+    let ok =
+        unsafe { GetDiskFreeSpaceExW(wide.as_ptr(), &mut free, &mut total, std::ptr::null_mut()) };
+    (ok != 0).then_some((free, total))
+}
+
+fn spins(root: &str) -> Option<bool> {
+    use windows_sys::Win32::Foundation::{CloseHandle, INVALID_HANDLE_VALUE};
+    use windows_sys::Win32::Storage::FileSystem::{
+        CreateFileW, FILE_SHARE_READ, FILE_SHARE_WRITE, OPEN_EXISTING,
+    };
+    use windows_sys::Win32::System::IO::DeviceIoControl;
+    const QUERY_PROPERTY: u32 = 0x002D_1400;
+    const SEEK_PENALTY: u32 = 7;
+    let device: Vec<u16> = format!(r"\\.\{}", root.trim_end_matches('\\'))
+        .encode_utf16()
+        .chain([0])
         .collect();
-    digits.parse().ok()
+    let handle = unsafe {
+        CreateFileW(
+            device.as_ptr(),
+            0,
+            FILE_SHARE_READ | FILE_SHARE_WRITE,
+            std::ptr::null(),
+            OPEN_EXISTING,
+            0,
+            std::ptr::null_mut(),
+        )
+    };
+    if handle == INVALID_HANDLE_VALUE || handle.is_null() {
+        return None;
+    }
+    let mut query = [0u8; 12];
+    query[..4].copy_from_slice(&SEEK_PENALTY.to_le_bytes());
+    let (mut out, mut returned) = ([0u8; 12], 0u32);
+    let ok = unsafe {
+        DeviceIoControl(
+            handle,
+            QUERY_PROPERTY,
+            query.as_ptr().cast(),
+            query.len() as u32,
+            out.as_mut_ptr().cast(),
+            out.len() as u32,
+            &mut returned,
+            std::ptr::null_mut(),
+        )
+    };
+    unsafe { CloseHandle(handle) };
+    (ok != 0 && returned >= 9).then_some(out[8] != 0)
+}
+
+fn volume_name(root: &str) -> Option<String> {
+    use windows_sys::Win32::Storage::FileSystem::GetVolumeInformationW;
+    let wide: Vec<u16> = root.encode_utf16().chain([0]).collect();
+    let mut name = [0u16; 261];
+    let ok = unsafe {
+        GetVolumeInformationW(
+            wide.as_ptr(),
+            name.as_mut_ptr(),
+            name.len() as u32,
+            std::ptr::null_mut(),
+            std::ptr::null_mut(),
+            std::ptr::null_mut(),
+            std::ptr::null_mut(),
+            0,
+        )
+    };
+    let end = name.iter().position(|c| *c == 0).unwrap_or(0);
+    let text = String::from_utf16_lossy(&name[..end]).trim().to_owned();
+    (ok != 0 && !text.is_empty()).then_some(text)
+}
+
+pub(super) fn drives() -> Vec<crate::places::Drive> {
+    use windows_sys::Win32::Storage::FileSystem::GetDriveTypeW;
+    let system = std::env::var("SystemDrive").unwrap_or_else(|_| "C:".into());
+    (b'A'..=b'Z')
+        .map(|letter| format!("{}:\\", letter as char))
+        .filter(|root| {
+            let wide: Vec<u16> = root.encode_utf16().chain([0]).collect();
+            matches!(unsafe { GetDriveTypeW(wide.as_ptr()) }, 2 | 3)
+        })
+        .filter_map(|root| {
+            let (free, total) = room(Path::new(&root))?;
+            Some(crate::places::Drive {
+                name: volume_name(&root),
+                free,
+                total,
+                media: spins(&root).map(|spins| if spins { "HDD" } else { "SSD" }),
+                system: root.trim_end_matches('\\').eq_ignore_ascii_case(&system),
+                folder: Path::new(&root)
+                    .join(crate::brand::FOLDER)
+                    .display()
+                    .to_string(),
+                root,
+            })
+        })
+        .collect()
 }
 
 pub(super) fn run_setup(program: &Path, arguments: &str) -> Result<i32, crate::elevation::NotRun> {
@@ -1254,19 +1342,80 @@ pub(super) fn stop_programs_under(dir: &Path) {
     let _ = c.status();
 }
 
+fn running_images() -> Option<Vec<std::path::PathBuf>> {
+    use windows_sys::Win32::Foundation::CloseHandle;
+    use windows_sys::Win32::System::ProcessStatus::K32EnumProcesses;
+    use windows_sys::Win32::System::Threading::{OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION};
+    let mut pids = vec![0u32; 16_384];
+    let mut bytes = 0u32;
+    let listed = unsafe {
+        K32EnumProcesses(
+            pids.as_mut_ptr(),
+            (pids.len() * std::mem::size_of::<u32>()) as u32,
+            &mut bytes,
+        )
+    };
+    if listed == 0 {
+        return None;
+    }
+    let count = (bytes as usize / std::mem::size_of::<u32>()).min(pids.len());
+    let images = pids[..count]
+        .iter()
+        .filter(|pid| **pid > 4)
+        .filter_map(|pid| unsafe {
+            let handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, *pid);
+            if handle.is_null() {
+                return None;
+            }
+            let image = image_of(handle);
+            CloseHandle(handle);
+            image
+        })
+        .collect();
+    Some(images)
+}
+
 pub(super) fn programs_running_under(dir: &Path) -> bool {
-    let script = format!("@({UNDER_FOLDER}).Count");
-    let mut c = Command::new("powershell");
-    c.args(["-NoProfile", "-NonInteractive", "-Command", &script]);
-    c.env("DVR_FOLDER", folder_prefix(dir));
-    c.stdin(Stdio::null()).stderr(Stdio::null());
-    hide_window(&mut c);
-    match c.output() {
-        Ok(output) if output.status.success() => String::from_utf8_lossy(&output.stdout)
-            .trim()
-            .parse::<u32>()
-            .map_or(true, |count| count > 0),
-        _ => true,
+    let Some(images) = running_images() else {
+        return true;
+    };
+    let low = |path: &Path| path.to_string_lossy().replace('/', "\\").to_lowercase();
+    let mut under = vec![low(Path::new(&folder_prefix(dir)))];
+    if let Ok(real) = std::fs::canonicalize(dir) {
+        let real = low(Path::new(&folder_prefix(&real)));
+        let real = match real.strip_prefix(r"\\?\unc\") {
+            Some(share) => format!(r"\\{share}"),
+            None => real.strip_prefix(r"\\?\").unwrap_or(&real).to_owned(),
+        };
+        under.push(real);
+    }
+    images
+        .iter()
+        .map(|image| low(image))
+        .any(|image| under.iter().any(|prefix| image.starts_with(prefix)))
+}
+
+#[cfg(test)]
+mod running_tests {
+    use super::*;
+
+    #[test]
+    fn a_program_is_found_by_its_folder_and_by_a_link_to_it() {
+        let exe = std::env::current_exe().unwrap();
+        let home = exe.parent().unwrap();
+        assert!(programs_running_under(home));
+        assert!(programs_running_under(Path::new(
+            &home.display().to_string().replace('\\', "/").to_uppercase()
+        )));
+        let dir = std::env::temp_dir().join(format!("dvr-running-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        assert!(!programs_running_under(&dir));
+        let link = dir.join("link");
+        create_junction(home, &link).unwrap();
+        assert!(programs_running_under(&link));
+        std::fs::remove_dir(&link).unwrap();
+        std::fs::remove_dir_all(&dir).unwrap();
+        assert!(!programs_running_under(&dir));
     }
 }
 

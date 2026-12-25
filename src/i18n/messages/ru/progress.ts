@@ -11,6 +11,7 @@ export default {
     pipelines: "Подготовка конвейеров",
     storing: "Сохранение конвейеров",
     copying: "Копирование шейдеров",
+    moving: "Перенос",
     downloading: "Загрузка",
   },
   amount: "{done} из {total}",

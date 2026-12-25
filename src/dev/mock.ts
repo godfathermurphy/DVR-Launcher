@@ -12,7 +12,7 @@ import { mockArabicStep, mockEnmaApplied, mockTranslationInstall, mockTranslatio
 import { mockOwnCancel, mockOwnCheck, mockOwnInstall, mockOwnLib, mockOwnRun, mockOwnView } from "./mock-own"
 import { mockCoop, mockStories, mockStoryCreate, mockStoryDelete, mockStoryExport, mockStoryImport, mockStoryPlayed, mockStoryPreview, mockStoryRename } from "./mock-stories"
 import type { FoundBuild, LarpSettingsView, GameOffer } from "@/lib/types"
-import type { Action, ActivityFeed, AutoTuneView, CacheSource, CacheWay, LarpOption, AddonView, ReshadeLook, ReshadePackage, ReshadeView, AgentEvent, AgentEventsView, DevToolView, DownloadFile, DvrFamily, ProblemGroup, DvrModState, DvrModUpdate, DvrModsView, DvrRuntime, DvrRuntimes, Graphics, HarnessScenarios, HarnessSummary, JobProgress, LinkProbe, LogView, MacRunner, MacRunnerChoice, Project, ProjectVersions, ResponsibilityId, Snapshot, StageKind, StorageView, SwitchGuide, UpdateNotes } from "@/lib/types"
+import type { Action, ActivityFeed, AutoTuneView, CacheSource, CacheWay, LarpOption, AddonView, ReshadeLook, ReshadePackage, ReshadeView, AgentEvent, AgentEventsView, DevToolView, DownloadFile, DvrFamily, ProblemGroup, DvrModState, DvrModUpdate, DvrModsView, DvrRuntime, DvrRuntimes, Graphics, HarnessScenarios, HarnessSummary, JobProgress, LinkProbe, LogView, MacRunner, PlacesView, MacRunnerChoice, Project, ProjectVersions, ResponsibilityId, Snapshot, StageKind, StorageView, SwitchGuide, UpdateNotes } from "@/lib/types"
 
 const CONTROLLER_CONTROLS: { id: string; label: string; default_key: number }[] = [
   { id: "menu", label: "Menu", default_key: 0x1b }, { id: "view", label: "View", default_key: 0x09 },
@@ -1590,6 +1590,29 @@ async function act(a: Action): Promise<unknown> {
     case "trust_project":
       if (!state.trusted.includes(a.repo)) state.trusted = [...state.trusted, a.repo]
       break
+    case "places": {
+      const GB = 1e9
+      const main = "C:\\Users\\you\\AppData\\Local\\DVR Launcher"
+      const view: PlacesView = {
+        drives: [
+          { root: "C:\\", name: "Windows", free: 45 * GB, total: 959 * GB, media: "SSD", system: true, folder: "C:\\DVR Launcher" },
+          { root: "D:\\", name: "Archive", free: 1400 * GB, total: 2000 * GB, media: "HDD", system: false, folder: "D:\\DVR Launcher" },
+          { root: "F:\\", name: "Games", free: 456 * GB, total: 1000 * GB, media: "SSD", system: false, folder: "F:\\DVR Launcher" },
+        ],
+        current: main,
+        main,
+        suggested: a.repo && state.installed.has(a.repo) ? main : "F:\\DVR Launcher",
+        installed: !!a.repo && state.installed.has(a.repo),
+      }
+      return view
+    }
+    case "move_port":
+      state.log = ["Moving the port's files"]
+      mockProgress(a.repo, [{ stage: "Moving the port's files", phase: "moving", total: 21e9, ticks: 40 }], () => {
+        state.job = null
+        changed()
+      })
+      break
     case "storage_scan": {
       const MB = 1024 * 1024
       const view: StorageView = {
@@ -1597,8 +1620,8 @@ async function act(a: Action): Promise<unknown> {
         other_bytes: 0.2 * 1024 * MB,
         free_bytes: 212 * 1024 * MB,
         projects: [
-          { slug: "Kelvaroq", repo: "stellarr-studio/kelvaroq", label: "Kelvaroq", sources: 0.6 * 1024 * MB, builds: 2.1 * 1024 * MB, previous: 1.9 * 1024 * MB, cache: 3.2 * 1024 * MB, saves: 14 * MB },
-          { slug: "Belobug", repo: "Belobug/VIctory-Belobug-AMD", label: "Belobug", sources: 0.4 * 1024 * MB, builds: 0.9 * 1024 * MB, previous: 0, cache: 0, saves: 3 * MB },
+          { slug: "Kelvaroq", repo: "stellarr-studio/kelvaroq", label: "Kelvaroq", sources: 0.6 * 1024 * MB, builds: 2.1 * 1024 * MB, previous: 1.9 * 1024 * MB, cache: 20 * 1024 * MB, saves: 14 * MB, place: "C:\\DVR Launcher" },
+          { slug: "Belobug", repo: "Belobug/VIctory-Belobug-AMD", label: "Belobug", sources: 0.4 * 1024 * MB, builds: 0.9 * 1024 * MB, previous: 0, cache: 0, saves: 3 * MB, place: "F:\\DVR Launcher" },
         ],
       }
       return view

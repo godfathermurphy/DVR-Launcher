@@ -1,4 +1,4 @@
-import { Copy, ExternalLink, Eye, EyeOff, FolderOpen, Puzzle, RefreshCw, RotateCcw, Star, Trash2, Wrench, X } from "lucide-react"
+import { Copy, ExternalLink, Eye, EyeOff, FolderInput, FolderOpen, Puzzle, RefreshCw, RotateCcw, Star, Trash2, Wrench, X } from "lucide-react"
 import { toast } from "sonner"
 import { MenuItem, MenuSeparator } from "@/components/ui/menu"
 import { useT } from "@/i18n"
@@ -69,6 +69,11 @@ export function ProjectMenuItems({ project: p, withUpdate = false }: { project: 
       {!screenshot && (
         <MenuItem onSelect={() => void run({ type: "open", what: "project_folder", repo: p.repo })} disabled={!p.installed}>
           <FolderOpen /> {t("library.menu.showInFolder")}
+        </MenuItem>
+      )}
+      {p.installed && p.kind !== "local" && (
+        <MenuItem disabled={busy} onSelect={() => open({ kind: "place", repo: p.repo, moving: true })}>
+          <FolderInput /> {t("dvr.place.menu")}
         </MenuItem>
       )}
       {p.web_url && !screenshot && (

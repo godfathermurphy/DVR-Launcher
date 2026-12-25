@@ -566,5 +566,20 @@
   "Benchmark: run {at} of {of}": "Test: tur {at} / {of}",
   "Benchmark: run {at} of {of} (warm-up)": "Test: tur {at} / {of} (ısınma)",
   "Only a PNG picture can be saved here.": "Buraya yalnızca PNG resmi kaydedilebilir.",
-  "Could not save the picture: {e}": "Resim kaydedilemedi: {e}"
+  "Could not save the picture: {e}": "Resim kaydedilemedi: {e}",
+  "There is not enough free space on {drive}: the move needs {need} GB and {free} GB is free. Nothing was moved.": "{drive} üzerinde yeterli boş yer yok: taşıma için {need} GB gerekiyor, {free} GB boş. Hiçbir şey taşınmadı.",
+  "Other files are already at {path}, so nothing was moved. Choose another folder.": "{path} konumunda zaten başka dosyalar var, bu yüzden hiçbir şey taşınmadı. Başka bir klasör seç.",
+  "The files could not be moved ({error}). Everything is still where it was.": "Dosyalar taşınamadı ({error}). Her şey yerinde duruyor.",
+  "A program is still running from {path}. Close it, then try again: nothing was moved.": "{path} içinden hâlâ bir program çalışıyor. Onu kapatıp yeniden dene: hiçbir şey taşınmadı.",
+  "The new folder could not be saved in the settings, so everything was put back. Free some space on the Windows drive, then try again.": "Yeni klasör ayarlara kaydedilemedi, bu yüzden her şey geri kondu. Windows sürücüsünde biraz yer aç ve yeniden dene.",
+  "Removing the old copy": "Eski kopya kaldırılıyor",
+  "The drive of {path} is not connected. Choose another folder.": "{path} sürücüsü bağlı değil. Başka bir klasör seç.",
+  "Choose a folder outside the game's own folder.": "Oyunun kendi klasörünün dışında bir klasör seç.",
+  "Choose a folder that is not inside the current one.": "Şu ankinin içinde olmayan bir klasör seç.",
+  "DVR Launcher cannot write to {path} ({error}). Choose another folder.": "DVR Launcher {path} konumuna yazamıyor ({error}). Başka bir klasör seç.",
+  "The port is already in that folder.": "Port zaten o klasörde.",
+  "Moving the port's files": "Portun dosyaları taşınıyor",
+  "Moved: ready to play": "Taşındı: oynamaya hazır",
+  "The drive with this port ({drive}) is not connected. Plug it in, then try again.": "Bu portun sürücüsü ({drive}) bağlı değil. Tak ve yeniden dene.",
+  "The files are being moved. Wait until the move is done.": "Dosyalar taşınıyor. Bitmesini bekle."
 }

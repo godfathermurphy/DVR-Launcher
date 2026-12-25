@@ -52,6 +52,15 @@ pub(crate) enum Action {
     },
     Install {
         repo: String,
+        #[serde(default)]
+        place: Option<String>,
+    },
+    Places {
+        repo: Option<String>,
+    },
+    MovePort {
+        repo: String,
+        place: String,
     },
     Later {
         repo: String,
@@ -60,6 +69,8 @@ pub(crate) enum Action {
     StartBulk {
         kind: super::bulk::BulkKind,
         repos: Vec<String>,
+        #[serde(default)]
+        place: Option<String>,
     },
     StopBulk,
     MoveQueued {
@@ -1003,6 +1014,82 @@ pub(crate) enum Outcome {
     CloseUpdateScreen,
 }
 
+impl Action {
+    fn touches_files(&self) -> bool {
+        matches!(
+            self,
+            Action::DvrModRun { .. }
+                | Action::DvrManagedRemove { .. }
+                | Action::DvrLibRun { .. }
+                | Action::DvrModOpen { .. }
+                | Action::DvrCzftOpen { .. }
+                | Action::DvrCarRestore { .. }
+                | Action::DvrCarName { .. }
+                | Action::DvrCarPrepare { .. }
+                | Action::DvrOwnInstall { .. }
+                | Action::DvrOwnRun { .. }
+                | Action::DvrModConfigSave { .. }
+                | Action::DvrModConfigRestore { .. }
+                | Action::DvrArabic { .. }
+                | Action::DvrTranslationInstall { .. }
+                | Action::DvrTranslationRemove { .. }
+                | Action::DvrTranslationSet { .. }
+                | Action::SetPortSetting { .. }
+                | Action::SetLarpSetting { .. }
+                | Action::SetLarpSettings { .. }
+                | Action::SetConsolePro { .. }
+                | Action::InstallRuntime { .. }
+                | Action::ApplyAutoTune { .. }
+                | Action::UndoAutoTune { .. }
+                | Action::ShareApply { .. }
+                | Action::ShareUndo { .. }
+                | Action::ShareRestore { .. }
+                | Action::ShareModBack { .. }
+                | Action::FrameFix { .. }
+                | Action::OnlineHost { .. }
+                | Action::OnlineJoin { .. }
+                | Action::OnlineFix { .. }
+                | Action::OnlineConfirm { .. }
+                | Action::BenchmarkStart { .. }
+                | Action::BenchmarkRemove { .. }
+                | Action::Checkpoint { .. }
+                | Action::ImportSaveZip { .. }
+                | Action::SaveWgsImport { .. }
+                | Action::SaveTransferImport { .. }
+                | Action::SaveRename { .. }
+                | Action::SavePicture { .. }
+                | Action::SaveRestore { .. }
+                | Action::DeleteSave { .. }
+                | Action::CopyStory { .. }
+                | Action::BackUpStory { .. }
+                | Action::StoryCreate { .. }
+                | Action::StoryRename { .. }
+                | Action::StoryDelete { .. }
+                | Action::StoryImport { .. }
+                | Action::ReshadeInstall { .. }
+                | Action::ReshadeSetOn { .. }
+                | Action::ReshadeRemove { .. }
+                | Action::ReshadeAdopt { .. }
+                | Action::ReshadeLook { .. }
+                | Action::ReshadeTune { .. }
+                | Action::ReshadePerformance { .. }
+                | Action::ReshadeRepair { .. }
+                | Action::AddonSet { .. }
+                | Action::ImportBuildZip { .. }
+                | Action::AdoptBuilds { .. }
+                | Action::RemoveCustom { .. }
+                | Action::ChooseInstallDir { .. }
+                | Action::UseDefaultInstallDir
+                | Action::ChooseCacheDir { .. }
+                | Action::UseDefaultCacheDir
+                | Action::ChooseSavesDir { .. }
+                | Action::UseDefaultSavesDir
+                | Action::RestartToUpdate
+                | Action::UpdateNow
+        )
+    }
+}
+
 struct TuneInputs {
     facts: crate::auto_tune::Facts,
     defs: Vec<crate::larp_schema::Def>,
@@ -1031,6 +1118,9 @@ impl App {
                 | Action::DevRun { .. }
                 | Action::HarnessRun { .. }
         );
+        if self.moving() && action.touches_files() {
+            return Err(msg_str!("The files are being moved. Wait until the move is done.").into());
+        }
         let here = matches!(&action, Action::InstallVersion { repo, version } if self.version_is_here(repo, version));
         if starts_job && !here {
             if let Some(why) = self.saved.offline_block() {
@@ -1127,10 +1217,25 @@ impl App {
                 self.check_repo(&ctx, &p);
                 Value::Null
             }
-            Action::Install { repo } => {
+            Action::Places { .. } => Value::Null,
+            Action::MovePort { repo, place } => {
+                let p = self.project(&repo)?;
+                if !self.installed_on_disk(&p) || p.local_exe.is_some() {
+                    return Err(msg_str!("It is not installed by DVR Launcher.").into());
+                }
+                self.move_port(&p, &place, false)?;
+                Value::Null
+            }
+            Action::Install { repo, place } => {
                 let p = self.project(&repo)?;
                 if self.bulk.as_ref().is_some_and(|bulk| bulk.holds(&p.repo)) {
                     return Ok(Outcome::Value(Value::Null));
+                }
+                if let Some(place) = place {
+                    install_allowed(&self.saved, &p)?;
+                    if self.choose_place(&p, &place, true)? {
+                        return Ok(Outcome::Value(Value::Null));
+                    }
                 }
                 if self.should_queue(&p) {
                     install_allowed(&self.saved, &p)?;
@@ -1150,7 +1255,13 @@ impl App {
                 self.saved.later.push((repo, remote));
                 Value::Null
             }
-            Action::StartBulk { kind, repos } => {
+            Action::StartBulk { kind, repos, place } => {
+                if let Some(place) = place.filter(|_| kind == super::bulk::BulkKind::Install) {
+                    for repo in &repos {
+                        let p = self.project(repo)?;
+                        self.choose_place(&p, &place, false)?;
+                    }
+                }
                 self.start_bulk(kind, repos)?;
                 Value::Null
             }
@@ -2070,18 +2181,7 @@ impl App {
                 self.start(&ctx, p, Kind::Uninstall);
                 Value::Null
             }
-            Action::StorageScan => {
-                let ws = workspace();
-                let projects = self.all_projects();
-                let slugs: Vec<String> = projects.iter().map(|p| slug(&p.repo)).collect();
-                let mut view = crate::storage::scan(&ws, &cache_root(), &slugs);
-                for (row, p) in view.projects.iter_mut().zip(&projects) {
-                    row.repo = p.repo.clone();
-                    row.label = p.name.clone();
-                }
-                view.free_bytes = free_bytes(&ws);
-                serde_json::to_value(view).map_err(|error| error.to_string())?
-            }
+            Action::StorageScan => Value::Null,
             Action::ClearCache { repo } => {
                 let p = self.project(&repo)?;
                 self.clear_folder(&p, "cache")?;
@@ -2671,23 +2771,22 @@ impl App {
                 if self.job_running().0 {
                     return Err(msg_str!("Wait for the current job to finish.").into());
                 }
-                self.choose_install_dir(PathBuf::from(path).join(brand::FOLDER));
+                self.choose_install_dir(crate::places::folder_for(Path::new(path.trim())))?;
                 Value::Null
             }
             Action::UseDefaultInstallDir => {
-                self.choose_install_dir(default_workspace());
+                refuse_while_job(self.job_running().0)?;
+                self.choose_install_dir(default_workspace())?;
                 Value::Null
             }
             Action::ChooseCacheDir { path } => {
                 refuse_while_job(self.job_running().0)?;
-                self.saved.cache_dir = path.trim().to_string();
-                set_cache_dir(&self.saved.cache_dir);
+                self.choose_cache_dir(PathBuf::from(path.trim()))?;
                 Value::Null
             }
             Action::UseDefaultCacheDir => {
                 refuse_while_job(self.job_running().0)?;
-                self.saved.cache_dir.clear();
-                set_cache_dir("");
+                self.choose_cache_dir(workspace().join("cache"))?;
                 Value::Null
             }
             Action::ChooseSavesDir { path } => {
@@ -2706,13 +2805,10 @@ impl App {
                 if self.job_running().0 {
                     return Err(msg_str!("Wait for the current job to finish.").into());
                 }
-                if let Some((old, new)) = self.pending_move.take() {
+                if let Some(wait) = self.pending_move.take() {
                     match answer.as_str() {
-                        "move" => {
-                            self.apply_install_dir(&new);
-                            self.start_move(&ctx, old, new);
-                        }
-                        "keep" => self.apply_install_dir(&new),
+                        "move" => self.move_all(&wait)?,
+                        "keep" => self.switch_homes(&wait),
                         _ => {}
                     }
                 }
@@ -3033,7 +3129,7 @@ impl App {
             Action::ChangeWithoutCopy { repo, change } => {
                 let p = self.project(&repo)?;
                 let (next, change) = match change.as_str() {
-                    "update" => (Action::Install { repo }, "update"),
+                    "update" => (Action::Install { repo, place: None }, "update"),
                     "rollback" => (Action::Rollback { repo }, "rollback"),
                     "uninstall" => (Action::Uninstall { repo }, "uninstall"),
                     _ => return Err(format!("There is no build change called {change}.")),
@@ -3220,16 +3316,17 @@ impl App {
         if self.job_running().0 {
             return Err(msg_str!("Wait until the current job finishes.").into());
         }
+        let base = super::move_files::port_base(&p.repo);
         let root = if part == "cache" {
-            cache_root()
+            super::move_files::cache_home(&p.repo)
         } else {
-            workspace().join(part)
+            base.join(part)
         };
         let dir = root.join(slug(&p.repo));
         let inside = if part == "cache" {
             crate::shader_cache::is_inside(&root, &dir)
         } else {
-            crate::storage::may_clear(&workspace(), &dir)
+            crate::storage::may_clear(&base, &dir)
         };
         if !inside {
             return Err(msg_str!("That folder is outside the install folder.").into());
@@ -4352,6 +4449,9 @@ impl App {
 
     pub(crate) fn start_install(&mut self, p: Project) -> Result<(), String> {
         install_allowed(&self.saved, &p)?;
+        if let Some(why) = self.offline_port(&p.repo) {
+            return Err(why);
+        }
         if self.job.lock().unwrap().running
             || self
                 .builds

@@ -566,5 +566,20 @@
   "Benchmark: run {at} of {of}": "Prueba: vuelta {at} de {of}",
   "Benchmark: run {at} of {of} (warm-up)": "Prueba: vuelta {at} de {of} (calentamiento)",
   "Only a PNG picture can be saved here.": "Aquí solo se puede guardar una imagen PNG.",
-  "Could not save the picture: {e}": "No se pudo guardar la imagen: {e}"
+  "Could not save the picture: {e}": "No se pudo guardar la imagen: {e}",
+  "There is not enough free space on {drive}: the move needs {need} GB and {free} GB is free. Nothing was moved.": "No hay espacio suficiente en {drive}: hacen falta {need} GB y hay {free} GB libres. No se movió nada.",
+  "Other files are already at {path}, so nothing was moved. Choose another folder.": "Ya hay otros archivos en {path}, así que no se movió nada. Elige otra carpeta.",
+  "The files could not be moved ({error}). Everything is still where it was.": "No se pudieron mover los archivos ({error}). Todo sigue donde estaba.",
+  "A program is still running from {path}. Close it, then try again: nothing was moved.": "Todavía hay un programa abierto desde {path}. Ciérralo e inténtalo de nuevo: no se movió nada.",
+  "The new folder could not be saved in the settings, so everything was put back. Free some space on the Windows drive, then try again.": "No se pudo guardar la carpeta nueva en los ajustes, así que todo volvió a su sitio. Libera espacio en la unidad de Windows e inténtalo de nuevo.",
+  "Removing the old copy": "Quitando la copia antigua",
+  "The drive of {path} is not connected. Choose another folder.": "La unidad de {path} no está conectada. Elige otra carpeta.",
+  "Choose a folder outside the game's own folder.": "Elige una carpeta fuera de la carpeta del juego.",
+  "Choose a folder that is not inside the current one.": "Elige una carpeta que no esté dentro de la actual.",
+  "DVR Launcher cannot write to {path} ({error}). Choose another folder.": "DVR Launcher no puede escribir en {path} ({error}). Elige otra carpeta.",
+  "The port is already in that folder.": "El port ya está en esa carpeta.",
+  "Moving the port's files": "Moviendo los archivos del port",
+  "Moved: ready to play": "Movido: listo para jugar",
+  "The drive with this port ({drive}) is not connected. Plug it in, then try again.": "La unidad con este port ({drive}) no está conectada. Conéctala e inténtalo de nuevo.",
+  "The files are being moved. Wait until the move is done.": "Se están moviendo los archivos. Espera a que termine."
 }
