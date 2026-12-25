@@ -702,6 +702,22 @@ pub(crate) fn clear_leftover(root: &Path) -> bool {
     carried.clear_old().is_empty() && std::fs::symlink_metadata(root).is_err()
 }
 
+pub(crate) fn drop_twins(old: &Path, new: &Path) {
+    let Ok(entries) = std::fs::read_dir(old) else {
+        return;
+    };
+    if same(old, new) || crate::platform::is_dir_link(old) {
+        return;
+    }
+    for path in entries.flatten().map(|entry| entry.path()) {
+        let twin = path.file_name().map(|name| new.join(name));
+        if path.is_file() && twin.is_some_and(|twin| twin.is_file() && same_content(&path, &twin)) {
+            let _ = std::fs::remove_file(&path);
+        }
+    }
+    let _ = std::fs::remove_dir(old);
+}
+
 struct Swap {
     find: String,
     put: String,
@@ -1174,6 +1190,25 @@ mod tests {
         assert!(carried.clear_old().is_empty());
         assert!(!from.exists());
         assert!(remove_one(&to));
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn records_written_again_under_the_old_name_go_only_when_the_new_place_has_them() {
+        let root = temp("twins");
+        let (old, new) = (root.join("vodka-old"), root.join("vodka-new"));
+        write(&old.join("czft.json"), b"same");
+        write(&new.join("czft.json"), b"same");
+        write(&new.join("vise.json"), b"kept");
+        drop_twins(&old, &new);
+        assert!(!old.exists());
+        assert!(new.join("czft.json").is_file() && new.join("vise.json").is_file());
+        write(&old.join("czft.json"), b"other");
+        write(&old.join("mine.json"), b"mine");
+        drop_twins(&old, &new);
+        assert!(old.join("czft.json").is_file() && old.join("mine.json").is_file());
+        drop_twins(&new, &new);
+        assert!(new.join("vise.json").is_file());
         let _ = std::fs::remove_dir_all(&root);
     }
 

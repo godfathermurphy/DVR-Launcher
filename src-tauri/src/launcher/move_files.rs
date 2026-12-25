@@ -466,6 +466,9 @@ fn move_files(
     }
     stage(job, ctx, msg_str!("Removing the old copy"));
     let left = carried.clear_old();
+    for step in &order.renames {
+        places::drop_twins(&step.from, &step.to);
+    }
     for dir in &order.sweep {
         if dir.file_name().is_some_and(|name| name == "trash") {
             places::clear_leftover(dir);
