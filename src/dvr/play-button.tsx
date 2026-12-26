@@ -1,35 +1,94 @@
-import { useEffect, useState } from "react"
-import { Loader2, Square, X } from "lucide-react"
-import { clockText, progressText } from "@/components/shell/job-progress"
+import { type ButtonHTMLAttributes, type CSSProperties, type HTMLAttributes, type ReactNode, useEffect, useState } from "react"
+import { ArrowRight, type LucideIcon, Power } from "lucide-react"
+import { progressText } from "@/components/shell/job-progress"
 import { formatNumber, useT } from "@/i18n"
 import { shortStage } from "@/lib/format"
-import { run, useStore } from "@/lib/store"
+import { run } from "@/lib/store"
 import type { JobProgress, StageKind } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
 const ASK_FOR = 6000
 const SENT_FOR = 3000
 const END_NOW_AFTER = 4000
+const TWO_CLICKS_APART = 350
 
-const box = (compact: boolean) =>
-  cn(
-    "relative flex min-w-0 flex-1 items-center overflow-hidden border border-white/[0.12] bg-[var(--dvr-card-2)] text-start",
-    compact ? "h-[50px] gap-2.5 rounded-[14px] ps-3.5 pe-1.5" : "h-16 gap-3.5 rounded-[18px] ps-5 pe-2",
-  )
+interface Cut {
+  compact: boolean
+  fill: "none" | "hover" | "share" | "wait" | "drain"
+  share?: number
+  danger?: boolean
+  quiet?: boolean
+  light?: "always" | "sometimes"
+  children: ReactNode
+  end?: ReactNode
+}
 
-const small = (compact: boolean) => cn("grid h-full place-items-center rounded-[10px] text-[13px] font-semibold transition-colors", compact ? "max-h-[38px]" : "max-h-[46px] rounded-[12px]")
+const shell = (compact: boolean) => cn("dvr-cut flex min-w-0 flex-1 text-start", compact ? "h-[50px]" : "h-16")
 
-function Lines({ title, detail, compact, ltr = false }: { title: string; detail?: string | null; compact: boolean; ltr?: boolean }) {
+function marks({ compact, fill, share = 0, danger = false, quiet = false }: Cut) {
+  return {
+    "data-compact": compact,
+    "data-fill": fill,
+    "data-tone": danger ? "danger" : undefined,
+    "data-quiet": quiet || undefined,
+    style: { "--dvr-share": share, "--dvr-drain": `${ASK_FOR}ms` } as CSSProperties,
+  }
+}
+
+function Inside({ fill, light, children, end }: Cut) {
   return (
-    <span className="relative min-w-0 flex-1 leading-tight">
-      <span className={cn("font-semibold text-fg", detail ? "block truncate" : "line-clamp-2", compact ? "text-[13.5px]" : "text-[15px]")}>{title}</span>
-      {detail && (
-        <span className={cn("mt-0.5 block truncate tabular-nums text-fg-3", compact ? "text-[11.5px]" : "text-[12.5px]")}>
-          <bdi dir={ltr ? "ltr" : undefined}>{detail}</bdi>
-        </span>
-      )}
+    <>
+      <span aria-hidden className="dvr-cut-core" />
+      <span className="flex h-full w-full min-w-0 items-center">
+        <span className="dvr-cut-face min-w-0 flex-1">{children}</span>
+      </span>
+      <span aria-hidden className="dvr-cut-shape">
+        {fill !== "none" && <span className="dvr-cut-fill">{fill !== "wait" && <span className="dvr-cut-face">{children}</span>}</span>}
+      </span>
+      <span aria-hidden className="dvr-cut-frame">{light && <span className="dvr-cut-light" data-now-and-then={light === "sometimes" || undefined} />}</span>
+      {end}
+    </>
+  )
+}
+
+function CutButton({ cut, ...rest }: { cut: Cut } & ButtonHTMLAttributes<HTMLButtonElement>) {
+  return <button type="button" {...rest} {...marks(cut)} className={shell(cut.compact)}><Inside {...cut} /></button>
+}
+
+function CutPanel({ cut, ...rest }: { cut: Cut } & HTMLAttributes<HTMLDivElement>) {
+  return <div {...rest} {...marks(cut)} className={shell(cut.compact)}><Inside {...cut} /></div>
+}
+
+function Word({ text, icon: Icon, goes = false, compact }: { text: string; icon?: LucideIcon; goes?: boolean; compact: boolean }) {
+  return (
+    <span className={cn("flex min-w-0 flex-1 items-center justify-between gap-3", compact ? "ps-6 pe-5" : "ps-8 pe-7")}>
+      <span className={cn("dvr-cut-word line-clamp-2 min-w-0 leading-tight", compact ? "text-[15px]" : "text-[19px]")}>{text}</span>
+      {Icon && <Icon data-goes={goes || undefined} strokeWidth={2.2} className={cn("dvr-cut-sign shrink-0", compact ? "size-5" : "size-6")} />}
     </span>
   )
+}
+
+function Lines({ title, detail, compact, end, icon: Icon }: { title: string; detail?: string | null; compact: boolean; end?: string; icon?: LucideIcon }) {
+  return (
+    <span className={cn("flex min-w-0 flex-1 items-center gap-2", compact ? "ps-4 pe-3.5" : "ps-6 pe-4")}>
+      <span className="min-w-0 flex-1 leading-tight">
+        <span className={cn("font-bold", detail ? "block truncate" : "line-clamp-2", compact ? "text-[13px]" : "text-[14.5px]")}>{title}</span>
+        {detail && <span className={cn("mt-0.5 block truncate opacity-80", compact ? "text-[11.5px]" : "text-[12px]")}><bdi className="tabular-nums">{detail}</bdi></span>}
+      </span>
+      {end && <span className={cn("shrink-0 font-display font-extrabold tabular-nums", compact ? "text-[16px]" : "text-[20px]")}>{end}</span>}
+      {Icon && <Icon strokeWidth={2.2} className={cn("shrink-0", compact ? "size-5" : "size-6")} />}
+    </span>
+  )
+}
+
+export function GoButton({ text, icon = ArrowRight, compact, onClick }: { text: string; icon?: LucideIcon; compact: boolean; onClick: () => void }) {
+  return (
+    <CutButton aria-label={text} onClick={onClick} cut={{ compact, fill: "hover", light: "sometimes", children: <Word text={text} icon={icon} goes={icon === ArrowRight} compact={compact} /> }} />
+  )
+}
+
+export function StillButton({ text, compact, working = false }: { text: string; compact: boolean; working?: boolean }) {
+  return <CutPanel cut={{ compact, fill: working ? "wait" : "none", quiet: true, light: working ? "always" : undefined, children: <Lines title={text} compact={compact} /> }} />
 }
 
 export function BusyButton({ progress, kind, stage, left, compact }: { progress: JobProgress | null | undefined; kind: StageKind; stage: string; left: number | null; compact: boolean }) {
@@ -37,78 +96,68 @@ export function BusyButton({ progress, kind, stage, left, compact }: { progress:
   const { title, detail, share } = progressText(progress)
   const name = title ?? shortStage(kind, stage)
   const more = [detail, left !== null ? t("dvr.ready.left", { n: left }) : null].filter(Boolean).join(" · ")
+  const known = share !== null
   return (
-    <div
+    <CutPanel
       role="progressbar"
       aria-label={name}
       aria-valuemin={0}
-      aria-valuemax={share === null ? undefined : 100}
-      aria-valuenow={share === null ? undefined : Math.round(share * 100)}
+      aria-valuemax={known ? 100 : undefined}
+      aria-valuenow={known ? Math.round(share * 100) : undefined}
       title={[name, more].filter(Boolean).join(" · ")}
-      className={cn(box(compact), "pe-4")}
-    >
-      {share !== null && <span aria-hidden className="absolute inset-y-0 start-0 bg-[var(--dvr-accent)]/30 transition-[width] duration-300 ease-out motion-reduce:transition-none" style={{ width: `${share * 100}%` }} />}
-      {share === null && <Loader2 aria-hidden className={cn("relative shrink-0 animate-spin text-[var(--dvr-accent-text)]", compact ? "size-[18px]" : "size-5")} />}
-      <Lines title={name} detail={more} compact={compact} />
-      {share !== null && <span className={cn("relative shrink-0 font-display font-bold tabular-nums text-fg", compact ? "text-[16px]" : "text-[20px]")}>{formatNumber(Math.floor(share * 100) / 100, { style: "percent" })}</span>}
-    </div>
+      cut={{
+        compact,
+        fill: known ? "share" : "wait",
+        share: known ? Math.min(1, Math.max(0, share)) : 0,
+        light: known ? undefined : "always",
+        children: <Lines title={name} detail={more} compact={compact} end={known ? formatNumber(Math.floor(share * 100) / 100, { style: "percent" }) : undefined} />,
+      }}
+    />
   )
 }
 
-function useClock(since: number | null) {
-  const [opened] = useState(() => Date.now())
-  const [now, setNow] = useState(opened)
-  useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), 1000)
-    return () => clearInterval(id)
-  }, [])
-  return clockText((now - (since ?? opened)) / 1000)
+export function pressed(askedAt: number | null, now: number): "ask" | "ignore" | "stop" {
+  if (askedAt === null) return "ask"
+  return now - askedAt < TWO_CLICKS_APART ? "ignore" : "stop"
 }
 
-export function PlayingButton({ compact }: { compact: boolean }) {
+export function PlayingButton({ compact, closing = false }: { compact: boolean; closing?: boolean }) {
   const t = useT()
-  const since = useStore((s) => s.snap?.job.since ?? null)
-  const clock = useClock(since === null ? null : since * 1000)
-  const [asked, setAsked] = useState(false)
+  const [askedAt, setAskedAt] = useState<number | null>(null)
+  const asked = askedAt !== null
   const [sent, setSent] = useState(false)
   useEffect(() => {
     if (!asked) return
-    const id = setTimeout(() => setAsked(false), ASK_FOR)
+    const id = setTimeout(() => setAskedAt(null), ASK_FOR)
     return () => clearTimeout(id)
   }, [asked])
-  const stop = () => {
+  const press = () => {
+    const now = Date.now()
+    const next = pressed(askedAt, now)
+    if (next === "ask") setAskedAt(now)
+    if (next !== "stop") return
     setSent(true)
-    setAsked(false)
+    setAskedAt(null)
     void run({ type: "stop" }).finally(() => setTimeout(() => setSent(false), SENT_FOR))
   }
-  if (sent) return <ClosingButton compact={compact} />
-  if (asked)
-    return (
-      <div role="alertdialog" aria-label={t("dvr.ready.stopAsk")} className={cn(box(compact), "gap-1.5")}>
-        <Lines title={t("dvr.ready.stopAsk")} compact={compact} />
-        <button type="button" autoFocus onClick={stop} className={cn(small(compact), "shrink-0 bg-[#d8394c] px-4 text-white hover:bg-[#e54a5d]")}>
-          {t("dvr.ready.stopYes")}
-        </button>
-        <button type="button" onClick={() => setAsked(false)} aria-label={t("dvr.ready.stopNo")} title={t("dvr.ready.stopNo")} className={cn(small(compact), "w-9 shrink-0 text-fg-2 hover:bg-white/[0.08] hover:text-fg")}>
-          <X className="size-4" />
-        </button>
-      </div>
-    )
+  if (sent || closing) return <ClosingButton compact={compact} />
   return (
-    <div className={box(compact)}>
-      <span aria-hidden className="size-2.5 shrink-0 rounded-full bg-[#35d49a]" />
-      <Lines title={t("dvr.ready.running")} detail={clock} compact={compact} ltr />
-      <button
-        type="button"
-        onClick={() => setAsked(true)}
-        aria-label={t("dvr.ready.stop")}
-        title={t("dvr.ready.stop")}
-        className={cn(small(compact), "grid-flow-col gap-2 border border-white/10 px-3.5 text-fg-2 hover:border-[#ff6b7a]/45 hover:text-[#ffb3bb]")}
-      >
-        <Square aria-hidden className="size-3 fill-current" />
-        {t("dvr.ready.stopShort")}
-      </button>
-    </div>
+    <CutButton
+      onClick={press}
+      onBlur={() => setAskedAt(null)}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") setAskedAt(null)
+        else if (e.repeat) e.preventDefault()
+      }}
+      aria-label={t(asked ? "dvr.ready.stopAgain" : "dvr.ready.stop")}
+      cut={{
+        compact,
+        danger: true,
+        quiet: !asked,
+        fill: asked ? "drain" : "hover",
+        children: asked ? <Lines title={t("dvr.ready.stopAgain")} icon={Power} compact={compact} /> : <Word text={t("dvr.ready.stop")} icon={Power} compact={compact} />,
+      }}
+    />
   )
 }
 
@@ -120,14 +169,21 @@ export function ClosingButton({ compact }: { compact: boolean }) {
     return () => clearTimeout(id)
   }, [])
   return (
-    <div role="status" aria-live="polite" className={box(compact)}>
-      <Loader2 aria-hidden className={cn("shrink-0 animate-spin text-[var(--dvr-accent-text)]", compact ? "size-[18px]" : "size-5")} />
-      <Lines title={t("dvr.ready.closing")} detail={slow && compact ? null : t("dvr.ready.closingSaves")} compact={compact} />
-      {slow && (
-        <button type="button" onClick={() => void run({ type: "stop" })} className={cn(small(compact), "shrink-0 border border-[#ff6b7a]/45 px-3.5 text-[#ffb3bb] hover:bg-[#ff6b7a]/15")}>
-          {t("dvr.ready.endNow")}
-        </button>
-      )}
-    </div>
+    <CutPanel
+      role="status"
+      aria-live="polite"
+      cut={{
+        compact,
+        danger: true,
+        fill: "wait",
+        light: "always",
+        children: <Lines title={t("dvr.ready.closing")} detail={slow ? null : t("dvr.ready.closingSaves")} compact={compact} />,
+        end: slow && (
+          <button type="button" onClick={() => void run({ type: "stop" })} className={cn("dvr-cut-end", compact ? "px-4 text-[12.5px]" : "px-5 text-[13.5px]")}>
+            <span>{t("dvr.ready.endNow")}</span>
+          </button>
+        ),
+      }}
+    />
   )
 }

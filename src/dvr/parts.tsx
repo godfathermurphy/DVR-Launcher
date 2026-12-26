@@ -1,13 +1,13 @@
 import { Children, isValidElement, type OptionHTMLAttributes, type ReactNode } from "react"
 import { Select as RSelect } from "radix-ui"
 import { useShallow } from "zustand/react/shallow"
-import { Check, ChevronDown, Cpu, Download, Loader2, Play, Settings2 } from "lucide-react"
+import { Check, ChevronDown, Cpu, Download, Settings2 } from "lucide-react"
 import { actionState, startPlay } from "@/features/library/primary-action"
 import { useT } from "@/i18n"
 import type { Project } from "@/lib/types"
 import { useAlias, useJob, useSelected, useStore } from "@/lib/store"
 import { cn } from "@/lib/utils"
-import { BusyButton, ClosingButton, PlayingButton } from "./play-button"
+import { BusyButton, GoButton, PlayingButton, StillButton } from "./play-button"
 import { installWithRuntimes } from "./runtimes"
 
 const EMPTY = "__dvr_empty__"
@@ -96,29 +96,26 @@ export function MainButton({ p, compact = false }: { p: Project; compact?: boole
   const alias = useAlias()
   const open = useStore((s) => s.open)
   const state = useStore(useShallow((s) => actionState(p.update ? { ...p, update: null } : p, s.snap!, (q) => alias(q).name)))
-  const base = (compact ? "relative flex h-[50px] flex-1 rounded-[14px] text-[16px]" : "relative flex h-16 flex-1 rounded-[18px] text-[20px]") + " items-center justify-center gap-3 overflow-hidden font-bold transition active:scale-[0.985]"
-  const fill = "dvr-primary"
   switch (state.kind) {
     case "play":
-      return <button type="button" className={cn(base, fill)} onClick={() => void startPlay(p.repo)}><Play className="size-5 fill-current" />{t("dvr.ready.play")}</button>
+      return <GoButton compact={compact} text={t("dvr.ready.play")} onClick={() => void startPlay(p.repo)} />
     case "install":
-      return <button type="button" className={cn(base, fill)} onClick={() => installWithRuntimes(p)}><Download className="size-5" />{t("dvr.ready.install")}</button>
+      return <GoButton compact={compact} text={t("dvr.ready.install")} icon={Download} onClick={() => installWithRuntimes(p)} />
     case "setup":
-      return <button type="button" className={cn(base, fill)} onClick={() => open({ kind: "setup", repo: p.repo })}><Settings2 className="size-5" />{t("dvr.ready.settings")}</button>
+      return <GoButton compact={compact} text={t("dvr.ready.settings")} icon={Settings2} onClick={() => open({ kind: "setup", repo: p.repo })} />
     case "stop":
-      return <PlayingButton compact={compact} />
+    case "closing":
+      return <PlayingButton compact={compact} closing={state.kind === "closing"} />
     case "busy":
       return <Working p={p} compact={compact} />
-    case "closing":
-      return <ClosingButton compact={compact} />
     case "waiting":
-      return <div className={cn(base, "bg-white/[0.06] text-fg-2")}><Loader2 className="size-5 animate-spin" />{t("library.action.waiting")}</div>
+      return <StillButton compact={compact} text={t("library.action.waiting")} working />
     case "queued":
-      return <div className={cn(base, "bg-white/[0.06] text-fg-2")}>{t("library.action.queued")}</div>
+      return <StillButton compact={compact} text={t("library.action.queued")} />
     case "nothing":
-      return p.installed ? <div className={cn(base, "bg-white/[0.06] text-fg-2")}><Check className="size-5" />{t("library.action.built")}</div> : <div className={cn(base, "bg-white/[0.06] text-center text-[14px] text-fg-2")}>{t("library.status.nothing")}</div>
+      return <StillButton compact={compact} text={t(p.installed ? "library.action.built" : "library.status.nothing")} />
     default:
-      return <div className={cn(base, "bg-white/[0.06] text-fg-2")}><Loader2 className="size-5 animate-spin" />{t("dvr.ready.busy")}</div>
+      return <StillButton compact={compact} text={t("dvr.ready.busy")} working />
   }
 }
 

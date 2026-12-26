@@ -13,9 +13,10 @@
 - The copies are in Progress, where any of them can be put back. The ones made while playing are thinned to one an hour, so they stay small.
 - Only what the game has saved can be copied. What you did after its last save is not in the file yet.
 
-### A clearer Play button
-- While something is being prepared, the button says what it is, how much is done and how much is left, and fills up to that share.
-- While you play it shows the time and a plain Stop button, and it asks once before closing the game.
+### A new Play button
+- The button has a new shape: cut corners, a coloured edge in your theme's colour, and a fill that crosses it when you point at it.
+- While something is being prepared, the button itself fills up to the share that is done, and says what it is, how much is done and how much is left.
+- While you play it becomes Stop the game. It asks for a second press before it closes the game, and goes back by itself after a few seconds.
 
 ### Move NVIDIA's shader cache of your ports
 - NVIDIA's driver keeps its own copy of the shaders in one folder on the Windows drive, for every game together. It can take tens of gigabytes, and moving a port did not move it.
