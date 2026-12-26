@@ -62,6 +62,7 @@ function Rail({ screen, onScreen }: { screen: DvrScreen; onScreen: (s: DvrScreen
   const ports = useStore(useShallow((s) => (s.snap ? allProjects(s.snap).filter((p) => p.installed) : [])))
   const selected = useStore((s) => s.snap?.selected ?? null)
   const playing = useStore((s) => (s.snap?.job.running && s.snap.job.stage_kind === "playing" ? s.snap.job.repo : null))
+  const closing = useStore((s) => !!s.snap?.job.stopped)
   const spots = useStore((s) => s.snap?.found_elsewhere ?? NO_SPOTS)
   const [small, setSmall] = useState(() => localStorage.getItem(RAIL_KEY) === "1")
   const toggle = () => {
@@ -70,7 +71,7 @@ function Rail({ screen, onScreen }: { screen: DvrScreen; onScreen: (s: DvrScreen
   }
   const label = (text: string, node: React.ReactNode) => (small ? <Tooltip label={text} side="right">{node}</Tooltip> : node)
   const sub = (repo: string, update: string | null, playtime: string | null) => {
-    if (playing === repo) return <span className="text-[#7ee6bf]">{t("dvr.ready.running")}</span>
+    if (playing === repo) return closing ? <span className="text-fg-2">{t("dvr.ready.closing")}</span> : <span className="text-[#7ee6bf]">{t("dvr.ready.running")}</span>
     if (update) return <span className="text-[var(--dvr-accent-text)]">{t("dvr.update.available")}</span>
     if (playtime) return t("dvr.nav.played", { time: playtime })
     const spot = spots.find((f) => f.repo === repo)

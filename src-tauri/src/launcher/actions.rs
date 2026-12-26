@@ -62,6 +62,11 @@ pub(crate) enum Action {
         repo: String,
         place: String,
     },
+    NvCache,
+    MoveNvCache {
+        repos: Vec<String>,
+        place: String,
+    },
     Later {
         repo: String,
         remote: String,
@@ -1217,7 +1222,11 @@ impl App {
                 self.check_repo(&ctx, &p);
                 Value::Null
             }
-            Action::Places { .. } => Value::Null,
+            Action::Places { .. } | Action::NvCache => Value::Null,
+            Action::MoveNvCache { repos, place } => {
+                self.move_nv_cache(&repos, &place)?;
+                Value::Null
+            }
             Action::MovePort { repo, place } => {
                 let p = self.project(&repo)?;
                 if !self.installed_on_disk(&p) || p.local_exe.is_some() {
@@ -4703,28 +4712,44 @@ impl BenchmarkAsk {
     }
 }
 
+const SECOND_PRESS: std::time::Duration = std::time::Duration::from_millis(1500);
+
 pub(super) fn stop_play(job: &Arc<Mutex<Job>>) {
-    let (pid, repo) = {
+    let (pid, repo, copies, asked) = {
         let mut j = job.lock().unwrap();
         j.stopped = true;
-        (j.pid, j.repo.clone())
+        let asked = j.pid.and(j.closing_since);
+        if asked.is_some_and(|at| at.elapsed() < SECOND_PRESS) {
+            return;
+        }
+        if j.pid.is_some() && asked.is_none() {
+            j.closing_since = Some(std::time::Instant::now());
+        }
+        (j.pid, j.repo.clone(), j.copies.clone(), asked.is_some())
     };
     if let Some(repo) = &repo {
         crate::git_locks::stop_for(repo);
     }
-    if let Some(pid) = pid {
-        crate::platform::stop_program(pid);
-        let through_runner = job.lock().unwrap().through_runner;
-        if let (true, Some(runner)) = (through_runner, crate::runner::current()) {
-            let job = job.clone();
-            std::thread::spawn(move || {
-                std::thread::sleep(std::time::Duration::from_secs(10));
-                if job.lock().unwrap().pid == Some(pid) {
-                    runner.end_all();
-                }
-            });
-        }
+    let Some(pid) = pid else { return };
+    if asked {
+        crate::platform::end_program(pid);
+        return;
     }
+    crate::ingame_bar::mark_stopping();
+    let through_runner = job.lock().unwrap().through_runner;
+    let job = job.clone();
+    std::thread::spawn(move || {
+        if let Some(copies) = copies {
+            copies.before_closing();
+        }
+        crate::platform::stop_program(pid);
+        if let (true, Some(runner)) = (through_runner, crate::runner::current()) {
+            std::thread::sleep(std::time::Duration::from_secs(10));
+            if job.lock().unwrap().pid == Some(pid) {
+                runner.end_all();
+            }
+        }
+    });
 }
 
 #[cfg(test)]

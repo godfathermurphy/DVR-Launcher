@@ -21,13 +21,14 @@ export type ActionState =
   | { kind: "update" }
   | { kind: "play" }
   | { kind: "stop" }
+  | { kind: "closing" }
   | { kind: "nothing" }
 
 export function actionState(p: Project, snap: Snapshot, name: (p: Project) => string): ActionState {
   const job = snap.job
   if (p.build_job?.running) return busy(p.build_job)
   if (snap.bulk?.waiting.includes(p.repo)) return { kind: "queued" }
-  if (job.running && job.repo === p.repo && job.stoppable && job.stage_kind === "playing") return { kind: "stop" }
+  if (job.running && job.repo === p.repo && job.stoppable && job.stage_kind === "playing") return { kind: job.stopped ? "closing" : "stop" }
   if (job.running && job.repo === p.repo) return busy(job)
   if (job.running) {
     const other = job.repo ? allProjects(snap).find((q) => q.repo === job.repo) : undefined
@@ -147,6 +148,12 @@ export function PrimaryAction({ project: p }: { project: Project }) {
       return (
         <Button variant="danger" size="lg" onClick={() => void run({ type: "stop" })}>
           <Square /> {t("library.action.stop")}
+        </Button>
+      )
+    case "closing":
+      return (
+        <Button variant="secondary" size="lg" disabled>
+          <Spinner /> {t("dvr.ready.closing")}
         </Button>
       )
     case "nothing":

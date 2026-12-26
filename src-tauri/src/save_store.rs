@@ -19,6 +19,7 @@ const HOUR: u64 = 3600;
 const DAY: u64 = 24 * HOUR;
 const WEEK: u64 = 7 * DAY;
 pub(crate) const TURNING_PIN: &str = "turning";
+pub(crate) const DURING: &str = "during";
 const LEGACY: &str = "";
 const LEGACY_STORAGE: &str = "storage";
 const ATTEMPTS: usize = 4;
@@ -985,6 +986,7 @@ pub(crate) struct Item {
     pub(crate) pins: Vec<String>,
     pub(crate) healthy: bool,
     pub(crate) bytes: u64,
+    pub(crate) during: bool,
 }
 
 impl Item {
@@ -997,6 +999,10 @@ impl Item {
             pins: copy.pins.clone(),
             healthy: copy.healthy(),
             bytes: copy.bytes,
+            during: copy
+                .snapshot
+                .as_ref()
+                .is_some_and(|snapshot| snapshot.moment.as_deref() == Some(DURING)),
         }
     }
 }
@@ -1062,8 +1068,9 @@ pub(crate) fn plan(items: &[Item], now: u64, budget: u64) -> (BTreeSet<String>, 
             .filter(|item| age(item) <= 2 * DAY)
             .collect();
         let mut hours = BTreeSet::new();
+        let sessions = recent.iter().filter(|item| !item.during).count();
         for item in &recent {
-            if recent.len() <= 30 || hours.insert(item.at / HOUR) {
+            if (!item.during && sessions <= 30) || hours.insert(item.at / HOUR) {
                 mark(&mut why, &item.id, Why::Recent);
             }
         }
@@ -1338,8 +1345,32 @@ pub(crate) mod tests {
             story: story.to_owned(),
             pins: pins.iter().map(|pin| (*pin).to_owned()).collect(),
             healthy,
+            during: false,
             bytes: 10,
         }
+    }
+
+    #[test]
+    fn copies_made_while_playing_thin_out_to_one_an_hour() {
+        let now = 1_800_000_000 / HOUR * HOUR + HOUR - 60;
+        let mut items: Vec<Item> = (0..40)
+            .map(|n| Item {
+                during: true,
+                ..item(
+                    &format!("d{n:02}"),
+                    100 - n,
+                    now - n * 180,
+                    "root",
+                    &[],
+                    true,
+                )
+            })
+            .collect();
+        items.push(item("after", 200, now, "root", &[], true));
+        let (keep, _) = plan(&items, now, BUDGET);
+        assert!(["after", "d00", "d01"].iter().all(|id| keep.contains(*id)));
+        assert!(keep.len() <= 6, "{keep:?}");
+        assert!(keep.contains("d20"), "{keep:?}");
     }
 
     #[test]

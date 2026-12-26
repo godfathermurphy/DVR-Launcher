@@ -174,6 +174,11 @@ function Bring({ repo }: { repo: string }) {
   )
 }
 
+function copyLabel(b: SaveBackup, t: ReturnType<typeof useT>): string {
+  if (b.reason !== "play" || !b.moment) return t(`dvr.progress.reason.${b.reason}`)
+  return t(`dvr.progress.moment.${b.moment === "after" && b.outcome === "crashed" ? "crashed" : b.moment}`)
+}
+
 function Backups({ repo }: { repo: string }) {
   const t = useT()
   const [list, setList] = useState<SaveBackup[] | null>(null)
@@ -208,7 +213,7 @@ function Backups({ repo }: { repo: string }) {
           {list.slice(0, 6).map((b) => (
             <div key={b.id} className="flex items-center gap-3 rounded-xl border border-white/[0.06] bg-white/[0.02] px-3 py-2 text-[13px]">
               <span className="min-w-0 flex-1 truncate" dir="ltr">{when(b.at)}</span>
-              <span className="text-[12px] text-fg-3">{t(`dvr.progress.reason.${b.reason}`)}</span>
+              <span className="text-[12px] text-fg-3">{copyLabel(b, t)}</span>
               <button type="button" onClick={() => void restoreBackup(repo, b.id).then((ok) => ok && load())} aria-label={t("dvr.progress.restore")} className="grid size-8 place-items-center rounded-lg border border-white/10 hover:bg-white/[0.07]"><ArchiveRestore className="size-4" /></button>
             </div>
           ))}

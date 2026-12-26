@@ -18,6 +18,7 @@
   "Build import failed": "构建版本导入失败",
   "Starting": "正在启动",
   "Stopped": "已停止",
+  "Keeping a copy of your progress": "正在保留你的进度副本",
   "Updated: ready to play": "已更新：可以开始游戏",
   "Installed: ready to play": "已安装：可以开始游戏",
   "Program closed": "程序已关闭",
@@ -581,5 +582,13 @@
   "Moving the port's files": "正在移动移植版的文件",
   "Moved: ready to play": "已移动：可以开始游戏",
   "The drive with this port ({drive}) is not connected. Plug it in, then try again.": "此移植版所在的驱动器（{drive}）未连接。请接上后重试。",
-  "The files are being moved. Wait until the move is done.": "文件正在移动。请等待移动完成。"
+  "The files are being moved. Wait until the move is done.": "文件正在移动。请等待移动完成。",
+  "Moving NVIDIA's shader cache": "正在移动 NVIDIA 着色器缓存",
+  "NVIDIA's shader cache moved: ready to play": "NVIDIA 着色器缓存已移动：可以开始游戏",
+  "Windows asks for your permission once, to link NVIDIA's files to the new drive": "Windows 会请求一次许可，以便把 NVIDIA 的文件链接到新驱动器",
+  "{program} is still running or preparing shaders. Close it, then try again: nothing was moved.": "{program} 仍在运行或正在准备着色器。请关闭后重试：没有移动任何内容。",
+  "NVIDIA's shader cache is already there.": "NVIDIA 着色器缓存已经在那里。",
+  "NVIDIA's driver has not saved shaders for this port yet. Play it once, then try again.": "NVIDIA 驱动还没有为此移植版保存着色器。请先玩一次，然后重试。",
+  "This PC has no NVIDIA shader cache to move.": "这台电脑没有可移动的 NVIDIA 着色器缓存。",
+  "Windows could not link NVIDIA's files to {drive} ({error}), so nothing was moved.": "Windows 无法把 NVIDIA 的文件链接到 {drive}（{error}），因此没有移动任何内容。"
 }

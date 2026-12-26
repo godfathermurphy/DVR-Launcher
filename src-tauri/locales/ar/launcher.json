@@ -17,6 +17,7 @@
   "Build import failed": "استيراد البيلد فشل",
   "Starting": "يشتغل",
   "Stopped": "توقّف",
+  "Keeping a copy of your progress": "يحتفظ بنسخة من تقدّمك",
   "Updated: ready to play": "تحدّث: جاهز للعب",
   "Installed: ready to play": "تركّب: جاهز للعب",
   "Program closed": "البرنامج انقفل",
@@ -581,5 +582,13 @@
   "Moving the port's files": "ننقل ملفات البورت",
   "Moved: ready to play": "انتقل: جاهز للعب",
   "The drive with this port ({drive}) is not connected. Plug it in, then try again.": "القرص اللي فيه هالبورت ({drive}) مو موصول. وصّله وجرّب مرة ثانية.",
-  "The files are being moved. Wait until the move is done.": "الملفات تنتقل الحين. انتظر لين يخلص النقل."
+  "The files are being moved. Wait until the move is done.": "الملفات تنتقل الحين. انتظر لين يخلص النقل.",
+  "Moving NVIDIA's shader cache": "ننقل كاش شيدرات نفيديا",
+  "NVIDIA's shader cache moved: ready to play": "انتقل كاش شيدرات نفيديا: جاهز للعب",
+  "Windows asks for your permission once, to link NVIDIA's files to the new drive": "ويندوز يطلب موافقتك مرة وحدة، عشان يربط ملفات نفيديا بالقرص الجديد",
+  "{program} is still running or preparing shaders. Close it, then try again: nothing was moved.": "{program} للحين شغال أو يجهز الشيدرات. سكّره وجرّب مرة ثانية: ما انتقل شي.",
+  "NVIDIA's shader cache is already there.": "كاش شيدرات نفيديا موجود هناك أصلًا.",
+  "NVIDIA's driver has not saved shaders for this port yet. Play it once, then try again.": "تعريف نفيديا ما حفظ شيدرات لهذا البورت للحين. شغّله مرة وجرّب من جديد.",
+  "This PC has no NVIDIA shader cache to move.": "ما فيه كاش شيدرات لنفيديا على هذا الجهاز عشان ينتقل.",
+  "Windows could not link NVIDIA's files to {drive} ({error}), so nothing was moved.": "ويندوز ما قدر يربط ملفات نفيديا بـ {drive} ({error})، فما انتقل شي."
 }

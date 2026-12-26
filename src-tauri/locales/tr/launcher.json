@@ -17,6 +17,7 @@
   "Build import failed": "Derleme içe aktarılamadı",
   "Starting": "Başlatılıyor",
   "Stopped": "Durduruldu",
+  "Keeping a copy of your progress": "İlerlemenin bir kopyası saklanıyor",
   "Updated: ready to play": "Güncellendi: oynamaya hazır",
   "Installed: ready to play": "Yüklendi: oynamaya hazır",
   "Program closed": "Program kapandı",
@@ -581,5 +582,13 @@
   "Moving the port's files": "Portun dosyaları taşınıyor",
   "Moved: ready to play": "Taşındı: oynamaya hazır",
   "The drive with this port ({drive}) is not connected. Plug it in, then try again.": "Bu portun sürücüsü ({drive}) bağlı değil. Tak ve yeniden dene.",
-  "The files are being moved. Wait until the move is done.": "Dosyalar taşınıyor. Bitmesini bekle."
+  "The files are being moved. Wait until the move is done.": "Dosyalar taşınıyor. Bitmesini bekle.",
+  "Moving NVIDIA's shader cache": "NVIDIA gölgelendirici önbelleği taşınıyor",
+  "NVIDIA's shader cache moved: ready to play": "NVIDIA gölgelendirici önbelleği taşındı: oynamaya hazır",
+  "Windows asks for your permission once, to link NVIDIA's files to the new drive": "Windows, NVIDIA dosyalarını yeni sürücüye bağlamak için bir kez izin ister",
+  "{program} is still running or preparing shaders. Close it, then try again: nothing was moved.": "{program} hâlâ açık ya da gölgelendirici hazırlıyor. Kapatıp yeniden dene: hiçbir şey taşınmadı.",
+  "NVIDIA's shader cache is already there.": "NVIDIA gölgelendirici önbelleği zaten orada.",
+  "NVIDIA's driver has not saved shaders for this port yet. Play it once, then try again.": "NVIDIA sürücüsü bu port için henüz gölgelendirici kaydetmedi. Bir kez oyna, sonra yeniden dene.",
+  "This PC has no NVIDIA shader cache to move.": "Bu bilgisayarda taşınacak NVIDIA gölgelendirici önbelleği yok.",
+  "Windows could not link NVIDIA's files to {drive} ({error}), so nothing was moved.": "Windows, NVIDIA dosyalarını {drive} sürücüsüne bağlayamadı ({error}), bu yüzden hiçbir şey taşınmadı."
 }

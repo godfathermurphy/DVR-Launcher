@@ -266,11 +266,11 @@ impl StorageAsk {
     }
 }
 
-fn gb(bytes: u64) -> String {
+pub(super) fn gb(bytes: u64) -> String {
     format!("{:.1}", bytes as f64 / 1e9)
 }
 
-fn told(stuck: Stuck, to: &Path) -> String {
+pub(super) fn told(stuck: Stuck, to: &Path) -> String {
     match stuck {
         Stuck::NoRoom { need, free } => msg!(
             "There is not enough free space on {drive}: the move needs {need} GB and {free} GB is free. Nothing was moved.",
@@ -607,7 +607,7 @@ impl App {
         });
     }
 
-    fn check_place(&self, new: &Path, old: &Path) -> Result<(), String> {
+    pub(super) fn check_place(&self, new: &Path, old: &Path) -> Result<(), String> {
         if !new.is_absolute() || !drive_connected(new) {
             return Err(msg!(
                 "The drive of {path} is not connected. Choose another folder.",
@@ -646,7 +646,7 @@ impl App {
         names
     }
 
-    fn move_free(&self) -> Result<(), String> {
+    pub(super) fn move_free(&self) -> Result<(), String> {
         let mods = crate::dvr_mod_install::JOBS
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)

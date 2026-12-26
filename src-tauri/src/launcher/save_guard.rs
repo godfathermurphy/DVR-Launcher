@@ -1,14 +1,14 @@
 use super::{
     project_data, project_key, save_import, shared_saves, workspace, App, Ctx, Job, Project,
 };
-use crate::save_store::{self, Meta, Source, Store, Taken};
+use crate::save_store::{self, Meta, Source, Store, Taken, DURING};
 use crate::stories::{self, Settled};
 use crate::{save_fs, save_ops, saves};
 use serde::Serialize;
 use serde_json::{json, Value};
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
@@ -16,6 +16,8 @@ const PLAY_RETRY: Duration = Duration::from_secs(5);
 const CHANGE_RETRY: Duration = Duration::from_secs(2);
 const GAME_CLOSING: Duration = Duration::from_secs(30);
 const STORY_WATCH: Duration = Duration::from_secs(5);
+const PLAY_WATCH: Duration = Duration::from_secs(3);
+const BEFORE_CLOSING: Duration = Duration::from_secs(2);
 
 static WATCHING: Mutex<BTreeSet<PathBuf>> = Mutex::new(BTreeSet::new());
 
@@ -182,7 +184,11 @@ fn around_play(
     if let Some(id) = story {
         source.story = stories::story_key(id);
     }
-    let taken = take_twice(&keeper, &source, &meta, PLAY_RETRY);
+    let taken = if moment == DURING {
+        keeper.take(&source, &meta)
+    } else {
+        take_twice(&keeper, &source, &meta, PLAY_RETRY)
+    };
     let say = |line: String| job.lock().unwrap().log.push(line);
     match taken {
         Ok(Taken {
@@ -196,6 +202,13 @@ fn around_play(
             ));
             None
         }
+        Ok(Taken { id: Some(id), .. }) if outcome.is_some() => {
+            say(format!(
+                "The story as it is now is already copied: {}",
+                keeper.root.join(id).display()
+            ));
+            None
+        }
         Ok(_) => None,
         Err(error) => {
             let reason = save_fs::plain(&error);
@@ -204,6 +217,107 @@ fn around_play(
             ));
             Some(reason)
         }
+    }
+}
+
+type Reading = Vec<(PathBuf, u64, Option<std::time::SystemTime>)>;
+
+fn reading(source: &Source) -> Reading {
+    let listing = save_fs::walk(&source.saves, &save_fs::every).ok().flatten();
+    let mut files: Reading = listing
+        .map(|listing| {
+            listing
+                .files
+                .into_iter()
+                .map(|(path, bytes)| {
+                    let at = std::fs::metadata(listing.root.join(&path))
+                        .and_then(|meta| meta.modified())
+                        .ok();
+                    (path, bytes, at)
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    files.sort();
+    files
+}
+
+pub(crate) struct PlayCopies {
+    job: Arc<Mutex<Job>>,
+    p: Project,
+    data: PathBuf,
+    story: Option<String>,
+    copied: Mutex<Reading>,
+    done: AtomicBool,
+}
+
+impl PlayCopies {
+    pub(super) fn start(
+        job: &Arc<Mutex<Job>>,
+        p: &Project,
+        data: &Path,
+        story: Option<&str>,
+    ) -> Arc<PlayCopies> {
+        let copies = Arc::new(PlayCopies {
+            job: job.clone(),
+            p: p.clone(),
+            data: data.to_path_buf(),
+            story: story.map(str::to_owned),
+            copied: Mutex::new(reading(&Source::of(data))),
+            done: AtomicBool::new(false),
+        });
+        let watch = copies.clone();
+        std::thread::spawn(move || watch.follow());
+        copies
+    }
+
+    fn follow(&self) {
+        let source = Source::of(&self.data);
+        let mut last: Option<Reading> = None;
+        let mut waited = Instant::now();
+        while !self.done.load(Ordering::Relaxed) {
+            std::thread::sleep(Duration::from_millis(250));
+            if waited.elapsed() < PLAY_WATCH {
+                continue;
+            }
+            waited = Instant::now();
+            let now = reading(&source);
+            if last.as_ref() == Some(&now) {
+                self.copy(now);
+            } else {
+                last = Some(now);
+            }
+        }
+    }
+
+    fn copy(&self, now: Reading) {
+        let mut copied = self.copied.lock().unwrap_or_else(PoisonError::into_inner);
+        if *copied == now || self.done.load(Ordering::Relaxed) {
+            return;
+        }
+        around_play(
+            &self.job,
+            &self.p,
+            &self.data,
+            DURING,
+            None,
+            self.story.as_deref(),
+        );
+        *copied = now;
+    }
+
+    pub(super) fn before_closing(self: &Arc<Self>) {
+        let (send, copied) = std::sync::mpsc::channel();
+        let copies = self.clone();
+        std::thread::spawn(move || {
+            copies.copy(reading(&Source::of(&copies.data)));
+            let _ = send.send(());
+        });
+        let _ = copied.recv_timeout(BEFORE_CLOSING);
+    }
+
+    pub(super) fn end(&self) {
+        self.done.store(true, Ordering::Relaxed);
     }
 }
 
@@ -421,6 +535,34 @@ fn copy_first(p: &Project) {
     });
 }
 
+fn copy_left_behind(p: &Project) {
+    let project = project_data(&p.repo);
+    if !project.is_dir() || save_import::no_story_open(&p.repo).is_err() {
+        return;
+    }
+    let keeper = store(&p.repo);
+    let Some(last) = keeper.status().last_copy else {
+        return;
+    };
+    let source = Source::of(&saves::resolve_story(&project, false).data);
+    let newest = reading(&source)
+        .into_iter()
+        .filter_map(|(_, _, at)| at?.duration_since(std::time::UNIX_EPOCH).ok())
+        .map(|at| at.as_secs())
+        .max();
+    if newest.is_none_or(|newest| newest <= last) {
+        return;
+    }
+    let meta = Meta {
+        moment: Some("after"),
+        ..port_meta(p, "play", false)
+    };
+    if let Err(error) = take_twice(&keeper, &source, &meta, CHANGE_RETRY) {
+        let reason = save_fs::plain(&error);
+        tell(msg!("Your story could not be copied: {reason}"));
+    }
+}
+
 pub(super) fn story_status(p: &Project) -> StoryStatus {
     let keeper = store(&p.repo);
     let status = keeper.status();
@@ -465,6 +607,11 @@ impl App {
                 Err(error) => tell(not_back(&error)),
             }
         }
+    }
+
+    pub(crate) fn copy_left_behind(&self) {
+        let projects = self.all_projects();
+        std::thread::spawn(move || projects.iter().for_each(copy_left_behind));
     }
 
     fn story_homes(&self) -> Vec<PathBuf> {

@@ -1,6 +1,7 @@
-import { Copy, ExternalLink, Eye, EyeOff, FolderInput, FolderOpen, Puzzle, RefreshCw, RotateCcw, Star, Trash2, Wrench, X } from "lucide-react"
+import { Copy, ExternalLink, Eye, EyeOff, FolderInput, FolderOpen, HardDrive, Puzzle, RefreshCw, RotateCcw, Star, Trash2, Wrench, X } from "lucide-react"
 import { toast } from "sonner"
 import { MenuItem, MenuSeparator } from "@/components/ui/menu"
+import { nvidiaPc } from "@/dvr/nv-dialog"
 import { useT } from "@/i18n"
 import { copyText } from "@/lib/api"
 import { run, useStore } from "@/lib/store"
@@ -16,6 +17,7 @@ export function ProjectMenuItems({ project: p, withUpdate = false }: { project: 
   const busy = useStore((s) => s.snap!.job.running || s.snap!.active_builds > 0)
   const include60 = useStore((s) => s.snap!.settings.include_exact_60_fps)
   const filesOk = useStore((s) => s.snap!.files.ok)
+  const nvidia = useStore((s) => nvidiaPc(s.snap!))
   const building = jobRunning || !!p.build_job?.running
   return (
     <>
@@ -74,6 +76,11 @@ export function ProjectMenuItems({ project: p, withUpdate = false }: { project: 
       {p.installed && p.kind !== "local" && (
         <MenuItem disabled={busy} onSelect={() => open({ kind: "place", repo: p.repo, moving: true })}>
           <FolderInput /> {t("dvr.place.menu")}
+        </MenuItem>
+      )}
+      {p.installed && nvidia && (
+        <MenuItem disabled={busy} onSelect={() => open({ kind: "nv_cache", repo: p.repo })}>
+          <HardDrive /> {t("dvr.nvCache.menu")}
         </MenuItem>
       )}
       {p.web_url && !screenshot && (

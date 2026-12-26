@@ -28,6 +28,7 @@ pub(crate) use predecessors::{
     predecessor_game_dirs, predecessor_settings, predecessor_workspaces, BroughtOver,
 };
 mod neural_actions;
+pub(crate) mod nv_move;
 mod presets;
 mod reported;
 mod reshade_actions;
@@ -939,6 +940,10 @@ pub(crate) struct Job {
     adjusted_graphics: Option<(String, GraphicsSettings)>,
     adjusted_switches: Option<(String, Vec<(String, String)>)>,
     story_blocked: Option<(String, String)>,
+    again: Option<Arc<dyn Fn(u32) + Send + Sync>>,
+    playing_since: Option<u64>,
+    closing_since: Option<Instant>,
+    copies: Option<Arc<save_guard::PlayCopies>>,
 }
 
 #[derive(Clone)]
@@ -3684,6 +3689,7 @@ impl App {
         set_cache_dir(&app.saved.cache_dir);
         move_files::set_places(&app.saved.port_places);
         app.heal_move();
+        App::heal_nv_cache();
         crate::github::set_store(workspace().join("cache").join("github"));
         empty_trash_in_background();
         set_saves_dir(&app.saved.saves_dir);
@@ -4262,6 +4268,17 @@ impl App {
                 || matches!(kind, Kind::Uninstall | Kind::Rollback)
             {
                 keep_modded_saves(&job, &p);
+            }
+            if matches!(
+                kind,
+                Kind::Play(_)
+                    | Kind::Warm
+                    | Kind::DevRun
+                    | Kind::Harness(_)
+                    | Kind::Benchmark(_)
+                    | Kind::OwnLauncher
+            ) {
+                nv_move::links_ready();
             }
             let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| match &kind {
                 Kind::Install => install(&job, &ctx, &p, updating, &mut launch)
@@ -13450,6 +13467,12 @@ fn play(
         if let Some(line) = crate::online::session::on_launch(&p.repo, &mut command, false) {
             job.lock().unwrap().log.push(line);
         }
+        let data = matches!(standalone_cli, Some(start_fixes::RunCli::GameDir { .. }))
+            .then(|| project_data(&p.repo));
+        let copies = data
+            .as_deref()
+            .map(|data| save_guard::PlayCopies::start(job, p, data, None));
+        follow_the_next(job, p, l, started, copies.as_ref());
         let result = run_with(job, ctx, &mut command, |pid| {
             record_play_spawn(job, p, pid);
             follow_with_bar(job, p, bar, pid, started);
@@ -13467,8 +13490,15 @@ fn play(
             let mut j = job.lock().unwrap();
             j.stoppable = false;
             j.pid = None;
+            j.again = None;
+            j.copies = None;
             j.stopped
         };
+        if let (Some(data), Some(copies)) = (&data, &copies) {
+            copies.end();
+            stage(job, ctx, msg_str!("Keeping a copy of your progress"));
+            save_guard::after_play(job, p, data, how_it_ended(stopped, &result), None);
+        }
         if let (Err(error), false) = (&result, stopped) {
             report_known_problems(job, p, l, error);
         }
@@ -13727,6 +13757,8 @@ fn play(
         });
     };
     note_settings_before(job);
+    let copies = save_guard::PlayCopies::start(job, p, &data, story.as_ref().map(|(id, _)| *id));
+    follow_the_next(job, p, l, started, Some(&copies));
     let result = if let Some(preset) = l.vicemods_preset.as_deref() {
         play_through_vice_mods(job, p, &exe, &c, preset, spawned)
     } else if profile.is_some() {
@@ -13746,18 +13778,16 @@ fn play(
         let mut j = job.lock().unwrap();
         j.stoppable = false;
         j.pid = None;
+        j.again = None;
+        j.copies = None;
         j.stopped
     };
+    copies.end();
+    stage(job, ctx, msg_str!("Keeping a copy of your progress"));
     if profile.is_some() && l.nvidia_files && !stopped {
         note_dlss_outcome(job, p, result.is_ok());
     }
-    let outcome = if stopped {
-        "stopped"
-    } else if result.is_ok() {
-        "closed"
-    } else {
-        "crashed"
-    };
+    let outcome = how_it_ended(stopped, &result);
     save_guard::after_play(job, p, &data, outcome, story.as_ref().map(|(id, _)| *id));
     if let Some((_, stories)) = &story {
         save_guard::story_out(job, stories);
@@ -13785,6 +13815,8 @@ fn play(
     }
     result
 }
+
+const CLOSING_AT_MOST: std::time::Duration = std::time::Duration::from_secs(40);
 
 fn play_through_vice_mods(
     job: &Arc<Mutex<Job>>,
@@ -13849,10 +13881,38 @@ fn play_through_vice_mods(
     };
     say(format!("Vice Mods VI started the game (process {pid})."));
     spawned(pid);
-    while crate::platform::process_alive(pid) && !job.lock().unwrap().stopped {
-        std::thread::sleep(std::time::Duration::from_millis(500));
+    let mut now = pid;
+    loop {
+        wait_to_close(job, now);
+        let next = crate::platform::pid_of_program(exe).filter(|next| *next != now);
+        let follow = {
+            let mut j = job.lock().unwrap();
+            let Some(next) = next.filter(|_| !j.stopped) else {
+                return Ok(());
+            };
+            now = next;
+            j.pid = Some(next);
+            j.log.push(format!(
+                "The game started itself again as process {next}. DVR follows the new one."
+            ));
+            j.again.clone()
+        };
+        if let Some(follow) = follow {
+            follow(now);
+        }
     }
-    Ok(())
+}
+
+fn wait_to_close(job: &Arc<Mutex<Job>>, pid: u32) {
+    let mut asked: Option<Instant> = None;
+    while crate::platform::process_alive(pid) {
+        if job.lock().unwrap().stopped
+            && asked.get_or_insert_with(Instant::now).elapsed() > CLOSING_AT_MOST
+        {
+            return;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(300));
+    }
 }
 
 fn keep_modded_saves(job: &Arc<Mutex<Job>>, p: &Project) {
@@ -14104,6 +14164,35 @@ fn follow_start_hold(
         },
         move |line| log.lock().unwrap().log.push(line),
     );
+}
+
+fn how_it_ended(stopped: bool, result: &Result<(), String>) -> &'static str {
+    match (stopped, result) {
+        (true, _) => "stopped",
+        (_, Ok(())) => "closed",
+        (_, Err(_)) => "crashed",
+    }
+}
+
+fn follow_the_next(
+    job: &Arc<Mutex<Job>>,
+    p: &Project,
+    l: &Launch,
+    started: u64,
+    copies: Option<&Arc<save_guard::PlayCopies>>,
+) {
+    let (fullscreen, bar, quit, ease) = (l.fullscreen, l.ingame_bar, l.quit_hotkey, l.play_mode);
+    let mut j = job.lock().unwrap();
+    j.copies = copies.cloned();
+    let (job, p) = (job.clone(), p.clone());
+    j.again = Some(Arc::new(move |pid| {
+        if fullscreen {
+            fullscreen::keep_borderless(pid);
+        }
+        follow_with_bar(&job, &p, bar, pid, started);
+        follow_quit_hotkey(&job, quit, pid);
+        follow_play_mode(&job, ease, pid);
+    }));
 }
 
 fn follow_quit_hotkey(job: &Arc<Mutex<Job>>, keys: crate::quit_hotkey::Setting, pid: u32) {
@@ -14581,6 +14670,7 @@ fn record_play_spawn(job: &Arc<Mutex<Job>>, p: &Project, pid: u32) {
     let mut job = job.lock().unwrap();
     job.pid = Some(pid);
     if job.stopped {
+        job.closing_since = Some(Instant::now());
         crate::platform::stop_program(pid);
     }
     perf_hooks::spawned(&mut job, p);
@@ -14594,9 +14684,12 @@ fn record_play_spawn(job: &Arc<Mutex<Job>>, p: &Project, pid: u32) {
         let since = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .map_or(0, |d| d.as_secs());
+        job.playing_since = Some(since);
         crate::discord::playing((!p.custom).then_some(p.name.as_str()), since);
     }
 }
+
+const LAST_LINES: std::time::Duration = std::time::Duration::from_secs(3);
 
 fn run_with_output(
     job: &Arc<Mutex<Job>>,
@@ -14648,7 +14741,10 @@ fn run_with_output(
         crate::platform::own_process_group(c);
     }
     let mut started = c.spawn();
-    let playing = job.lock().unwrap().session.is_some();
+    let (playing, game) = {
+        let j = job.lock().unwrap();
+        (j.session.is_some(), j.stoppable && !j.through_runner)
+    };
     if playing
         && started
             .as_ref()
@@ -14675,6 +14771,7 @@ fn run_with_output(
             .unwrap_or_else(|| format!("could not start {:?}: {e}", c.get_program())))
         }
     };
+    let family = game.then(|| crate::platform::Playing::of(&child));
     let _git_run = is_git.then(|| {
         let repo = job.lock().unwrap().repo.clone();
         crate::git_locks::started(c.get_current_dir(), repo.as_deref(), child.id())
@@ -14836,7 +14933,11 @@ fn run_with_output(
             (done, thread)
         })
     };
-    let status = child.wait().map_err(|e| e.to_string());
+    let status = match &family {
+        Some(family) => wait_for_game(job, ctx, family, &mut child),
+        None => child.wait(),
+    }
+    .map_err(|e| e.to_string());
     let peak = sampler
         .and_then(|(done, thread)| {
             done.store(true, std::sync::atomic::Ordering::Relaxed);
@@ -14857,8 +14958,12 @@ fn run_with_output(
     if let (Some(harness), Ok(status)) = (&harness, &status) {
         harness.ended(crate::harness::Exit::of(status), peak);
     }
-    for t in [a, b].into_iter().flatten() {
-        let _ = t.join();
+    let readers: Vec<_> = [a, b].into_iter().flatten().collect();
+    match &family {
+        Some(family) if cfg!(windows) => last_lines(job, family, readers),
+        _ => readers.into_iter().for_each(|reader| {
+            let _ = reader.join();
+        }),
     }
     let mut j = job.lock().unwrap();
     if let Some(session) = &j.session {
@@ -14890,6 +14995,54 @@ fn run_with_output(
     }
     drop(j);
     Err(format!("{:?} ended with {status}", c.get_program()))
+}
+
+fn wait_for_game(
+    job: &Arc<Mutex<Job>>,
+    ctx: &Ctx,
+    family: &crate::platform::Playing,
+    child: &mut std::process::Child,
+) -> std::io::Result<std::process::ExitStatus> {
+    let mut status = family.wait(child)?;
+    while let Some(next) = family.heir() {
+        let follow = {
+            let mut j = job.lock().unwrap();
+            j.pid = Some(next);
+            j.log.push(format!(
+                "The game started itself again as process {next}. DVR follows the new one."
+            ));
+            j.again.clone().filter(|_| !j.stopped)
+        };
+        if let Some(follow) = follow {
+            follow(next);
+        }
+        ctx.request_repaint();
+        status = family.wait_for(next)?;
+    }
+    Ok(status)
+}
+
+fn last_lines(
+    job: &Arc<Mutex<Job>>,
+    family: &crate::platform::Playing,
+    readers: Vec<std::thread::JoinHandle<()>>,
+) {
+    let ended = Instant::now();
+    let open = || readers.iter().any(|reader| !reader.is_finished());
+    while open() && ended.elapsed() < LAST_LINES {
+        std::thread::sleep(std::time::Duration::from_millis(50));
+    }
+    if !open() {
+        return;
+    }
+    if job.lock().unwrap().stopped {
+        family.end_rest();
+        return;
+    }
+    job.lock().unwrap().log.push(
+        "The game is closed. A helper program it started is still open, and DVR does not wait for it."
+            .to_owned(),
+    );
 }
 
 fn run_elevated(

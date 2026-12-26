@@ -17,6 +17,7 @@
   "Build import failed": "درون‌ریزی بیلد ناموفق بود",
   "Starting": "در حال شروع",
   "Stopped": "متوقف شد",
+  "Keeping a copy of your progress": "از پیشرفتت یک کپی نگه داشته می‌شود",
   "Updated: ready to play": "به‌روزرسانی شد: آمادهٔ بازی",
   "Installed: ready to play": "نصب شد: آمادهٔ بازی",
   "Program closed": "برنامه بسته شد",
@@ -581,5 +582,13 @@
   "Moving the port's files": "در حال انتقال فایل‌های پورت",
   "Moved: ready to play": "منتقل شد: آمادهٔ بازی",
   "The drive with this port ({drive}) is not connected. Plug it in, then try again.": "درایوی که این پورت در آن است ({drive}) وصل نیست. آن را وصل کنید و دوباره امتحان کنید.",
-  "The files are being moved. Wait until the move is done.": "فایل‌ها در حال انتقال هستند. تا پایان انتقال صبر کنید."
+  "The files are being moved. Wait until the move is done.": "فایل‌ها در حال انتقال هستند. تا پایان انتقال صبر کنید.",
+  "Moving NVIDIA's shader cache": "در حال انتقال حافظهٔ شیدر NVIDIA",
+  "NVIDIA's shader cache moved: ready to play": "حافظهٔ شیدر NVIDIA منتقل شد: آمادهٔ بازی",
+  "Windows asks for your permission once, to link NVIDIA's files to the new drive": "ویندوز یک بار اجازه می‌خواهد تا فایل‌های NVIDIA را به درایو جدید پیوند دهد",
+  "{program} is still running or preparing shaders. Close it, then try again: nothing was moved.": "{program} هنوز باز است یا شیدر آماده می‌کند. آن را ببند و دوباره امتحان کن: چیزی منتقل نشد.",
+  "NVIDIA's shader cache is already there.": "حافظهٔ شیدر NVIDIA از قبل همان‌جاست.",
+  "NVIDIA's driver has not saved shaders for this port yet. Play it once, then try again.": "درایور NVIDIA هنوز برای این پورت شیدری ذخیره نکرده. یک بار بازی‌اش کن و دوباره امتحان کن.",
+  "This PC has no NVIDIA shader cache to move.": "این رایانه حافظهٔ شیدر NVIDIA برای انتقال ندارد.",
+  "Windows could not link NVIDIA's files to {drive} ({error}), so nothing was moved.": "ویندوز نتوانست فایل‌های NVIDIA را به {drive} پیوند دهد ({error})، پس چیزی منتقل نشد."
 }

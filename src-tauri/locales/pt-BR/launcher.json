@@ -17,6 +17,7 @@
   "Build import failed": "Falha ao importar a compilação",
   "Starting": "Iniciando",
   "Stopped": "Parado",
+  "Keeping a copy of your progress": "Guardando uma cópia do seu progresso",
   "Updated: ready to play": "Atualizado: pronto para jogar",
   "Installed: ready to play": "Instalado: pronto para jogar",
   "Program closed": "Programa fechado",
@@ -581,5 +582,13 @@
   "Moving the port's files": "Movendo os arquivos do port",
   "Moved: ready to play": "Movido: pronto para jogar",
   "The drive with this port ({drive}) is not connected. Plug it in, then try again.": "A unidade com este port ({drive}) não está conectada. Conecte-a e tente de novo.",
-  "The files are being moved. Wait until the move is done.": "Os arquivos estão sendo movidos. Espere terminar."
+  "The files are being moved. Wait until the move is done.": "Os arquivos estão sendo movidos. Espere terminar.",
+  "Moving NVIDIA's shader cache": "Movendo o cache de shaders da NVIDIA",
+  "NVIDIA's shader cache moved: ready to play": "Cache de shaders da NVIDIA movido: pronto para jogar",
+  "Windows asks for your permission once, to link NVIDIA's files to the new drive": "O Windows pede sua permissão uma vez, para ligar os arquivos da NVIDIA à nova unidade",
+  "{program} is still running or preparing shaders. Close it, then try again: nothing was moved.": "{program} ainda está aberto ou preparando shaders. Feche-o e tente de novo: nada foi movido.",
+  "NVIDIA's shader cache is already there.": "O cache de shaders da NVIDIA já está lá.",
+  "NVIDIA's driver has not saved shaders for this port yet. Play it once, then try again.": "O driver da NVIDIA ainda não salvou shaders para este port. Jogue uma vez e tente de novo.",
+  "This PC has no NVIDIA shader cache to move.": "Este PC não tem um cache de shaders da NVIDIA para mover.",
+  "Windows could not link NVIDIA's files to {drive} ({error}), so nothing was moved.": "O Windows não conseguiu ligar os arquivos da NVIDIA a {drive} ({error}), então nada foi movido."
 }

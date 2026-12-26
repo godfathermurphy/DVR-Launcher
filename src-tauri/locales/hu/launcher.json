@@ -17,6 +17,7 @@
   "Build import failed": "A verzió importálása sikertelen",
   "Starting": "Indítás",
   "Stopped": "Leállítva",
+  "Keeping a copy of your progress": "Másolat készül a haladásodról",
   "Updated: ready to play": "Frissítve, a játék indítható",
   "Installed: ready to play": "Telepítve, a játék indítható",
   "Program closed": "A program bezárult",
@@ -581,5 +582,13 @@
   "Moving the port's files": "A port fájljainak áthelyezése",
   "Moved: ready to play": "Áthelyezve: játékra kész",
   "The drive with this port ({drive}) is not connected. Plug it in, then try again.": "A port meghajtója ({drive}) nincs csatlakoztatva. Csatlakoztasd, majd próbáld újra.",
-  "The files are being moved. Wait until the move is done.": "A fájlok áthelyezése folyamatban van. Várd meg, amíg befejeződik."
+  "The files are being moved. Wait until the move is done.": "A fájlok áthelyezése folyamatban van. Várd meg, amíg befejeződik.",
+  "Moving NVIDIA's shader cache": "Az NVIDIA shader-gyorsítótárának áthelyezése",
+  "NVIDIA's shader cache moved: ready to play": "Az NVIDIA shader-gyorsítótára áthelyezve: játékra kész",
+  "Windows asks for your permission once, to link NVIDIA's files to the new drive": "A Windows egyszer engedélyt kér, hogy az NVIDIA fájljait az új meghajtóhoz kösse",
+  "{program} is still running or preparing shaders. Close it, then try again: nothing was moved.": "A(z) {program} még fut vagy shadereket készít elő. Zárd be, majd próbáld újra: semmi sem lett áthelyezve.",
+  "NVIDIA's shader cache is already there.": "Az NVIDIA shader-gyorsítótára már ott van.",
+  "NVIDIA's driver has not saved shaders for this port yet. Play it once, then try again.": "Az NVIDIA illesztőprogramja még nem mentett shadereket ehhez a porthoz. Játssz vele egyszer, majd próbáld újra.",
+  "This PC has no NVIDIA shader cache to move.": "Ezen a gépen nincs áthelyezhető NVIDIA shader-gyorsítótár.",
+  "Windows could not link NVIDIA's files to {drive} ({error}), so nothing was moved.": "A Windows nem tudta az NVIDIA fájljait ehhez kötni: {drive} ({error}), ezért semmi sem lett áthelyezve."
 }

@@ -12,7 +12,7 @@ import { mockArabicStep, mockEnmaApplied, mockTranslationInstall, mockTranslatio
 import { mockOwnCancel, mockOwnCheck, mockOwnInstall, mockOwnLib, mockOwnRun, mockOwnView } from "./mock-own"
 import { mockCoop, mockStories, mockStoryCreate, mockStoryDelete, mockStoryExport, mockStoryImport, mockStoryPlayed, mockStoryPreview, mockStoryRename } from "./mock-stories"
 import type { FoundBuild, LarpSettingsView, GameOffer } from "@/lib/types"
-import type { Action, ActivityFeed, AutoTuneView, CacheSource, CacheWay, LarpOption, AddonView, ReshadeLook, ReshadePackage, ReshadeView, AgentEvent, AgentEventsView, DevToolView, DownloadFile, DvrFamily, ProblemGroup, DvrModState, DvrModUpdate, DvrModsView, DvrRuntime, DvrRuntimes, Graphics, HarnessScenarios, HarnessSummary, JobProgress, LinkProbe, LogView, MacRunner, PlacesView, MacRunnerChoice, Project, ProjectVersions, ResponsibilityId, Snapshot, StageKind, StorageView, SwitchGuide, UpdateNotes } from "@/lib/types"
+import type { Action, ActivityFeed, AutoTuneView, CacheSource, CacheWay, LarpOption, AddonView, ReshadeLook, ReshadePackage, ReshadeView, AgentEvent, AgentEventsView, DevToolView, DownloadFile, DvrFamily, ProblemGroup, DvrModState, DvrModUpdate, DvrModsView, DvrRuntime, DvrRuntimes, Graphics, HarnessScenarios, HarnessSummary, JobProgress, LinkProbe, LogView, MacRunner, NvCacheView, NvPort, PlacesView, MacRunnerChoice, Project, ProjectVersions, ResponsibilityId, Snapshot, StageKind, StorageView, SwitchGuide, UpdateNotes } from "@/lib/types"
 
 const CONTROLLER_CONTROLS: { id: string; label: string; default_key: number }[] = [
   { id: "menu", label: "Menu", default_key: 0x1b }, { id: "view", label: "View", default_key: 0x09 },
@@ -227,6 +227,8 @@ function mockTakeCache(repo: string, how: CacheWay) {
     if (done >= MOCK_CACHE.bytes) finish(params.get("cachefail") ? "The shader cache changed while it was being copied, so the copy was removed and nothing was changed. Close the other launcher and its game, then try again." : "Shader cache copied: ready to play", !!params.get("cachefail"))
   }, 100)
 }
+
+const opened = Math.floor(Date.now() / 1000)
 
 if (params.get("playing")) state.job = { repo: params.get("playing")!, stage: "Playing" }
 
@@ -509,7 +511,8 @@ function snapshot(): Snapshot {
       stage_kind: stageKind(state.job?.stage ?? "", state.job?.failed),
       failed: state.job?.failed ?? false,
       stopped: state.stopped,
-      stoppable: state.job?.stage === "Playing" || state.job?.progress?.phase === "copying",
+      since: state.job?.stage === "Playing" && !params.get("opening") ? opened - 754 : null,
+      stoppable: (state.job?.stage === "Playing" && !params.get("opening")) || state.job?.progress?.phase === "copying",
       live: state.job?.stage === "Playing" ? { fps: 58.4, frame_ms: 17.1, low_fps: 41.2, vram_used_mb: 6420, vram_budget_mb: 7142, gpu_busy: 92, making: 1240, history: [52, 55, 57, 60, 58, 54, 59, 61, 58, 56, 60, 58], collapse: new URLSearchParams(location.search).get("collapse") === "1" ? { minute: 18, wait_ms: 96.4, best_wait_ms: 3.1, fps: 6.2, best_fps: 41.5, by_port: false, steps: new URLSearchParams(location.search).get("steps") !== "0" } : null } : null,
       progress: state.job?.progress ?? null,
       prep: !state.job ? null : stageKind(state.job.stage, state.job.failed) === "warming" ? "launcher" : params.get("prep") === "game" ? "game" : null,
@@ -932,6 +935,19 @@ async function act(a: Action): Promise<unknown> {
     case "stop":
       mockBenchmarkStop()
       if (state.job?.stage === "Measuring performance") state.job = null
+      if (state.job?.stage === "Playing" && !state.stopped) {
+        state.stopped = true
+        const wait = Number(params.get("closing") ?? 7000)
+        setTimeout(() => {
+          state.job = state.job && { repo: state.job.repo, stage: "Keeping a copy of your progress" }
+          changed()
+          setTimeout(() => {
+            state.job = null
+            state.stopped = false
+            changed()
+          }, 2500)
+        }, wait)
+      }
       if (cacheTimer) {
         clearInterval(cacheTimer)
         cacheTimer = null
@@ -1606,6 +1622,33 @@ async function act(a: Action): Promise<unknown> {
       }
       return view
     }
+    case "nv_cache": {
+      const GB = 1e9
+      const port = (repo: string, label: string, bytes: number, extra: Partial<NvPort> = {}): NvPort => ({ repo, label, bytes, home_bytes: bytes, place: bytes ? "C:\\Users\\you\\AppData\\Local\\NVIDIA\\DXCache" : null, unplugged: false, running: false, shares: [], ...extra })
+      const view: NvCacheView = {
+        home: "C:\\Users\\you\\AppData\\Local\\NVIDIA\\DXCache",
+        suggested: "F:\\DVR Launcher",
+        drives: [
+          { root: "C:\\", name: "Windows", free: 45 * GB, total: 959 * GB, media: "SSD", system: true, folder: "C:\\DVR Launcher" },
+          { root: "D:\\", name: "Archive", free: 1400 * GB, total: 2000 * GB, media: "HDD", system: false, folder: "D:\\DVR Launcher" },
+          { root: "F:\\", name: "Games", free: 456 * GB, total: 1000 * GB, media: "SSD", system: false, folder: "F:\\DVR Launcher" },
+        ],
+        ports: [
+          port("stellarr-studio/kelvaroq", "Kelvaroq", 12 * GB, { shares: ["Belobug"] }),
+          port("Belobug/VIctory-Belobug-AMD", "Belobug", 12 * GB, { shares: ["Kelvaroq"] }),
+          port("vodka/vodka", "VODKA", 14 * GB, { place: "F:\\DVR Launcher\\nvidia-cache\\0a1b2c3d", home_bytes: 2 * GB }),
+          port("mandy/mandy", "Mandy", 0),
+        ],
+      }
+      return view
+    }
+    case "move_nv_cache":
+      state.log = ["Moving NVIDIA's shader cache"]
+      mockProgress(a.repos[0] ?? "", [{ stage: "Moving NVIDIA's shader cache", phase: "moving", total: 12e9, ticks: 40 }], () => {
+        state.job = null
+        changed()
+      })
+      break
     case "move_port":
       state.log = ["Moving the port's files"]
       mockProgress(a.repo, [{ stage: "Moving the port's files", phase: "moving", total: 21e9, ticks: 40 }], () => {

@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.1.30
+
+### Stop closes the game
+- Stop did nothing when the port had started itself again, which ports do when a save is loaded, or while a helper program was still open, and the launcher seemed stuck. It now follows the game to its new process, asks its window to close, and ends it if it does not answer.
+- The game usually closes in about a second. If it takes longer, a "Close now" button ends it at once.
+- With the SafeExit mod installed, Stop lets the game save first.
+
+### Your progress is always copied
+- DVR Launcher keeps a copy of your story every time the game saves while you play, once more when you press Stop, and once after the game has closed, whether it was closed with Alt+F4, crashed or was stopped.
+- If the launcher itself was closed or the PC turned off while you were playing, the copy is made the next time it starts.
+- The copies are in Progress, where any of them can be put back. The ones made while playing are thinned to one an hour, so they stay small.
+- Only what the game has saved can be copied. What you did after its last save is not in the file yet.
+
+### A clearer Play button
+- While something is being prepared, the button says what it is, how much is done and how much is left, and fills up to that share.
+- While you play it shows the time and a plain Stop button, and it asks once before closing the game.
+
+### Move NVIDIA's shader cache of your ports
+- NVIDIA's driver keeps its own copy of the shaders in one folder on the Windows drive, for every game together. It can take tens of gigabytes, and moving a port did not move it.
+- "Move NVIDIA's cache" is in the menu of every installed port and in Settings, Folders. It shows how much NVIDIA keeps for each port and moves only the ports you pick to the drive you pick. Your other games are not touched, and nothing has to be prepared again.
+- What the port saves later goes to the new drive too. Windows asks for your permission once.
+- It can go back to NVIDIA's own folder at any time. If the move is stopped or the PC turns off half way, everything is still where it was.
+- If that drive is not plugged in, the port still starts and NVIDIA saves on the Windows drive until it is back.
+- A port needs to have been played or prepared once, because NVIDIA saves nothing before that.
+
 ## 0.1.29
 
 ### Choose where a port goes

@@ -18,6 +18,7 @@
   "Build import failed": "Error al importar la compilación",
   "Starting": "Iniciando",
   "Stopped": "Detenido",
+  "Keeping a copy of your progress": "Guardando una copia de tu progreso",
   "Updated: ready to play": "Actualizado: listo para jugar",
   "Installed: ready to play": "Instalado: listo para jugar",
   "Program closed": "Programa cerrado",
@@ -581,5 +582,13 @@
   "Moving the port's files": "Moviendo los archivos del port",
   "Moved: ready to play": "Movido: listo para jugar",
   "The drive with this port ({drive}) is not connected. Plug it in, then try again.": "La unidad con este port ({drive}) no está conectada. Conéctala e inténtalo de nuevo.",
-  "The files are being moved. Wait until the move is done.": "Se están moviendo los archivos. Espera a que termine."
+  "The files are being moved. Wait until the move is done.": "Se están moviendo los archivos. Espera a que termine.",
+  "Moving NVIDIA's shader cache": "Moviendo la caché de shaders de NVIDIA",
+  "NVIDIA's shader cache moved: ready to play": "Caché de shaders de NVIDIA movida: listo para jugar",
+  "Windows asks for your permission once, to link NVIDIA's files to the new drive": "Windows pide tu permiso una vez, para enlazar los archivos de NVIDIA con la unidad nueva",
+  "{program} is still running or preparing shaders. Close it, then try again: nothing was moved.": "{program} sigue abierto o preparando shaders. Ciérralo e inténtalo de nuevo: no se movió nada.",
+  "NVIDIA's shader cache is already there.": "La caché de shaders de NVIDIA ya está ahí.",
+  "NVIDIA's driver has not saved shaders for this port yet. Play it once, then try again.": "El controlador de NVIDIA aún no ha guardado shaders para este port. Juega una vez e inténtalo de nuevo.",
+  "This PC has no NVIDIA shader cache to move.": "Este PC no tiene una caché de shaders de NVIDIA que mover.",
+  "Windows could not link NVIDIA's files to {drive} ({error}), so nothing was moved.": "Windows no pudo enlazar los archivos de NVIDIA con {drive} ({error}), así que no se movió nada."
 }

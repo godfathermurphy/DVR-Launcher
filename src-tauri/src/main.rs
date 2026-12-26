@@ -70,6 +70,7 @@ mod mod_details;
 mod mods;
 mod net;
 mod notify;
+mod nv_cache;
 mod nv_heap;
 mod online;
 mod own_launcher;
@@ -233,6 +234,14 @@ async fn act(action: Action, handle: tauri::AppHandle) -> Result<serde_json::Val
         return off_window(handle, move |state, _| {
             let ask = state.app().places_ask(repo.as_deref())?;
             serde_json::to_value(ask.view()).map_err(|error| error.to_string())
+        })
+        .await;
+    }
+    if matches!(action, Action::NvCache) {
+        return off_window(handle, |state, _| {
+            let ask = state.app().nv_cache_ask();
+            serde_json::to_value(ask.and_then(launcher::nv_move::NvAsk::view))
+                .map_err(|error| error.to_string())
         })
         .await;
     }
@@ -569,7 +578,7 @@ fn main_ready(handle: tauri::AppHandle) {
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
-    if let Some(code) = nv_heap::run_if_asked(&args) {
+    if let Some(code) = nv_heap::run_if_asked(&args).or_else(|| nv_cache::run_if_asked(&args)) {
         std::process::exit(code);
     }
     platform::init_environment();
@@ -611,6 +620,7 @@ fn main() {
             });
             let mut app = App::new(ctx, settings_store::load());
             app.recover_saves();
+            app.copy_left_behind();
             launcher::recover_perf_tests(platform::programs_running_under);
             discord::configure(!app.saved.discord_presence_off, &app.saved.discord_show);
             online::session::init(app.ctx.clone());

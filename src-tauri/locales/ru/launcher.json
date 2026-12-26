@@ -18,6 +18,7 @@
   "Build import failed": "Не удалось импортировать сборку",
   "Starting": "Запуск",
   "Stopped": "Остановлено",
+  "Keeping a copy of your progress": "Сохраняется копия вашего прогресса",
   "Updated: ready to play": "Обновлено: готово к игре",
   "Installed: ready to play": "Установлено: готово к игре",
   "Program closed": "Программа закрыта",
@@ -581,5 +582,13 @@
   "Moving the port's files": "Перенос файлов порта",
   "Moved: ready to play": "Перенесено: можно играть",
   "The drive with this port ({drive}) is not connected. Plug it in, then try again.": "Диск с этим портом ({drive}) не подключён. Подключите его и попробуйте снова.",
-  "The files are being moved. Wait until the move is done.": "Файлы переносятся. Дождитесь окончания."
+  "The files are being moved. Wait until the move is done.": "Файлы переносятся. Дождитесь окончания.",
+  "Moving NVIDIA's shader cache": "Перенос кэша шейдеров NVIDIA",
+  "NVIDIA's shader cache moved: ready to play": "Кэш шейдеров NVIDIA перенесён: можно играть",
+  "Windows asks for your permission once, to link NVIDIA's files to the new drive": "Windows один раз спросит разрешение, чтобы связать файлы NVIDIA с новым диском",
+  "{program} is still running or preparing shaders. Close it, then try again: nothing was moved.": "{program} ещё работает или готовит шейдеры. Закройте его и попробуйте снова: ничего не перенесено.",
+  "NVIDIA's shader cache is already there.": "Кэш шейдеров NVIDIA уже там.",
+  "NVIDIA's driver has not saved shaders for this port yet. Play it once, then try again.": "Драйвер NVIDIA ещё не сохранил шейдеры для этого порта. Запустите его один раз и попробуйте снова.",
+  "This PC has no NVIDIA shader cache to move.": "На этом ПК нет кэша шейдеров NVIDIA для переноса.",
+  "Windows could not link NVIDIA's files to {drive} ({error}), so nothing was moved.": "Windows не смогла связать файлы NVIDIA с {drive} ({error}), поэтому ничего не перенесено."
 }

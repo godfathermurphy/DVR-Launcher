@@ -64,7 +64,7 @@ const FLUSH_FROM: u64 = 8 << 20;
 const WORKERS: usize = 6;
 const TEXT_LIMIT: u64 = 8 << 20;
 const TEXT_KINDS: [&str; 8] = ["json", "ini", "toml", "cfg", "conf", "list", "txt", "yaml"];
-const PARTIAL: &str = "dvr-part";
+pub(crate) const PARTIAL: &str = "dvr-part";
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct Step {

@@ -2,6 +2,8 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 #[cfg(windows)]
+mod closing;
+#[cfg(windows)]
 mod d3d12;
 #[cfg(all(unix, not(target_os = "macos")))]
 mod linux;
@@ -1005,6 +1007,18 @@ pub(crate) fn stop_tree(pid: u32) {
     }
 }
 
+pub(crate) fn running_of(programs: &[String]) -> Option<String> {
+    #[cfg(windows)]
+    {
+        windows::running_of(programs)
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = programs;
+        None
+    }
+}
+
 pub(crate) fn programs_running_under(dir: &Path) -> bool {
     #[cfg(windows)]
     {
@@ -1023,7 +1037,7 @@ pub(crate) fn programs_running_under(dir: &Path) -> bool {
 pub(crate) fn stop_program(pid: u32) {
     #[cfg(windows)]
     {
-        windows::stop_program(pid);
+        closing::stop_program(pid);
     }
     #[cfg(target_os = "macos")]
     {
@@ -1032,6 +1046,75 @@ pub(crate) fn stop_program(pid: u32) {
     #[cfg(all(unix, not(target_os = "macos")))]
     {
         linux::stop_program(pid);
+    }
+}
+
+pub(crate) fn end_program(pid: u32) {
+    #[cfg(windows)]
+    {
+        closing::end_program(pid);
+    }
+    #[cfg(not(windows))]
+    {
+        stop_program(pid);
+    }
+}
+
+pub(crate) struct Playing {
+    #[cfg(windows)]
+    group: closing::Playing,
+}
+
+impl Playing {
+    pub(crate) fn of(child: &std::process::Child) -> Playing {
+        #[cfg(not(windows))]
+        let _ = child;
+        Playing {
+            #[cfg(windows)]
+            group: closing::Playing::of(child),
+        }
+    }
+
+    pub(crate) fn wait(
+        &self,
+        child: &mut std::process::Child,
+    ) -> std::io::Result<std::process::ExitStatus> {
+        #[cfg(windows)]
+        {
+            self.group.wait(child)
+        }
+        #[cfg(not(windows))]
+        {
+            child.wait()
+        }
+    }
+
+    pub(crate) fn heir(&self) -> Option<u32> {
+        #[cfg(windows)]
+        {
+            self.group.heir()
+        }
+        #[cfg(not(windows))]
+        {
+            None
+        }
+    }
+
+    pub(crate) fn wait_for(&self, pid: u32) -> std::io::Result<std::process::ExitStatus> {
+        #[cfg(windows)]
+        {
+            self.group.wait_for(pid)
+        }
+        #[cfg(not(windows))]
+        {
+            let _ = pid;
+            Ok(std::process::ExitStatus::default())
+        }
+    }
+
+    pub(crate) fn end_rest(&self) {
+        #[cfg(windows)]
+        self.group.end_rest();
     }
 }
 

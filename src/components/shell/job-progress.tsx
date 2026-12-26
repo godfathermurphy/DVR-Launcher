@@ -44,6 +44,19 @@ export function progressLabel(p: JobProgress | null | undefined, left?: number |
   return p.done > 0 ? t("progress.counted", { phase, done: p.done }) : phase
 }
 
+export function progressText(p: JobProgress | null | undefined): { title: string | null; detail: string | null; share: number | null } {
+  const share = progressShare(p)
+  if (!p) return { title: null, detail: null, share }
+  const phase = t(`progress.phase.${p.phase}`)
+  if (p.phase === "downloading" || p.phase === "moving") {
+    const amount = p.total ? t("progress.amount", { done: sizeText(p.done), total: sizeText(p.total) }) : sizeText(p.done)
+    return { title: p.name ? `${phase} ${p.name}` : phase, detail: [amount, p.rate ? t("progress.speed", { speed: sizeText(p.rate) }) : null].filter(Boolean).join(" · "), share }
+  }
+  if (AS_SHARE.includes(p.phase)) return { title: phase, detail: null, share }
+  if (p.total) return { title: phase, detail: t("progress.amount", { done: formatNumber(p.done), total: formatNumber(p.total) }), share }
+  return { title: phase, detail: p.done > 0 ? formatNumber(p.done) : null, share }
+}
+
 export function JobBar({ progress, tone = "accent", className }: { progress: JobProgress | null | undefined; tone?: "accent" | "light"; className?: string }) {
   const still = useReducedMotion()
   const share = progressShare(progress)

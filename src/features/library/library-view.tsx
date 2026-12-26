@@ -1,4 +1,5 @@
-import { BadgeCheck, ChevronDown, Copy, ExternalLink, Eye, EyeOff, FolderInput, FolderOpen, RefreshCw, RotateCcw, ShieldCheck, Star, SquareTerminal, Trash2, Undo2, Wrench, X } from "lucide-react"
+import { BadgeCheck, ChevronDown, Copy, ExternalLink, Eye, EyeOff, FolderInput, FolderOpen, HardDrive, RefreshCw, RotateCcw, ShieldCheck, Star, SquareTerminal, Trash2, Undo2, Wrench, X } from "lucide-react"
+import { nvidiaPc } from "@/dvr/nv-dialog"
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { toast } from "sonner"
 import { Aurora } from "@/components/art/aurora"
@@ -441,6 +442,11 @@ function ProjectControls({ project: p }: { project: Project }) {
       tone = "green"
       status = <>{t("library.status.playing")} · {link(t("library.note.viewLog"), showLog)}</>
       break
+    case "closing":
+      label = t("dvr.ready.closing")
+      tone = "grey"
+      status = <>{t("dvr.ready.closing")} · {link(t("library.note.viewLog"), showLog)}</>
+      break
     case "nothing":
       label = t("library.action.built")
       tone = "grey"
@@ -606,6 +612,11 @@ export function Kebab({ project: p }: { project: Project }) {
         {p.installed && p.kind !== "local" && (
           <MenuItem disabled={busy} onSelect={() => open({ kind: "place", repo: p.repo, moving: true })}>
             <FolderInput /> {t("dvr.place.menu")}
+          </MenuItem>
+        )}
+        {p.installed && nvidiaPc(snap) && (
+          <MenuItem disabled={busy} onSelect={() => open({ kind: "nv_cache", repo: p.repo })}>
+            <HardDrive /> {t("dvr.nvCache.menu")}
           </MenuItem>
         )}
         {p.web_url && !screenshot && (

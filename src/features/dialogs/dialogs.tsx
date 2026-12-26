@@ -12,6 +12,7 @@ import { startPlay } from "@/features/library/primary-action"
 import { UpdateWarningDialog } from "@/features/library/update-button"
 import { SignInDialog } from "@/features/library/vicemods"
 import { ResponsibilityDialog } from "@/features/shared/responsibility"
+import { NvCacheDialog } from "@/dvr/nv-dialog"
 import { PlaceDialog } from "@/dvr/place-dialog"
 import { StoryPickDialog } from "@/dvr/stories"
 import { formatList, useT } from "@/i18n"
@@ -42,6 +43,7 @@ export function Dialogs() {
       {dialog?.kind === "setup" && <SetupDialog repo={dialog.repo} onClose={close} />}
       {dialog?.kind === "trust" && <TrustDialog repo={dialog.repo} onClose={close} />}
       {dialog?.kind === "place" && <PlaceDialog key={dialog.repo} repo={dialog.repo} moving={dialog.moving} onClose={close} />}
+      {dialog?.kind === "nv_cache" && <NvCacheDialog key={dialog.repo} repo={dialog.repo} onClose={close} />}
       {dialog?.kind === "saves" && <SavesDialog repo={dialog.repo} onClose={close} />}
       {dialog?.kind === "story" && <StoryPickDialog repo={dialog.repo} coop={dialog.coop} onClose={close} />}
       {dialog?.kind === "presets" && <PresetsDialog repo={dialog.repo} choice={dialog.choice} onClose={close} />}

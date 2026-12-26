@@ -18,6 +18,7 @@
   "Build import failed": "Échec de l’importation du build",
   "Starting": "Démarrage",
   "Stopped": "Arrêté",
+  "Keeping a copy of your progress": "Copie de ta progression",
   "Updated: ready to play": "Mis à jour : prêt à jouer",
   "Installed: ready to play": "Installé : prêt à jouer",
   "Program closed": "Programme fermé",
@@ -581,5 +582,13 @@
   "Moving the port's files": "Déplacement des fichiers du port",
   "Moved: ready to play": "Déplacé : prêt à jouer",
   "The drive with this port ({drive}) is not connected. Plug it in, then try again.": "Le disque de ce port ({drive}) n'est pas connecté. Branchez-le puis réessayez.",
-  "The files are being moved. Wait until the move is done.": "Les fichiers sont en cours de déplacement. Attendez la fin."
+  "The files are being moved. Wait until the move is done.": "Les fichiers sont en cours de déplacement. Attendez la fin.",
+  "Moving NVIDIA's shader cache": "Déplacement du cache de shaders NVIDIA",
+  "NVIDIA's shader cache moved: ready to play": "Cache de shaders NVIDIA déplacé : prêt à jouer",
+  "Windows asks for your permission once, to link NVIDIA's files to the new drive": "Windows demande ton autorisation une fois, pour relier les fichiers de NVIDIA au nouveau disque",
+  "{program} is still running or preparing shaders. Close it, then try again: nothing was moved.": "{program} est encore ouvert ou prépare des shaders. Ferme-le, puis réessaie : rien n’a été déplacé.",
+  "NVIDIA's shader cache is already there.": "Le cache de shaders NVIDIA y est déjà.",
+  "NVIDIA's driver has not saved shaders for this port yet. Play it once, then try again.": "Le pilote NVIDIA n’a pas encore enregistré de shaders pour ce port. Joues-y une fois, puis réessaie.",
+  "This PC has no NVIDIA shader cache to move.": "Ce PC n’a pas de cache de shaders NVIDIA à déplacer.",
+  "Windows could not link NVIDIA's files to {drive} ({error}), so nothing was moved.": "Windows n’a pas pu relier les fichiers de NVIDIA à {drive} ({error}), donc rien n’a été déplacé."
 }

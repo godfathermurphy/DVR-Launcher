@@ -1375,6 +1375,19 @@ fn running_images() -> Option<Vec<std::path::PathBuf>> {
     Some(images)
 }
 
+pub(super) fn running_of(programs: &[String]) -> Option<String> {
+    let images = running_images()?;
+    let names: Vec<String> = images
+        .iter()
+        .filter_map(|image| image.file_name())
+        .map(|name| name.to_string_lossy().to_lowercase())
+        .collect();
+    programs
+        .iter()
+        .find(|program| names.contains(&program.to_lowercase()))
+        .cloned()
+}
+
 pub(super) fn programs_running_under(dir: &Path) -> bool {
     let Some(images) = running_images() else {
         return true;
@@ -1479,21 +1492,6 @@ impl Drop for KillJob {
             windows_sys::Win32::Foundation::CloseHandle(self.0);
         }
     }
-}
-
-pub(super) fn stop_program(pid: u32) {
-    std::thread::spawn(move || {
-        let pid = pid.to_string();
-        let mut close = Command::new("taskkill");
-        close.args(["/PID", &pid, "/T"]);
-        hide_window(&mut close);
-        let _ = close.status();
-        std::thread::sleep(std::time::Duration::from_secs(20));
-        let mut force = Command::new("taskkill");
-        force.args(["/PID", &pid, "/T", "/F"]);
-        hide_window(&mut force);
-        let _ = force.status();
-    });
 }
 
 pub(super) fn other_launcher_running(me: u32) -> Result<bool, String> {
@@ -2094,7 +2092,7 @@ pub(super) fn process_parents() -> Vec<(u32, u32)> {
     out
 }
 
-fn process_image(pid: u32) -> Option<std::path::PathBuf> {
+pub(super) fn process_image(pid: u32) -> Option<std::path::PathBuf> {
     use std::os::windows::ffi::OsStringExt;
     use windows_sys::Win32::Foundation::CloseHandle;
     use windows_sys::Win32::System::Threading::{

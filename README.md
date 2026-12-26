@@ -96,6 +96,7 @@ The Windows builds are not code-signed, so SmartScreen or an antivirus program m
 - Port list with author, stars, measured frame rate and known issues, including ports hosted outside GitHub.
 - Installation from the port's release archive when one exists, otherwise from source.
 - The drive for each port is chosen before it is installed, with the free space of every drive shown. An installed port moves to another drive together with its shaders and older versions, and its mods and settings keep working.
+- NVIDIA's driver keeps its own copy of the shaders on the Windows drive. DVR moves only the part that belongs to the ports you pick, and leaves your other games alone.
 - Update notices with the list of changes. Updates are never applied automatically, and the previous build is kept for rollback.
 - Release builds are updated by extracting to a separate folder and swapping it in only after extraction succeeds. Player settings, saves and mod files are carried over, and an update is refused while the game is running.
 - Shader and pipeline preparation progress with a count and the remaining time.

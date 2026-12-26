@@ -798,6 +798,7 @@ export interface Snapshot {
     failed: boolean
     stopped?: boolean
     stoppable: boolean
+    since?: number | null
     progress: JobProgress | null
     left_secs?: number | null
     prep: "launcher" | "game" | null
@@ -991,6 +992,8 @@ export interface SaveBackup {
   id: string
   at: number
   reason: "import" | "restore" | "rename" | "modded" | "play" | "first" | "update" | "rollback" | "uninstall" | "manual"
+  moment?: "before" | "during" | "after" | null
+  outcome?: string | null
   bytes: number
 }
 
@@ -1125,6 +1128,24 @@ export interface PlacesView {
   main: string
   suggested: string
   installed: boolean
+}
+
+export interface NvPort {
+  repo: string
+  label: string
+  bytes: number
+  home_bytes: number
+  place: string | null
+  unplugged: boolean
+  running: boolean
+  shares: string[]
+}
+
+export interface NvCacheView {
+  home: string
+  suggested: string
+  drives: DriveView[]
+  ports: NvPort[]
 }
 
 export interface AddonView {
@@ -1618,6 +1639,8 @@ export type Action =
   | { type: "install"; repo: string; place?: string }
   | { type: "places"; repo: string | null }
   | { type: "move_port"; repo: string; place: string }
+  | { type: "nv_cache" }
+  | { type: "move_nv_cache"; repos: string[]; place: string }
   | { type: "later"; repo: string; remote: string }
   | { type: "set_favorite"; repo: string; on: boolean }
   | { type: "set_watched"; repo: string; on: boolean }

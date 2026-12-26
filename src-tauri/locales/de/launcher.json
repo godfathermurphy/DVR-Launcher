@@ -17,6 +17,7 @@
   "Build import failed": "Build-Import fehlgeschlagen",
   "Starting": "Wird gestartet",
   "Stopped": "Gestoppt",
+  "Keeping a copy of your progress": "Dein Fortschritt wird kopiert",
   "Updated: ready to play": "Aktualisiert: bereit zum Spielen",
   "Installed: ready to play": "Installiert: bereit zum Spielen",
   "Program closed": "Programm geschlossen",
@@ -581,5 +582,13 @@
   "Moving the port's files": "Dateien des Ports werden verschoben",
   "Moved: ready to play": "Verschoben: spielbereit",
   "The drive with this port ({drive}) is not connected. Plug it in, then try again.": "Das Laufwerk mit diesem Port ({drive}) ist nicht verbunden. Schließe es an und versuche es erneut.",
-  "The files are being moved. Wait until the move is done.": "Die Dateien werden gerade verschoben. Warte, bis das fertig ist."
+  "The files are being moved. Wait until the move is done.": "Die Dateien werden gerade verschoben. Warte, bis das fertig ist.",
+  "Moving NVIDIA's shader cache": "Der NVIDIA-Shader-Cache wird verschoben",
+  "NVIDIA's shader cache moved: ready to play": "NVIDIA-Shader-Cache verschoben: spielbereit",
+  "Windows asks for your permission once, to link NVIDIA's files to the new drive": "Windows fragt einmal nach deiner Erlaubnis, um die NVIDIA-Dateien mit dem neuen Laufwerk zu verknüpfen",
+  "{program} is still running or preparing shaders. Close it, then try again: nothing was moved.": "{program} läuft noch oder bereitet Shader vor. Schließe es und versuche es erneut: Es wurde nichts verschoben.",
+  "NVIDIA's shader cache is already there.": "Der NVIDIA-Shader-Cache ist schon dort.",
+  "NVIDIA's driver has not saved shaders for this port yet. Play it once, then try again.": "Der NVIDIA-Treiber hat für diesen Port noch keine Shader gespeichert. Spiele ihn einmal und versuche es dann erneut.",
+  "This PC has no NVIDIA shader cache to move.": "Dieser PC hat keinen NVIDIA-Shader-Cache zum Verschieben.",
+  "Windows could not link NVIDIA's files to {drive} ({error}), so nothing was moved.": "Windows konnte die NVIDIA-Dateien nicht mit {drive} verknüpfen ({error}), daher wurde nichts verschoben."
 }

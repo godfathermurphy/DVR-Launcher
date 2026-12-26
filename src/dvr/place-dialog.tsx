@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button"
 import { Dialog } from "@/components/ui/dialog"
 import { useT } from "@/i18n"
 import { allProjects, run, useAlias, useStore } from "@/lib/store"
+import { NvHint } from "./nv-dialog"
 import { PlacePicker, usePlaces } from "./place-picker"
 
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase()
@@ -38,6 +39,7 @@ export function PlaceDialog({ repo, moving, onClose }: { repo: string; moving: b
       }
     >
       <PlacePicker view={view} place={place} onPlace={setPlace} moving={moving} />
+      {moving && <NvHint repo={repo} />}
     </Dialog>
   )
 }

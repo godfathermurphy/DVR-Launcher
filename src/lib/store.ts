@@ -16,6 +16,7 @@ export type Dialog =
   | { kind: "setup"; repo: string }
   | { kind: "trust"; repo: string }
   | { kind: "place"; repo: string; moving: boolean }
+  | { kind: "nv_cache"; repo: string | null }
   | { kind: "saves"; repo: string }
   | { kind: "story"; repo: string; coop: CoopMod[] }
   | { kind: "presets"; repo: string; choice: PlayChoice }

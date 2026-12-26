@@ -26,6 +26,7 @@ export function TrayMenu() {
   const p = played?.installed ? played : null
   const running = useStore((s) => s.snap?.job.running ?? false)
   const playing = useStore((s) => (s.snap?.job.running && s.snap.job.stage_kind === "playing" ? s.snap.job.repo : null))
+  const closing = useStore((s) => !!s.snap?.job.stopped)
   const [asked, setAsked] = useState(false)
   useEffect(() => {
     document.documentElement.style.background = "transparent"
@@ -60,7 +61,7 @@ export function TrayMenu() {
           <img src="/logo.png" alt="" width={30} height={30} draggable={false} className="rounded-[9px]" />
           <div className="min-w-0 flex-1 leading-tight">
             <div className="truncate font-display text-[14px] font-extrabold tracking-tight" dir="ltr">DVR Launcher</div>
-            <div className="truncate text-[11px] text-fg-3">{playing ? t("dvr.ready.running") : t("dvr.tray.background")}</div>
+            <div className="truncate text-[11px] text-fg-3">{playing ? t(closing ? "dvr.ready.closing" : "dvr.ready.running") : t("dvr.tray.background")}</div>
           </div>
         </div>
         {p && (
@@ -73,8 +74,9 @@ export function TrayMenu() {
             </div>
             <div className="p-2">
               {playing === p.repo ? (
-                <div className="flex h-10 items-center justify-center gap-2 rounded-lg bg-[#35d49a]/12 text-[13px] font-semibold text-[#8fe9c5]">
-                  <span className="size-2 animate-pulse rounded-full bg-[#35d49a]" />{t("dvr.ready.running")}
+                <div className={cn("flex h-10 items-center justify-center gap-2 rounded-lg text-[13px] font-semibold", closing ? "bg-white/[0.07] text-fg-2" : "bg-[#35d49a]/12 text-[#8fe9c5]")}>
+                  {closing ? <Loader2 className="size-4 animate-spin" /> : <span className="size-2 rounded-full bg-[#35d49a]" />}
+                  {t(closing ? "dvr.ready.closing" : "dvr.ready.running")}
                 </div>
               ) : (
                 <button type="button" disabled={busy || asked} onClick={() => { setAsked(true); void trayDo("play") }} className="dvr-primary flex h-10 w-full items-center justify-center gap-2 rounded-lg text-[14px] font-bold disabled:opacity-60">

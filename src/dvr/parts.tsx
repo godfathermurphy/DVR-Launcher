@@ -1,12 +1,13 @@
-import { Children, isValidElement, useEffect, useRef, useState, type OptionHTMLAttributes, type ReactNode } from "react"
+import { Children, isValidElement, type OptionHTMLAttributes, type ReactNode } from "react"
 import { Select as RSelect } from "radix-ui"
 import { useShallow } from "zustand/react/shallow"
-import { Check, ChevronDown, Cpu, Download, Loader2, Play, Settings2, Square } from "lucide-react"
+import { Check, ChevronDown, Cpu, Download, Loader2, Play, Settings2 } from "lucide-react"
 import { actionState, startPlay } from "@/features/library/primary-action"
 import { useT } from "@/i18n"
 import type { Project } from "@/lib/types"
-import { run, useAlias, useSelected, useStore } from "@/lib/store"
+import { useAlias, useJob, useSelected, useStore } from "@/lib/store"
 import { cn } from "@/lib/utils"
+import { BusyButton, ClosingButton, PlayingButton } from "./play-button"
 import { installWithRuntimes } from "./runtimes"
 
 const EMPTY = "__dvr_empty__"
@@ -79,6 +80,17 @@ export function useTimeLeft(): number | null {
   })
 }
 
+function Working({ p, compact }: { p: Project; compact: boolean }) {
+  const t = useT()
+  const left = useTimeLeft()
+  const main = useJob()
+  const own = p.build_job?.running ? p.build_job : null
+  const job = own ?? main
+  if (!job) return null
+  const opening = !own && job.stage_kind === "playing" && !job.since
+  return <BusyButton progress={job.progress} kind={opening ? "other" : job.stage_kind} stage={opening ? t("dvr.ready.opening") : job.stage} left={own ? null : left} compact={compact} />
+}
+
 export function MainButton({ p, compact = false }: { p: Project; compact?: boolean }) {
   const t = useT()
   const alias = useAlias()
@@ -96,7 +108,9 @@ export function MainButton({ p, compact = false }: { p: Project; compact?: boole
     case "stop":
       return <PlayingButton compact={compact} />
     case "busy":
-      return <BusyButton className={base} label={state.label} share={state.share} compact={compact} />
+      return <Working p={p} compact={compact} />
+    case "closing":
+      return <ClosingButton compact={compact} />
     case "waiting":
       return <div className={cn(base, "bg-white/[0.06] text-fg-2")}><Loader2 className="size-5 animate-spin" />{t("library.action.waiting")}</div>
     case "queued":
@@ -106,82 +120,6 @@ export function MainButton({ p, compact = false }: { p: Project; compact?: boole
     default:
       return <div className={cn(base, "bg-white/[0.06] text-fg-2")}><Loader2 className="size-5 animate-spin" />{t("dvr.ready.busy")}</div>
   }
-}
-
-function useSessionClock() {
-  const start = useRef(Date.now())
-  const [now, setNow] = useState(Date.now())
-  useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), 1000)
-    return () => clearInterval(id)
-  }, [])
-  const total = Math.max(0, Math.floor((now - start.current) / 1000))
-  const h = Math.floor(total / 3600)
-  const m = Math.floor((total % 3600) / 60)
-  const sec = total % 60
-  const two = (n: number) => String(n).padStart(2, "0")
-  return h > 0 ? `${h}:${two(m)}:${two(sec)}` : `${two(m)}:${two(sec)}`
-}
-
-function PlayingButton({ compact }: { compact: boolean }) {
-  const t = useT()
-  const clock = useSessionClock()
-  const [asked, setAsked] = useState(false)
-  const stop = () => {
-    if (!asked) {
-      setAsked(true)
-      setTimeout(() => setAsked(false), 3000)
-      return
-    }
-    setAsked(false)
-    void run({ type: "stop" })
-  }
-  return (
-    <div className={cn("relative flex flex-1 items-center gap-1.5 border border-white/[0.12] bg-[var(--dvr-card-2)] p-1.5", compact ? "h-[50px] rounded-[14px]" : "h-16 rounded-[18px]")}>
-      <div className="flex min-w-0 flex-1 items-center gap-3 ps-3">
-        <span className="relative grid size-2.5 shrink-0 place-items-center">
-          <span className="absolute inset-0 animate-ping rounded-full bg-[#35d49a]/60" />
-          <span className="relative size-2.5 rounded-full bg-[#35d49a]" />
-        </span>
-        <div className="min-w-0 leading-tight">
-          <div className={cn("truncate font-semibold text-fg", compact ? "text-[13px]" : "text-[15px]")}>{t("dvr.ready.running")}</div>
-          {!compact && <div className="text-[12px] tabular-nums text-fg-3" dir="ltr">{clock}</div>}
-        </div>
-      </div>
-      <button
-        type="button"
-        onClick={stop}
-        aria-label={t("dvr.ready.stop")}
-        title={t("dvr.ready.stop")}
-        className={cn(
-          "group flex h-full shrink-0 items-center gap-2 rounded-[10px] border px-3.5 text-[13px] font-semibold transition",
-          asked ? "border-[#ff6b7a]/50 bg-[#ff6b7a]/15 text-[#ffb3bb]" : "border-white/10 bg-black/25 text-fg-2 hover:border-[#ff6b7a]/40 hover:text-[#ffb3bb]",
-        )}
-      >
-        <Square className="size-3.5 fill-current" />
-        <span className={cn(compact && !asked && "sr-only")}>{asked ? t("dvr.ready.stopSure") : t("dvr.ready.stop")}</span>
-      </button>
-    </div>
-  )
-}
-
-function BusyButton({ className, label, share, compact }: { className: string; label: string; share: number | null; compact: boolean }) {
-  const t = useT()
-  const left = useTimeLeft()
-  return (
-    <div role="status" aria-live="polite" className={cn(className, "bg-white/[0.07] px-4 text-fg", compact ? "text-[12.5px]" : "text-[14px]")}>
-      <span className="absolute inset-x-0 bottom-0 h-1 bg-white/10">
-        {share === null ? (
-          <span className="block h-full w-1/3 animate-[busy_1.6s_linear_infinite] bg-[var(--dvr-accent)]" />
-        ) : (
-          <span className="block h-full bg-[var(--dvr-accent)] transition-[width] duration-300 ease-out" style={{ width: `${share * 100}%` }} />
-        )}
-      </span>
-      <Loader2 className="size-4 shrink-0 animate-spin" />
-      <span className="min-w-0 truncate tabular-nums">{label}</span>
-      {left !== null && <span className="shrink-0 text-[12px] font-medium text-fg-3">{t("dvr.ready.left", { n: left })}</span>}
-    </div>
-  )
 }
 
 function Spark({ values }: { values: number[] }) {
