@@ -106,7 +106,19 @@ export interface AutoTuneView {
   nvidia_cache?: boolean
 }
 export type ShareGroup = "dvr" | "own" | "game" | "switches" | "look"
-export type ShareWhy = "unknown" | "value" | "blocked" | "not_here"
+export type ShareWhy = "unknown" | "value" | "blocked" | "not_here" | "newer"
+export type ShareGoal = "picture" | "balanced" | "performance"
+export type ShareFitWhy = "rtx" | "frame_generation" | "many_frames" | "textures" | "mode" | "resolution" | "screen" | "hdr" | "console" | "budget"
+export interface ShareFit {
+  id: string
+  level: "no" | "heavy"
+  why: ShareFitWhy
+}
+export interface ShareShown {
+  group: ShareGroup
+  key: string
+  value: string
+}
 export type ShareRefused = "too_big" | "not_code" | "damaged" | "version"
 export interface ShareMade {
   app: string
@@ -115,6 +127,7 @@ export interface ShareMade {
   launcher: string
   vendor: string
   vram: string
+  goal: ShareGoal | ""
 }
 export interface ShareModNote {
   id: string
@@ -269,6 +282,10 @@ export interface OnlineBadge {
 
 export interface ShareExportView {
   code: string
+  made: ShareMade
+  shown: ShareShown[]
+  gpu: string
+  fps: number | null
   parts: { game: number; dvr: number; look: number }
   settings: number
   look: boolean
@@ -291,6 +308,8 @@ export interface ShareImportView {
   other_family: boolean
   other_card: boolean
   lines: ShareLine[]
+  fits: ShareFit[]
+  card: { gpu: string; vram_gb: number }
   same: number
   skipped: { key: string; why: ShareWhy }[]
   mods: { id: string; version: string; source: string; installed: string | null }[]
@@ -1776,8 +1795,8 @@ export type Action =
   | { type: "auto_tune"; repo: string; beauty?: boolean }
   | { type: "apply_auto_tune"; repo: string; beauty?: boolean }
   | { type: "undo_auto_tune"; repo: string }
-  | { type: "share_export"; repo: string; game: boolean; dvr: boolean; look: boolean; mods: string[]; cars: string[]; setup?: string | null }
-  | { type: "share_save"; repo: string; path: string; game: boolean; dvr: boolean; look: boolean; mods: string[]; cars: string[]; setup?: string | null }
+  | { type: "share_export"; repo: string; game: boolean; dvr: boolean; look: boolean; mods: string[]; cars: string[]; setup?: string | null; goal?: ShareGoal | "" }
+  | { type: "share_save"; repo: string; path: string; game: boolean; dvr: boolean; look: boolean; mods: string[]; cars: string[]; setup?: string | null; goal?: ShareGoal | "" }
   | { type: "share_read"; path: string }
   | { type: "share_preview"; repo: string; code: string }
   | { type: "share_apply"; repo: string; code: string; picked: string[]; mods?: string[] }

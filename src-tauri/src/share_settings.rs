@@ -1,21 +1,24 @@
 use serde::Serialize;
 use serde_json::{Map, Value};
-use std::collections::BTreeMap;
-use std::io::{Read, Write};
+use std::collections::{BTreeMap, BTreeSet};
+use std::io::Read;
+#[cfg(test)]
+use std::io::Write;
 
 pub(crate) const PREFIX: &str = "DVR1.";
 pub(crate) const MAX_CODE: usize = 64 * 1024;
 pub(crate) const EXTENSION: &str = "dvrsettings";
 const FORMAT: u64 = 1;
 const MAX_JSON: u64 = 64 * 1024;
-const MAX_LINES: usize = 400;
-const MAX_MODS: usize = 40;
-const MAX_SKIPPED: usize = 60;
+pub(crate) const MAX_LINES: usize = 400;
+pub(crate) const MAX_MODS: usize = 40;
+pub(crate) const MAX_SKIPPED: usize = 60;
 
 pub(crate) const FAMILIES: &[&str] = &["larp", "victory", "darner", "other", "mandy"];
-pub(crate) const LAUNCHERS: &[&str] = &["Whiskey", "Vodka", "Tequila"];
+pub(crate) const LAUNCHERS: &[&str] = &["Whiskey", "Vodka", "Tequila", "Mandy"];
 pub(crate) const VENDORS: &[&str] = &["nvidia", "amd", "intel", "apple", "other"];
 pub(crate) const TIERS: &[&str] = &["4", "6", "8", "12", "16"];
+pub(crate) const GOALS: &[&str] = &["picture", "balanced", "performance"];
 pub(crate) const LOOKS: &[&str] = &["none", "sharp", "vivid", "cinematic", "custom"];
 
 const BLOCKED_WORDS: &[&str] = &[
@@ -53,7 +56,7 @@ impl Group {
         }
     }
 
-    fn named(name: &str) -> Option<Group> {
+    pub(crate) fn named(name: &str) -> Option<Group> {
         Group::ALL.into_iter().find(|g| g.name() == name)
     }
 }
@@ -65,6 +68,7 @@ pub(crate) enum Why {
     Value,
     Blocked,
     NotHere,
+    Newer,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -84,6 +88,7 @@ pub(crate) struct Made {
     pub launcher: String,
     pub vendor: String,
     pub vram: String,
+    pub goal: String,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
@@ -98,6 +103,7 @@ pub(crate) struct ModNote {
 pub(crate) struct Shared {
     pub made: Made,
     pub values: BTreeMap<Group, BTreeMap<String, String>>,
+    pub implied: BTreeSet<(Group, String)>,
     pub mods: Vec<ModNote>,
     pub cars: Vec<crate::car_notes::CarNote>,
 }
@@ -205,14 +211,14 @@ pub(crate) fn blocked(key: &str) -> bool {
             .any(|word| BLOCKED_WORDS.contains(&word))
 }
 
-fn clean_key(key: &str) -> bool {
+pub(crate) fn clean_key(key: &str) -> bool {
     (1..=64).contains(&key.len())
         && key
             .bytes()
             .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_')
 }
 
-fn shown(key: &str) -> String {
+pub(crate) fn shown(key: &str) -> String {
     key.chars()
         .take(40)
         .map(|c| {
@@ -225,7 +231,7 @@ fn shown(key: &str) -> String {
         .collect()
 }
 
-fn clean_text(text: &str) -> Option<String> {
+pub(crate) fn clean_text(text: &str) -> Option<String> {
     let text = text.trim();
     let fine = !text.is_empty()
         && text.len() <= 48
@@ -281,7 +287,7 @@ pub(crate) fn mod_id(text: &str) -> bool {
             .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'.' | b'_' | b'-'))
 }
 
-fn mod_source(text: &str) -> String {
+pub(crate) fn mod_source(text: &str) -> String {
     let fine = (3..=120).contains(&text.len())
         && text.contains('/')
         && !text.starts_with('/')
@@ -297,11 +303,11 @@ fn mod_source(text: &str) -> String {
     }
 }
 
-fn tune_key(key: &str) -> bool {
+pub(crate) fn tune_key(key: &str) -> bool {
     key != "look" && key != "performance"
 }
 
-fn mod_version(text: &str) -> String {
+pub(crate) fn mod_version(text: &str) -> String {
     let fine = text.len() <= 32
         && text
             .chars()
@@ -356,6 +362,7 @@ fn check(bytes: &[u8]) -> String {
     base64url(&blake3::hash(bytes).as_bytes()[..6])
 }
 
+#[cfg(test)]
 fn pack(bytes: &[u8]) -> zip::result::ZipResult<Vec<u8>> {
     let mut zip = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
     let options = zip::write::SimpleFileOptions::default()
@@ -395,6 +402,7 @@ pub(crate) fn to_json(shared: &Shared) -> Value {
         ("launcher", &made.launcher),
         ("vendor", &made.vendor),
         ("vram", &made.vram),
+        ("goal", &made.goal),
     ] {
         if !value.is_empty() {
             out.insert(key.into(), Value::from(value.as_str()));
@@ -443,7 +451,12 @@ pub(crate) fn to_json(shared: &Shared) -> Value {
     Value::Object(out)
 }
 
-pub(crate) fn encode(shared: &Shared) -> Result<String, String> {
+pub(crate) fn encode(shared: &Shared) -> Result<String, Refused> {
+    crate::share_code::encode(shared)
+}
+
+#[cfg(test)]
+pub(crate) fn encode_old(shared: &Shared) -> Result<String, String> {
     let text = serde_json::to_vec(&to_json(shared)).map_err(|e| e.to_string())?;
     let packed = pack(&text).map_err(|e| e.to_string())?;
     Ok(format!("{PREFIX}{}.{}", base64url(&packed), check(&packed)))
@@ -472,6 +485,11 @@ fn token(text: &str) -> Result<&str, Refused> {
 pub(crate) fn decode(text: &str) -> Result<Decoded, Refused> {
     if text.len() > MAX_CODE {
         return Err(Refused::TooBig);
+    }
+    match crate::share_code::read(text) {
+        Some(Ok(read)) => return Ok(read),
+        Some(Err(why)) if !text.contains(PREFIX) => return Err(why),
+        _ => {}
     }
     let token = token(text)?;
     let (payload, sum) = token.rsplit_once('.').ok_or(Refused::Damaged)?;
@@ -508,6 +526,7 @@ pub(crate) fn read(object: &Map<String, Value>) -> Decoded {
         launcher: one_of(object.get("launcher"), LAUNCHERS),
         vendor: one_of(object.get("vendor"), VENDORS),
         vram: one_of(object.get("vram"), TIERS),
+        goal: one_of(object.get("goal"), GOALS),
     };
     let mut shared = Shared {
         made,
@@ -517,8 +536,8 @@ pub(crate) fn read(object: &Map<String, Value>) -> Decoded {
     let mut lines = 0usize;
     for (name, value) in object {
         match name.as_str() {
-            "v" | "app" | "family" | "port" | "launcher" | "vendor" | "vram" | "kind" | "from"
-            | "at" | "added" => {}
+            "v" | "app" | "family" | "port" | "launcher" | "vendor" | "vram" | "goal" | "kind"
+            | "from" | "at" | "added" => {}
             "mods" => shared.mods = read_mods(value, &mut skipped),
             "cars" => match crate::car_notes::from_json(value) {
                 Some(cars) => shared.cars = cars,
@@ -651,7 +670,11 @@ pub(crate) fn plan(shared: &Shared, here: &[Setting]) -> Plan {
         let local: Vec<&Setting> = here.iter().filter(|s| s.group == *group).collect();
         for (key, value) in entries {
             let id = format!("{}.{key}", group.name());
+            let implied = shared.implied.contains(&(*group, key.clone()));
             let mut skip = |why| {
+                if implied {
+                    return;
+                }
                 plan.skipped.push(Skip {
                     key: id.clone(),
                     why,
@@ -669,7 +692,12 @@ pub(crate) fn plan(shared: &Shared, here: &[Setting]) -> Plan {
                 skip(Why::Value);
                 continue;
             }
-            let Some(setting) = local.iter().find(|s| s.key == *key) else {
+            let Some(setting) = local.iter().find(|s| s.key == *key).or_else(|| {
+                let name = crate::share_code::current(*group, key);
+                local
+                    .iter()
+                    .find(|s| crate::share_code::current(*group, &s.key) == name)
+            }) else {
                 skip(Why::Unknown);
                 continue;
             };
@@ -685,9 +713,9 @@ pub(crate) fn plan(shared: &Shared, here: &[Setting]) -> Plan {
                 plan.same += 1;
             } else {
                 plan.lines.push(Line {
-                    id,
+                    id: format!("{}.{}", group.name(), setting.key),
                     group: *group,
-                    key: key.clone(),
+                    key: setting.key.clone(),
                     from: setting.now.clone(),
                     to,
                 });
@@ -722,6 +750,12 @@ pub(crate) fn narrow(shared: &Shared, keep: impl Fn(Group) -> bool, mods: &[Stri
     }
     Shared {
         made: shared.made.clone(),
+        implied: shared
+            .implied
+            .iter()
+            .filter(|(group, _)| values.contains_key(group))
+            .cloned()
+            .collect(),
         values,
         mods: shared
             .mods
@@ -731,6 +765,20 @@ pub(crate) fn narrow(shared: &Shared, keep: impl Fn(Group) -> bool, mods: &[Stri
             .collect(),
         cars: shared.cars.clone(),
     }
+}
+
+pub(crate) fn for_launcher(mut shared: Shared, launcher: &str) -> Shared {
+    if shared.made.launcher != launcher {
+        let left = std::mem::take(&mut shared.implied);
+        for (group, key) in left {
+            if group != Group::Own {
+                shared.implied.insert((group, key));
+            } else if let Some(entries) = shared.values.get_mut(&group) {
+                entries.remove(&key);
+            }
+        }
+    }
+    shared
 }
 
 pub(crate) fn with_cars(mut shared: Shared, cars: &[String]) -> Shared {
@@ -773,6 +821,7 @@ pub(crate) fn export(made: Made, here: &[Setting], mods: Vec<ModNote>) -> Shared
     Shared {
         made,
         values,
+        implied: BTreeSet::new(),
         mods: kept,
         cars: Vec::new(),
     }
@@ -940,11 +989,16 @@ mod tests {
         Made {
             app: "0.1.19".into(),
             family: "larp".into(),
-            port: "Vodka".into(),
-            launcher: "Vodka".into(),
+            port: "LarpCity".into(),
+            launcher: String::new(),
             vendor: "nvidia".into(),
             vram: "8".into(),
+            goal: String::new(),
         }
+    }
+
+    fn codes(shared: &Shared) -> [String; 2] {
+        [encode(shared).unwrap(), encode_old(shared).unwrap()]
     }
 
     fn code_of(json: &str) -> String {
@@ -983,7 +1037,7 @@ mod tests {
         ];
         let shared = export(made(), &here(), mods);
         assert_eq!(shared.mods.len(), 1);
-        let code = encode(&shared).unwrap();
+        let code = encode_old(&shared).unwrap();
         assert!(code.starts_with(PREFIX));
         assert!(code.len() < 600, "{}", code.len());
         let decoded = decode(&code).unwrap();
@@ -998,16 +1052,41 @@ mod tests {
 
     #[test]
     fn a_setting_left_on_default_goes_back_to_default_on_the_other_pc() {
-        let code = encode(&export(made(), &here(), Vec::new())).unwrap();
-        let mut theirs = here();
-        theirs[1].now = "quality".into();
-        let plan = plan(&decode(&code).unwrap().shared, &theirs);
-        let lines: Vec<(&str, &str, &str)> = plan
-            .lines
-            .iter()
-            .map(|l| (l.id.as_str(), l.from.as_str(), l.to.as_str()))
-            .collect();
-        assert_eq!(lines, vec![("game.upscaler_mode", "quality", "default")]);
+        for code in codes(&export(made(), &here(), Vec::new())) {
+            let mut theirs = here();
+            theirs[1].now = "quality".into();
+            let plan = plan(&decode(&code).unwrap().shared, &theirs);
+            let lines: Vec<(&str, &str, &str)> = plan
+                .lines
+                .iter()
+                .map(|l| (l.id.as_str(), l.from.as_str(), l.to.as_str()))
+                .collect();
+            assert_eq!(lines, vec![("game.upscaler_mode", "quality", "default")]);
+        }
+    }
+
+    #[test]
+    fn what_a_port_leaves_on_default_is_not_forced_on_another_launcher() {
+        let own = |weather: &str, vsync: &str| {
+            vec![
+                Setting::new(Group::Own, "weather_fix", Choices::Switch, weather),
+                Setting::new(Group::Own, "vsync", Choices::Switch, vsync),
+            ]
+        };
+        let mut vodka = made();
+        vodka.launcher = "Vodka".into();
+        vodka.port = "Vodka".into();
+        let code = encode(&export(vodka, &own("off", "on"), Vec::new())).unwrap();
+        let lines = |launcher: &str| -> Vec<String> {
+            let shared = for_launcher(decode(&code).unwrap().shared, launcher);
+            plan(&shared, &own("on", "off"))
+                .lines
+                .into_iter()
+                .map(|l| l.id)
+                .collect()
+        };
+        assert_eq!(lines("Vodka"), ["own.vsync", "own.weather_fix"]);
+        assert_eq!(lines("Mandy"), ["own.vsync"]);
     }
 
     #[test]
@@ -1017,14 +1096,16 @@ mod tests {
         mine[0].now = "3440x1440".into();
         let shared = export(made(), &mine, Vec::new());
         assert_eq!(shared.values[&Group::Game]["resolution"], "3440x1440");
-        let back = decode(&encode(&shared).unwrap()).unwrap().shared;
-        let same = plan(&back, &mine);
-        assert!(same.lines.is_empty(), "{:?}", same.lines);
-        let other = plan(&back, &here());
-        assert!(other.skipped.contains(&Skip {
-            key: "game.resolution".into(),
-            why: Why::Value,
-        }));
+        for code in codes(&shared) {
+            let back = decode(&code).unwrap().shared;
+            let same = plan(&back, &mine);
+            assert!(same.lines.is_empty(), "{:?}", same.lines);
+            let other = plan(&back, &here());
+            assert!(other.skipped.contains(&Skip {
+                key: "game.resolution".into(),
+                why: Why::Value,
+            }));
+        }
         assert_eq!(
             with_now(vec!["a".into()], "C:\\x\\a.exe"),
             Choices::List(vec!["a".into()])
@@ -1037,10 +1118,11 @@ mod tests {
 
     #[test]
     fn a_code_is_found_inside_a_pasted_message() {
-        let code = encode(&export(made(), &here(), Vec::new())).unwrap();
-        let message = format!("my settings: {code} enjoy");
-        assert!(decode(&message).is_ok());
-        assert!(decode(&format!("\n  {code}\r\n")).is_ok());
+        for code in codes(&export(made(), &here(), Vec::new())) {
+            let message = format!("my settings: {code} enjoy");
+            assert!(decode(&message).is_ok());
+            assert!(decode(&format!("\n  {code}\r\n")).is_ok());
+        }
     }
 
     #[test]
@@ -1050,22 +1132,23 @@ mod tests {
         friend[3].now = "series-x".into();
         friend[5].now = "on".into();
         friend[8].now = "0.55".into();
-        let code = encode(&export(made(), &friend, Vec::new())).unwrap();
-        let plan = plan(&decode(&code).unwrap().shared, &here());
-        let lines: Vec<(&str, &str, &str)> = plan
-            .lines
-            .iter()
-            .map(|l| (l.id.as_str(), l.from.as_str(), l.to.as_str()))
-            .collect();
-        assert_eq!(
-            lines,
-            vec![
-                ("dvr.console", "series-s", "series-x"),
-                ("game.resolution", "1920x1080", "2560x1440"),
-                ("switches.vsync", "off", "on"),
-                ("look.sharpness", "0.3", "0.55"),
-            ]
-        );
+        for code in codes(&export(made(), &friend, Vec::new())) {
+            let plan = plan(&decode(&code).unwrap().shared, &here());
+            let lines: Vec<(&str, &str, &str)> = plan
+                .lines
+                .iter()
+                .map(|l| (l.id.as_str(), l.from.as_str(), l.to.as_str()))
+                .collect();
+            assert_eq!(
+                lines,
+                vec![
+                    ("dvr.console", "series-s", "series-x"),
+                    ("game.resolution", "1920x1080", "2560x1440"),
+                    ("switches.vsync", "off", "on"),
+                    ("look.sharpness", "0.3", "0.55"),
+                ]
+            );
+        }
     }
 
     #[test]
@@ -1079,11 +1162,18 @@ mod tests {
             ),
             Setting::new(Group::Dvr, "fullscreen", Choices::Switch, "off"),
         ];
-        let code = encode(&export(made(), &here(), Vec::new())).unwrap();
-        let plan = plan(&decode(&code).unwrap().shared, &victory);
+        let [short, long] = codes(&export(made(), &here(), Vec::new()));
+        let quiet = plan(&decode(&short).unwrap().shared, &victory);
+        let plan = plan(&decode(&long).unwrap().shared, &victory);
         assert_eq!(plan.lines.len(), 1);
         assert_eq!(plan.lines[0].id, "dvr.console");
         assert_eq!(plan.lines[0].to, "series-s");
+        assert_eq!(quiet.lines, plan.lines);
+        assert!(quiet.skipped.contains(&Skip {
+            key: "game.resolution".into(),
+            why: Why::NotHere,
+        }));
+        assert!(!quiet.skipped.iter().any(|s| s.key == "dvr.skip_intro"));
         let skipped: Vec<(&str, Why)> = plan
             .skipped
             .iter()
@@ -1097,11 +1187,11 @@ mod tests {
 
     #[test]
     fn damaged_oversized_and_unknown_version_codes_are_refused() {
-        let code = encode(&export(made(), &here(), Vec::new())).unwrap();
+        let code = encode_old(&export(made(), &here(), Vec::new())).unwrap();
         assert_eq!(decode("hello there"), Err(Refused::NotCode));
         assert_eq!(decode(&"A".repeat(MAX_CODE + 1)), Err(Refused::TooBig));
         assert_eq!(
-            decode(&code.replace("DVR1.", "DVR2.")),
+            decode(&code.replace("DVR1.", "DVR3.")),
             Err(Refused::Version)
         );
         assert_eq!(decode(&code[..code.len() - 9]), Err(Refused::Damaged));
@@ -1219,15 +1309,16 @@ mod tests {
             Choices::Switch,
             "on",
         ));
-        let code = encode(&export(made(), &mine, Vec::new())).unwrap();
-        let decoded = decode(&code).unwrap();
-        let all: Vec<&String> = decoded
-            .shared
-            .values
-            .values()
-            .flat_map(BTreeMap::keys)
-            .collect();
-        assert!(all.iter().all(|k| !blocked(k)), "{all:?}");
+        for code in codes(&export(made(), &mine, Vec::new())) {
+            let decoded = decode(&code).unwrap();
+            let all: Vec<&String> = decoded
+                .shared
+                .values
+                .values()
+                .flat_map(BTreeMap::keys)
+                .collect();
+            assert!(all.iter().all(|k| !blocked(k)), "{all:?}");
+        }
         let forged = code_of(
             r#"{"v":1,"own":{"unlock_dlc":true,"ultimate_edition":"on"},"game":{"larp_owned":"1"},"WHISKEY_UNLOCK_DLC":"1","dvr":{"extra_switches":"LARP_OWNED=1"}}"#,
         );
@@ -1382,9 +1473,11 @@ mod tests {
             car("adder", "لمبرقيني", "https://e.com/sian"),
             car("comet", "", ""),
         ];
-        let back = decode(&encode(&shared).unwrap()).unwrap();
-        assert_eq!(back.shared.cars, shared.cars);
-        assert!(back.skipped.is_empty(), "{:?}", back.skipped);
+        for code in codes(&shared) {
+            let back = decode(&code).unwrap();
+            assert_eq!(back.shared.cars, shared.cars);
+            assert!(back.skipped.is_empty(), "{:?}", back.skipped);
+        }
         let kept = narrow(&shared, |_| true, &[]);
         assert_eq!(kept.cars.len(), 2);
         let one = with_cars(kept, &["comet".to_owned()]);

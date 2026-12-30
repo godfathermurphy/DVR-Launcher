@@ -291,7 +291,7 @@ const RENAMED_KEYS: &[(&str, &str)] = &[
     ("weapon_max_texture_quality", "weapon_texture_limit"),
 ];
 
-fn current_key(key: &str) -> &str {
+pub(crate) fn current_key(key: &str) -> &str {
     RENAMED_KEYS
         .iter()
         .find(|(old, _)| *old == key)

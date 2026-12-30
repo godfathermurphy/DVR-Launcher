@@ -547,6 +547,8 @@ pub(crate) enum Action {
         cars: Vec<String>,
         #[serde(default)]
         setup: Option<String>,
+        #[serde(default)]
+        goal: String,
     },
     ShareSave {
         repo: String,
@@ -563,6 +565,8 @@ pub(crate) enum Action {
         cars: Vec<String>,
         #[serde(default)]
         setup: Option<String>,
+        #[serde(default)]
+        goal: String,
     },
     ShareRead {
         path: String,
@@ -2484,12 +2488,14 @@ impl App {
                 mods,
                 cars,
                 setup,
+                goal,
             } => self.share_export(
                 &repo,
                 share::Parts { game, dvr, look },
                 &mods,
                 &cars,
                 setup.as_deref(),
+                &goal,
             )?,
             Action::ShareSave {
                 repo,
@@ -2500,13 +2506,17 @@ impl App {
                 mods,
                 cars,
                 setup,
-            } => self.share_save(
-                &repo,
+                goal,
+            } => share::save_code_file(
                 &path,
-                share::Parts { game, dvr, look },
-                &mods,
-                &cars,
-                setup.as_deref(),
+                self.share_export(
+                    &repo,
+                    share::Parts { game, dvr, look },
+                    &mods,
+                    &cars,
+                    setup.as_deref(),
+                    &goal,
+                )?,
             )?,
             Action::ShareRead { path } => share::read_code_file(&path)?,
             Action::SharePreview { repo, code } => self.share_preview(&repo, &code)?,
