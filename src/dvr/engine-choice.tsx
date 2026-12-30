@@ -32,14 +32,14 @@ function Pick({ on, name, note, badge, onPick }: { on: boolean; name: string; no
   )
 }
 
-export function EngineChoice({ project: p }: { project: Project }) {
+export function EngineChoice({ project: p, onChange }: { project: Project; onChange?: () => void }) {
   const t = useT()
   const engine = p.engine
   if (!engine) return null
   const pick = (native: boolean) => {
-    if (native !== engine.native) void run({ type: "set_project_engine", repo: p.repo, native })
+    if (native !== engine.native) void run({ type: "set_project_engine", repo: p.repo, native }).then(onChange)
   }
-  const prepared = engine.ready ? t("dvr.engine.ready") : engine.needs_gb > 0 ? t("dvr.engine.first", { needs: engine.needs_gb, drive: ltr(engine.drive) }) : t("dvr.engine.again")
+  const prepared = engine.ready ? t("dvr.engine.ready") : !engine.made ? t("dvr.engine.first", { needs: engine.needs_gb, drive: ltr(engine.drive) }) : t("dvr.engine.again")
   return (
     <section className="space-y-3">
       <h3 id={`engine-${p.repo}`} className="px-1 text-body font-semibold text-fg">{t("dvr.engine.title")}</h3>

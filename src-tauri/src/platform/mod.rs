@@ -1049,14 +1049,14 @@ pub(crate) fn stop_program(pid: u32) {
     }
 }
 
-pub(crate) fn member_called(root: u32, name: &str) -> Option<u32> {
+pub(crate) fn native_game_of(root: u32, shown: &dyn Fn(u32) -> bool) -> Option<u32> {
     #[cfg(windows)]
     {
-        closing::member_called(root, name)
+        closing::native_game_of(root, shown)
     }
     #[cfg(not(windows))]
     {
-        let _ = (root, name);
+        let _ = (root, shown);
         None
     }
 }

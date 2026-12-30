@@ -8797,7 +8797,8 @@ fn profile_command(
             Err(error) => say(format!("Could not empty the old version's caches: {error}")),
         }
     }
-    if profile.shaders_first.is_none() && profile.first_run(cache) {
+    let native = native_play::is_wanted(exe, l);
+    if !native && profile.shaders_first.is_none() && profile.first_run(cache) {
         job.lock().unwrap().in_game_prep = true;
         say("First run of this build: it holds the game at its menu, with a count across the top, while it makes about 58,000 pipelines (minutes to an hour, depending on the processor). Later runs reuse them, so keep the cache.".to_owned());
     }
@@ -9324,11 +9325,7 @@ fn profile_play_command(
             command.env(name, value);
         }
     }
-    if let crate::native_engine::Wanted::Yes(folder) =
-        crate::native_engine::wanted(exe, l.native, &l.extra)
-    {
-        crate::native_engine::ask(&mut command, exe, &folder);
-    }
+    native_play::settle(&mut command, l, exe, cache, data);
     if l.compiler_runs_out {
         let var = crate::shadow_files::variable(profile.prefix);
         let source = shadow_source(&command, &var, exe).filter(|_| !l.extra.contains(&var));
@@ -9582,10 +9579,13 @@ fn warm(job: &Arc<Mutex<Job>>, ctx: &Ctx, p: &Project, l: &Launch) -> Result<(),
             &data,
         );
         let play = through_arabic(job, ctx, l, &exe, play)?;
+        if crate::native_engine::asked(&play) {
+            return native_play::warm(job, ctx, l, &exe, &cache, &play);
+        }
         if let Some(first) = first {
             return match shaders_first(job, ctx, l, &exe, first, &cache, &play)? {
                 ShadersFirstEnd::Made | ShadersFirstEnd::Already => Ok(()),
-                ShadersFirstEnd::Failed(why) => Err(native_play::why_unused(job).unwrap_or(why)),
+                ShadersFirstEnd::Failed(why) => Err(why),
             };
         }
         let stamp = prepared_stamp(&exe, &l.game_dir);
@@ -9827,43 +9827,26 @@ fn shaders_first(
     cache: &Path,
     play: &Command,
 ) -> Result<ShadersFirstEnd, String> {
-    let native = crate::native_engine::asked(play);
-    let (mark, stamp) = if native {
-        (
-            cache.join(crate::native_engine::PREPARED_MARK),
-            native_play::stamp(exe, &l.game_dir, l.driver.as_deref()),
-        )
-    } else {
-        (cache.join(PREPARED_MARK), prepared_stamp(exe, &l.game_dir))
-    };
+    let mark = cache.join(PREPARED_MARK);
+    let stamp = prepared_stamp(exe, &l.game_dir);
     let have = std::fs::read_to_string(&mark).unwrap_or_default();
     let known = stamp.as_deref().is_some_and(|stamp| stamp == have.trim());
-    if native && !known {
-        native_play::heap(job, ctx, l, exe);
-    }
     stage(
         job,
         ctx,
-        if native {
-            msg_str!("Preparing the game's shaders for the native engine (the first time takes 20 minutes or more)")
-        } else if known {
+        if known {
             msg_str!("Checking that this build's shaders are made")
         } else {
             msg_str!("Preparing the game's shaders with the whole PC before it opens (fast build)")
         },
     );
-    if native {
-        job.lock().unwrap().log.push(
-            "The native engine makes its own shaders and pipelines before the game, once for each version of it and each graphics driver. Its progress is here; Stop keeps what is made and the next start goes on from there."
-                .to_owned(),
-        );
-    } else if !known {
+    if !known {
         job.lock().unwrap().log.push(
             "This build makes every shader and pipeline before the game, once for each build and graphics driver (about 13 to 90 minutes, about 5 GB). DVR runs that step itself, so its progress is here; Stop keeps what is made and the next start goes on from there."
                 .to_owned(),
         );
     }
-    if let Some(profile) = crate::launch_profile::for_program(exe).filter(|_| !native) {
+    if let Some(profile) = crate::launch_profile::for_program(exe) {
         say_shadow_files(job, l, profile.prefix, exe, cache, play);
     }
     let mut command = shaders_first_command(play, first, &l.game_dir);
@@ -9921,7 +9904,7 @@ fn shaders_first(
                 let _ = std::fs::create_dir_all(cache);
                 let _ = std::fs::write(&mark, stamp);
             }
-            if end == ShadersFirstEnd::Made || native {
+            if end == ShadersFirstEnd::Made {
                 job.lock().unwrap().log.push(format!(
                     "Every shader and pipeline of this build is made, in {} min.",
                     began.elapsed().as_secs().div_ceil(60)
@@ -11460,15 +11443,11 @@ fn heap_programs(exe: &Path, core: Option<&Path>, ask: HeapAsk) -> Vec<String> {
         (HeapAsk::Play, Some(core)) => vec![core],
         (_, core) => [Some(exe), core].into_iter().flatten().collect(),
     };
-    let native = ask == HeapAsk::Player
-        && matches!(
-            crate::native_engine::files(exe),
-            crate::native_engine::Files::Whole(_)
-        );
+    let native = ask == HeapAsk::Player && native_play::has_a_game_of_its_own(exe);
     programs
         .into_iter()
         .filter_map(|program| Some(program.file_name()?.to_str()?.to_owned()))
-        .chain(native.then(|| crate::native_engine::GAME.to_owned()))
+        .chain(native.then(|| crate::native_engine::MANDYS_GAME.to_owned()))
         .collect()
 }
 
@@ -13361,10 +13340,7 @@ fn benchmark_job(
     );
     let mut play = through_arabic(job, ctx, l, &exe, play)?;
     if crate::native_engine::asked(&play) {
-        say(
-            "The benchmark runs with the port's stable engine, as in the port's own launcher."
-                .into(),
-        );
+        say("The benchmark always measures the port's stable engine.".into());
     }
     crate::native_engine::leave(&mut play);
     let play = match profile.makes_shaders_first(&exe) {
@@ -13706,7 +13682,9 @@ fn play(
             job.lock().unwrap().log.push(warm_up_failed_line(&e));
         }
     }
-    prepare_ahead(job, ctx, p, l, &exe)?;
+    if !native_play::is_wanted(&exe, l) {
+        prepare_ahead(job, ctx, p, l, &exe)?;
+    }
     prepare_pad_bridge(job, &exe);
     if profile.is_some() {
         l.nvidia_files = nvidia_files(job, ctx, l, &exe)?;
@@ -13825,11 +13803,11 @@ fn play(
     if profile.is_some() {
         c = through_arabic(job, ctx, l, &exe, c)?;
     }
+    let native = native_play::prepare(job, ctx, l, &exe, &cache, &mut c)?;
     if let Some((profile, first)) = profile.and_then(|profile| {
         let first = profile.makes_shaders_first(&exe)?;
         Some((profile, first))
     }) {
-        let native = native_play::prepare(job, ctx, l, &exe, first, &cache, &mut c)?;
         if !native {
             if let ShadersFirstEnd::Failed(why) =
                 shaders_first(job, ctx, l, &exe, first, &cache, &c)?
@@ -13844,6 +13822,8 @@ fn play(
             c = with_run_flag(c, flag);
         }
         stage(job, ctx, msg_str!("Playing"));
+    } else if native {
+        stage(job, ctx, msg_str!("Playing"));
     } else if profile.is_some_and(|profile| profile.first_run(&cache)) {
         fast_shader_prep(job, ctx, l, &exe, &cache, &c, false)?;
         if l.fast_shaders {
@@ -13853,7 +13833,7 @@ fn play(
             ));
         }
     }
-    let larp_build = profile.is_some_and(|profile| profile.id == "larp");
+    let larp_build = !native && profile.is_some_and(|profile| profile.id == "larp");
     let build_stamp = larp_build
         .then(|| prepared_stamp(&exe, &l.game_dir))
         .flatten();
@@ -13901,7 +13881,7 @@ fn play(
         follow_start_hold(job, p, hold, quit, pid);
         follow_play_mode(job, ease, pid);
         let job = job.clone();
-        native_play::follow(&job, pid);
+        native_play::follow(&job, pid, &cache);
         crate::splash::cover_start(&game_dir, pid, fullscreen, move || {
             job.lock().unwrap().pid == Some(pid)
         });
@@ -13935,6 +13915,7 @@ fn play(
     copies.end();
     stage(job, ctx, msg_str!("Keeping a copy of your progress"));
     let native = native_play::plays(job);
+    native_play::ends(job, &exe, &cache);
     if profile.is_some() && l.nvidia_files && !stopped && !native {
         note_dlss_outcome(job, p, result.is_ok());
     }
@@ -15163,7 +15144,7 @@ fn wait_for_game(
     child: &mut std::process::Child,
 ) -> std::io::Result<std::process::ExitStatus> {
     let mut status = family.wait(child)?;
-    while let Some(next) = family.heir() {
+    while let Some(next) = family.heir().filter(|_| !native_play::plays(job)) {
         let follow = {
             let mut j = job.lock().unwrap();
             j.pid = Some(next);

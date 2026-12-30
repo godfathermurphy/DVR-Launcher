@@ -121,6 +121,7 @@ mod streamline;
 mod switch_guide;
 mod system;
 mod telemetry;
+mod tequila_native;
 mod tools;
 mod tray;
 mod update_notes;

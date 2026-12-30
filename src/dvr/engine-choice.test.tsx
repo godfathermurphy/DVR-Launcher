@@ -11,7 +11,7 @@ vi.mock("@/lib/store", () => ({
 
 const { EngineChoice, EngineNote, ltr, shortOfRoom } = await import("./engine-choice")
 
-const engine = (change: Partial<EngineView> = {}): EngineView => ({ native: false, there: true, missing: [], ready: false, needs_gb: 11, free_gb: 220, drive: "F:", ...change })
+const engine = (change: Partial<EngineView> = {}): EngineView => ({ native: false, there: true, missing: [], ready: false, made: false, needs_gb: 11, free_gb: 220, drive: "F:", ...change })
 const port = (view: EngineView | null) => ({ repo: "ProjectLeonida/mandy", engine: view }) as Project
 const markup = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#x27;")
 const choice = (change: Partial<EngineView> = {}) => renderToStaticMarkup(<EngineChoice project={port(engine(change))} />)
@@ -40,7 +40,7 @@ it("tells a full drive, a new driver and an engine that is ready apart", () => {
   expect(shortOfRoom(engine({ free_gb: null }))).toBe(false)
   expect(shortOfRoom(engine({ free_gb: 5, ready: true }))).toBe(false)
   expect(choice({ free_gb: 5 })).toContain(t("dvr.engine.free", { drive: ltr("F:"), free: 5 }))
-  expect(choice({ needs_gb: 0 })).toContain(t("dvr.engine.again"))
+  expect(choice({ made: true, needs_gb: 5 })).toContain(t("dvr.engine.again"))
   const ready = choice({ needs_gb: 0, ready: true, native: true })
   expect(ready).toContain(t("dvr.engine.ready"))
   expect(ready.lastIndexOf('aria-checked="true"')).toBeGreaterThan(ready.indexOf('aria-checked="false"'))

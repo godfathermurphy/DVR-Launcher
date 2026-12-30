@@ -593,5 +593,6 @@
   "Windows could not link NVIDIA's files to {drive} ({error}), so nothing was moved.": "A Windows nem tudta az NVIDIA fájljait ehhez kötni: {drive} ({error}), ezért semmi sem lett áthelyezve.",
   "Preparing the game's shaders for the native engine (the first time takes 20 minutes or more)": "A játék shadereinek előkészítése a natív motorhoz (az első alkalom 20 perc vagy több)",
   "Files of the native engine are missing from this port: {files}": "Ebből a portból hiányoznak a natív motor fájljai: {files}",
-  "The native engine first makes its files on drive {drive}: that takes {needed} GB of free space, and {free} GB are free. Free some space there, or go back to the stable engine.": "A natív motor először létrehozza a fájljait a(z) {drive} meghajtón: ehhez {needed} GB szabad hely kell, és {free} GB szabad. Szabadíts fel ott helyet, vagy térj vissza a stabil motorra."
+  "The native engine first makes its files on drive {drive}: that takes {needed} GB of free space, and {free} GB are free. Free some space there, or go back to the stable engine.": "A natív motor először létrehozza a fájljait a(z) {drive} meghajtón: ehhez {needed} GB szabad hely kell, és {free} GB szabad. Szabadíts fel ott helyet, vagy térj vissza a stabil motorra.",
+  "This version of the port prepares its native engine only when the game starts: press Play.": "A port ezen verziója csak a játék indításakor készíti elő a natív motorját: nyomd meg a Játék gombot."
 }

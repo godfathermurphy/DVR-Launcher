@@ -1023,6 +1023,8 @@ pub(crate) enum Outcome {
     CloseUpdateScreen,
 }
 
+const TEQUILA: &str = "Tequila";
+
 impl Action {
     fn touches_files(&self) -> bool {
         matches!(
@@ -1852,7 +1854,7 @@ impl App {
                 Some(own) => {
                     let g = self.saved.graphics_for(&repo);
                     own.seed(g.series_s, g.runtime.skip_intro);
-                    json!(own.view())
+                    json!(self.with_native_options(&repo, &own))
                 }
                 None => Value::Null,
             },
@@ -1862,8 +1864,17 @@ impl App {
                 })?;
                 let g = self.saved.graphics_for(&repo);
                 own.seed(g.series_s, g.runtime.skip_intro);
-                own.save(&key, &value)?;
-                json!(own.view())
+                if crate::tequila_native::owns(&key) && own.launcher() == TEQUILA {
+                    crate::tequila_native::save(&own.path, &key, &value)?;
+                    if crate::tequila_native::changes_what_is_made(&key) {
+                        let game = Path::new(self.saved.game_dir.trim());
+                        let mark = crate::native_engine::PREPARED_MARK;
+                        let _ = std::fs::remove_file(run_cache(&repo, game).join(mark));
+                    }
+                } else {
+                    own.save(&key, &value)?;
+                }
+                json!(self.with_native_options(&repo, &own))
             }
             Action::DvrArabic { step, repo } => {
                 let port = self
@@ -4364,6 +4375,25 @@ impl App {
             .project_launch
             .entry(project_key(repo))
             .or_default()
+    }
+
+    fn with_native_options(
+        &self,
+        repo: &str,
+        own: &crate::port_settings::Own,
+    ) -> crate::port_settings::View {
+        let mut view = own.view();
+        let native = self
+            .saved
+            .project_launch
+            .get(&project_key(repo))
+            .is_some_and(|launch| launch.native_engine);
+        if native && view.launcher == TEQUILA {
+            let amd = self.gpu_vendor() == Some("amd");
+            view.fields
+                .extend(crate::tequila_native::view(&own.path, amd));
+        }
+        view
     }
 
     fn choose_engine(&mut self, repo: &str, native: bool) {

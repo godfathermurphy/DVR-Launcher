@@ -1,5 +1,4 @@
 use super::windows::{process_alive, process_image, process_parents};
-use crate::native_engine::GAME;
 use std::collections::HashSet;
 use std::io;
 use std::os::windows::io::AsRawHandle;
@@ -32,7 +31,7 @@ const NOT_A_GAME: Duration = Duration::from_secs(3);
 const FROZEN: Duration = Duration::from_secs(3);
 const ANSWER: Duration = Duration::from_secs(8);
 const SAVE_AND_EXIT: Duration = Duration::from_secs(14);
-const NATIVE_SAVES: Duration = Duration::from_secs(14);
+const NATIVE_SAVES: Duration = Duration::from_secs(20);
 const STILL_WRITING: Duration = Duration::from_secs(20);
 const WRITE_PAUSE: Duration = Duration::from_secs(2);
 const WRITE_LEAST: u64 = 64 << 10;
@@ -97,8 +96,8 @@ fn file_name(pid: u32) -> Option<String> {
     )
 }
 
-fn is_called(pid: u32, name: &str) -> bool {
-    file_name(pid).is_some_and(|found| found == name)
+fn is_native_game(pid: u32) -> bool {
+    process_image(pid).is_some_and(|image| crate::native_engine::is_game(&image))
 }
 
 fn born(pid: u32) -> Option<u64> {
@@ -314,7 +313,7 @@ impl Group {
             let seen = windows_of(&members);
             for (hwnd, pid) in &seen.open {
                 if asked.insert(*hwnd as isize) {
-                    native |= is_called(*pid, GAME) && unsafe { IsHungAppWindow(*hwnd) } == 0;
+                    native |= is_native_game(*pid) && unsafe { IsHungAppWindow(*hwnd) } == 0;
                     unsafe { PostMessageW(*hwnd, WM_CLOSE, 0 as WPARAM, 0) };
                     asked_at.get_or_insert_with(Instant::now);
                 }
@@ -386,12 +385,12 @@ pub(super) fn stop_program(pid: u32) {
     close_in_background(group_of(pid));
 }
 
-pub(super) fn member_called(root: u32, name: &str) -> Option<u32> {
+pub(super) fn native_game_of(root: u32, shown: &dyn Fn(u32) -> bool) -> Option<u32> {
     let known = groups().iter().find(|group| group.root == root).cloned();
     known
         .map_or_else(|| tree(root), |group| group.members())
         .into_iter()
-        .filter(|pid| *pid != root && is_called(*pid, name))
+        .filter(|pid| *pid != root && is_native_game(*pid) && shown(*pid))
         .max_by_key(|pid| born(*pid))
 }
 
@@ -707,7 +706,7 @@ mod tests {
         let me = std::env::current_exe().unwrap();
         let dir = me.with_file_name(format!("dvr-native-stop-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        let game = dir.join(GAME);
+        let game = dir.join(crate::native_engine::MANDYS_GAME);
         if std::fs::hard_link(&me, &game).is_err() {
             std::fs::copy(&me, &game).unwrap();
         }
@@ -715,9 +714,9 @@ mod tests {
         program.env(NATIVE, &game);
         let mut run = start_with(program);
         let root = run.child.id();
-        let found = member_called(root, GAME).expect("the game below the port's program");
+        let found = native_game_of(root, &|_| true).expect("the game below the port's program");
         assert_ne!(found, root);
-        assert_eq!(member_called(root, "another.exe"), None);
+        assert_eq!(native_game_of(root, &|_| false), None);
         stop_program(found);
         run.until("asked to close");
         run.until("saved");

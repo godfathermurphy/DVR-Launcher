@@ -312,6 +312,7 @@ export interface EngineView {
   there: boolean
   missing: string[]
   ready: boolean
+  made: boolean
   needs_gb: number
   free_gb: number | null
   drive: string

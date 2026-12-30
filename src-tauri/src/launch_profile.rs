@@ -529,6 +529,7 @@ fn switches_never_load_files_from_the_network() {
 const STREAM_SHARE: f64 = 0.27;
 const LARP_STREAM_FLOOR_MB: u32 = 2400;
 pub(crate) const COLLAPSE_FIX: &str = "LARP_RESIDENCY_ALIAS_POOL";
+const OF_THE_NATIVE_ENGINE: &str = "pc";
 
 pub(crate) fn title_arg(arg: &str) -> bool {
     PROFILES
@@ -1086,8 +1087,11 @@ impl Profile {
     }
 
     pub(crate) fn first_run(&self, cache: &Path) -> bool {
-        std::fs::read_dir(cache.join(self.first_run_folder))
-            .map_or(true, |mut entries| entries.next().is_none())
+        std::fs::read_dir(cache.join(self.first_run_folder)).map_or(true, |entries| {
+            entries
+                .flatten()
+                .all(|entry| entry.file_name() == OF_THE_NATIVE_ENGINE)
+        })
     }
 }
 
@@ -1797,6 +1801,12 @@ mod tests {
             assert!(cache.join(folder).join("a").is_file(), "{folder}");
         }
         assert!(!larp().first_run(&cache));
+        std::fs::remove_file(cache.join("pipelines").join("a")).unwrap();
+        std::fs::create_dir_all(cache.join("pipelines").join("pc")).unwrap();
+        assert!(
+            larp().first_run(&cache),
+            "what the native engine made is of no use to the stable one"
+        );
         let _ = std::fs::remove_dir_all(&cache);
     }
 

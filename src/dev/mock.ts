@@ -230,7 +230,7 @@ function mockTakeCache(repo: string, how: CacheWay) {
 
 let engineChosen = ["native", "missing", "unused"].includes(params.get("engine") ?? "")
 
-const mockEngine = (kind: string | null) => ({ native: engineChosen, there: kind !== "missing", missing: kind === "missing" ? ["make-pack.exe"] : [], ready: kind === "ready", needs_gb: kind === "ready" ? 0 : 11, free_gb: kind === "full" ? 5 : 220, drive: "F:" })
+const mockEngine = (kind: string | null) => ({ native: engineChosen, there: kind !== "missing", missing: kind === "missing" ? ["make-pack.exe"] : [], ready: kind === "ready", made: kind === "ready", needs_gb: kind === "ready" ? 0 : 11, free_gb: kind === "full" ? 5 : 220, drive: "F:" })
 
 const opened = Math.floor(Date.now() / 1000)
 
@@ -1093,7 +1093,7 @@ async function act(a: Action): Promise<unknown> {
       break
     case "port_settings":
       return params.get("engine")
-        ? { launcher: "Mandy", fields: [{ key: "console", group: "play", kind: "choice", choices: ["series-s", "series-x"], value: "series-s" }, { key: "skip_intro", group: "play", kind: "switch", choices: [], value: "on" }, { key: "vsync", group: "picture", kind: "switch", choices: [], value: "off" }] }
+        ? { launcher: params.get("profile") === "larp" ? "Tequila" : "Mandy", fields: [{ key: "console", group: "play", kind: "choice", choices: ["series-s", "series-x"], value: "series-s" }, { key: "skip_intro", group: "play", kind: "switch", choices: [], value: "on" }, { key: "vsync", group: "picture", kind: "switch", choices: [], value: "off" }, { key: "lazy_pipelines", group: "tuning", kind: "switch", choices: [], value: "off" }, ...(engineChosen && params.get("profile") === "larp" ? [{ key: "fast_startup", group: "native", kind: "switch", choices: [], value: "on" }, { key: "steady_light", group: "native", kind: "switch", choices: [], value: "off" }, { key: "fog_filter", group: "native", kind: "choice", choices: ["default", "off", "on"], value: "default" }, { key: "pad_menu", group: "native", kind: "choice", choices: ["off", "LB+RB", "LS+RS"], value: "off" }] : [])] }
         : null
     case "larp_settings":
       return larpSettingsView(a.repo)
