@@ -471,16 +471,16 @@ function ConsolePicker({ p }: { p: Project }) {
               onClick={() => void pick(id)}
               className="group relative flex min-w-0 items-center gap-4 rounded-[14px] px-3.5 py-3 text-start outline-none focus-visible:shadow-[0_0_0_2px_var(--color-focus)]"
             >
-              {on && <motion.span layoutId={`console-${p.repo}`} transition={{ type: "spring", stiffness: 520, damping: 40 }} className="absolute inset-0 rounded-[14px] bg-white/[0.07] shadow-[inset_0_0_0_1.5px_var(--dvr-accent)]" />}
+              {on && <motion.span layoutId={`console-${p.repo}`} transition={{ type: "spring", stiffness: 520, damping: 40 }} className="dvr-rail-on absolute inset-0" />}
               <span className={cn("relative grid size-14 shrink-0 place-items-center transition-opacity", on ? "" : "opacity-70 group-hover:opacity-100")}>
                 <Glyph className="size-14" />
               </span>
               <span className="relative min-w-0 flex-1">
                 <span className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
-                  <span className={cn("font-display text-[18px] leading-6 font-bold whitespace-nowrap transition-colors", on ? "text-fg" : "text-fg-2")} dir="ltr">{name}</span>
-                  {suggest === id && <span className="text-[12px] font-semibold text-[var(--dvr-accent-text)]">{t("dvr.console.yours")}</span>}
+                  <span className={cn("font-display text-[18px] leading-6 font-bold whitespace-nowrap transition-colors", on ? "text-white" : "text-fg-2")} dir="ltr">{name}</span>
+                  {suggest === id && <span className={cn("text-[12px] font-semibold", on ? "text-white/85" : "text-[var(--dvr-accent-text)]")}>{t("dvr.console.yours")}</span>}
                 </span>
-                <span className="mt-0.5 line-clamp-2 block text-[12.5px] leading-[17px] text-fg-3">{t(hintKey)}</span>
+                <span className={cn("mt-0.5 line-clamp-2 block text-[12.5px] leading-[17px]", on ? "text-white/75" : "text-fg-3")}>{t(hintKey)}</span>
               </span>
             </button>
           )

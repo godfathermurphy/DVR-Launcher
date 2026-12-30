@@ -66,6 +66,8 @@ function Rail({ screen, onScreen }: { screen: DvrScreen; onScreen: (s: DvrScreen
   const closing = useStore((s) => !!s.snap?.job.stopped)
   const spots = useStore((s) => s.snap?.found_elsewhere ?? NO_SPOTS)
   const [small, setSmall] = useState(() => localStorage.getItem(RAIL_KEY) === "1")
+  const chosen = useRef<HTMLButtonElement>(null)
+  useEffect(() => chosen.current?.scrollIntoView({ block: "center" }), [selected, ports.length, small])
   const toggle = () => {
     setSmall(!small)
     localStorage.setItem(RAIL_KEY, small ? "0" : "1")
@@ -103,7 +105,7 @@ function Rail({ screen, onScreen }: { screen: DvrScreen; onScreen: (s: DvrScreen
           <div key={id} className={small ? "" : "w-full"}>
             {label(
               text,
-              <button type="button" onClick={() => onScreen(id)} aria-label={text} aria-current={on ? "page" : undefined} className={cn("group relative flex items-center transition-colors", small ? "size-11 justify-center" : "h-11 w-full gap-3 px-3.5", on ? "text-white" : "text-fg-3 hover:text-fg")}>
+              <button type="button" onClick={() => onScreen(id)} aria-label={text} aria-current={on ? "page" : undefined} className={cn("group relative flex items-center transition-colors", small ? "size-11 justify-center" : "h-10 w-full gap-3 px-3.5", on ? "text-white" : "text-fg-3 hover:text-fg")}>
                 {on ? <motion.span layoutId="dvr-rail-on" transition={{ type: "spring", stiffness: 460, damping: 36 }} className="dvr-rail-on absolute inset-0" /> : <span aria-hidden className="dvr-rail-on absolute inset-0 opacity-0 transition-opacity duration-150 group-hover:opacity-100" data-hover />}
                 <Icon className={cn("relative size-[19px] shrink-0 transition-transform duration-200", !on && "group-hover:scale-110")} strokeWidth={on ? 2.2 : 1.8} aria-hidden />
                 {!small && <span className={cn("relative truncate text-[14px]", on ? "font-bold" : "font-medium")}>{text}</span>}
@@ -120,7 +122,7 @@ function Rail({ screen, onScreen }: { screen: DvrScreen; onScreen: (s: DvrScreen
           if (small) {
             return (
               <Tooltip key={p.repo} label={p.name} side="right">
-                <button type="button" onClick={open} aria-label={p.name} className={cn("relative size-11 shrink-0 transition-opacity", !on && "opacity-65 hover:opacity-100")}>
+                <button ref={on ? chosen : undefined} type="button" onClick={open} aria-label={p.name} className={cn("relative size-11 shrink-0 transition-opacity", !on && "opacity-65 hover:opacity-100")}>
                   <PortFace p={p} on={on} />
                   {(p.update || playing === p.repo) && <span className={cn("absolute end-1 top-1 size-2 rounded-full ring-2 ring-black", playing === p.repo ? "bg-[#35d49a]" : "bg-[var(--dvr-accent)]")} />}
                 </button>
@@ -129,7 +131,7 @@ function Rail({ screen, onScreen }: { screen: DvrScreen; onScreen: (s: DvrScreen
           }
           const line = sub(p.repo, p.update, p.playtime)
           return (
-            <button key={p.repo} type="button" onClick={open} className="group relative flex w-full items-center gap-3 p-1.5 text-start">
+            <button key={p.repo} ref={on ? chosen : undefined} type="button" onClick={open} className="group relative flex w-full items-center gap-3 p-1.5 text-start">
               <span aria-hidden data-hover={!on || undefined} className={cn("dvr-rail-on absolute inset-0 transition-opacity duration-150", !on && "opacity-0 group-hover:opacity-100")} />
               <span className={cn("relative size-11 shrink-0 transition-opacity", !on && "opacity-80 group-hover:opacity-100")}>
                 <PortFace p={p} on={on} />
