@@ -40,7 +40,8 @@ import { QuickSets, ShareSettingsButton } from "./share-settings"
 import { PlayWithFriendsButton } from "./online"
 import { offered, portSwitchesValue, switchOn as portSwitchOn, switchesOf } from "./port-options"
 import { Toggle } from "./settings"
-import { HeatBar, PortFace, Weight } from "./pictos"
+import { HeatBar, METAL, PodiumMark, PortFace, Weight } from "./pictos"
+import { ActButton } from "./play-button"
 
 function Stat({ value, label }: { value: string; label: string }) {
   return (
@@ -687,25 +688,32 @@ function TopPorts({ onScreen }: { onScreen: (s: DvrScreen) => void }) {
   if (items.length === 0) return null
   return (
     <section className="px-12 pb-12">
-      <div className="mb-4 flex items-baseline justify-between">
-        <h2 className="font-display text-[22px] font-bold tracking-[-0.01em]">{best.length > 0 ? t("dvr.board.sortBest") : t("dvr.race.title")}</h2>
-        <button type="button" onClick={() => onScreen("ports")} className="text-[13px] text-fg-3 hover:text-fg">{t("dvr.home.all")}</button>
+      <div className="mb-4 flex items-center gap-4">
+        <PodiumMark />
+        <h2 className="min-w-0 flex-1 font-display text-[22px] font-extrabold">{best.length > 0 ? t("dvr.board.sortBest") : t("dvr.race.title")}</h2>
+        <ActButton text={t("dvr.home.all")} onClick={() => onScreen("ports")} className="shrink-0" />
       </div>
-      <div className="grid grid-cols-5 gap-3">
-        {items.map((p, i) => (
-          <button key={p.repo} type="button" onClick={() => { openPortLater(p.repo); onScreen("ports") }} className={cn("group relative aspect-[4/3] overflow-hidden rounded-xl text-start ring-2 transition", p.repo === selected ? "ring-[var(--dvr-accent)]" : "ring-transparent hover:ring-white/20")}>
-            <PortArt p={p} className="absolute inset-0 transition duration-500 group-hover:scale-105" avatar={false} />
-            <span className="absolute start-2.5 top-2 font-display text-[13px] font-bold text-white/70">{String(i + 1).padStart(2, "0")}</span>
-            <div className="absolute inset-x-3 bottom-2.5 flex items-end justify-between gap-2">
-              <span className="truncate text-[14px] font-semibold"><bdi>{p.name}</bdi></span>
-              {percent.has(p.repo) ? (
-                <span className="shrink-0 rounded-md bg-black/50 px-1.5 py-0.5 font-display text-[12.5px] font-bold text-white" dir="ltr">{percent.get(p.repo)}%</span>
-              ) : (
-                <span className="inline-flex shrink-0 items-center gap-1 text-[12px] text-fg-2" dir="ltr"><Star className="size-3" />{p.listing.stars ?? 0}</span>
-              )}
-            </div>
-          </button>
-        ))}
+      <div className="grid grid-cols-5 gap-3.5">
+        {items.map((p, i) => {
+          const on = p.repo === selected
+          return (
+            <button key={p.repo} type="button" aria-current={on || undefined} onClick={() => { openPortLater(p.repo); onScreen("ports") }} data-quiet={!on || undefined} style={{ "--dvr-corner": "16px" } as CSSProperties} className="dvr-cut group aspect-[4/3] min-w-0 text-start">
+              <span className="dvr-cut-shape" style={{ zIndex: 0 }}><PortArt p={p} className="absolute inset-0 transition-transform duration-500 group-hover:scale-105" avatar={false} /></span>
+              <span style={{ color: METAL[i] ?? "rgb(255 255 255 / 0.6)" }} className="absolute end-4 top-3 z-[1] font-display text-[30px] leading-none font-black italic tabular-nums [text-shadow:0_2px_10px_rgb(0_0_0/0.7)]">{i + 1}</span>
+              <span className="absolute inset-x-4 bottom-3 z-[1] block">
+                <span className="block truncate font-display text-[15px] font-extrabold text-white"><bdi>{p.name}</bdi></span>
+                <span className="mt-1 flex text-[12.5px]">
+                  {percent.has(p.repo) ? (
+                    <span className="inline-flex items-center gap-1 font-bold text-[#f4cf6b]" dir="ltr"><Trophy aria-hidden className="size-3.5" />{percent.get(p.repo)}%</span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 text-fg-2" dir="ltr"><Star aria-hidden className="size-3.5" />{p.listing.stars ?? 0}</span>
+                  )}
+                </span>
+              </span>
+              <span aria-hidden className={cn("dvr-cut-frame", !on && "!bg-none !bg-white/30 group-hover:!bg-[var(--dvr-accent)]")} />
+            </button>
+          )
+        })}
       </div>
     </section>
   )

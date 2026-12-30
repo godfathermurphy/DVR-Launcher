@@ -5531,7 +5531,7 @@ fn install_from_download(
     let vendor = download::Vendor::from_word(l.gpu_vendor);
     let offer = match download::probe(&p.repo, vendor, l.hardware.os_build, saved.is_none())? {
         download::Probed::Download(offer) => offer,
-        download::Probed::Git => {
+        download::Probed::Git { .. } => {
             return Err(
                 "This link is a Git repository, not a download. Remove it and add it again.".into(),
             )

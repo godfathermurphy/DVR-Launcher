@@ -412,8 +412,13 @@ async fn probe_link(
     link: String,
     state: tauri::State<'_, Shared>,
 ) -> Result<download::Probed, String> {
+    let link = download::tidy_link(&link);
     let (vendor, os_build) = {
         let app = state.app();
+        let listed = app.port_at(&link);
+        if listed.is_some() {
+            return Ok(download::Probed::Git { link, listed });
+        }
         (
             download::Vendor::from_word(app.gpu_vendor()),
             app.hardware().os_build,

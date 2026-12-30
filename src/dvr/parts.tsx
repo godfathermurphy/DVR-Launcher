@@ -25,9 +25,11 @@ export function Select({ value, onChange, children, className, dir, "aria-label"
   const options = Children.toArray(children).flatMap((c) => (isValidElement<OptionHTMLAttributes<HTMLOptionElement>>(c) ? [{ value: String(c.props.value ?? ""), label: c.props.children as ReactNode, lang: c.props.lang }] : []))
   return (
     <RSelect.Root value={value === "" ? EMPTY : value} onValueChange={(v) => onChange({ target: { value: v === EMPTY ? "" : v } })} dir={dir}>
-      <RSelect.Trigger aria-label={label} dir={dir} className={cn("group inline-flex h-9 items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#140d1c] ps-3.5 pe-3 text-[13px] text-fg-2 outline-none transition hover:border-white/20 hover:text-fg focus-visible:border-[var(--dvr-accent)] data-[state=open]:border-[var(--dvr-accent)] data-[state=open]:text-fg", className)}>
+      <RSelect.Trigger aria-label={label} dir={dir} data-compact data-quiet data-size="small" className={cn("dvr-cut group inline-flex h-10 items-center justify-between gap-3 ps-4 pe-3.5 text-[13px] font-semibold outline-none", className)}>
+        <span aria-hidden className="dvr-cut-core" />
         <span className="truncate"><RSelect.Value /></span>
         <RSelect.Icon><ChevronDown aria-hidden className="size-4 text-fg-3 transition-transform duration-200 group-data-[state=open]:rotate-180" /></RSelect.Icon>
+        <span aria-hidden className="dvr-cut-frame group-data-[state=open]:!opacity-100" />
       </RSelect.Trigger>
       <RSelect.Portal>
         <RSelect.Content position="popper" sideOffset={6} dir={dir} className="z-[100] max-h-[min(360px,var(--radix-select-content-available-height))] min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-xl border border-white/10 bg-[#1a1124]/95 p-1 shadow-[0_18px_48px_-12px_rgb(0_0_0/0.75)] backdrop-blur-xl">

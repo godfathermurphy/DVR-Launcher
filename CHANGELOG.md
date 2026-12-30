@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.1.33
+
+### Ports
+
+- The leaderboard has a podium: gold, silver and bronze for the first three, with their numbers laid out to read at a glance, and clean rows for the rest.
+- The ports page is redrawn: search, filters with counts, and cards that show each port's place for your PC, its frame rate and its stars. Cards no longer fly across the page while it loads.
+- Picking NVIDIA, AMD or Intel on the leaderboard and on the page is now one choice.
+- Every page opens at its top, instead of where the last one was scrolled to.
+- Best for your PC on the home page uses the same cards.
+
+### Add a port
+
+- The button stands out at the top of the page, and there is a card for it after the last port.
+- It takes what people really paste: `owner/project`, a whole `git clone` line, `git@` links, and links to the readme, issues or a branch.
+- A link to a repository that does not exist is refused right away instead of leaving a broken port in the list.
+- Adding a port that is already in the list opens it instead of making a second, emptier copy. A new one opens as soon as it is added.
+
 ## 0.1.32
 
 ### Play with friends

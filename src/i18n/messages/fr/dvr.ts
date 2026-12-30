@@ -339,6 +339,7 @@ export default {
   },
   ports: {
     add: "Ajouter un port",
+    already: "Vous avez déjà ce portage. Voici sa page.",
     search: "Chercher des ports",
     filter: {
       all: "Tous",

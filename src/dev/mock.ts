@@ -1769,7 +1769,7 @@ async function mockProbe(link: string): Promise<LinkProbe> {
     throw mode === "error"
       ? "The file needs a login or is not shared publicly (the server answered 403)."
       : "That link points to this PC or a private network, which the launcher does not download from."
-  if (mode === "git") return { kind: "git" }
+  if (mode === "git") return { kind: "git", link, listed: snapshot().list.items.find((p) => link.toLowerCase().includes(p.repo.toLowerCase()))?.repo ?? null }
   const leans = (clues: DownloadFile["clues"]): DownloadFile["leans"] => clues[0]?.vendor ?? null
   const file = (key: string | null, name: string, size: number, clues: DownloadFile["clues"], extra = false): DownloadFile => ({
     leans: leans(clues),
@@ -1823,7 +1823,7 @@ async function mockProbe(link: string): Promise<LinkProbe> {
   if (link.endsWith(".zip")) {
     return { kind: "download", name: "build", version: null, host: "files.example.com", link, files: [file(null, "build.zip", 52428800, [])], chosen: 0, decision: "only", vendor: "nvidia" }
   }
-  return { kind: "git" }
+  return { kind: "git", link, listed: snapshot().list.items.find((p) => link.toLowerCase().includes(p.repo.toLowerCase()))?.repo ?? null }
 }
 
 function mockVersions(repo: string): ProjectVersions {

@@ -666,6 +666,30 @@ button.dvr-cut:not(:disabled):active {
 .dvr-step[data-state="now"] .dvr-step-fill {
   transform: none;
 }
+.dvr-steps[data-picks] {
+  width: fit-content;
+  max-width: 100%;
+}
+.dvr-steps[data-picks] .dvr-step {
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+.dvr-steps[data-picks] .dvr-step:hover:not([data-state="now"]) {
+  background: rgb(255 255 255 / 0.12);
+}
+.dvr-steps[data-picks] .dvr-step:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -4px;
+}
+.dvr-snip {
+  --snip: 8px;
+  clip-path: polygon(var(--snip) 0, 100% 0, 100% calc(100% - var(--snip)), calc(100% - var(--snip)) 100%, 0 100%, 0 var(--snip));
+}
+[dir="rtl"] .dvr-snip {
+  clip-path: polygon(0 0, calc(100% - var(--snip)) 0, 100% var(--snip), 100% 100%, var(--snip) 100%, 0 calc(100% - var(--snip)));
+}
+.dvr-cut[data-quiet="true"]:focus-within .dvr-cut-frame {
+  opacity: 1;
+}
 .dvr-heat {
   clip-path: polygon(3px 0, 100% 0, calc(100% - 3px) 100%, 0 100%);
 }

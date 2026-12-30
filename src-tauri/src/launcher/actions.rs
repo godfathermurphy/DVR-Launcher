@@ -2305,12 +2305,10 @@ impl App {
                 Value::Null
             }
             Action::AddRepoLink { link } => {
-                let parsed = parse_git_link(&link).ok_or(msg_str!(
+                let parsed = parse_git_link(&crate::download::tidy_link(&link)).ok_or(msg_str!(
                     "Enter an HTTPS or SSH clone link without a password in it."
                 ))?;
-                let known = crate::homes::first_name(&parsed.repo)
-                    .filter(|_| parsed.branch.is_none() && !project_installed(&parsed.repo))
-                    .filter(|first| self.project(first).is_ok());
+                let known = self.listed_port(&parsed);
                 match known {
                     Some(first) => json!(first),
                     None => {
@@ -3440,6 +3438,29 @@ impl App {
 
     pub(crate) fn private_text(&self) -> Vec<String> {
         crate::report::private_text(&workspace(), self.saved.chosen_dirs())
+    }
+
+    pub(crate) fn port_at(&self, link: &str) -> Option<String> {
+        self.listed_port(&parse_git_link(link)?)
+    }
+
+    fn listed_port(&self, link: &GitLink) -> Option<String> {
+        let main = link
+            .branch
+            .as_deref()
+            .is_none_or(|branch| matches!(branch, "main" | "master"));
+        if !main {
+            return None;
+        }
+        self.all_projects()
+            .into_iter()
+            .map(|p| p.repo)
+            .find(|repo| repo.eq_ignore_ascii_case(&link.repo))
+            .or_else(|| {
+                crate::homes::first_name(&link.repo)
+                    .filter(|_| !project_installed(&link.repo))
+                    .filter(|first| self.project(first).is_ok())
+            })
     }
 
     pub(super) fn project(&self, repo: &str) -> Result<Project, String> {

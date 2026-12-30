@@ -187,3 +187,62 @@ export function HeatBar({ share }: { share: number | null }) {
     </span>
   )
 }
+
+export interface Pick<T extends string> {
+  id: T
+  text: ReactNode
+  label?: string
+  icon?: ReactNode
+  count?: number
+}
+
+export function Picks<T extends string>({ items, value, onPick, label, small = false, className }: { items: Pick<T>[]; value: T; onPick: (id: T) => void; label: string; small?: boolean; className?: string }) {
+  return (
+    <div role="group" aria-label={label} data-picks className={cn("dvr-steps", className)}>
+      {items.map((x) => {
+        const on = x.id === value
+        return (
+          <button key={x.id} type="button" aria-pressed={on} aria-label={x.label} data-state={on ? "now" : "next"} onClick={() => onPick(x.id)} className={cn("dvr-step", small ? "h-9 px-5 text-[12.5px]" : "h-11 px-6 text-[13.5px]", on ? "font-bold text-white" : "font-semibold text-white/60 hover:text-white")}>
+            <span aria-hidden className="dvr-step-fill" />
+            <span className="relative flex min-w-0 items-center gap-2">
+              {x.icon}
+              {x.text && <span className="truncate">{x.text}</span>}
+              {x.count !== undefined && <span className={cn("font-display text-[12px] font-extrabold tabular-nums", on ? "text-white/80" : "text-white/35")}>{x.count}</span>}
+            </span>
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+export const METAL = ["#f4cf6b", "#cfd6e3", "#d99a62"]
+
+export function PodiumMark({ className }: { className?: string }) {
+  return (
+    <span aria-hidden className={cn("flex h-9 shrink-0 items-end gap-[3px]", className)}>
+      {[[1, 24], [0, 36], [2, 17]].map(([metal, height]) => <span key={metal} style={{ height, background: `linear-gradient(180deg, ${METAL[metal]}, color-mix(in oklab, ${METAL[metal]}, #000 45%))` }} className="dvr-heat w-[13px]" />)}
+    </span>
+  )
+}
+
+const PLATE = { good: "bg-[#1d7a58] text-white", accent: "bg-[var(--dvr-accent)] text-[var(--dvr-on-accent)]", danger: "bg-[#b4263b] text-white" }
+
+export function Plate({ tone, icon: Icon, children, className }: { tone: keyof typeof PLATE; icon?: LucideIcon; children: ReactNode; className?: string }) {
+  return (
+    <span className={cn("dvr-snip inline-flex h-7 shrink-0 items-center gap-1.5 px-3 text-[12px] font-bold", PLATE[tone], className)}>
+      {Icon && <Icon aria-hidden className="size-3.5" />}
+      {children}
+    </span>
+  )
+}
+
+export function AddMark({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 40 32" aria-hidden className={cn("h-9 w-[45px] shrink-0 rtl:-scale-x-100", className)}>
+      <path d="M12 1.5H33L38.5 7V24" fill="none" stroke="currentColor" strokeOpacity="0.35" strokeWidth="1.6" />
+      <path d="M8 7H26L32 13V31H8L2 25V13Z" className="fill-[var(--dvr-accent)]" />
+      <path d="M17 13V25M11 19H23" stroke="#fff" strokeWidth="3.2" />
+    </svg>
+  )
+}

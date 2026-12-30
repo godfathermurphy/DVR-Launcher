@@ -1,4 +1,4 @@
-import { type CSSProperties, useEffect, useRef, useState } from "react"
+import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from "react"
 import { Direction } from "radix-ui"
 import { Toaster, toast } from "sonner"
 import { motion } from "motion/react"
@@ -190,6 +190,10 @@ export function DvrApp() {
   const ready = useStore((s) => s.snap !== null)
   const [screen, setScreen] = useState<DvrScreen>(startScreen)
   const [visit, setVisit] = useState(0)
+  const page = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    page.current?.scrollTo({ top: 0 })
+  }, [screen, visit])
   const goTo = (next: DvrScreen) => {
     setVisit((n) => n + 1)
     setScreen(next)
@@ -321,7 +325,7 @@ export function DvrApp() {
           <Rail screen={screen} onScreen={setScreen} />
           <div className="relative flex min-w-0 flex-1 flex-col">
           <TopBar />
-          <div data-dvr-scroll className={cn("relative min-h-0 flex-1 overflow-y-auto", screen === "home" ? "" : "pt-11")}>
+          <div ref={page} data-dvr-scroll className={cn("relative min-h-0 flex-1 overflow-y-auto", screen === "home" ? "" : "pt-11")}>
             {!ready ? null : screen === "home" ? (
               <DvrHome onScreen={setScreen} />
             ) : screen === "ports" ? (

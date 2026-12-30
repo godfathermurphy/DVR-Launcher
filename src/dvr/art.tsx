@@ -115,7 +115,7 @@ export function PortArt({ p, big = false, className, avatar = true, fill = false
       {mode === "owner" && !fill && (
         <>
           <img src={face!} alt="" aria-hidden draggable={false} crossOrigin="anonymous" onError={() => setFaceBroken(true)} onLoad={(e) => (isIdenticon(e.currentTarget) ? setFaceBroken(true) : setFaceIn(true))} className={cn("absolute inset-0 size-full scale-150 object-cover blur-2xl saturate-150 transition-opacity duration-500", faceIn ? "opacity-60" : "opacity-0")} />
-          <img src={face!} alt={alt} draggable={false} crossOrigin="anonymous" className={cn("absolute start-1/2 top-[14%] h-[52%] -translate-x-1/2 rounded-2xl object-cover shadow-[0_18px_40px_-12px_rgb(0_0_0/0.8)] ring-1 ring-white/15 transition-opacity duration-500 rtl:translate-x-1/2", faceIn ? "opacity-100" : "opacity-0")} />
+          <img src={face!} alt={alt} draggable={false} crossOrigin="anonymous" className={cn("absolute start-1/2 top-[14%] h-[52%] -translate-x-1/2 dvr-snip [--snip:14px] object-cover transition-opacity duration-500 rtl:translate-x-1/2", faceIn ? "opacity-100" : "opacity-0")} />
         </>
       )}
       {!fill && !big && <Overlay />}

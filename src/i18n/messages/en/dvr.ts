@@ -332,6 +332,7 @@ export default {
   home: { warmHint: "The port changed and its shaders are not ready: warm them now, before you play.", from: "from {launcher}", fromPc: "found on your PC", fps: "FPS", stars: "Stars", version: "Version", all: "All ports" },
   ports: {
     add: "Add a port",
+    already: "You already have this port. Here is its page.",
     search: "Search ports",
     filter: { all: "All", fits: "Fits my card", installed: "Installed", updates: "Updates" },
     sortLabel: "Sort",

@@ -1,15 +1,15 @@
 import { relativeTime } from "@/features/library/activity-feed"
-import { useEffect, useMemo, useState } from "react"
+import { type CSSProperties, useEffect, useMemo, useState } from "react"
 import { create } from "zustand"
 import { motion } from "motion/react"
-import { Activity, Download, Gamepad2, Gpu, Info, ShieldAlert, ShieldCheck, Star, Timer, Trophy, Zap } from "lucide-react"
+import { Activity, BadgeCheck, Download, Gamepad2, Gpu, Info, type LucideIcon, ShieldAlert, ShieldCheck, Star, Timer, Trophy, Zap } from "lucide-react"
 import { useLocale, useT } from "@/i18n"
 import { act } from "@/lib/api"
 import { allProjects, run, useStore } from "@/lib/store"
 import type { BoardRow, Leaderboard as Board } from "@/lib/types"
 import { cn } from "@/lib/utils"
-import { PortArt } from "./art"
-import { BrandChip, BrandMark, brandOf, shortChip, type Brand } from "./brands"
+import { BrandBadge, BrandChip, BrandMark, brandOf, shortChip, type Brand } from "./brands"
+import { METAL, type Pick, Picks, Plate, PodiumMark, PortFace } from "./pictos"
 
 const useBoard = create<{ data: Board | null; loading: boolean }>(() => ({ data: null, loading: false }))
 let timer: ReturnType<typeof setTimeout> | undefined
@@ -51,8 +51,6 @@ export function useLeaderboard() {
   return state
 }
 
-type Tab = "yours" | "NVIDIA" | "AMD" | "Intel"
-
 export type BoardSource = "mix" | "lab" | "bench" | "downloads" | "stars" | "tracker"
 
 const SOURCES: BoardSource[] = ["mix", "lab", "bench", "downloads", "stars", "tracker"]
@@ -86,66 +84,134 @@ function bySource(list: BoardRow[], source: BoardSource): { r: BoardRow; percent
   return picked.map((x) => ({ ...x, percent: Math.round(Math.max(0, Math.min(100, (x.value / best) * 100))) }))
 }
 
-const MEDAL = ["text-[#f4cf6b]", "text-[#cfd6e3]", "text-[#d99a62]"]
-
 function compact(n: number, locale: string) {
   return new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1 }).format(n)
 }
 
-function Stat({ icon: Icon, text, tone }: { icon: typeof Zap; text: string; tone?: "good" | "warn" | "bad" }) {
+type Tone = "good" | "warn" | "bad"
+
+interface Fact {
+  icon: LucideIcon
+  text: string
+  tone?: Tone
+}
+
+const TONE: Record<Tone, string> = { good: "text-[#8fe9c5]", warn: "text-[#f6cf7f]", bad: "text-[#ff9aa4]" }
+
+function factsOf(r: BoardRow, t: ReturnType<typeof useT>, locale: string, source: BoardSource): Fact[] {
+  const facts: (Fact | false | null)[] = [
+    r.fps_yours !== null ? { icon: Zap, tone: "good", text: t("dvr.board.fpsYours", { n: Math.round(r.fps_yours) }) } : r.fps !== null && { icon: Zap, text: t("dvr.board.fps", { n: Math.round(r.fps) }) },
+    r.works !== null && { icon: ShieldCheck, text: t("dvr.board.works", { n: r.works }) },
+    r.story !== null && { icon: Activity, text: t("dvr.board.story", { n: r.story }) },
+    r.crashes_per_hour !== null && (r.crashes_per_hour < 0.5 ? { icon: ShieldCheck, tone: "good", text: t("dvr.board.stable") } : { icon: ShieldAlert, tone: r.crashes_per_hour < 1 ? "warn" : "bad", text: t("dvr.board.crash", { n: r.crashes_per_hour }) }),
+    r.lab !== null && { icon: Trophy, text: t("dvr.board.labScore", { n: `\u2066${r.lab}/100\u2069` }) },
+    r.pcs > 0 && { icon: Gamepad2, text: t("dvr.board.pcs", { n: r.pcs }) },
+    r.hours > 0 && { icon: Timer, text: t("dvr.board.hours", { n: r.hours }) },
+    !!r.downloads && { icon: Download, text: t("dvr.board.downloads", { n: compact(r.downloads, locale) }) },
+    !!r.stars && source === "stars" && { icon: Star, text: t("dvr.board.starsN", { n: compact(r.stars, locale) }) },
+    r.verified && { icon: BadgeCheck, tone: "good", text: t("dvr.board.verified") },
+    !r.fits && { icon: Gpu, tone: "warn", text: t("dvr.board.otherCard") },
+    r.taken_down && { icon: ShieldAlert, tone: "bad", text: t("dvr.board.takenDown") },
+    r.notes.includes("retired") && { icon: Info, tone: "warn", text: t("dvr.board.retired") },
+    r.notes.includes("no_reports") && r.downloads === null && { icon: Info, text: t("dvr.board.noReports") },
+  ]
+  return facts.filter((x): x is Fact => !!x)
+}
+
+function Facts({ list, className }: { list: Fact[]; className?: string }) {
   return (
-    <span className={cn("inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11.5px]", tone === "good" ? "bg-[#35d49a]/10 text-[#8fe9c5]" : tone === "warn" ? "bg-[#f2b33d]/12 text-[#f6cf7f]" : tone === "bad" ? "bg-[#ff5f6d]/12 text-[#ff9aa4]" : "bg-white/[0.05] text-fg-2")}>
-      <Icon className="size-3 shrink-0" aria-hidden />
-      <bdi>{text}</bdi>
+    <span className={className}>
+      {list.map(({ icon: Icon, text, tone }) => (
+        <span key={text} className={cn("flex min-w-0 items-center gap-1.5 text-[12.5px]", tone ? TONE[tone] : "text-fg-2")}>
+          <Icon className={cn("size-3.5 shrink-0", !tone && "text-fg-4")} aria-hidden />
+          <bdi className="truncate">{text}</bdi>
+        </span>
+      ))}
     </span>
   )
 }
 
-function Row({ r, i, onOpen, source = "mix", percent, value }: { r: BoardRow; i: number; onOpen?: (repo: string) => void; source?: BoardSource; percent: number; value: number }) {
+interface Place {
+  r: BoardRow
+  i: number
+  percent: number
+  value: number
+  source: BoardSource
+  onOpen?: (repo: string) => void
+}
+
+function usePlace({ r, source, value, percent, onOpen }: Place) {
   const t = useT()
   const locale = useLocale()
   const p = useStore((s) => (s.snap ? allProjects(s.snap).find((x) => x.repo === r.repo) ?? null : null))
-  const crashTone = r.crashes_per_hour === null ? undefined : r.crashes_per_hour < 0.5 ? "good" : r.crashes_per_hour < 1 ? "warn" : "bad"
+  return {
+    t,
+    p,
+    facts: factsOf(r, t, locale, source),
+    score: source === "mix" ? `${percent}%` : source === "lab" ? `${value}/100` : source === "bench" || source === "tracker" ? `${Math.round(value)} fps` : compact(value, locale),
+    open: () => (onOpen ? onOpen(r.repo) : void run({ type: "select", repo: r.repo })),
+  }
+}
+
+function Bar({ percent, i, metal, className }: { percent: number; i: number; metal?: string; className?: string }) {
   return (
-    <motion.button
-      type="button"
-      initial={{ opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: Math.min(i, 10) * 0.03 }}
-      onClick={() => (onOpen ? onOpen(r.repo) : void run({ type: "select", repo: r.repo }))}
-      className={cn("group grid w-full grid-cols-[44px_64px_1fr_150px] items-center gap-3 rounded-2xl border px-3 py-2.5 text-start transition", i === 0 ? "border-[rgb(var(--dvr-accent-rgb)/0.45)] bg-[rgb(var(--dvr-accent-rgb)/0.08)]" : "border-white/[0.06] bg-white/[0.02] hover:border-white/[0.14]", !r.fits && "opacity-70")}
-    >
-      <span className={cn("text-center font-display text-[22px] font-extrabold tabular-nums", MEDAL[i] ?? "text-fg-3")}>{i + 1}</span>
-      <div className="relative h-11 w-16 overflow-hidden rounded-lg bg-white/[0.04]">{p && <PortArt p={p} className="absolute inset-0" avatar={false} fill />}</div>
-      <div className="min-w-0">
-        <div className="flex min-w-0 items-center gap-2">
-          <span className="truncate text-[14.5px] font-semibold"><bdi>{r.name}</bdi></span>
-          {r.made_for.map((g) => <BrandChip key={g} text={g} className="h-5 shrink-0 rounded px-1.5 text-[11px] font-semibold text-fg-2 [&_svg]:h-3" />)}
-          {r.installed && <span className="shrink-0 rounded bg-[#35d49a]/12 px-1.5 py-0.5 text-[10.5px] text-[#8fe9c5]">{t("dvr.board.installed")}</span>}
-        </div>
-        <div className="mt-1.5 flex flex-wrap gap-1.5">
-          {r.lab !== null && <Stat icon={Trophy} tone="good" text={t("dvr.board.labScore", { n: `\u2066${r.lab}/100\u2069` })} />}
-          {r.works !== null && <Stat icon={ShieldCheck} text={t("dvr.board.works", { n: r.works })} />}
-          {r.downloads ? <Stat icon={Download} text={t("dvr.board.downloads", { n: compact(r.downloads, locale) })} /> : null}
-          {r.stars && source === "stars" ? <Stat icon={Star} text={t("dvr.board.starsN", { n: compact(r.stars, locale) })} /> : null}
-          {r.pcs > 0 && <Stat icon={Gamepad2} text={t("dvr.board.pcs", { n: r.pcs })} />}
-          {r.hours > 0 && <Stat icon={Timer} text={t("dvr.board.hours", { n: r.hours })} />}
-          {r.fps_yours !== null ? <Stat icon={Zap} tone="good" text={t("dvr.board.fpsYours", { n: Math.round(r.fps_yours) })} /> : r.fps !== null ? <Stat icon={Zap} text={t("dvr.board.fps", { n: Math.round(r.fps) })} /> : null}
-          {r.story !== null && <Stat icon={Activity} text={t("dvr.board.story", { n: r.story })} />}
-          {r.crashes_per_hour !== null && (r.crashes_per_hour < 0.5 ? <Stat icon={ShieldCheck} tone="good" text={t("dvr.board.stable")} /> : <Stat icon={ShieldAlert} tone={crashTone} text={t("dvr.board.crash", { n: r.crashes_per_hour })} />)}
-          {r.verified && <Stat icon={ShieldCheck} tone="good" text={t("dvr.board.verified")} />}
-          {!r.fits && <Stat icon={Gpu} tone="warn" text={t("dvr.board.otherCard")} />}
-          {r.taken_down && <Stat icon={ShieldAlert} tone="bad" text={t("dvr.board.takenDown")} />}
-          {r.notes.includes("retired") && <Stat icon={Info} tone="warn" text={t("dvr.board.retired")} />}
-          {r.notes.includes("no_reports") && r.downloads === null && <Stat icon={Info} text={t("dvr.board.noReports")} />}
-        </div>
-      </div>
-      <div className="flex flex-col items-end gap-1.5">
-        <span className="font-display text-[20px] font-extrabold tabular-nums" dir="ltr">{source === "mix" ? `${percent}%` : source === "lab" ? `${value}/100` : source === "bench" || source === "tracker" ? `${Math.round(value)} fps` : compact(value, locale)}</span>
-        <span className="h-1.5 w-full overflow-hidden rounded-full bg-white/[0.07]">
-          <motion.span initial={{ width: 0 }} animate={{ width: `${percent}%` }} transition={{ duration: 0.6, delay: Math.min(i, 10) * 0.03 }} className={cn("block h-full rounded-full", i === 0 ? "bg-[var(--dvr-accent)]" : "bg-white/40")} />
+    <span aria-hidden className={cn("block h-[7px] w-full bg-white/[0.08]", className)}>
+      <motion.span initial={{ width: 0 }} animate={{ width: `${percent}%` }} transition={{ duration: 0.7, delay: Math.min(i, 8) * 0.05, ease: [0.23, 1, 0.32, 1] }} style={metal ? { background: metal } : undefined} className="dvr-tally block h-full" />
+    </span>
+  )
+}
+
+function Podium(place: Place) {
+  const { r, i, percent } = place
+  const { t, p, facts, score, open } = usePlace(place)
+  const metal = METAL[i]
+  const first = i === 0
+  const style = { "--dvr-corner": "20px", "--dvr-deep": metal, "--dvr-mid": metal, "--dvr-lit": `color-mix(in oklab, ${metal}, #fff 30%)` } as CSSProperties
+  return (
+    <motion.button type="button" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.4, delay: i * 0.08 }} onClick={open} data-compact data-quiet style={style} className={cn("dvr-cut group flex min-w-0 flex-col p-5 text-start", first && "max-[1239px]:col-span-2")}>
+      <span aria-hidden className="dvr-cut-core" style={{ background: `linear-gradient(180deg, color-mix(in oklab, #120b1a, ${metal} 17%), #120b1a 78%)` }} />
+      <span className="flex w-full items-start gap-4">
+        <span className={cn("shrink-0", first ? "size-[84px]" : "size-16")}>{p && <PortFace p={p} on className="size-full" />}</span>
+        <span className="min-w-0 flex-1 pt-0.5">
+          <span className={cn("block truncate font-display font-extrabold leading-tight text-white", first ? "text-[24px]" : "text-[18px]")}><bdi>{r.name}</bdi></span>
+          <span className="mt-2 flex flex-wrap items-center gap-1.5">
+            {r.made_for.map((g) => <BrandBadge key={g} text={g} small />)}
+            {r.installed && <Plate tone="good">{t("dvr.board.installed")}</Plate>}
+          </span>
         </span>
-      </div>
+        <span aria-label={String(i + 1)} style={{ color: metal }} className={cn("shrink-0 font-display leading-[0.8] font-black italic tabular-nums", first ? "text-[76px]" : "text-[54px]")}>{i + 1}</span>
+      </span>
+      <span className="mt-5 flex w-full items-center gap-4">
+        <span dir="ltr" className={cn("shrink-0 font-display font-extrabold tabular-nums text-white", first ? "text-[30px]" : "text-[22px]")}>{score}</span>
+        <Bar percent={percent} i={i} metal={metal} />
+      </span>
+      <Facts list={facts} className={cn("mt-4 grid w-full gap-x-5 gap-y-2", first ? "grid-cols-2" : "grid-cols-1")} />
+      <span aria-hidden className="dvr-cut-frame" />
+    </motion.button>
+  )
+}
+
+function Row(place: Place) {
+  const { r, i, percent } = place
+  const { t, p, facts, score, open } = usePlace(place)
+  return (
+    <motion.button type="button" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.3, delay: Math.min(i, 8) * 0.05 }} onClick={open} data-compact data-quiet style={{ "--dvr-corner": "14px" } as CSSProperties} className="dvr-cut group grid w-full grid-cols-[34px_52px_minmax(0,1fr)_150px] items-center gap-4 px-5 py-3 text-start">
+      <span aria-hidden className="dvr-cut-core transition-colors duration-300 group-hover:!bg-[color-mix(in_oklab,var(--dvr-ground,#0b0710),var(--dvr-accent,#9d06fb)_14%)]" />
+      <span className="text-center font-display text-[24px] font-black italic tabular-nums text-white/45">{i + 1}</span>
+      <span className="size-[52px]">{p && <PortFace p={p} className="size-full" />}</span>
+      <span className="min-w-0">
+        <span className="flex min-w-0 items-center gap-2.5">
+          <span className="truncate font-display text-[16px] font-extrabold text-white"><bdi>{r.name}</bdi></span>
+          {r.made_for.map((g) => <BrandChip key={g} text={g} className="shrink-0 text-[12px] font-bold text-fg-2" />)}
+          {r.installed && <Plate tone="good" className="h-6 px-2.5 text-[11px]">{t("dvr.board.installed")}</Plate>}
+        </span>
+        <Facts list={facts} className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1" />
+      </span>
+      <span className="flex flex-col items-end gap-2">
+        <span dir="ltr" className="font-display text-[18px] font-extrabold tabular-nums text-white">{score}</span>
+        <Bar percent={percent} i={i} />
+      </span>
+      <span aria-hidden className="dvr-cut-frame !bg-none !bg-white/20 group-hover:!bg-[var(--dvr-accent)]" />
     </motion.button>
   )
 }
@@ -156,10 +222,9 @@ export function topForYou(board: Board | null, n: number) {
 
 export type BoardTab = "yours" | "NVIDIA" | "AMD" | "Intel"
 
-export function Leaderboard({ limit = 10, onOpen, onTab }: { limit?: number; onOpen?: (repo: string) => void; onTab?: (tab: BoardTab) => void }) {
+export function Leaderboard({ limit = 10, tab, onOpen, onTab }: { limit?: number; tab: BoardTab; onOpen?: (repo: string) => void; onTab: (tab: BoardTab) => void }) {
   const t = useT()
   const { data, loading } = useLeaderboard()
-  const [tab, setTab] = useState<Tab>("yours")
   const [how, setHow] = useState(false)
   const [source, setSourceState] = useState<BoardSource>(savedSource)
   const setSource = (v: BoardSource) => {
@@ -172,47 +237,43 @@ export function Leaderboard({ limit = 10, onOpen, onTab }: { limit?: number; onO
     const b = tab === "yours" ? data.yours : data.boards.find((x) => x.vendor === tab)
     return bySource((b?.rows ?? []).filter((r) => r.fits), source).slice(0, limit)
   }, [data, tab, limit, source])
-  const tabs: Tab[] = ["yours", "NVIDIA", "AMD", "Intel"]
+  const tabs: Pick<BoardTab>[] = (["yours", "NVIDIA", "AMD", "Intel"] as const).map((id) => {
+    const brand = id === "yours" ? yourMaker : (id.toLowerCase() as Brand)
+    return {
+      id,
+      label: id === "yours" ? undefined : id,
+      icon: brand ? <BrandMark brand={brand} className={brand === "amd" ? "h-[12px]" : "h-[15px]"} /> : <Gpu className="size-4" />,
+      text: id === "yours" ? (data?.card ? t("dvr.board.yoursCard", { card: shortChip(data.card) ?? data.card }) : t("dvr.board.yours")) : id === "NVIDIA" ? "NVIDIA" : null,
+    }
+  })
+  const places = rows.map((x, i): Place => ({ ...x, i, source, onOpen }))
+  const top = places.slice(0, 3)
+  const updated = data?.refreshed || data?.generated ? t("dvr.board.updated", { date: (data.refreshed ? relativeTime(new Date(data.refreshed).toISOString()) : null) ?? data.generated ?? "" }) : null
   return (
-    <section className="dvr-card p-6">
-      <div className="flex flex-wrap items-start gap-3">
-        <div className="grid size-10 place-items-center rounded-xl bg-[rgb(var(--dvr-accent-rgb)/0.16)] text-[var(--dvr-accent-text)]"><Trophy className="size-5" /></div>
+    <section>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+        <PodiumMark />
         <div className="min-w-0 flex-1">
-          <h2 className="font-display text-[20px] font-extrabold leading-tight">{t("dvr.board.title")}</h2>
-          <p className="mt-1 max-w-[720px] text-[12.5px] leading-relaxed text-fg-3">{t("dvr.board.lead")}</p>
+          <h2 className="font-display text-[24px] leading-tight font-extrabold">{t("dvr.board.title")}</h2>
+          {updated && <p className="mt-0.5 text-[12px] text-fg-4">{updated}</p>}
         </div>
-        <button type="button" onClick={() => setHow((h) => !h)} className="flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-[12px] text-fg-3 hover:bg-white/[0.06] hover:text-fg"><Info className="size-3.5" />{t("dvr.board.how")}</button>
+        <Picks label={t("dvr.board.title")} items={tabs} value={tab} onPick={onTab} />
       </div>
-      {how && <p className="mt-3 rounded-xl bg-white/[0.03] p-3 text-[12.5px] leading-relaxed text-fg-2">{t("dvr.board.howText")} {t("dvr.board.sources")}</p>}
-      <div className="mt-4 flex flex-wrap items-center gap-1.5">
-        {tabs.map((x) => {
-          const brand: Brand | null = x === "yours" ? null : (x.toLowerCase() as Brand)
-          return (
-            <button key={x} type="button" onClick={() => { setTab(x); onTab?.(x) }} className={cn("flex h-9 items-center gap-2 rounded-lg px-3 text-[13px] transition", tab === x ? "bg-white/[0.12] text-fg" : "text-fg-3 hover:text-fg")}>
-              {brand ? <BrandMark brand={brand} className="text-[15px]" /> : yourMaker ? <BrandMark brand={yourMaker} className="text-[15px]" /> : <Gpu className="size-4" />}
-              {x === "yours" ? (data?.card ? t("dvr.board.yoursCard", { card: shortChip(data.card) ?? data.card }) : t("dvr.board.yours")) : <span dir="ltr">{x}</span>}
-            </button>
-          )
-        })}
-        {(data?.refreshed || data?.generated) && <span className="ms-auto text-[11.5px] text-fg-4">{t("dvr.board.updated", { date: (data.refreshed ? relativeTime(new Date(data.refreshed).toISOString()) : null) ?? data.generated ?? "" })}</span>}
+      <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
+        <Picks small label={t("dvr.board.source")} items={SOURCES.map((id) => ({ id, text: <bdi>{t(`dvr.board.${SOURCE_NAME[id]}`)}</bdi> }))} value={source} onPick={setSource} />
+        <button type="button" aria-expanded={how} onClick={() => setHow((h) => !h)} className={cn("dvr-snip ms-auto flex h-9 items-center gap-1.5 px-3.5 text-[12.5px] transition-colors", how ? "bg-white/[0.1] text-fg" : "text-fg-3 hover:bg-white/[0.07] hover:text-fg")}><Info aria-hidden className="size-4" />{t("dvr.board.how")}</button>
       </div>
-      <div className="mt-3 flex flex-wrap items-center gap-1.5" role="group" aria-label={t("dvr.board.source")}>
-        <span className="me-1 text-[12px] text-fg-4">{t("dvr.board.source")}</span>
-        {SOURCES.map((x) => (
-          <button key={x} type="button" aria-pressed={source === x} onClick={() => setSource(x)} className={cn("h-8 rounded-lg border px-3 text-[12.5px] transition", source === x ? "border-[rgb(var(--dvr-accent-rgb)/0.55)] bg-[rgb(var(--dvr-accent-rgb)/0.14)] text-fg" : "border-white/[0.08] text-fg-3 hover:border-white/[0.16] hover:text-fg")}>
-            <bdi>{t(`dvr.board.${SOURCE_NAME[x]}`)}</bdi>
-          </button>
-        ))}
-      </div>
-      <div className="mt-3 space-y-2">
-        {!data && loading ? (
-          <p className="py-8 text-center text-[13px] text-fg-3">{t("dvr.board.loading")}</p>
-        ) : rows.length === 0 ? (
-          <p className="py-8 text-center text-[13px] text-fg-3">{t("dvr.board.empty")}</p>
-        ) : (
-          rows.map((x, i) => <Row key={`${tab}-${source}-${x.r.repo}`} r={x.r} i={i} onOpen={onOpen} source={source} percent={x.percent} value={x.value} />)
-        )}
-      </div>
+      {how && <p className="dvr-snip mt-3 bg-white/[0.05] px-5 py-4 text-[13px] leading-relaxed text-fg-2">{t("dvr.board.lead")} {t("dvr.board.howText")} {t("dvr.board.sources")}</p>}
+      {places.length === 0 ? (
+        <p className={cn("grid place-items-center text-center text-[13.5px] text-fg-3", !data && loading ? "min-h-[420px]" : "py-14")}>{t(!data && loading ? "dvr.board.loading" : "dvr.board.empty")}</p>
+      ) : (
+        <>
+          <div className={cn("mt-4 grid gap-3.5", top.length === 1 ? "grid-cols-1" : top.length === 2 ? "grid-cols-2" : "grid-cols-2 min-[1240px]:grid-cols-[1.35fr_1fr_1fr]")}>
+            {top.map((x) => <Podium key={`${tab}-${source}-${x.r.repo}`} {...x} />)}
+          </div>
+          {places.length > 3 && <div className="mt-3.5 space-y-2.5">{places.slice(3).map((x) => <Row key={`${tab}-${source}-${x.r.repo}`} {...x} />)}</div>}
+        </>
+      )}
     </section>
   )
 }

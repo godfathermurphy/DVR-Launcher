@@ -13,7 +13,10 @@ import { UpdateWarningDialog } from "@/features/library/update-button"
 import { SignInDialog } from "@/features/library/vicemods"
 import { ResponsibilityDialog } from "@/features/shared/responsibility"
 import { NvCacheDialog } from "@/dvr/nv-dialog"
+import { AddMark, Picks } from "@/dvr/pictos"
 import { PlaceDialog } from "@/dvr/place-dialog"
+import { ActButton, ActProgress } from "@/dvr/play-button"
+import { openPort } from "@/dvr/ports"
 import { StoryPickDialog } from "@/dvr/stories"
 import { formatList, useT } from "@/i18n"
 import { pickFile, pickFolder, probeLink, saveFile } from "@/lib/api"
@@ -55,6 +58,9 @@ export function Dialogs() {
   )
 }
 
+const WIDE = "h-12 flex-1"
+const SIDE = "h-12 shrink-0"
+
 function ImportDialog({ open, folder, onClose }: { open: boolean; folder?: string; onClose(): void }) {
   const t = useT()
   const busy = useStore((s) => s.snap!.job.running)
@@ -94,6 +100,7 @@ function ImportDialog({ open, folder, onClose }: { open: boolean; folder?: strin
 
   const [offer, setOffer] = useState<Extract<LinkProbe, { kind: "download" }> | null>(null)
   const [picked, setPicked] = useState<number | null>(null)
+  const [address, setAddress] = useState<string | null>(null)
   const [checking, setChecking] = useState(false)
   useEffect(() => {
     if (open) {
@@ -101,11 +108,12 @@ function ImportDialog({ open, folder, onClose }: { open: boolean; folder?: strin
       setError(null)
       setOffer(null)
       setPicked(null)
+      setAddress(null)
     }
   }, [open])
   const acknowledged = useStore((s) => s.snap!.settings.acknowledged)
   const [askImport, setAskImport] = useState(false)
-  const add = async () => {
+  const add = async (address: string | null) => {
     try {
       const { act } = await import("@/lib/api")
       if (offer) {
@@ -114,8 +122,9 @@ function ImportDialog({ open, folder, onClose }: { open: boolean; folder?: strin
         await act({ type: "add_download", link: offer.link, file: file.key ?? file.name, name: offer.name })
         toast.success(t("dialogs.import.downloading", { name: file.name }))
       } else {
-        await act({ type: "add_repo_link", link })
+        const repo = await act<string>({ type: "add_repo_link", link: address ?? link })
         toast.success(t("dialogs.import.added"))
+        openPort(repo)
       }
       onClose()
     } catch (e) {
@@ -123,7 +132,7 @@ function ImportDialog({ open, folder, onClose }: { open: boolean; folder?: strin
     }
   }
 
-  const confirm = () => (acknowledged.includes("import-repo") ? void add() : setAskImport(true))
+  const confirm = () => (acknowledged.includes("import-repo") ? void add(address) : setAskImport(true))
 
   const submit = async () => {
     if (offer) return confirm()
@@ -134,7 +143,15 @@ function ImportDialog({ open, folder, onClose }: { open: boolean; folder?: strin
       if (found.kind === "download") {
         setOffer(found)
         setPicked(found.chosen)
-      } else confirm()
+      } else if (found.listed) {
+        toast.success(t("dvr.ports.already"))
+        openPort(found.listed)
+        onClose()
+      } else {
+        setAddress(found.link)
+        if (acknowledged.includes("import-repo")) await add(found.link)
+        else setAskImport(true)
+      }
     } catch (e) {
       setError(String(e))
     } finally {
@@ -151,40 +168,38 @@ function ImportDialog({ open, folder, onClose }: { open: boolean; folder?: strin
     <Dialog
       open={open}
       onOpenChange={(o) => !o && onClose()}
-      title={t("dialogs.import.title")}
+      title={<span className="flex items-center gap-3"><AddMark />{t("dvr.ports.add")}</span>}
       description={t("dialogs.import.description")}
+      className="max-w-[620px]"
       footer={
         mode === "found" ? (
           <>
             {found.found && found.found.length > 0 && !found.scanning ? (
-              <Button variant="primary" disabled={found.picked.size === 0 || adopting} onClick={confirmAdopt}>
-                {adopting ? <Spinner /> : <Plus />} {t("dialogs.found.add", { count: found.picked.size })}
-              </Button>
+              adopting ? <ActProgress text={t("dialogs.found.add", { count: found.picked.size })} share={null} /> : <ActButton strong icon={Plus} text={t("dialogs.found.add", { count: found.picked.size })} disabled={found.picked.size === 0} onClick={confirmAdopt} className={WIDE} />
             ) : (
-              <Button variant="primary" disabled={found.scanning} onClick={() => void chooseFolder()}>
-                <FolderOpen /> {t("dialogs.found.choose")}
-              </Button>
+              <ActButton strong icon={FolderOpen} text={t("dialogs.found.choose")} disabled={found.scanning} onClick={() => void chooseFolder()} className={WIDE} />
             )}
-            {found.found && found.found.length > 0 && !found.scanning && (
-              <Button onClick={() => void chooseFolder()}>{t("dialogs.found.another")}</Button>
-            )}
-            <Button variant="ghost" onClick={onClose}>{t("common.cancel")}</Button>
+            {found.found && found.found.length > 0 && !found.scanning && <ActButton text={t("dialogs.found.another")} onClick={() => void chooseFolder()} className={SIDE} />}
+            <ActButton text={t("common.cancel")} onClick={onClose} className={SIDE} />
           </>
         ) : mode === "link" ? (
           <>
             {offer ? (
-              <Button variant="primary" disabled={picked === null || busy} onClick={() => void submit()}><Download /> {t("dialogs.import.download")}</Button>
+              <ActButton strong icon={Download} text={t("dialogs.import.download")} disabled={picked === null || busy} onClick={() => void submit()} className={WIDE} />
+            ) : checking ? (
+              <ActProgress text={t("dialogs.import.checking")} share={null} />
             ) : (
-              <Button variant="primary" disabled={!link.trim() || checking} onClick={() => void submit()}>
-                {checking ? <Spinner /> : <Plus />} {checking ? t("dialogs.import.checking") : t("dialogs.import.add")}
-              </Button>
+              <ActButton strong icon={Plus} text={t("dvr.ports.add")} disabled={!link.trim()} onClick={() => void submit()} className={WIDE} />
             )}
-            <Button variant="ghost" onClick={onClose}>{t("common.cancel")}</Button>
+            <ActButton text={t("common.cancel")} onClick={onClose} className={SIDE} />
           </>
         ) : (
           <>
-            <Button
-              variant="primary"
+            <ActButton
+              strong
+              icon={FileArchive}
+              text={t("dialogs.import.chooseZip")}
+              className={WIDE}
               disabled={busy}
               onClick={async () => {
                 const path = await pickFile(t("dialogs.import.pickZip"), [{ name: t("dialogs.import.zip"), extensions: ["zip"] }])
@@ -196,26 +211,29 @@ function ImportDialog({ open, folder, onClose }: { open: boolean; folder?: strin
                   setAskImport(true)
                 }
               }}
-            >
-              <FileArchive /> {t("dialogs.import.chooseZip")}
-            </Button>
-            <Button variant="ghost" onClick={onClose}>{t("common.cancel")}</Button>
+            />
+            <ActButton text={t("common.cancel")} onClick={onClose} className={SIDE} />
           </>
         )
       }
     >
-      <Segmented
+      <Picks
         label={t("dialogs.import.what")}
-        className="flex w-full"
+        className="!w-full"
         value={mode}
-        options={[{ value: "link", label: t("dialogs.import.link") }, { value: "zip", label: t("dialogs.import.zip") }, { value: "found", label: t("dialogs.found.tab") }] as const}
-        onChange={(v) => setMode(v)}
+        items={[
+          { id: "link", text: t("dialogs.import.link"), icon: <Link2 aria-hidden className="size-[18px]" /> },
+          { id: "zip", text: t("dialogs.import.zip"), icon: <FileArchive aria-hidden className="size-[18px]" /> },
+          { id: "found", text: t("dialogs.found.tab"), icon: <FolderOpen aria-hidden className="size-[18px]" /> },
+        ]}
+        onPick={setMode}
       />
       {mode === "link" ? (
         <div className="mt-5 space-y-2">
-          <label className="relative block">
-            <Link2 className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-fg-4" />
-            <Input
+          <label data-compact data-quiet dir="ltr" className="dvr-cut flex h-[52px] cursor-text items-center gap-3 px-5">
+            <span aria-hidden className="dvr-cut-core" />
+            <Link2 aria-hidden className="size-[18px] shrink-0 text-[var(--dvr-accent-text)]" />
+            <input
               autoFocus
               dir="ltr"
               value={link}
@@ -224,14 +242,16 @@ function ImportDialog({ open, folder, onClose }: { open: boolean; folder?: strin
                 setError(null)
                 setOffer(null)
                 setPicked(null)
+                setAddress(null)
               }}
               onKeyDown={(e) => e.key === "Enter" && link.trim() && !checking && void submit()}
               placeholder="https://github.com/owner/project"
               aria-label={t("dialogs.import.link")}
-              className="h-10 pl-9"
+              className="h-full min-w-0 flex-1 bg-transparent text-[14.5px] text-white !outline-none placeholder:text-fg-4"
             />
+            <span aria-hidden className="dvr-cut-frame" />
           </label>
-          {error && <p className="text-secondary text-bad">{error}</p>}
+          {error && <p role="alert" className="dvr-snip flex items-start gap-2.5 bg-[#b4263b]/25 px-4 py-3 text-[13px] leading-snug font-semibold text-[#ffb3bb]"><AlertTriangle aria-hidden className="mt-px size-4 shrink-0" />{error}</p>}
           {offer ? <DownloadOffer offer={offer} picked={picked} onPick={setPicked} /> : <p className="text-caption text-fg-3">{t("dialogs.import.hosts")}</p>}
         </div>
       ) : mode === "zip" ? (
@@ -239,9 +259,9 @@ function ImportDialog({ open, folder, onClose }: { open: boolean; folder?: strin
       ) : (
         <FoundBuilds state={found} set={setFound} />
       )}
-      <div className="mt-5 flex items-start gap-3 rounded-lg border border-warn/20 bg-warn/8 px-3.5 py-3">
-        <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warn" />
-        <p className="text-secondary text-fg-2">{t("dialogs.import.trust")}</p>
+      <div className="dvr-snip mt-5 flex items-start gap-3 bg-[#f2b33d]/12 px-4 py-3">
+        <AlertTriangle aria-hidden className="mt-0.5 size-4 shrink-0 text-[#f6cf7f]" />
+        <p className="text-[12.5px] leading-relaxed text-fg-2">{t("dialogs.import.trust")}</p>
       </div>
     </Dialog>
     <ResponsibilityDialog
@@ -261,7 +281,7 @@ function ImportDialog({ open, folder, onClose }: { open: boolean; folder?: strin
           setAskAdopt(false)
           void adopt()
         } else if (pending) importZip(pending)
-        else void add()
+        else void add(address)
       }}
     />
     </>

@@ -1310,7 +1310,7 @@ export interface DownloadFile {
 }
 
 export type LinkProbe =
-  | { kind: "git" }
+  | { kind: "git"; link: string; listed: string | null }
   | {
       kind: "download"
       name: string

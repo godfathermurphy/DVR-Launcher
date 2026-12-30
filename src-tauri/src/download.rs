@@ -123,7 +123,10 @@ pub(crate) struct Offer {
 #[derive(Clone, Debug, Serialize)]
 #[serde(tag = "kind", rename_all = "lowercase")]
 pub(crate) enum Probed {
-    Git,
+    Git {
+        link: String,
+        listed: Option<String>,
+    },
     Download(Offer),
 }
 
@@ -269,6 +272,158 @@ const GIT_HOSTS: &[&str] = &[
     "gitea.com",
     "git.sr.ht",
 ];
+
+const REPO_TABS: &[&str] = &[
+    "actions",
+    "activity",
+    "blob",
+    "branches",
+    "commit",
+    "commits",
+    "discussions",
+    "forks",
+    "graphs",
+    "issues",
+    "network",
+    "projects",
+    "pull",
+    "pulls",
+    "pulse",
+    "security",
+    "stargazers",
+    "tags",
+    "watchers",
+    "wiki",
+];
+
+pub(crate) fn tidy_link(pasted: &str) -> String {
+    let around = |c: char| c.is_whitespace() || "\"'`<>".contains(c);
+    let text = pasted.trim_matches(around);
+    let text = text.strip_prefix("git clone ").map_or(text, |rest| {
+        let words = || {
+            rest.split_whitespace()
+                .map(|word| word.trim_matches(around))
+        };
+        words()
+            .find(|word| word.contains("://") || word.contains('@'))
+            .or_else(|| words().find(|word| !word.starts_with('-') && word.contains('/')))
+            .unwrap_or(rest)
+    });
+    if !text.contains("://") {
+        if let Some((login, path)) = text.split_once(':') {
+            if login.contains('@') && !path.is_empty() {
+                return format!("ssh://{login}/{}", path.trim_start_matches('/'));
+            }
+        }
+    }
+    let plain = |part: &str| {
+        !part.is_empty()
+            && part
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b"-_.".contains(&b))
+    };
+    let full = match text.split_once('/') {
+        _ if text.contains("://") => text.to_owned(),
+        Some((host, _)) if host.contains('.') => format!("https://{text}"),
+        Some((owner, name)) if plain(owner) && plain(name.trim_end_matches('/')) => {
+            format!("https://github.com/{text}")
+        }
+        _ => text.to_owned(),
+    };
+    let Ok(mut url) = Url::parse(&full) else {
+        return full;
+    };
+    if !matches!(url.scheme(), "http" | "https") {
+        return full;
+    }
+    let host = url.host_str().unwrap_or_default().to_ascii_lowercase();
+    let bare = host.strip_prefix("www.").unwrap_or(&host).to_owned();
+    if !GIT_HOSTS.contains(&bare.as_str()) {
+        return full;
+    }
+    if bare != host && url.set_host(Some(&bare)).is_err() {
+        return full;
+    }
+    let segments: Vec<String> = url
+        .path_segments()
+        .map(|parts| parts.filter(|s| !s.is_empty()).map(str::to_owned).collect())
+        .unwrap_or_default();
+    let file = segments.last().is_some_and(|last| {
+        extension(last).is_some_and(|ext| FILE_EXTENSIONS.contains(&ext.as_str()))
+    });
+    if bare == "github.com"
+        && !file
+        && segments
+            .get(2)
+            .is_some_and(|tab| REPO_TABS.contains(&tab.as_str()))
+    {
+        url.set_path(&segments[..2].join("/"));
+    }
+    if is_git_page(&url) {
+        url.set_query(None);
+        url.set_fragment(None);
+    }
+    url.into()
+}
+
+#[cfg(test)]
+#[test]
+fn pasted_repository_links_are_tidied() {
+    for (pasted, link) in [
+        ("larpcity/larp", "https://github.com/larpcity/larp"),
+        (
+            " <https://github.com/larpcity/larp> ",
+            "https://github.com/larpcity/larp",
+        ),
+        (
+            "git clone https://github.com/larpcity/larp.git",
+            "https://github.com/larpcity/larp.git",
+        ),
+        (
+            "git clone -b feature/x --depth 1 https://github.com/larpcity/larp",
+            "https://github.com/larpcity/larp",
+        ),
+        (
+            "git@github.com:larpcity/larp.git",
+            "ssh://git@github.com/larpcity/larp.git",
+        ),
+        (
+            "www.github.com/larpcity/larp",
+            "https://github.com/larpcity/larp",
+        ),
+        (
+            "https://github.com/larpcity/larp?tab=readme-ov-file#install",
+            "https://github.com/larpcity/larp",
+        ),
+        (
+            "https://github.com/larpcity/larp/issues/12",
+            "https://github.com/larpcity/larp",
+        ),
+        (
+            "https://github.com/larpcity/larp/blob/main/README.md",
+            "https://github.com/larpcity/larp",
+        ),
+        (
+            "https://github.com/larpcity/larp/releases/latest",
+            "https://github.com/larpcity/larp/releases/latest",
+        ),
+        (
+            "https://github.com/larpcity/larp/tree/dev",
+            "https://github.com/larpcity/larp/tree/dev",
+        ),
+        (
+            "git.getmandy.ch/Mandy/Mandy",
+            "https://git.getmandy.ch/Mandy/Mandy",
+        ),
+        (
+            "https://example.com/get?file=a.zip#x",
+            "https://example.com/get?file=a.zip#x",
+        ),
+        ("hello world", "hello world"),
+    ] {
+        assert_eq!(tidy_link(pasted), link, "{pasted}");
+    }
+}
 
 fn share_host(url: &Url) -> bool {
     let host = url.host_str().unwrap_or_default().to_ascii_lowercase();
@@ -1188,6 +1343,31 @@ fn serves_git(agent: &ureq::Agent, url: &Url) -> bool {
         })
 }
 
+fn gone(agent: &ureq::Agent, url: &Url) -> bool {
+    let page = url.as_str().trim_end_matches('/').trim_end_matches(".git");
+    let answer = agent.head(page).timeout(Duration::from_secs(8)).call();
+    matches!(answer, Err(ureq::Error::Status(404 | 410, _))) && !serves_git(agent, url)
+}
+
+fn browses_git(agent: &ureq::Agent, url: &Url) -> bool {
+    crate::launcher::parse_git_link(url.as_str())
+        .and_then(|link| Url::parse(link.repo.split('#').next()?).ok())
+        .filter(|base| base.path().trim_end_matches('/') != url.path().trim_end_matches('/'))
+        .is_some_and(|base| serves_git(agent, &base))
+}
+
+fn repo_above(agent: &ureq::Agent, url: &Url) -> Option<String> {
+    let segments: Vec<&str> = url.path_segments()?.filter(|s| !s.is_empty()).collect();
+    if segments.len() < 3 {
+        return None;
+    }
+    let mut base = url.clone();
+    base.set_path(&segments[..2].join("/"));
+    base.set_query(None);
+    base.set_fragment(None);
+    serves_git(agent, &base).then(|| base.into())
+}
+
 fn github_release(url: &Url) -> Option<Result<(String, Vec<Candidate>), String>> {
     if url.host_str() != Some("github.com") {
         return None;
@@ -1275,12 +1455,24 @@ pub(crate) fn probe(
     os_build: Option<u32>,
     scan: bool,
 ) -> Result<Probed, String> {
-    let given = checked(link)?;
+    let link = tidy_link(link);
+    if link.starts_with("ssh://") && crate::launcher::parse_git_link(&link).is_some() {
+        return Ok(Probed::Git { link, listed: None });
+    }
+    let given = checked(&link)?;
+    let agent = agent();
     if is_git_page(&given) {
-        return Ok(Probed::Git);
+        if gone(&agent, &given) {
+            return Err(
+                msg_str!("Nothing was found at that link (the server answered 404).").into(),
+            );
+        }
+        return Ok(Probed::Git {
+            link: given.into(),
+            listed: None,
+        });
     }
     let url = direct(&given);
-    let agent = agent();
     let host = given
         .host_str()
         .unwrap_or_default()
@@ -1357,13 +1549,19 @@ pub(crate) fn probe(
                 .into());
             }
             Sniffed::Html => {
-                if serves_git(&agent, &given) {
-                    return Ok(Probed::Git);
+                if serves_git(&agent, &given) || browses_git(&agent, &given) {
+                    return Ok(Probed::Git {
+                        link: given.into(),
+                        listed: None,
+                    });
                 }
                 let (at, bytes) = body(&agent, &head.url)?;
                 let base = Url::parse(&at).map_err(|error| error.to_string())?;
                 let links = listing_links(&base, &String::from_utf8_lossy(&bytes));
                 if links.is_empty() {
+                    if let Some(link) = repo_above(&agent, &given) {
+                        return Ok(Probed::Git { link, listed: None });
+                    }
                     return Err(msg_str!(
                         "That link is a web page, not a download or a Git repository."
                     )

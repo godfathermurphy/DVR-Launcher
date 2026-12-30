@@ -339,6 +339,7 @@ export default {
   },
   ports: {
     add: "Port hozzáadása",
+    already: "Ez a port már megvan. Itt az oldala.",
     search: "Portok keresése",
     filter: {
       all: "Mind",

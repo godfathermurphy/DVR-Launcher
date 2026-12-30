@@ -339,6 +339,7 @@ export default {
   },
   ports: {
     add: "添加移植版",
+    already: "这个移植版已在列表中，这是它的页面。",
     search: "搜索移植版",
     filter: {
       all: "全部",

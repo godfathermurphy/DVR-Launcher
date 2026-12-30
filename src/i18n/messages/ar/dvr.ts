@@ -332,6 +332,7 @@ export default {
   home: { warmHint: "البورت تحدّث أو تغيّر وشيدراته ما تجهّزت: سخّنها الحين قبل اللعب.", from: "من {launcher}", fromPc: "موجود على جهازك", fps: "إطار", stars: "نجمة", version: "النسخة", all: "الكل" },
   ports: {
     add: "أضف بورت",
+    already: "هالبورت موجود عندك، وهذي صفحته",
     search: "ابحث في البورتات",
     filter: { all: "الكل", fits: "تناسب كرتي", installed: "المثبّتة", updates: "تحديثات" },
     sortLabel: "الترتيب",

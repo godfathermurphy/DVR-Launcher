@@ -339,6 +339,7 @@ export default {
   },
   ports: {
     add: "Port ekle",
+    already: "Bu port zaten var. İşte sayfası.",
     search: "Port ara",
     filter: {
       all: "Tümü",
