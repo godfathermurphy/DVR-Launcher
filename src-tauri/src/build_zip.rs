@@ -3,6 +3,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 const MAX_EXPANDED_BYTES: u64 = 8 * 1024 * 1024 * 1024;
+const MAX_LINK_BYTES: u64 = 4096;
 
 pub(crate) fn valid_component(part: &str) -> bool {
     let stem = part
@@ -114,9 +115,14 @@ fn extract_contents(
         }
         if entry.is_symlink() {
             let mut target = String::new();
-            io::Read::read_to_string(&mut entry, &mut target)?;
+            io::Read::read_to_string(
+                &mut io::Read::take(&mut entry, MAX_LINK_BYTES + 1),
+                &mut target,
+            )?;
+            let long = target.len() as u64 > MAX_LINK_BYTES;
             let target = target.trim();
-            if target.is_empty()
+            if long
+                || target.is_empty()
                 || target.starts_with('/')
                 || !target.split('/').all(valid_component)
             {
@@ -1019,6 +1025,25 @@ mod tests {
         ] {
             assert_eq!(entry_parts(unsafe_path), None, "{unsafe_path}");
         }
+    }
+
+    #[test]
+    fn a_link_with_an_endless_target_is_refused() {
+        let root = std::env::temp_dir().join(format!("dvr-zip-link-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(&root).unwrap();
+        let archive = root.join("link.zip");
+        let mut writer = zip::ZipWriter::new(File::create(&archive).unwrap());
+        let options = zip::write::SimpleFileOptions::default();
+        writer.start_file("port.exe", options).unwrap();
+        writer.write_all(b"MZ").unwrap();
+        writer
+            .add_symlink("link", vec!["a"; 40_000].join("/"), options)
+            .unwrap();
+        writer.finish().unwrap();
+        assert!(extract(&archive, &root.join("out"), &["port"]).is_err());
+        assert!(!root.join("out").exists());
+        fs::remove_dir_all(root).unwrap();
     }
 
     #[test]

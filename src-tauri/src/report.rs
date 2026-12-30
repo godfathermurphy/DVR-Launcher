@@ -377,7 +377,8 @@ pub(crate) fn make(f: &Facts) -> Report {
         .collect();
     let tail = &scrubbed[scrubbed.len().saturating_sub(LOG_LINES)..];
     let stage = scrub(f.stage, &f.private);
-    let title = format!("{}: {}", f.project, cut(stage.trim(), 120));
+    let project = scrub(f.project, &f.private);
+    let title = format!("{project}: {}", cut(stage.trim(), 120));
 
     let gpus = if f.gpus.is_empty() {
         "not found".to_string()
@@ -393,9 +394,8 @@ pub(crate) fn make(f: &Facts) -> Report {
     let head = format!(
         "## What happened\n<!-- What did you do, and what did you expect? -->\n\n\
          ## Launcher\n- DVR Launcher {}\n- System: {system}\n- CPU: {cpu}\n- GPU: {gpus}\n- Memory: {ram}\n\n\
-         ## Project\n- {} (`{}`)\n- Last stage: {stage}\n\n",
+         ## Project\n- {project} (`{}`)\n- Last stage: {stage}\n\n",
         env!("CARGO_PKG_VERSION"),
-        scrub(f.project, &f.private),
         scrub(f.repo, &f.private),
     );
     let text = format!(
@@ -582,6 +582,17 @@ mod tests {
         assert!(!report.text.contains("alice"), "{}", report.text);
         assert!(!report.launcher_url.contains("alice"));
         assert!(report.text.contains("<private>"));
+    }
+
+    #[test]
+    fn a_build_named_after_the_player_keeps_the_name_out_of_the_title() {
+        let mut facts = facts(&[], "owner/victory");
+        facts.project = "Alice-build";
+        let report = make(&facts);
+        for text in [&report.title, &report.launcher_url, &report.text] {
+            assert!(!text.to_lowercase().contains("alice"), "{text}");
+        }
+        assert!(report.title.ends_with("the game files are missing"));
     }
 
     #[test]

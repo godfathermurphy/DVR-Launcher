@@ -532,18 +532,24 @@ fn prepare(target: &Target, port: &Port) -> Result<Prepared, String> {
         ));
     }
     let sums = recipe.and_then(|r| r.sums.as_deref());
-    if let Some((sums, sig, key)) =
-        recipe.and_then(|r| Some((r.sums.as_deref()?, r.sig.as_deref()?, r.key.as_deref()?)))
+    let signed = match recipe
+        .and_then(|r| Some((r.sums.as_deref()?, r.sig.as_deref()?, r.key.as_deref()?)))
     {
-        inst::signed_sums(&host, &release, sums, sig, key)?;
-    }
-    let fetch = |a: &Asset| Fetch {
-        name: a.name.clone(),
-        urls: inst::sources(&host, a),
-        size: (a.size > 0).then_some(a.size),
-        sha: inst::expected_sha(&host, &release, a, sums),
+        Some((sums, sig, key)) => Some(inst::signed_sums(&host, &release, sums, sig, key)?),
+        None => None,
     };
-    let main = fetch(asset);
+    let fetch = |a: &Asset| -> Result<Fetch, String> {
+        Ok(Fetch {
+            name: a.name.clone(),
+            urls: inst::sources(&host, a),
+            size: (a.size > 0).then_some(a.size),
+            sha: match &signed {
+                Some(list) => Some(inst::signed_sha(list, &a.name)?),
+                None => inst::expected_sha(&host, &release, a, sums),
+            },
+        })
+    };
+    let main = fetch(asset)?;
     let mut extra = Vec::new();
     for name in extra_names {
         if let Some(a) = release
@@ -552,7 +558,7 @@ fn prepare(target: &Target, port: &Port) -> Result<Prepared, String> {
             .find(|a| a.name.eq_ignore_ascii_case(&name))
         {
             if inst::plain_file_name(&a.name) {
-                extra.push(fetch(a));
+                extra.push(fetch(a)?);
             }
         }
     }

@@ -88,7 +88,9 @@ fn env_path(var: &str) -> Option<PathBuf> {
 }
 
 fn answers(program: &Path) -> bool {
-    let mut c = Command::new(program);
+    let mut c = program
+        .to_str()
+        .map_or_else(|| Command::new(program), platform::on_path);
     c.arg("--version")
         .stdin(Stdio::null())
         .stdout(Stdio::null())

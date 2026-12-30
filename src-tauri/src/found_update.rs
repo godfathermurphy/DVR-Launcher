@@ -7,6 +7,7 @@ const PLAYER_FOLDERS: &[&str] = &["data", "cache", "crashes", "saves"];
 const SETTINGS: &[&str] = &["ini", "cfg"];
 const BACKED_UP: &[&str] = &["ini", "cfg", "json"];
 const MAX_PROGRAM: u64 = 512 * 1024 * 1024;
+const MAX_EXPANDED: u64 = if cfg!(test) { 32 << 20 } else { 8 << 30 };
 
 pub(crate) fn semver(text: &str) -> Option<(u64, u64, u64)> {
     let text = text.trim();
@@ -334,6 +335,7 @@ fn unpack_beside(
     ready: &mut Vec<(PathBuf, PathBuf)>,
 ) -> Result<Placed, String> {
     let mut placed = Placed::default();
+    let mut left = MAX_EXPANDED;
     for index in 0..archive.len() {
         let mut entry = archive.by_index(index).map_err(|error| error.to_string())?;
         if !entry.is_file() {
@@ -390,7 +392,10 @@ fn unpack_beside(
         let side = beside(&to, ".vilauncher-new");
         let written = (|| {
             let mut out = std::fs::File::create(&side)?;
-            std::io::copy(&mut entry, &mut out)?;
+            let size = std::io::copy(&mut (&mut entry).take(left + 1), &mut out)?;
+            left = left
+                .checked_sub(size)
+                .ok_or_else(|| std::io::Error::other("the release unpacks to more than 8 GB"))?;
             out.sync_all()
         })();
         let twice = ready.iter().any(|(_, there)| same_place(there, &to));
@@ -480,6 +485,30 @@ mod tests {
         extract_over(&zip, &folder, "port.exe", &backup).unwrap();
         assert_eq!(sides(), 0);
         assert_eq!(std::fs::read(folder.join("a.dll")).unwrap(), b"new");
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn an_update_that_unpacks_to_more_than_a_build_is_refused_and_leaves_nothing() {
+        let root = std::env::temp_dir().join(format!("dvr-swollen-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let folder = root.join("game");
+        std::fs::create_dir_all(&folder).unwrap();
+        std::fs::write(folder.join("port.exe"), b"old").unwrap();
+        let zip = root.join("new.zip");
+        let mut writer = zip::ZipWriter::new(std::fs::File::create(&zip).unwrap());
+        let options = zip::write::SimpleFileOptions::default();
+        writer.start_file("port.exe", options).unwrap();
+        writer.write_all(b"new").unwrap();
+        writer.start_file("fill.bin", options).unwrap();
+        for _ in 0..40 {
+            writer.write_all(&[0u8; 1 << 20]).unwrap();
+        }
+        writer.finish().unwrap();
+        assert!(std::fs::metadata(&zip).unwrap().len() < 1 << 20);
+        assert!(extract_over(&zip, &folder, "port.exe", &root.join("backup")).is_err());
+        assert_eq!(std::fs::read(folder.join("port.exe")).unwrap(), b"old");
+        assert_eq!(std::fs::read_dir(&folder).unwrap().count(), 1);
         std::fs::remove_dir_all(root).unwrap();
     }
 

@@ -210,10 +210,62 @@ pub(crate) fn registry_string(machine: bool, key: &str, value: Option<&str>) -> 
     }
 }
 
+pub(crate) fn system_tool(name: &str) -> PathBuf {
+    let system = crate::dvr_runtimes::system32();
+    let windows = system.parent().map(Path::to_path_buf).unwrap_or_default();
+    [system, windows]
+        .into_iter()
+        .map(|dir| dir.join(name))
+        .find(|path| path.is_absolute() && path.is_file())
+        .unwrap_or_else(|| PathBuf::from(name))
+}
+
+pub(crate) fn on_path(name: &str) -> Command {
+    if !cfg!(windows) || Path::new(name).components().count() != 1 {
+        return Command::new(name);
+    }
+    let path = std::env::var_os("PATH").unwrap_or_default();
+    let file = exe_name(name);
+    let there = |dir: PathBuf| std::fs::symlink_metadata(dir.join(&file)).is_ok();
+    if !std::env::split_paths(&path).any(there) {
+        return Command::new(crate::dvr_runtimes::system32().join(file));
+    }
+    let mut c = Command::new(name);
+    c.env("PATH", path);
+    c
+}
+
+#[cfg(all(test, windows))]
+#[test]
+fn windows_own_tools_are_never_taken_from_beside_the_launcher() {
+    for tool in [
+        "cmd.exe",
+        "reg.exe",
+        "tasklist.exe",
+        "taskkill.exe",
+        "msiexec.exe",
+        "explorer.exe",
+        r"WindowsPowerShell\v1.0\powershell.exe",
+    ] {
+        let path = system_tool(tool);
+        assert!(path.is_absolute() && path.is_file(), "{tool}");
+        assert!(path.ends_with(tool), "{tool}");
+    }
+    assert_eq!(
+        system_tool("no-such-tool.exe"),
+        Path::new("no-such-tool.exe")
+    );
+    let found = on_path("cmd");
+    assert_eq!(found.get_program(), "cmd");
+    assert!(found.get_envs().any(|(name, _)| name == "PATH"));
+    let missing = on_path("no-such-tool");
+    assert!(Path::new(missing.get_program()).is_absolute());
+}
+
 pub(crate) fn open_folder(path: &Path) -> Result<(), String> {
     #[cfg(windows)]
     {
-        Command::new("explorer")
+        Command::new(system_tool("explorer.exe"))
             .arg(path)
             .spawn()
             .map(|_| ())
@@ -285,7 +337,7 @@ pub(crate) fn reveal(path: &Path) -> Result<(), String> {
         if path.is_dir() {
             open_folder(path)
         } else {
-            Command::new("explorer")
+            Command::new(system_tool("explorer.exe"))
                 .arg(format!("/select,{}", path.display()))
                 .spawn()
                 .map(|_| ())
@@ -991,7 +1043,7 @@ impl Family {
 pub(crate) fn stop_tree(pid: u32) {
     #[cfg(windows)]
     {
-        let mut c = Command::new("taskkill");
+        let mut c = Command::new(system_tool("taskkill.exe"));
         c.args(["/PID", &pid.to_string(), "/T", "/F"]);
         windows::hide_window(&mut c);
         let _ = c.spawn();
