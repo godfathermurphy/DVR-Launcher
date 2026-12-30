@@ -306,16 +306,8 @@ fn pinned_versions(repo: &Path) -> Vec<String> {
 }
 
 pub(crate) fn exe_names_agility(exe: &Path) -> bool {
-    let Ok(bytes) = std::fs::read(exe) else {
-        return false;
-    };
-    ["D3D12SDKVersion", "D3D12SDKPath"].iter().all(|name| {
-        let mut needle = name.as_bytes().to_vec();
-        needle.push(0);
-        bytes
-            .windows(needle.len())
-            .any(|window| window == needle.as_slice())
-    })
+    crate::launch_profile::program_says(exe, &["D3D12SDKVersion\0", "D3D12SDKPath\0"])
+        .is_some_and(|found| found.iter().all(|there| *there))
 }
 
 const AGILITY_BY_SDK: &[(u32, &str, &str, &str)] = &[

@@ -603,6 +603,30 @@ impl Drop for Awake {
 }
 
 pub(super) fn trim_other_programs() -> usize {
+    trim_programs(&|_| true)
+}
+
+pub(super) fn trim_quiet_programs() -> usize {
+    use windows::Win32::System::Com::{CoInitializeEx, CoUninitialize, COINIT_MULTITHREADED};
+    let com = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) }.is_ok();
+    let heard = sounding();
+    if com {
+        unsafe { CoUninitialize() };
+    }
+    trim_programs(&|image| {
+        let Some(image) = image else {
+            return false;
+        };
+        let name = image
+            .file_stem()
+            .map(|name| name.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        !heard.contains(&name.to_ascii_lowercase())
+            && super::play_kind(&name, &file_description(image)) == super::PlayKind::Background
+    })
+}
+
+fn trim_programs(wanted: &dyn Fn(Option<&Path>) -> bool) -> usize {
     use windows_sys::Win32::Foundation::CloseHandle;
     use windows_sys::Win32::System::ProcessStatus::{K32EmptyWorkingSet, K32EnumProcesses};
     use windows_sys::Win32::System::Threading::{
@@ -636,7 +660,8 @@ pub(super) fn trim_other_programs() -> usize {
             if handle.is_null() {
                 continue;
             }
-            if K32EmptyWorkingSet(handle) != 0 {
+            let asked = wanted(image_of(handle).as_deref());
+            if asked && K32EmptyWorkingSet(handle) != 0 {
                 trimmed += 1;
             }
             CloseHandle(handle);
@@ -1134,6 +1159,19 @@ fn spins(root: &str) -> Option<bool> {
     };
     unsafe { CloseHandle(handle) };
     (ok != 0 && returned >= 9).then_some(out[8] != 0)
+}
+
+pub(super) fn on_hdd(path: &Path) -> bool {
+    use std::path::{Component, Prefix};
+    let Some(Component::Prefix(prefix)) = path.components().next() else {
+        return false;
+    };
+    match prefix.kind() {
+        Prefix::Disk(letter) | Prefix::VerbatimDisk(letter) => {
+            spins(&format!("{}:\\", letter as char)) == Some(true)
+        }
+        _ => false,
+    }
 }
 
 fn volume_name(root: &str) -> Option<String> {

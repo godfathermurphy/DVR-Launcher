@@ -113,6 +113,7 @@ mod shadow_files;
 mod share_settings;
 mod splash;
 mod start_hold;
+mod start_warm;
 mod steady;
 mod storage;
 mod stories;
@@ -660,6 +661,7 @@ fn main() {
                 eprintln!("tray: {error}");
             }
             std::thread::spawn(crate::housekeeping::on_start);
+            launcher::ahead::watch(tauri_app.handle().clone());
             let handle = tauri_app.handle().clone();
             std::thread::spawn(move || {
                 std::thread::sleep(std::time::Duration::from_secs(5));
