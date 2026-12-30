@@ -550,28 +550,6 @@ pub(crate) fn recommended_tuning(m: &Machine) -> Vec<(&'static str, &'static str
         .collect()
 }
 
-fn changes_toward(
-    path: &Path,
-    wanted: Vec<(&'static str, &'static str)>,
-) -> Vec<(&'static str, String, String)> {
-    let now = view(path);
-    wanted
-        .into_iter()
-        .filter_map(|(key, want)| {
-            let from = now.iter().find(|f| f.key == key)?.value.clone();
-            (from != want).then(|| (key, from, want.to_owned()))
-        })
-        .collect()
-}
-
-pub(crate) fn tuning_changes(path: &Path, m: &Machine) -> Vec<(&'static str, String, String)> {
-    changes_toward(path, recommended_tuning(m))
-}
-
-pub(crate) fn recommended_changes(path: &Path, m: &Machine) -> Vec<(&'static str, String, String)> {
-    changes_toward(path, recommended(m))
-}
-
 pub(crate) fn tune_field(key: &str) -> Option<&'static str> {
     Some(match key {
         "upscaler" => "upscaler",
@@ -1211,6 +1189,28 @@ fn launch_for(cfg: &Config, root: &Path, game_dir: &Path, host: Host) -> Launch 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn changes_toward(
+        path: &Path,
+        wanted: Vec<(&'static str, &'static str)>,
+    ) -> Vec<(&'static str, String, String)> {
+        let now = view(path);
+        wanted
+            .into_iter()
+            .filter_map(|(key, want)| {
+                let from = now.iter().find(|f| f.key == key)?.value.clone();
+                (from != want).then(|| (key, from, want.to_owned()))
+            })
+            .collect()
+    }
+
+    fn tuning_changes(path: &Path, m: &Machine) -> Vec<(&'static str, String, String)> {
+        changes_toward(path, recommended_tuning(m))
+    }
+
+    fn recommended_changes(path: &Path, m: &Machine) -> Vec<(&'static str, String, String)> {
+        changes_toward(path, recommended(m))
+    }
 
     fn scratch(name: &str) -> PathBuf {
         let dir = std::env::temp_dir().join(format!("dvr-whiskey-{name}-{}", std::process::id()));

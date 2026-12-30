@@ -149,26 +149,6 @@ impl Own {
         matches!(self.adapter, Adapter::Whiskey { .. })
     }
 
-    pub(crate) fn recommended(
-        &self,
-        m: &crate::whiskey::Machine,
-    ) -> Vec<(&'static str, String, String)> {
-        match &self.adapter {
-            Adapter::Whiskey { .. } => crate::whiskey::recommended_changes(&self.path, m),
-            Adapter::Vodka { .. } | Adapter::Mandy { .. } => Vec::new(),
-        }
-    }
-
-    pub(crate) fn tuning(
-        &self,
-        m: &crate::whiskey::Machine,
-    ) -> Vec<(&'static str, String, String)> {
-        match &self.adapter {
-            Adapter::Whiskey { .. } => crate::whiskey::tuning_changes(&self.path, m),
-            Adapter::Vodka { .. } | Adapter::Mandy { .. } => Vec::new(),
-        }
-    }
-
     pub(crate) fn tune_value(&self, key: &str) -> Option<String> {
         match &self.adapter {
             Adapter::Whiskey { .. } => {
@@ -211,6 +191,30 @@ impl Own {
         }
     }
 
+    pub(crate) fn json_place(&self, key: &str) -> Option<&'static str> {
+        match self.adapter {
+            Adapter::Whiskey { .. } => crate::whiskey::FIELDS
+                .iter()
+                .find(|f| f.key == key)
+                .map(|f| f.key),
+            Adapter::Vodka { tequila, .. } => crate::vodka_settings::fields(tequila)
+                .find(|f| f.key == key)
+                .map(|f| f.path),
+            Adapter::Mandy { .. } => crate::mandy_settings::FIELDS
+                .iter()
+                .find(|f| f.key == key)
+                .map(|f| f.key),
+        }
+    }
+
+    pub(crate) fn value(&self, key: &str) -> Option<String> {
+        self.view()
+            .fields
+            .into_iter()
+            .find(|f| f.key == key)
+            .map(|f| f.value)
+    }
+
     pub(crate) fn tuned_to(&self, key: &str, value: &str) -> Option<(&'static str, String)> {
         match self.adapter {
             Adapter::Whiskey { .. } => crate::whiskey::tuned_to(key, value),
@@ -225,15 +229,6 @@ impl Own {
             .iter()
             .find(|f| f.key == "console")
             .map(|f| f.value == "series-s")
-    }
-
-    pub(crate) fn console_change(&self, series_s: bool) -> Option<(&'static str, String)> {
-        (self.series_s() != Some(series_s)).then(|| {
-            (
-                "console",
-                if series_s { "series-s" } else { "series-x" }.to_owned(),
-            )
-        })
     }
 
     fn backup(&self) -> PathBuf {

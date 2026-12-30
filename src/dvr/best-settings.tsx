@@ -1,22 +1,26 @@
-import { useEffect, useState } from "react"
-import { AnimatePresence, motion } from "motion/react"
-import { ArrowLeft, ArrowRight, Check, Cpu, Gauge, Loader2, MemoryStick, Monitor, Sparkles, Undo2, Wand2 } from "lucide-react"
+import { useCallback, useEffect, useRef, useState } from "react"
+import { Check, Cpu, Gauge, Loader2, MemoryStick, Monitor, Sparkles, Undo2, Wand2 } from "lucide-react"
+import { toast } from "sonner"
 import { Dialog } from "@/components/ui/dialog"
 import { useT } from "@/i18n"
 import dvrMessages from "@/i18n/messages/en/dvr"
 import { run } from "@/lib/store"
-import type { AutoTuneView, CardFile, Project } from "@/lib/types"
+import type { AutoTuneView, CardFile, GoalId, GoalsView, Project } from "@/lib/types"
 import { cn } from "@/lib/utils"
-import { isExtra, isPicture, isUntested, PRODUCTS, WORDS } from "@/features/library/larp-game-settings"
-import { refreshPortSettings, useValueLabel } from "@/features/library/port-settings"
+import { refreshPortSettings } from "@/features/library/port-settings"
+import { GoalCards, GoalCheckPanel, GoalLines, GoalResultPanel, useGoalResult } from "./goal-parts"
+import { defaultPick } from "./goal-words"
 
-type WhyKey = keyof typeof dvrMessages.tune.why
 type AlsoKey = keyof typeof dvrMessages.tune.also
-const isWhy = (key: string): key is WhyKey => key in dvrMessages.tune.why
-const isPortField = (key: string): key is keyof typeof dvrMessages.portSettings.fields => key in dvrMessages.portSettings.fields
 const isAlso = (key: string): key is AlsoKey => key in dvrMessages.tune.also
 
-const STEP_MS = 260
+export async function undoGoal(p: Project, t: ReturnType<typeof useT>): Promise<boolean> {
+  const done = await run<{ kept: string[] }>({ type: "undo_goal", repo: p.repo })
+  if (!done) return false
+  toast.success(t(done.kept.length > 0 ? "dvr.tune.undoneKept" : "dvr.tune.undone"))
+  void refreshPortSettings(p.repo)
+  return true
+}
 
 export function BestSettingsButton({ p, onChanged, quiet = false, className }: { p: Project; onChanged?(): void; quiet?: boolean; className?: string }) {
   const t = useT()
@@ -50,7 +54,7 @@ export function BeautyButton({ p, small = false, className }: { p: Project; smal
         <Sparkles className={small ? "size-3.5" : "size-[18px]"} />
         {small ? t("dvr.beauty.tuneFor") : t("dvr.beauty.button")}
       </button>
-      {open && <BestSettingsDialog p={p} beauty onClose={() => setOpen(false)} />}
+      {open && <BestSettingsDialog p={p} start="picture" onClose={() => setOpen(false)} />}
     </>
   )
 }
@@ -67,244 +71,197 @@ export function BestSettingsCard({ project: p, onChanged }: { project: Project; 
   )
 }
 
-function BestSettingsDialog({ p, onClose, onChanged, beauty = false }: { p: Project; onClose(): void; onChanged?(): void; beauty?: boolean }) {
+export function GoalResultCard({ p }: { p: Project }) {
   const t = useT()
-  const [view, setView] = useState<AutoTuneView | null>(null)
-  const [shown, setShown] = useState(0)
-  const [phase, setPhase] = useState<"scan" | "review" | "done">("scan")
+  const { result, hide, refresh } = useGoalResult(p)
   const [busy, setBusy] = useState(false)
-  const [goal, setGoal] = useState<"steady" | "beauty">(beauty ? "beauty" : "steady")
-  const [loading, setLoading] = useState(false)
+  const [open, setOpen] = useState<GoalId | null>(null)
+  const undo = async () => {
+    setBusy(true)
+    if (await undoGoal(p, t)) refresh()
+    setBusy(false)
+  }
+  return (
+    <>
+      {result && <GoalResultPanel result={result} busy={busy} onUndo={() => void undo()} onTry={setOpen} onKeep={hide} className="w-full" />}
+      {open && (
+        <BestSettingsDialog
+          p={p}
+          start={open}
+          onClose={() => {
+            setOpen(null)
+            refresh()
+          }}
+        />
+      )}
+    </>
+  )
+}
 
-  useEffect(() => {
-    let live = true
-    setLoading(true)
-    void run<AutoTuneView>({ type: "auto_tune", repo: p.repo, beauty: goal === "beauty" }).then((found) => {
-      if (!live) return
+function BestSettingsDialog({ p, start, onClose, onChanged }: { p: Project; start?: GoalId; onClose(): void; onChanged?(): void }) {
+  const t = useT()
+  const [view, setView] = useState<GoalsView | null>(null)
+  const [picked, setPicked] = useState<GoalId | null>(start ?? null)
+  const [taken, setTaken] = useState<Partial<Record<GoalId, string[]>>>({})
+  const [done, setDone] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [loading, setLoading] = useState(true)
+  const turn = useRef(0)
+
+  const load = useCallback(
+    async (goal?: GoalId, take?: string[]) => {
+      const mine = ++turn.current
+      setLoading(true)
+      const found = await run<GoalsView>({ type: "goals", repo: p.repo, goal, take })
+      if (mine !== turn.current) return
       setLoading(false)
       if (found) setView(found)
-    })
+    },
+    [p.repo],
+  )
+  useEffect(() => {
+    void load()
     return () => {
-      live = false
+      turn.current += 1
     }
-  }, [p.repo, goal])
+  }, [load])
 
-  const getting = phase === "done" && !!view?.files?.some((f) => f.state === "getting")
+  const getting = done && !!view?.files?.some((f) => f.state === "getting")
   useEffect(() => {
     if (!getting) return
-    const id = setInterval(() => {
-      void run<AutoTuneView>({ type: "auto_tune", repo: p.repo, beauty: goal === "beauty" }).then((found) => {
-        if (found) setView(found)
-      })
-    }, 2000)
+    const id = setInterval(() => void load(), 2000)
     return () => clearInterval(id)
-  }, [getting, p.repo, goal])
+  }, [getting, load])
 
-  useEffect(() => {
-    if (phase !== "scan" || !view) return
-    const id = setInterval(() => setShown((n) => n + 1), STEP_MS)
-    return () => clearInterval(id)
-  }, [phase, view])
+  const goal = picked ?? view?.applied ?? "balanced"
+  const plan = view?.goals?.find((found) => found.goal === goal) ?? null
+  const chosen = plan ? (taken[goal] ?? defaultPick(plan)).filter((key) => plan.lines.some((line) => line.key === key)) : []
 
-  const scan = view
-    ? [
-        { icon: Gauge, label: t("dvr.tune.scan.gpu"), value: view.gpu || "—" },
-        { icon: MemoryStick, label: t("dvr.tune.scan.vram"), value: view.vram_gb > 0 ? `${Math.round(view.vram_gb)} GB` : "—" },
-        { icon: MemoryStick, label: t("dvr.tune.scan.ram"), value: view.ram_gb > 0 ? `${Math.round(view.ram_gb)} GB` : "—" },
-        { icon: Cpu, label: t("dvr.tune.scan.threads"), value: view.threads > 0 ? String(view.threads) : "—" },
-        { icon: Monitor, label: t("dvr.tune.scan.display"), value: view.display ? `${view.display[0]} × ${view.display[1]}` : "—" },
-      ]
-    : []
-
-  useEffect(() => {
-    if (phase === "scan" && view && shown > scan.length) setPhase("review")
-  }, [phase, view, shown, scan.length])
-
-  const portValue = useValueLabel()
-  const name = (key: string) => (isPicture(key) ? t(`larp.picture.${key}.label`) : isExtra(key) ? t(`dvr.larpx.${key}.label`) : isUntested(key) ? t(`larp.untestedOptions.${key}`) : key === "hdr" ? "HDR" : isPortField(key) ? t(`dvr.portSettings.fields.${key}`) : key)
-  const value = (v: string) => {
-    if (v.toLowerCase() === "default") return t("larp.default")
-    const word = WORDS[v.toLowerCase()]
-    if (word) return t(`larp.values.${word}`)
-    return PRODUCTS[v.toLowerCase()] ?? v.replace(/^(\d+)x(\d+)$/, "$1 × $2")
+  const pick = (next: GoalId) => {
+    setPicked(next)
+    setDone(false)
+    if (taken[next]) void load(next, taken[next])
   }
-  const why = (key: string) => (isWhy(key) ? t(`dvr.tune.why.${key}`) : "")
-
-  const r = p.reshade
-  const lookTo = goal === "beauty" && view?.beauty && view.look && r?.installed && r.on && r.look === "none" ? view.look : null
-  const apply = async () => {
-    setBusy(true)
-    const next = await run<AutoTuneView>({ type: "apply_auto_tune", repo: p.repo, beauty: goal === "beauty" })
-    if (next && lookTo) await run({ type: "reshade_look", repo: p.repo, look: lookTo })
-    setBusy(false)
-    if (!next) return
-    setView(next)
-    setPhase("done")
+  const take = (keys: string[]) => {
+    setTaken((now) => ({ ...now, [goal]: keys }))
+    void load(goal, keys)
+  }
+  const after = () => {
     void refreshPortSettings(p.repo)
     onChanged?.()
+  }
+  const apply = async () => {
+    if (!plan) return
+    setBusy(true)
+    turn.current += 1
+    const next = await run<GoalsView>({ type: "apply_goal", repo: p.repo, goal, take: plan.lines.filter((line) => chosen.includes(line.key)).map(({ key, to }) => ({ key, to })) })
+    setBusy(false)
+    setLoading(false)
+    if (!next) return
+    setTaken({})
+    setPicked(goal)
+    setView(next)
+    setDone(true)
+    after()
   }
   const undo = async () => {
     setBusy(true)
-    const next = await run<AutoTuneView>({ type: "undo_auto_tune", repo: p.repo }, t("dvr.tune.undone"))
+    const gone = view?.undo ? await undoGoal(p, t) : !!(await run<AutoTuneView>({ type: "undo_auto_tune", repo: p.repo }, t("dvr.tune.undone")))
     setBusy(false)
-    if (!next) return
-    void refreshPortSettings(p.repo)
-    onChanged?.()
+    if (!gone) return
+    after()
     onClose()
   }
 
-  const changes = view?.changes ?? []
-  const footer =
-    phase === "scan" ? null : phase === "done" ? (
-      <div className="flex w-full items-center justify-between gap-3">
-        <button type="button" disabled={busy} onClick={() => void undo()} className="flex h-10 items-center gap-2 rounded-lg px-3 text-[13.5px] text-fg-2 transition hover:bg-white/[0.07] hover:text-fg disabled:opacity-50">
-          <Undo2 className="size-4" />
-          {t("dvr.tune.undo")}
+  const canUndo = !!view?.undo || !!view?.undo_old
+  const footer = (
+    <div className="flex w-full items-center justify-between gap-3">
+      {canUndo ? (
+        <button type="button" disabled={busy || view?.playing} onClick={() => void undo()} className="flex h-10 min-w-0 items-center gap-2 rounded-lg px-3 text-[13.5px] text-fg-2 transition hover:bg-white/[0.07] hover:text-fg disabled:opacity-50">
+          <Undo2 className="size-4 shrink-0" />
+          <span className="truncate">{view?.undo ? t("dvr.tune.undo") : t("dvr.tune.undoOld")}</span>
         </button>
-        <button type="button" onClick={onClose} className="dvr-primary h-10 rounded-lg px-5 text-[14px] font-semibold">{t("common.close")}</button>
-      </div>
-    ) : (
-      <div className="flex w-full items-center justify-between gap-3">
-        {view?.undo ? (
-          <button type="button" disabled={busy} onClick={() => void undo()} className="flex h-10 items-center gap-2 rounded-lg px-3 text-[13.5px] text-fg-2 transition hover:bg-white/[0.07] hover:text-fg disabled:opacity-50">
-            <Undo2 className="size-4" />
-            {t("dvr.tune.undo")}
-          </button>
-        ) : (
-          <span />
-        )}
-        <div className="flex items-center gap-2">
-          <button type="button" onClick={onClose} className="h-10 rounded-lg px-4 text-[14px] text-fg-2 transition hover:bg-white/[0.07] hover:text-fg">{(changes.length || view?.budget_forced || lookTo) && view?.applies ? t("common.cancel") : t("common.close")}</button>
-          {view?.applies && (changes.length > 0 || view.budget_forced || lookTo) && (
-            <button type="button" disabled={busy || loading} onClick={() => void apply()} className="dvr-primary flex h-10 items-center gap-2 rounded-lg px-5 text-[14px] font-semibold disabled:opacity-60">
+      ) : (
+        <span />
+      )}
+      <div className="flex shrink-0 items-center gap-2">
+        {!done && plan && plan.lines.length > 0 ? (
+          <>
+            <button type="button" onClick={onClose} className="h-10 rounded-lg px-4 text-[14px] text-fg-2 transition hover:bg-white/[0.07] hover:text-fg">{t("common.cancel")}</button>
+            <button type="button" disabled={busy || view?.playing || chosen.length === 0} onClick={() => void apply()} className="dvr-primary flex h-10 items-center gap-2 rounded-lg px-5 text-[14px] font-semibold disabled:opacity-50">
               {busy ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />}
               {t("dvr.tune.apply")}
             </button>
-          )}
-        </div>
+          </>
+        ) : (
+          <button type="button" onClick={onClose} className="dvr-primary h-10 rounded-lg px-5 text-[14px] font-semibold">{t("common.close")}</button>
+        )}
       </div>
-    )
-
-  const Arrow = document.documentElement.dir === "rtl" ? ArrowLeft : ArrowRight
+    </div>
+  )
 
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()} title={t("dvr.tune.title")} eyebrow={<bdi>{p.name}</bdi>} footer={footer} className="max-w-[640px]">
-      {phase !== "scan" ? (
-        <div className="flex flex-wrap gap-1.5">
-          {scan.map((row) => (
-            <span key={row.label} title={row.label} className="inline-flex items-center gap-1.5 rounded-md bg-white/[0.06] px-2 py-1 text-[12px] text-fg-2">
-              <row.icon className="size-3.5 text-fg-4" />
-              <bdi>{row.value}</bdi>
-            </span>
-          ))}
+    <Dialog open onOpenChange={(open) => !open && onClose()} title={t("dvr.tune.title")} eyebrow={<bdi>{p.name}</bdi>} footer={footer} className="w-[min(760px,calc(100vw-48px))]">
+      {!view ? (
+        <div className="flex items-center gap-2 py-8 text-[13px] text-fg-3">
+          {loading && <Loader2 className="size-4 animate-spin" />}
         </div>
       ) : (
-      <ul className="space-y-1.5">
-        {scan.map((row, i) => {
-          const visible = i < shown
-          const checked = i < shown - 1 || phase !== "scan"
-          return (
-            <motion.li key={row.label} initial={false} animate={{ opacity: visible ? 1 : 0.25 }} className="flex items-center gap-3 rounded-lg bg-white/[0.04] px-3 py-2 text-[13px]">
-              <row.icon className="size-4 shrink-0 text-fg-3" />
-              <span className="min-w-0 flex-1 truncate text-fg-2">{row.label}</span>
-              <span className="truncate font-semibold text-fg" dir="ltr">{visible ? row.value : ""}</span>
-              <span className="grid size-5 shrink-0 place-items-center">
-                {checked ? <Check className="size-4 text-[var(--dvr-accent-text)]" /> : visible ? <Loader2 className="size-4 animate-spin text-fg-3" /> : null}
-              </span>
-            </motion.li>
-          )
-        })}
-        {!view && (
-          <li className="flex items-center gap-2 px-1 py-2 text-[13px] text-fg-3">
-            <Loader2 className="size-4 animate-spin" />
-            {t("dvr.tune.scanning")}
-          </li>
-        )}
-      </ul>
+        <div className="space-y-4">
+          <PcChips view={view} />
+          {!view.applies || !view.goals ? (
+            <p className="text-[13px] leading-relaxed text-fg-2">{t("dvr.tune.notHere")}</p>
+          ) : (
+            <>
+              {view.playing && <p className="rounded-lg bg-[#f6cf7f]/[0.09] px-3 py-2.5 text-[12.5px] text-[#f6cf7f]">{t("dvr.tune.gameOpen")}</p>}
+              {done && <p role="status" className="rounded-lg bg-[#7ee6bf]/[0.1] px-3 py-2.5 text-[13px] font-semibold text-[#7ee6bf]">{t("dvr.tune.applied")}</p>}
+              {!done && view.result && view.result.kind !== "waiting" && <GoalResultPanel result={view.result} busy={busy} onUndo={() => void undo()} onTry={pick} />}
+              <GoalCards goal={goal} plans={view.goals} applied={view.applied ?? null} onPick={pick} />
+              {plan && !done && <GoalLines key={goal} lines={plan.lines} taken={chosen} onTake={take} />}
+              <CardFiles files={view.files ?? []} done={done} />
+              {view.nvidia_cache && !done && plan && plan.lines.length > 0 && <Line label={t("dvr.tune.nvCache")} to={t("dvr.tune.nvCacheTo")} why={t("dvr.tune.nvCacheWhy")} />}
+              {plan && <GoalCheckPanel check={plan.check} busy={loading} />}
+              {((view.advice?.length ?? 0) > 0 || view.hags_off) && (
+                <section>
+                  <h5 className="mb-2 text-[12.5px] font-semibold text-fg-2">{t("dvr.tune.alsoTitle")}</h5>
+                  <ul className="space-y-1.5 text-[12.5px] leading-relaxed text-fg-2">
+                    {view.hags_off && <li className="text-[#f6cf7f]">{t("dvr.tune.hags")}</li>}
+                    {view.advice?.filter((a) => isAlso(a.key)).map((a) => (
+                      <li key={a.key} className="flex gap-2">
+                        <span className="mt-[7px] size-1 shrink-0 rounded-full bg-fg-4" />
+                        <span>{t(`dvr.tune.also.${a.key as AlsoKey}`, { value: a.value ?? "" })}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+              <p className="text-[11px] text-fg-4">{t("dvr.tune.source")}</p>
+            </>
+          )}
+        </div>
       )}
-
-      <AnimatePresence>
-        {phase !== "scan" && view && (
-          <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25, ease: "easeOut" }} className="mt-5 space-y-4">
-            {!view.applies ? (
-              <p className="text-[13px] text-fg-2">{t("dvr.tune.notHere")}</p>
-            ) : (
-              <>
-                {phase === "review" && (
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <div className="inline-flex rounded-xl bg-white/[0.06] p-1">
-                        {(["steady", "beauty"] as const).map((g) => (
-                          <button key={g} type="button" onClick={() => setGoal(g)} className={cn("flex h-8 items-center gap-1.5 rounded-lg px-3 text-[12.5px] transition", goal === g ? "bg-[var(--dvr-accent-soft)] font-semibold text-fg" : "text-fg-3 hover:text-fg")}>
-                            {g === "beauty" ? <Sparkles className="size-3.5" /> : <Gauge className="size-3.5" />}
-                            {t(`dvr.tune.goal.${g}`)}
-                          </button>
-                        ))}
-                      </div>
-                      {loading && <Loader2 className="size-4 animate-spin text-fg-3" />}
-                    </div>
-                    <p className="mt-2 text-[12px] leading-relaxed text-fg-3">{t(`dvr.tune.goalHint.${goal}`)}</p>
-                  </div>
-                )}
-                {phase === "done" && <p className="rounded-lg bg-[var(--dvr-accent)]/15 px-3 py-2.5 text-[13px] font-semibold text-fg">{t("dvr.tune.applied")}</p>}
-                <CardFiles files={view.files ?? []} done={phase === "done"} />
-                {view.series_s !== null && (
-                  <Line label={t("dvr.tune.console")} to={view.series_s ? "Series S" : "Series X"} why={why(view.series_s_why ?? (view.series_s ? "seriesS" : "seriesX"))} />
-                )}
-                {view.budget_forced && phase === "review" && <Line label={t("dvr.tune.budget")} to={t("dvr.tune.budgetAuto")} why={t("dvr.tune.why.budgetAuto")} />}
-                {view.nvidia_cache && phase === "review" && <Line label={t("dvr.tune.nvCache")} to={t("dvr.tune.nvCacheTo")} why={t("dvr.tune.nvCacheWhy")} />}
-                {phase === "review" && changes.length === 0 && !view.budget_forced && !lookTo && <p className="text-[13px] text-fg-2">{t("dvr.tune.nothing")}</p>}
-                {phase === "review" && lookTo && <Line label={t("dvr.tune.look")} to={t(`dvr.modsHub.reshade.looks.${lookTo}`)} why={t(`dvr.tune.lookWhy.${lookTo}`)} />}
-                {phase === "review" && changes.length > 0 && (
-                  <div>
-                    <h5 className="mb-2 text-[12px] font-semibold uppercase tracking-wide text-fg-3">{t("dvr.tune.changes")}</h5>
-                    <ul className="divide-y divide-white/[0.06] overflow-hidden rounded-xl bg-black/20">
-                      {changes.map((c) => (
-                        <li key={c.key} className="px-3.5 py-2.5">
-                          <div className="flex items-center gap-2 text-[13px]">
-                            <span className="min-w-0 flex-1 truncate text-fg-2">{name(c.key)}</span>
-                            <span className="shrink-0 text-fg-4" dir="ltr">{c.why === "portRule" ? portValue(c.key, c.from) : value(c.from)}</span>
-                            <Arrow className="size-3.5 shrink-0 text-fg-4" />
-                            <span className="shrink-0 rounded-md bg-[var(--dvr-accent)]/20 px-2 py-0.5 font-semibold text-fg" dir="ltr">{c.why === "portRule" ? portValue(c.key, c.to) : value(c.to)}</span>
-                          </div>
-                          {why(c.why) && <p className="mt-1 text-[11.5px] text-fg-3">{why(c.why)}</p>}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-                {view.measured && (
-                  <p className="text-[12px] text-fg-3" dir="auto">
-                    {t("dvr.tune.measured", {
-                      fps: view.measured.fps.toFixed(1),
-                      low: view.measured.low != null ? view.measured.low.toFixed(1) : "—",
-                      vram: view.measured.vram != null ? `${Math.round(view.measured.vram * 100)}%` : "—",
-                      busy: view.measured.busy != null ? `${Math.round(view.measured.busy)}%` : "—",
-                      minutes: Math.round(view.measured.minutes),
-                    })}
-                  </p>
-                )}
-                {(view.advice.length > 0 || view.hags_off) && (
-                  <div>
-                    <h5 className="mb-2 text-[12px] font-semibold uppercase tracking-wide text-fg-3">{t("dvr.tune.alsoTitle")}</h5>
-                    <ul className="space-y-1.5 text-[12.5px] leading-relaxed text-fg-2">
-                      {view.hags_off && <li className="text-[#f6cf7f]">{t("dvr.tune.hags")}</li>}
-                      {view.advice.filter((a) => isAlso(a.key)).map((a) => (
-                        <li key={a.key} className="flex gap-2">
-                          <span className="mt-[7px] size-1 shrink-0 rounded-full bg-fg-4" />
-                          <span>{t(`dvr.tune.also.${a.key as AlsoKey}`, { value: a.value ?? "" })}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-                <p className="text-[11px] text-fg-4">{t("dvr.tune.source")}</p>
-              </>
-            )}
-          </motion.div>
-        )}
-      </AnimatePresence>
     </Dialog>
+  )
+}
+
+function PcChips({ view }: { view: GoalsView }) {
+  const t = useT()
+  const chips = [
+    { icon: Gauge, label: t("dvr.tune.scan.gpu"), value: view.gpu },
+    { icon: MemoryStick, label: t("dvr.tune.scan.vram"), value: view.vram_gb > 0 ? `${Math.round(view.vram_gb)} GB` : "" },
+    { icon: MemoryStick, label: t("dvr.tune.scan.ram"), value: view.ram_gb > 0 ? `${Math.round(view.ram_gb)} GB` : "" },
+    { icon: Cpu, label: t("dvr.tune.scan.threads"), value: view.threads > 0 ? String(view.threads) : "" },
+    { icon: Monitor, label: t("dvr.tune.scan.display"), value: view.display ? `${view.display[0]} × ${view.display[1]}` : "" },
+  ].filter((chip) => chip.value)
+  return (
+    <div className="flex flex-wrap gap-1.5">
+      {chips.map((chip) => (
+        <span key={chip.label} title={chip.label} className="inline-flex items-center gap-1.5 rounded-md bg-white/[0.06] px-2 py-1 text-[12px] text-fg-2">
+          <chip.icon className="size-3.5 text-fg-4" />
+          <bdi dir="ltr">{chip.value}</bdi>
+        </span>
+      ))}
+    </div>
   )
 }
 
@@ -313,7 +270,7 @@ function Line({ label, to, why }: { label: string; to: string; why: string }) {
     <div className="rounded-xl bg-black/20 px-3.5 py-2.5">
       <div className="flex items-center gap-2 text-[13px]">
         <span className="min-w-0 flex-1 truncate text-fg-2">{label}</span>
-        <span className="shrink-0 rounded-md bg-white/[0.08] px-2 py-0.5 font-semibold text-fg" dir="ltr">{to}</span>
+        <bdi className="shrink-0 rounded-md bg-white/[0.08] px-2 py-0.5 font-semibold text-fg">{to}</bdi>
       </div>
       {why && <p className="mt-1 text-[11.5px] text-fg-3">{why}</p>}
     </div>

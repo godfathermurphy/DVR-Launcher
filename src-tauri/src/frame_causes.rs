@@ -367,7 +367,7 @@ fn observed_number(observed: &Value, name: &str) -> Option<f64> {
         .filter(|n| n.is_finite() && *n >= 0.0)
 }
 
-fn times(value: &str) -> u32 {
+pub(crate) fn times(value: &str) -> u32 {
     value
         .trim()
         .strip_suffix(['x', 'X'])

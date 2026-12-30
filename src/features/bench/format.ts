@@ -1,11 +1,14 @@
-import { formatNumber, intlLocale, t } from "@/i18n"
+import { formatNumber, getLocale, intlLocale, t } from "@/i18n"
 import type { SessionRecord } from "@/lib/types"
 
 export const num1 = (value: number) => formatNumber(value, { maximumFractionDigits: 1 })
 
 export const fps = (value: number) => t("bench.unit.fps", { value: num1(value) })
 export const gb = (value: number) => t("bench.unit.gb", { value: num1(value) })
-export const percent = (share: number) => t("bench.unit.percent", { value: formatNumber(Math.round(share * 100)) })
+export const percent = (share: number) => {
+  const value = formatNumber(Math.round(share * 100))
+  return getLocale() === "ar" ? `${value}%` : t("bench.unit.percent", { value })
+}
 
 export function duration(seconds: number): string {
   if (seconds < 60) return t("bench.unit.seconds", { value: formatNumber(Math.round(seconds)) })

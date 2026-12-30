@@ -1468,7 +1468,7 @@ function LookForYourPc() {
   }, [repo])
   if (!p) return null
   const fits = view?.fits ?? []
-  const pending = view?.applies ? view.changes.length : 0
+  const pending = view?.applies ? view.changes : 0
   const chips = view
     ? [
         { label: t("dvr.tune.scan.gpu"), value: view.gpu },

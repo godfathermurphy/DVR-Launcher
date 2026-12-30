@@ -1,0 +1,549 @@
+[
+ {
+  "at": 1797631938,
+  "port": "skuza-oss/vodka",
+  "version": "v0.7.7",
+  "settings": "308812999197612b",
+  "settings_moved": false,
+  "mods": [],
+  "stats": {
+   "rows": 123,
+   "secs": 631,
+   "median": 17.3,
+   "mean": 17.3,
+   "low": 11.6,
+   "prep": 14.1,
+   "gpu": 0.2,
+   "draws": 4844
+  },
+  "counts": true,
+  "fall": {
+   "at": 1797632631,
+   "into": 494,
+   "before": 18.2,
+   "after": 14.9,
+   "lasted": 149
+  },
+  "waits": 0,
+  "test": null,
+  "verdict": {
+   "kind": "first"
+  }
+ },
+ {
+  "at": 1797696781,
+  "port": "skuza-oss/vodka",
+  "version": "v0.8.1",
+  "settings": "308812999197612b",
+  "settings_moved": false,
+  "mods": [],
+  "stats": {
+   "rows": 37,
+   "secs": 190,
+   "median": 17.8,
+   "mean": 17.8,
+   "low": 0.5,
+   "prep": 13.6,
+   "gpu": 0.0,
+   "draws": 5759
+  },
+  "counts": true,
+  "fall": null,
+  "waits": 0,
+  "test": null,
+  "verdict": {
+   "kind": "first"
+  }
+ },
+ {
+  "at": 1797698799,
+  "port": "skuza-oss/vodka",
+  "version": "v0.8.1",
+  "settings": "0ffca5adeee8b386",
+  "settings_moved": false,
+  "mods": [],
+  "stats": null,
+  "counts": false,
+  "fall": null,
+  "waits": 0,
+  "test": null,
+  "verdict": {
+   "kind": "unmeasured"
+  }
+ },
+ {
+  "at": 1797706561,
+  "port": "skuza-oss/vodka",
+  "version": "v0.8.1",
+  "settings": "0ffca5adeee8b386",
+  "settings_moved": true,
+  "mods": [],
+  "stats": {
+   "rows": 214,
+   "secs": 1089,
+   "median": 24.8,
+   "mean": 25.0,
+   "low": 12.8,
+   "prep": 12.1,
+   "gpu": 0.0,
+   "draws": 3605
+  },
+  "counts": true,
+  "fall": {
+   "at": 1797706866,
+   "into": 92,
+   "before": 31.5,
+   "after": 24.5,
+   "lasted": 1003
+  },
+  "waits": 0,
+  "test": null,
+  "verdict": {
+   "kind": "first"
+  }
+ },
+ {
+  "at": 1797712811,
+  "port": "skuza-oss/vodka",
+  "version": "v0.8.1",
+  "settings": "e90947c06540967a",
+  "settings_moved": false,
+  "mods": [],
+  "stats": {
+   "rows": 259,
+   "secs": 1323,
+   "median": 22.2,
+   "mean": 22.6,
+   "low": 12.2,
+   "prep": 13.9,
+   "gpu": 0.0,
+   "draws": 4696
+  },
+  "counts": true,
+  "fall": null,
+  "waits": 1,
+  "test": null,
+  "verdict": {
+   "kind": "first"
+  },
+  "frames": {
+   "facts": {
+    "fps": 22.2,
+    "low": 13.600000381469728,
+    "minutes": 24.0,
+    "generation": 3,
+    "cap": 120,
+    "cap_in_file": true,
+    "caps": [
+     20,
+     30,
+     40,
+     60
+    ],
+    "frame_warp": false,
+    "neural": true,
+    "ray_reconstruction": true,
+    "textures": "default",
+    "mode": "",
+    "card_gb": 8.0,
+    "memory": 0.97,
+    "over_budget": 36,
+    "pressure": 1,
+    "moved": false,
+    "waits": 1,
+    "settable": true
+   },
+   "causes": []
+  }
+ },
+ {
+  "at": 1797731110,
+  "port": "skuza-oss/vodka",
+  "version": "v0.8.1",
+  "settings": "8376df659cb09284",
+  "settings_moved": true,
+  "mods": [],
+  "stats": {
+   "rows": 304,
+   "secs": 1554,
+   "median": 22.6,
+   "mean": 23.0,
+   "low": 4.3,
+   "prep": 12.4,
+   "gpu": 0.6,
+   "draws": 5584
+  },
+  "counts": true,
+  "fall": null,
+  "waits": 2,
+  "test": null,
+  "verdict": {
+   "kind": "first"
+  },
+  "frames": {
+   "facts": {
+    "fps": 22.6,
+    "low": 14.600000381469728,
+    "minutes": 27.0,
+    "generation": 2,
+    "cap": 120,
+    "cap_in_file": true,
+    "caps": [
+     20,
+     30,
+     40,
+     60
+    ],
+    "frame_warp": false,
+    "neural": false,
+    "ray_reconstruction": true,
+    "textures": "default",
+    "mode": "",
+    "card_gb": 8.0,
+    "memory": 0.96,
+    "over_budget": 14,
+    "pressure": 2,
+    "moved": true,
+    "waits": 2,
+    "settable": true
+   },
+   "causes": []
+  }
+ },
+ {
+  "at": 1797734407,
+  "port": "skuza-oss/vodka",
+  "version": "v0.8.1",
+  "settings": "30e35f4f472c88b1",
+  "settings_moved": false,
+  "mods": [],
+  "stats": {
+   "rows": 211,
+   "secs": 1076,
+   "median": 23.2,
+   "mean": 24.1,
+   "low": 10.9,
+   "prep": 11.7,
+   "gpu": 0.0,
+   "draws": 5587
+  },
+  "counts": true,
+  "fall": null,
+  "waits": 0,
+  "test": null,
+  "verdict": {
+   "kind": "first"
+  },
+  "frames": {
+   "facts": {
+    "fps": 23.2,
+    "low": 15.399999618530272,
+    "minutes": 22.0,
+    "generation": 2,
+    "cap": 120,
+    "cap_in_file": true,
+    "caps": [
+     20,
+     30,
+     40,
+     60
+    ],
+    "frame_warp": false,
+    "neural": false,
+    "ray_reconstruction": true,
+    "textures": "default",
+    "mode": "",
+    "card_gb": 8.0,
+    "memory": 0.96,
+    "over_budget": 17,
+    "pressure": 0,
+    "moved": false,
+    "waits": 0,
+    "settable": true
+   },
+   "causes": []
+  }
+ },
+ {
+  "at": 1797739136,
+  "port": "skuza-oss/vodka",
+  "version": "v0.8.1",
+  "settings": "44d0ce9744ab0be5",
+  "settings_moved": false,
+  "mods": [],
+  "stats": {
+   "rows": 43,
+   "secs": 216,
+   "median": 21.3,
+   "mean": 21.7,
+   "low": 18.0,
+   "prep": 13.3,
+   "gpu": 0.0,
+   "draws": 7031
+  },
+  "counts": true,
+  "fall": null,
+  "waits": 0,
+  "test": null,
+  "verdict": {
+   "kind": "first"
+  },
+  "frames": {
+   "facts": {
+    "fps": 21.3,
+    "low": 67.5999984741211,
+    "minutes": 47.0,
+    "generation": 2,
+    "cap": 120,
+    "cap_in_file": true,
+    "caps": [
+     20,
+     30,
+     40,
+     60
+    ],
+    "frame_warp": false,
+    "neural": false,
+    "ray_reconstruction": true,
+    "textures": "default",
+    "mode": "",
+    "card_gb": 8.0,
+    "memory": 0.98,
+    "over_budget": 67,
+    "pressure": 2,
+    "moved": false,
+    "waits": 0,
+    "settable": true
+   },
+   "causes": []
+  }
+ },
+ {
+  "at": 1797825789,
+  "port": "skuza-oss/vodka",
+  "version": "v0.8.1",
+  "settings": "f9ebff3ca39c8049",
+  "settings_moved": true,
+  "mods": [],
+  "stats": {
+   "rows": 50,
+   "secs": 254,
+   "median": 28.7,
+   "mean": 28.4,
+   "low": 17.2,
+   "prep": 12.1,
+   "gpu": 0.2,
+   "draws": 5612
+  },
+  "counts": true,
+  "fall": null,
+  "waits": 0,
+  "test": null,
+  "verdict": {
+   "kind": "first"
+  },
+  "frames": {
+   "facts": {
+    "fps": 28.7,
+    "low": 18.399999618530273,
+    "minutes": 5.0,
+    "generation": 2,
+    "cap": 120,
+    "cap_in_file": true,
+    "caps": [
+     20,
+     30,
+     40,
+     60
+    ],
+    "frame_warp": false,
+    "neural": false,
+    "ray_reconstruction": false,
+    "textures": "2 levels down",
+    "mode": "",
+    "card_gb": 8.0,
+    "memory": 0.86,
+    "over_budget": 0,
+    "pressure": 0,
+    "moved": true,
+    "waits": 0,
+    "settable": true
+   },
+   "causes": []
+  }
+ },
+ {
+  "at": 1797826333,
+  "port": "skuza-oss/vodka",
+  "version": "v0.8.1",
+  "settings": "ee673070266871f9",
+  "settings_moved": true,
+  "mods": [],
+  "stats": {
+   "rows": 1121,
+   "secs": 5710,
+   "median": 24.7,
+   "mean": 24.9,
+   "low": 0.2,
+   "prep": 11.7,
+   "gpu": 0.2,
+   "draws": 4960
+  },
+  "counts": true,
+  "fall": null,
+  "waits": 3,
+  "test": null,
+  "verdict": {
+   "kind": "first"
+  },
+  "frames": {
+   "facts": {
+    "fps": 24.7,
+    "low": 16.700000762939453,
+    "minutes": 111.0,
+    "generation": 2,
+    "cap": 120,
+    "cap_in_file": true,
+    "caps": [
+     20,
+     30,
+     40,
+     60
+    ],
+    "frame_warp": false,
+    "neural": false,
+    "ray_reconstruction": false,
+    "textures": "full",
+    "mode": "",
+    "card_gb": 8.0,
+    "memory": 1.03,
+    "over_budget": 3327,
+    "pressure": 4,
+    "moved": true,
+    "waits": 3,
+    "settable": true
+   },
+   "causes": []
+  }
+ },
+ {
+  "at": 1798061650,
+  "port": "skuza-oss/vodka",
+  "version": "v0.8.1",
+  "settings": "0f84f73f3b69c7eb",
+  "settings_moved": true,
+  "mods": [],
+  "stats": {
+   "rows": 547,
+   "secs": 2796,
+   "median": 22.0,
+   "mean": 22.9,
+   "low": 7.8,
+   "prep": 11.8,
+   "gpu": 0.7,
+   "draws": 5301
+  },
+  "counts": true,
+  "fall": {
+   "at": 1798064450,
+   "into": 2669,
+   "before": 22.1,
+   "after": 15.2,
+   "lasted": 184
+  },
+  "waits": 6,
+  "test": null,
+  "verdict": {
+   "kind": "first"
+  },
+  "frames": {
+   "facts": {
+    "fps": 22.0,
+    "low": 14.699999809265137,
+    "minutes": 45.0,
+    "generation": 2,
+    "cap": 120,
+    "cap_in_file": true,
+    "caps": [
+     20,
+     30,
+     40,
+     60
+    ],
+    "frame_warp": false,
+    "neural": false,
+    "ray_reconstruction": false,
+    "textures": "1 level down",
+    "mode": "balanced",
+    "card_gb": 8.0,
+    "memory": 1.05,
+    "over_budget": 1827,
+    "pressure": 4,
+    "moved": true,
+    "waits": 6,
+    "settable": true
+   },
+   "causes": []
+  }
+ },
+ {
+  "at": 1798085524,
+  "port": "skuza-oss/vodka",
+  "version": "v0.8.1",
+  "settings": "c898d273e0598cb5",
+  "settings_moved": false,
+  "mods": [],
+  "stats": {
+   "rows": 1274,
+   "secs": 6487,
+   "median": 23.6,
+   "mean": 23.9,
+   "low": 9.7,
+   "prep": 11.9,
+   "gpu": 0.1,
+   "draws": 5432
+  },
+  "counts": true,
+  "fall": {
+   "at": 1798094259,
+   "into": 8470,
+   "before": 23.8,
+   "after": 17.4,
+   "lasted": 336
+  },
+  "waits": 5,
+  "test": null,
+  "verdict": {
+   "kind": "first"
+  },
+  "frames": {
+   "facts": {
+    "fps": 23.6,
+    "low": 13.199999809265137,
+    "minutes": 106.0,
+    "generation": 2,
+    "cap": 120,
+    "cap_in_file": true,
+    "caps": [
+     20,
+     30,
+     40,
+     60
+    ],
+    "frame_warp": false,
+    "neural": false,
+    "ray_reconstruction": false,
+    "textures": "1 level down",
+    "mode": "balanced",
+    "card_gb": 8.0,
+    "memory": 1.06,
+    "over_budget": 23102,
+    "pressure": 4,
+    "moved": false,
+    "waits": 5,
+    "settable": true
+   },
+   "causes": []
+  }
+ }
+]

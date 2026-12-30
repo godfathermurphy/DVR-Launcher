@@ -6,13 +6,14 @@ import { mockOnline, mockOnlineBadge } from "./mock-online"
 import { HOST_CARS, mockCarName, mockCarNotes, mockCarRestore, mockCars } from "./mock-cars"
 import { mockBackUp, mockSaveBackups, mockSavePicture, mockSaveRename, mockSaveRestore, mockSaveSlots, mockTransferImport, mockTransferScan, mockWgsImport, mockWgsScan } from "./mock-saves"
 import { mockBenchmark, mockBenchmarkRemove, mockBenchmarkStart, mockBenchmarkStop } from "./mock-benchmark"
+import { mockApplyGoal, mockAutoTune, mockGoalResult, mockGoals, mockUndoGoal } from "./mock-goals"
 import { mockFrameFix, mockPerfStep, mockPerfView } from "./mock-perf"
 import { mockNeuralFetch, mockNeuralGet, mockNeuralRemove, mockNeuralStop, mockNeuralView } from "./mock-neural"
 import { mockArabicStep, mockEnmaApplied, mockTranslationInstall, mockTranslationRemove, mockTranslationSet, mockTranslationSource, mockTranslationView } from "./mock-translation"
 import { mockOwnCancel, mockOwnCheck, mockOwnInstall, mockOwnLib, mockOwnRun, mockOwnView } from "./mock-own"
 import { mockCoop, mockStories, mockStoryCreate, mockStoryDelete, mockStoryExport, mockStoryImport, mockStoryPlayed, mockStoryPreview, mockStoryRename } from "./mock-stories"
 import type { FoundBuild, LarpSettingsView, GameOffer } from "@/lib/types"
-import type { Action, ActivityFeed, AutoTuneView, CacheSource, CacheWay, LarpOption, AddonView, ReshadeLook, ReshadePackage, ReshadeView, AgentEvent, AgentEventsView, DevToolView, DownloadFile, DvrFamily, ProblemGroup, DvrModState, DvrModUpdate, DvrModsView, DvrRuntime, DvrRuntimes, Graphics, HarnessScenarios, HarnessSummary, JobProgress, LinkProbe, LogView, MacRunner, NvCacheView, NvPort, PlacesView, MacRunnerChoice, Project, ProjectVersions, ResponsibilityId, Snapshot, StageKind, StorageView, SwitchGuide, UpdateNotes } from "@/lib/types"
+import type { Action, ActivityFeed, CacheSource, CacheWay, LarpOption, AddonView, ReshadeLook, ReshadePackage, ReshadeView, AgentEvent, AgentEventsView, DevToolView, DownloadFile, DvrFamily, ProblemGroup, DvrModState, DvrModUpdate, DvrModsView, DvrRuntime, DvrRuntimes, Graphics, HarnessScenarios, HarnessSummary, JobProgress, LinkProbe, LogView, MacRunner, NvCacheView, NvPort, PlacesView, MacRunnerChoice, Project, ProjectVersions, ResponsibilityId, Snapshot, StageKind, StorageView, SwitchGuide, UpdateNotes } from "@/lib/types"
 
 const CONTROLLER_CONTROLS: { id: string; label: string; default_key: number }[] = [
   { id: "menu", label: "Menu", default_key: 0x1b }, { id: "view", label: "View", default_key: 0x09 },
@@ -734,36 +735,6 @@ function larpSettingsView(repo: string): LarpSettingsView {
   }
 }
 
-function autoTuneView(repo: string): AutoTuneView {
-  const applied = state.larpSettings.get(repo)?.has("upscaler_mode") ?? false
-  return {
-    on: !state.autoTuneOff,
-    applies: true,
-    gpu: "NVIDIA GeForce RTX 5050",
-    vram_gb: 7.7,
-    ram_gb: 32,
-    threads: 20,
-    display: [2560, 1440],
-    series_s: true,
-    series_s_why: "seriesS",
-    changes: applied
-      ? []
-      : [
-          { key: "upscaler_mode", from: "performance", to: "balanced", why: "modeBalanced" },
-          { key: "texture_detail", from: "default", to: "1 level down", why: "tex1" },
-          { key: "ssro_sample_count", from: "1", to: "default", why: "ssro" },
-          { key: "gamma", from: "default", to: "30", why: "gammaNight" },
-        ],
-    advice: [
-      { key: "update", value: "v1.3.1" },
-      { key: "firstBuild", value: null },
-    ],
-    undo: applied,
-    hags_off: params.get("hags") === "off",
-    budget_forced: params.get("budget") === "on",
-  }
-}
-
 function mockFoundBuilds(folder: string): FoundBuild[] {
   const sep = folder.includes("/") ? "/" : "\\"
   const at = (name: string) => `${folder}${sep}${name}`
@@ -1141,18 +1112,16 @@ async function act(a: Action): Promise<unknown> {
     case "reveal_controls":
       break
     case "auto_tune":
-      return autoTuneView(a.repo)
-    case "apply_auto_tune": {
-      const set = state.larpSettings.get(a.repo) ?? new Map()
-      set.set("upscaler_mode", "balanced")
-      set.set("gamma", "30")
-      state.larpSettings.set(a.repo, set)
-      return autoTuneView(a.repo)
-    }
     case "undo_auto_tune":
-      state.larpSettings.get(a.repo)?.delete("upscaler_mode")
-      state.larpSettings.get(a.repo)?.delete("gamma")
-      return autoTuneView(a.repo)
+      return mockAutoTune()
+    case "goals":
+      return mockGoals(a.repo, params, a.goal, a.take)
+    case "apply_goal":
+      return mockApplyGoal(a.repo, params, a.goal)
+    case "undo_goal":
+      return mockUndoGoal(a.repo)
+    case "goal_result":
+      return mockGoalResult(a.repo, params)
     case "share_export":
       return {
         code: `DVR2.${params.get("lang") === "ar" ? "X30DF63BM3ZPNGAF80W08Q3H8Y0S" : "WE1TV61V8VRBKB4GVEN0RSP2QC"}${a.goal ? a.goal[0].toUpperCase() : ""}${a.mods.map((id) => id.replace(/[^a-z0-9]/g, "").toUpperCase().slice(-9)).join("")}`,

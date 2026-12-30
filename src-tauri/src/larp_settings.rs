@@ -443,6 +443,24 @@ pub(crate) fn current(text: &str, key: &str) -> String {
         .map_or_else(|| DEFAULT.to_owned(), |(_, v)| v.to_owned())
 }
 
+pub(crate) fn has(text: &str, key: &str) -> bool {
+    lines(text)
+        .iter()
+        .filter_map(|line| entry(split_end(line).0))
+        .any(|(k, _)| current_key(k) == key)
+}
+
+pub(crate) fn without(text: &str, key: &str) -> String {
+    let mut out = lines(text);
+    if let Some(at) = out
+        .iter()
+        .rposition(|l| entry(split_end(l).0).is_some_and(|(k, _)| current_key(k) == key))
+    {
+        out.remove(at);
+    }
+    out.concat()
+}
+
 pub(crate) fn set(text: &str, key: &str, value: &str, section: Section) -> String {
     let mut out: Vec<String> = lines(text).into_iter().map(str::to_owned).collect();
     let newline = if text.contains("\r\n") { "\r\n" } else { "\n" };
