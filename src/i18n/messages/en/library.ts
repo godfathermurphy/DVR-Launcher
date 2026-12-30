@@ -79,7 +79,35 @@ export default {
     signInTitle: "Sign in to play with mods",
     signInBody: "{build} plays with the {preset} preset. Sign in to Vice Mods VI, then press Play again.",
     signInHelp: "Sign in inside Vice Mods VI and finish in the browser tab it opens; that tab hands the sign-in back to the app on this PC. If the browser asks “Open Vice Mods VI?”, choose Open: that is how a mod from the website or from DVR reaches the app.",
-    signInStore: "Vice Mods VI could not save your sign-in: Windows refused to store it in Credential Manager (error {code}), so the app stays on its sign-in screen. This happens inside Vice Mods VI, not in DVR. Close the app, open it again and sign in once more; if it keeps happening, report it to the Vice Mods VI team.",
+    signInStore: "Windows refused to save your sign-in in its password vault, Credential Manager (error {code}), so Vice Mods VI stays on its sign-in screen. Open Credential Manager, remove entries you no longer need, then sign in again in Vice Mods VI.",
+    vault: {
+      old: {
+        one: "Windows' password vault, Credential Manager, won't save anything new (error {code}), so Vice Mods VI can't keep your sign-in. The vault holds {count} old Xbox app sign-in token ({size}).",
+        other: "Windows' password vault, Credential Manager, won't save anything new (error {code}), so Vice Mods VI can't keep your sign-in. The vault holds {count} old Xbox app sign-in tokens ({size} in all).",
+      },
+      free: "Free up the vault",
+      saves: "Windows' password vault saves again. Open Vice Mods VI and sign in once more.",
+      title: {
+        one: "Delete {count} old Xbox app sign-in token?",
+        other: "Delete {count} old Xbox app sign-in tokens?",
+      },
+      body: "These are sign-in tokens the Xbox app left in Windows' password vault and has not written to for over 90 days. They take up {size}.",
+      note: "Deleting them is permanent. At most, the Xbox app will ask you to sign in again. Nothing else in the vault is touched.",
+      confirm: "Delete permanently",
+      freed: {
+        one: "{count} old token deleted, and the vault saves again. Open Vice Mods VI and sign in once more.",
+        other: "{count} old tokens deleted, and the vault saves again. Open Vice Mods VI and sign in once more.",
+      },
+      still: {
+        one: "{count} old token deleted, but Windows still won't save anything new (error {code}). Open Credential Manager, remove entries you no longer need, then sign in again in Vice Mods VI.",
+        other: "{count} old tokens deleted, but Windows still won't save anything new (error {code}). Open Credential Manager, remove entries you no longer need, then sign in again in Vice Mods VI.",
+      },
+      kept: {
+        one: "Windows did not let DVR delete {count} token.",
+        other: "Windows did not let DVR delete {count} tokens.",
+      },
+      open: "Open Credential Manager",
+    },
     alwaysAllow: "Vice Mods VI asks before it starts a build from VILauncher. To skip that, turn on Always allow from VILauncher in Vice Mods VI › Settings › Game installs.",
     ownSavesOneDrive: "Modded play keeps its own saves because DVR Launcher's folder is in OneDrive.",
     ownSavesLink: "Modded play keeps its own saves because DVR Launcher's folder goes through a folder link.",

@@ -29,6 +29,10 @@ pub(crate) const MANAGED: &[&str] = &[
     "LARP_NO_MODS",
     "LARP_DUALSENSE",
     "LARP_DS_SDL",
+    "LARP_QUAD_PREWARM",
+    "LARP_FRAME_CAP",
+    "LARP_SHADOW_FIX",
+    "LARP_ACHIEVEMENTS",
 ];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -44,7 +48,14 @@ pub(crate) struct Field {
     pub group: &'static str,
     pub path: &'static str,
     pub kind: Kind,
-    pub vodka_only: bool,
+    pub only: Only,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Only {
+    Both,
+    Vodka,
+    Tequila,
 }
 
 const fn f(key: &'static str, group: &'static str, path: &'static str, kind: Kind) -> Field {
@@ -53,7 +64,17 @@ const fn f(key: &'static str, group: &'static str, path: &'static str, kind: Kin
         group,
         path,
         kind,
-        vodka_only: false,
+        only: Only::Both,
+    }
+}
+
+const fn t(key: &'static str, group: &'static str, path: &'static str, kind: Kind) -> Field {
+    Field {
+        key,
+        group,
+        path,
+        kind,
+        only: Only::Tequila,
     }
 }
 
@@ -63,7 +84,7 @@ const fn v(key: &'static str, group: &'static str, path: &'static str, kind: Kin
         group,
         path,
         kind,
-        vodka_only: true,
+        only: Only::Vodka,
     }
 }
 
@@ -102,12 +123,27 @@ pub(crate) const FIELDS: &[Field] = &[
         Kind::Switch,
     ),
     f("vsync", "picture", "launch.vsync", Kind::Switch),
+    t(
+        "shown_frame_cap",
+        "picture",
+        "launch.frameCap",
+        Kind::Choice(&[
+            "off", "auto", "30", "60", "90", "120", "144", "165", "180", "240",
+        ]),
+    ),
+    t(
+        "sharp_shadows",
+        "picture",
+        "launch.sharpShadows",
+        Kind::Switch,
+    ),
     f(
         "dlss_preset",
         "upscaling",
         "launch.dlssPreset",
         Kind::Choice(&["default", "J", "K", "L", "M"]),
     ),
+    t("trophies", "play", "launch.trophies", Kind::Switch),
     f(
         "perf_overlay",
         "overlay",
@@ -138,6 +174,13 @@ pub(crate) const FIELDS: &[Field] = &[
         "launch.subrenderWorkers",
         Kind::Number(&["0", "5", "6", "7", "8"]),
     ),
+    t(
+        "cpu_profile",
+        "tuning",
+        "launch.cpuProfile",
+        Kind::Choice(&["auto", "hybrid", "x3d", "safe", "custom"]),
+    ),
+    t("quad_prewarm", "tuning", "launch.quadPrewarm", Kind::Switch),
     f("weather_fix", "tuning", "launch.weatherFix", Kind::Switch),
     v("rain_fix", "tuning", "launch.rainFix", Kind::Switch),
     f(
@@ -201,7 +244,11 @@ pub(crate) const FIELDS: &[Field] = &[
 ];
 
 pub(crate) fn fields(tequila: bool) -> impl Iterator<Item = &'static Field> {
-    FIELDS.iter().filter(move |f| !(tequila && f.vodka_only))
+    FIELDS.iter().filter(move |f| match f.only {
+        Only::Both => true,
+        Only::Vodka => !tequila,
+        Only::Tequila => tequila,
+    })
 }
 
 pub(crate) fn defaults(tequila: bool) -> Value {
@@ -216,6 +263,11 @@ pub(crate) fn defaults(tequila: bool) -> Value {
             "dlssPreset": "default",
             "dlssInt8": "off",
             "subrenderWorkers": 0,
+            "cpuProfile": "custom",
+            "quadPrewarm": roomy_memory(),
+            "frameCap": "off",
+            "sharpShadows": false,
+            "trophies": true,
             "lazyPipelines": false,
             "perfOverlay": false,
             "hidePipelineBanner": false,
@@ -238,9 +290,36 @@ pub(crate) fn defaults(tequila: bool) -> Value {
     })
 }
 
+const NEWER: &[(&str, &str)] = &[
+    ("quad_prewarm", "LARP_QUAD_PREWARM"),
+    ("shown_frame_cap", "LARP_FRAME_CAP"),
+    ("sharp_shadows", "LARP_SHADOW_FIX"),
+    ("trophies", "LARP_ACHIEVEMENTS"),
+];
+
+fn tequila_knows(app: &Path, name: &str) -> bool {
+    let exe = app.join("tequila.exe");
+    crate::launch_profile::program_says(&exe, &[name]).is_none_or(|said| said == [true])
+}
+
+pub(crate) fn shown_for(app: &Path, tequila: bool, key: &str) -> bool {
+    !tequila
+        || NEWER
+            .iter()
+            .find(|(field, _)| *field == key)
+            .is_none_or(|(_, name)| tequila_knows(app, name))
+}
+
+const PREWARM_FROM: u64 = 40 << 30;
+
+fn roomy_memory() -> bool {
+    crate::platform::physical_memory().is_some_and(|(total, _)| total >= PREWARM_FROM)
+}
+
 fn choice_mark(tequila: bool, path: &str) -> Option<&'static str> {
     match (tequila, path) {
         (true, "launch.weatherFix") => Some("launch.weatherFixReviewed"),
+        (true, "launch.quadPrewarm") => Some("launch.prewarmReviewed"),
         (false, "launch.rainFix") => Some("rainFixDefaultV090"),
         _ => None,
     }
@@ -432,9 +511,17 @@ pub(crate) fn write_value(path: &Path, at_path: &str, json: Value) -> Result<(),
     })
 }
 
-pub(crate) fn seed(path: &Path, series_s: bool, skip_intro: bool) -> Result<(), String> {
+pub(crate) fn seed(
+    path: &Path,
+    tequila: bool,
+    series_s: bool,
+    skip_intro: bool,
+) -> Result<(), String> {
     if path.exists() {
         return Ok(());
+    }
+    if tequila {
+        write_value(path, "launch.cpuProfile", Value::String("auto".into()))?;
     }
     write_value(
         path,
@@ -457,6 +544,16 @@ pub(crate) fn launch(
     tequila: bool,
     app: &Path,
     game_dir: &Path,
+) -> crate::whiskey::Launch {
+    launch_on(path, tequila, app, game_dir, crate::cpu_profile::here())
+}
+
+fn launch_on(
+    path: &Path,
+    tequila: bool,
+    app: &Path,
+    game_dir: &Path,
+    cpu: crate::cpu_profile::Cpu,
 ) -> crate::whiskey::Launch {
     let s = Settings::read(path, tequila);
     let mut env: Vec<(String, String)> = Vec::new();
@@ -484,7 +581,10 @@ pub(crate) fn launch(
         }
     }
     set("LARP_RT", "hardware");
-    set("LARP_ULTRAWIDE", on(s.flag("launch.ultrawide")));
+    let ultrawide = s.flag("launch.ultrawide");
+    if ultrawide || !tequila {
+        set("LARP_ULTRAWIDE", on(ultrawide));
+    }
     if !tequila && s.flag("launch.disableNativeMods") {
         set("LARP_NO_MODS", "1");
     }
@@ -511,7 +611,11 @@ pub(crate) fn launch(
     if preset != "default" && !preset.is_empty() {
         set("LARP_DLSS_PRESET", &preset);
     }
-    let workers = match s.number("launch.subrenderWorkers").unwrap_or(0) {
+    let pair = tequila
+        .then(|| crate::cpu_profile::pair(&s.text("launch.cpuProfile"), cpu))
+        .flatten();
+    let own_workers = s.number("launch.subrenderWorkers").unwrap_or(0);
+    let workers = match pair.map_or(own_workers, |pair| pair.workers) {
         0 => 0,
         n => n.clamp(5, 8),
     };
@@ -533,7 +637,23 @@ pub(crate) fn launch(
     if s.flag("launch.vsync") {
         set("LARP_VSYNC", "1");
     }
-    if !s.flag("launch.asyncCompute") {
+    if tequila {
+        let knows = |name: &str| tequila_knows(app, name);
+        if s.flag("launch.trophies") && knows("LARP_ACHIEVEMENTS") {
+            set("LARP_ACHIEVEMENTS", "1");
+        }
+        if knows("LARP_QUAD_PREWARM") {
+            set("LARP_QUAD_PREWARM", on(s.flag("launch.quadPrewarm")));
+        }
+        let cap = s.text("launch.frameCap");
+        if cap != "off" && !cap.is_empty() && knows("LARP_FRAME_CAP") {
+            set("LARP_FRAME_CAP", &cap);
+        }
+        if s.flag("launch.sharpShadows") && knows("LARP_SHADOW_FIX") {
+            set("LARP_SHADOW_FIX", "1");
+        }
+    }
+    if !pair.map_or(s.flag("launch.asyncCompute"), |pair| pair.async_compute) {
         set("LARP_ASYNC_COMPUTE", "0");
     }
     if !tequila {
@@ -708,9 +828,9 @@ mod tests {
         assert_eq!(kept["theme"]["preset"], "x");
         assert_eq!(kept["launch"]["subrenderWorkers"], 6);
         let other = app.join("other").join(CONFIG);
-        seed(&other, false, true).unwrap();
+        seed(&other, false, false, true).unwrap();
         assert_eq!(get(&view(&other, false, true), "console"), "series-x");
-        seed(&other, true, false).unwrap();
+        seed(&other, false, true, false).unwrap();
         assert_eq!(
             get(&view(&other, false, true), "console"),
             "series-x",
@@ -722,6 +842,48 @@ mod tests {
         );
         assert_eq!(tuned_to("upscaler", "dlss"), None);
         let _ = std::fs::remove_dir_all(&app);
+    }
+
+    #[test]
+    fn tequila_starts_with_what_its_own_launcher_gives_it() {
+        let dir = scratch("tequila-start");
+        let path = dir.join(CONFIG);
+        let app = dir.join("app");
+        let cpu = |hybrid| crate::cpu_profile::Cpu {
+            hybrid,
+            x3d: false,
+            threads: 20,
+        };
+        let start = |hybrid| launch_on(&path, true, &app, Path::new("E:/Game"), cpu(hybrid));
+        let plain = start(true);
+        assert_eq!(value(&plain, "LARP_ULTRAWIDE"), None);
+        assert_eq!(value(&plain, "LARP_SUBRENDER_WORKERS"), None);
+        assert_eq!(value(&plain, "LARP_ASYNC_COMPUTE"), None);
+        assert_eq!(
+            value(&plain, "LARP_QUAD_PREWARM"),
+            Some(on(roomy_memory())),
+            "the engine's own default prepares twice as much, whatever the memory"
+        );
+        assert_eq!(value(&plain, "LARP_FRAME_CAP"), None);
+        seed(&path, true, true, true).unwrap();
+        let auto = start(true);
+        assert_eq!(value(&auto, "LARP_SUBRENDER_WORKERS"), Some("8"));
+        assert_eq!(value(&auto, "LARP_ASYNC_COMPUTE"), Some("0"));
+        let one_kind = start(false);
+        assert_eq!(value(&one_kind, "LARP_SUBRENDER_WORKERS"), None);
+        assert_eq!(value(&one_kind, "LARP_ASYNC_COMPUTE"), None);
+        save(&path, true, "cpu_profile", "custom").unwrap();
+        save(&path, true, "subrender_workers", "6").unwrap();
+        save(&path, true, "shown_frame_cap", "auto").unwrap();
+        save(&path, true, "ultrawide", "on").unwrap();
+        save(&path, true, "quad_prewarm", "on").unwrap();
+        let own = start(true);
+        assert_eq!(value(&own, "LARP_SUBRENDER_WORKERS"), Some("6"));
+        assert_eq!(value(&own, "LARP_FRAME_CAP"), Some("auto"));
+        assert_eq!(value(&own, "LARP_ULTRAWIDE"), Some("1"));
+        assert_eq!(value(&own, "LARP_QUAD_PREWARM"), Some("1"));
+        assert!(save(&path, false, "cpu_profile", "auto").is_err());
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

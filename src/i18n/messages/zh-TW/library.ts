@@ -82,7 +82,30 @@ export default {
     signInTitle: "登入後即可帶模組遊玩",
     signInBody: "{build} 使用「{preset}」預設執行。請登入 Vice Mods VI，然後再次點選「開始遊戲」。",
     signInHelp: "請在 Vice Mods VI 裡登入，並在它開啟的瀏覽器分頁中完成；那個分頁會把登入交還給這台電腦上的應用程式。如果瀏覽器詢問「要開啟 Vice Mods VI 嗎？」，請選擇開啟：網站或 DVR 中的模組就是這樣傳到應用程式裡的。",
-    signInStore: "Vice Mods VI 無法儲存你的登入：Windows 拒絕把它存進認證管理員（錯誤 {code}），所以應用程式一直停在登入畫面。這發生在 Vice Mods VI 內部，而不是 DVR。請關閉應用程式，重新開啟並再登入一次；如果仍然如此，請告訴 Vice Mods VI 團隊。",
+    signInStore: "Windows 拒絕把你的登入存進它的密碼保險庫「認證管理員」（錯誤 {code}），所以 Vice Mods VI 一直停在登入畫面。請開啟認證管理員，刪除不再需要的項目，然後在 Vice Mods VI 裡重新登入。",
+    vault: {
+      old: {
+        other: "Windows 的密碼保險庫「認證管理員」存不進任何新內容（錯誤 {code}），所以 Vice Mods VI 無法保留你的登入。裡面有 {count} 個 Xbox 應用程式的舊登入權杖（共 {size}）。",
+      },
+      free: "清理保險庫",
+      saves: "Windows 的密碼保險庫又能儲存了。請開啟 Vice Mods VI 再登入一次。",
+      title: {
+        other: "刪除 {count} 個 Xbox 應用程式的舊登入權杖？",
+      },
+      body: "這些是 Xbox 應用程式留在 Windows 密碼保險庫裡的登入權杖，已經超過 90 天沒有寫入過，佔用 {size}。",
+      note: "刪除後無法復原。最多就是 Xbox 應用程式要你重新登入一次。保險庫裡的其他內容都不會動。",
+      confirm: "永久刪除",
+      freed: {
+        other: "已刪除 {count} 個舊權杖，保險庫又能儲存了。請開啟 Vice Mods VI 再登入一次。",
+      },
+      still: {
+        other: "已刪除 {count} 個舊權杖，但 Windows 仍然存不進任何新內容（錯誤 {code}）。請開啟認證管理員，刪除不再需要的項目，然後在 Vice Mods VI 裡重新登入。",
+      },
+      kept: {
+        other: "Windows 不允許 DVR 刪除其中 {count} 個權杖。",
+      },
+      open: "開啟認證管理員",
+    },
     alwaysAllow: "Vice Mods VI 在啟動來自 VILauncher 的版本前會先詢問。若要略過，請在 Vice Mods VI › 設定 › 遊戲安裝中開啟「一律允許來自 VILauncher」。",
     ownSavesOneDrive: "帶模組遊玩會使用獨立的存檔，因為 DVR Launcher 的資料夾位於 OneDrive 中。",
     ownSavesLink: "帶模組遊玩會使用獨立的存檔，因為 DVR Launcher 的資料夾經過了資料夾連結。",

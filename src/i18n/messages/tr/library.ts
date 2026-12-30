@@ -82,7 +82,35 @@ export default {
     signInTitle: "Modlarla oynamak için giriş yapın",
     signInBody: "{build}, {preset} ön ayarıyla oynanır. Vice Mods VI'a giriş yapın, sonra yeniden Oyna'ya basın.",
     signInHelp: "Vice Mods VI'ın içinden giriş yap ve açtığı tarayıcı sekmesinde bitir; o sekme girişi bu bilgisayardaki uygulamaya geri verir. Tarayıcı “Vice Mods VI açılsın mı?” diye sorarsa Aç'ı seç: siteden ya da DVR'dan gelen bir mod uygulamaya böyle ulaşır.",
-    signInStore: "Vice Mods VI girişini kaydedemedi: Windows onu Kimlik Bilgileri Yöneticisi'ne kaydetmeyi reddetti (hata {code}), bu yüzden uygulama giriş ekranında kalıyor. Bu DVR'da değil, Vice Mods VI'ın içinde oluyor. Uygulamayı kapat, yeniden aç ve tekrar giriş yap; sürerse Vice Mods VI ekibine bildir.",
+    signInStore: "Windows, girişini kendi parola kasasına, Kimlik Bilgileri Yöneticisi'ne kaydetmeyi reddetti (hata {code}), bu yüzden Vice Mods VI giriş ekranında kalıyor. Kimlik Bilgileri Yöneticisi'ni aç, artık gerekmeyen kayıtları kaldır, sonra Vice Mods VI'da yeniden giriş yap.",
+    vault: {
+      old: {
+        one: "Windows'un parola kasası Kimlik Bilgileri Yöneticisi yeni bir şey kaydetmiyor (hata {code}), bu yüzden Vice Mods VI girişini saklayamıyor. Kasada Xbox uygulamasından kalma {count} eski giriş jetonu var ({size}).",
+        other: "Windows'un parola kasası Kimlik Bilgileri Yöneticisi yeni bir şey kaydetmiyor (hata {code}), bu yüzden Vice Mods VI girişini saklayamıyor. Kasada Xbox uygulamasından kalma {count} eski giriş jetonu var (toplam {size}).",
+      },
+      free: "Kasayı boşalt",
+      saves: "Windows'un parola kasası yeniden kaydediyor. Vice Mods VI'ı aç ve bir kez daha giriş yap.",
+      title: {
+        one: "Xbox uygulamasının {count} eski giriş jetonu silinsin mi?",
+        other: "Xbox uygulamasının {count} eski giriş jetonu silinsin mi?",
+      },
+      body: "Bunlar Xbox uygulamasının Windows'un parola kasasında bıraktığı ve 90 günden uzun süredir yazmadığı giriş jetonları. {size} yer kaplıyorlar.",
+      note: "Silme kalıcıdır. En fazla Xbox uygulaması yeniden giriş yapmanı ister. Kasadaki başka hiçbir şeye dokunulmaz.",
+      confirm: "Kalıcı olarak sil",
+      freed: {
+        one: "{count} eski jeton silindi ve kasa yeniden kaydediyor. Vice Mods VI'ı aç ve bir kez daha giriş yap.",
+        other: "{count} eski jeton silindi ve kasa yeniden kaydediyor. Vice Mods VI'ı aç ve bir kez daha giriş yap.",
+      },
+      still: {
+        one: "{count} eski jeton silindi, ama Windows hâlâ yeni bir şey kaydetmiyor (hata {code}). Kimlik Bilgileri Yöneticisi'ni aç, artık gerekmeyen kayıtları kaldır, sonra Vice Mods VI'da yeniden giriş yap.",
+        other: "{count} eski jeton silindi, ama Windows hâlâ yeni bir şey kaydetmiyor (hata {code}). Kimlik Bilgileri Yöneticisi'ni aç, artık gerekmeyen kayıtları kaldır, sonra Vice Mods VI'da yeniden giriş yap.",
+      },
+      kept: {
+        one: "Windows, DVR'ın {count} jetonu silmesine izin vermedi.",
+        other: "Windows, DVR'ın {count} jetonu silmesine izin vermedi.",
+      },
+      open: "Kimlik Bilgileri Yöneticisi'ni aç",
+    },
     alwaysAllow: "Vice Mods VI, VILauncher'dan bir derleme başlatmadan önce sorar. Bunu atlamak için Vice Mods VI › Ayarlar › Oyun kurulumları'nda VILauncher'dan her zaman izin ver seçeneğini açın.",
     ownSavesOneDrive: "Modlu oyun kendi kayıtlarını tutar, çünkü DVR Launcher klasörü OneDrive'da.",
     ownSavesLink: "Modlu oyun kendi kayıtlarını tutar, çünkü DVR Launcher klasörü bir klasör bağlantısından geçiyor.",

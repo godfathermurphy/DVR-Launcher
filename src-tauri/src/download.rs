@@ -598,9 +598,9 @@ pub(crate) fn listing_links(base: &Url, html: &str) -> Vec<Url> {
     while let Some(start) = lower[at..].find("href=") {
         let begin = at + start + 5;
         let rest = &html[begin..];
-        let (quote, rest) = match rest.chars().next() {
-            Some(q @ ('"' | '\'')) => (Some(q), &rest[1..]),
-            _ => (None, rest),
+        let (quote, begin, rest) = match rest.chars().next() {
+            Some(q @ ('"' | '\'')) => (Some(q), begin + 1, &rest[1..]),
+            _ => (None, begin, rest),
         };
         let end = match quote {
             Some(q) => rest.find(q),
@@ -608,7 +608,7 @@ pub(crate) fn listing_links(base: &Url, html: &str) -> Vec<Url> {
         }
         .unwrap_or(rest.len());
         let href = rest[..end].replace("&amp;", "&");
-        at = begin + end.max(1);
+        at = begin + end;
         let Ok(url) = base.join(href.trim()) else {
             continue;
         };
@@ -1886,6 +1886,22 @@ mod tests {
                 "https://cdn.example.com/game-amd.zip?x=1&y=2"
             ]
         );
+    }
+
+    #[test]
+    fn a_folder_listing_with_other_alphabets_or_a_cut_link_is_read() {
+        let base = Url::parse("https://example.com/builds/").unwrap();
+        for page in [
+            "<a href=\"\u{e9}\">x</a> <a href=\"game.zip\">y</a>",
+            "<a href='\u{644}\u{639}\u{628}\u{629}/'>x</a> <a href=game.zip>y</a>",
+            "<a href=\"game.zip\">y</a> <a href=",
+        ] {
+            let links: Vec<String> = listing_links(&base, page)
+                .iter()
+                .map(Url::to_string)
+                .collect();
+            assert_eq!(links, ["https://example.com/builds/game.zip"], "{page}");
+        }
     }
 
     #[test]

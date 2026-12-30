@@ -393,7 +393,7 @@ enum Winget {
 type WingetError = (crate::tools::WingetOutcome, String);
 
 fn winget(package: &str, force: bool, log: &Log) -> Result<Winget, WingetError> {
-    let mut c = Command::new("winget");
+    let mut c = crate::platform::on_path("winget");
     c.args([
         "install",
         "--id",

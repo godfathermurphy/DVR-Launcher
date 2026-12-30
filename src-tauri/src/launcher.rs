@@ -1935,7 +1935,7 @@ fn open_own_launcher(job: &Arc<Mutex<Job>>, ctx: &Ctx, p: &Project) -> Result<()
                         .and_then(Path::parent)
                         .map_or_else(|| target.clone(), Path::to_path_buf);
                     program = Some(own_launcher::fetch(
-                        asset,
+                        &with_known_sum(job, &latest, asset),
                         &latest.tag,
                         &target,
                         &beside,
@@ -5728,6 +5728,20 @@ fn install_kept(
     )
 }
 
+fn with_known_sum(
+    job: &Arc<Mutex<Job>>,
+    found: &release::Release,
+    asset: &release::Asset,
+) -> release::Asset {
+    release::with_digest(found, asset.clone()).unwrap_or_else(|error| {
+        job.lock().unwrap().log.push(format!(
+            "{error}. {} is not compared with that list.",
+            asset.name
+        ));
+        asset.clone()
+    })
+}
+
 fn install_from_release(
     job: &Arc<Mutex<Job>>,
     ctx: &Ctx,
@@ -5747,7 +5761,7 @@ fn install_from_release(
     crate::ready_update::clear_downloads(&downloads, None);
     let file = downloads.join(&asset.name);
     stage(job, ctx, msg_str!("Downloading the project's release"));
-    let asset = release::with_digest(&found, asset.clone()).unwrap_or(asset);
+    let asset = with_known_sum(job, &found, &asset);
     release::download_from_any(
         &p.repo,
         &found.tag,
@@ -6029,7 +6043,7 @@ fn install_file(
             std::fs::create_dir_all(&app).map_err(|error| error.to_string())?;
             let (program, arguments) = if kind == release::Kind::Msi {
                 (
-                    PathBuf::from("msiexec"),
+                    crate::platform::system_tool("msiexec.exe"),
                     format!(
                         "/i \"{}\" /passive /norestart INSTALLDIR=\"{}\"",
                         file.display(),
@@ -7005,7 +7019,7 @@ fn uninstall_release(job: &Arc<Mutex<Job>>, p: &Project) {
                 .join(&record.asset);
             package.is_file().then(|| {
                 (
-                    PathBuf::from("msiexec"),
+                    crate::platform::system_tool("msiexec.exe"),
                     format!("/x \"{}\" /passive /norestart", package.display()),
                 )
             })
@@ -11001,7 +11015,7 @@ fn install_with_winget(
             Failed => None,
         }
     };
-    let mut c = Command::new("winget");
+    let mut c = crate::platform::on_path("winget");
     c.args(args);
     let error = match run(job, ctx, &mut c) {
         Ok(()) => return Ok(()),
@@ -11016,14 +11030,14 @@ fn install_with_winget(
         ctx,
         "Resetting winget's package list, then trying again",
     );
-    let mut update = Command::new("winget");
+    let mut update = crate::platform::on_path("winget");
     update.args(["source", "update"]);
     if run(job, ctx, &mut update).is_err() {
-        let mut reset = Command::new("winget");
+        let mut reset = crate::platform::on_path("winget");
         reset.args(["source", "reset", "--force"]);
         let _ = run(job, ctx, &mut reset);
     }
-    let mut again = Command::new("winget");
+    let mut again = crate::platform::on_path("winget");
     again.args(args);
     let error = match run(job, ctx, &mut again) {
         Ok(()) => return Ok(()),

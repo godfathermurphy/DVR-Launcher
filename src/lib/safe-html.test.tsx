@@ -19,6 +19,15 @@ describe("safe html", () => {
     expect(html('<a href="https://ok.example" title="x&quot; onmouseover=&quot;y">t</a>')).toContain('title="x&quot; onmouseover=&quot;y"')
   })
 
+  it("shows a page that nests thousands of elements instead of failing", () => {
+    for (const tag of ["div", "blockquote", "b"]) {
+      const deep = `<${tag}>`.repeat(10_000) + "still here" + `</${tag}>`.repeat(10_000) + "<p>and after</p>"
+      expect(html(deep)).toContain("still here")
+      expect(html(deep)).toContain("<p>and after</p>")
+      expect(imagesIn(sanitize(deep))).toEqual([])
+    }
+  })
+
   it("loads pictures from the allowed hosts over https only", () => {
     expect(safeImage("https://api.vicemods6.com/media/media/a/b.webp?w=640")).toBe("https://api.vicemods6.com/media/media/a/b.webp?w=640")
     expect(safeImage("http://api.vicemods6.com/media/x.png")).toBeNull()

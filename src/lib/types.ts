@@ -424,6 +424,19 @@ export interface ViceModsView {
   state: ViceModsStep
   builds: ViceModsBuild[]
   sign_in_store_error: number | null
+  vault: ViceModsVault | null
+}
+
+export interface ViceModsVault {
+  refused: number | null
+  old: number
+  bytes: number
+}
+
+export interface ViceModsVaultFreed {
+  removed: number
+  kept: number
+  vault: ViceModsVault
 }
 
 export type ViceModsStep = "missing" | "signed_out" | "not_linked" | "ready" | "unknown"
@@ -1878,6 +1891,8 @@ export type Action =
   | { type: "vice_mods"; refresh?: boolean }
   | { type: "vice_mods_install" }
   | { type: "vice_mods_open" }
+  | { type: "vice_mods_vault_free" }
+  | { type: "vice_mods_vault_open" }
   | { type: "vice_mods_install_mod"; owner: string; slug: string }
   | { type: "vice_mods_send"; link: ViceModsLink }
   | { type: "vice_mods_preset"; repo: string; preset: string | null }

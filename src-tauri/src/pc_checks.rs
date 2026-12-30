@@ -317,7 +317,7 @@ pub(crate) fn checks(
 
 #[cfg(windows)]
 pub(crate) fn processes() -> Vec<String> {
-    let mut c = std::process::Command::new("tasklist");
+    let mut c = std::process::Command::new(crate::platform::system_tool("tasklist.exe"));
     c.args(["/fo", "csv", "/nh"])
         .stdin(std::process::Stdio::null())
         .stderr(std::process::Stdio::null());

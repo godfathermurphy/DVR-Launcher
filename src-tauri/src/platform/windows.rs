@@ -10,7 +10,7 @@ pub(super) fn create_junction(
     target: &std::path::Path,
     link: &std::path::Path,
 ) -> Result<(), String> {
-    let mut c = Command::new("cmd");
+    let mut c = Command::new(super::system_tool("cmd.exe"));
     let native = |path: &std::path::Path| path.components().collect::<PathBuf>();
     c.args(["/D", "/C", "mklink", "/J"])
         .arg(native(link))
@@ -822,7 +822,7 @@ fn firmware_table() -> Vec<u8> {
     buffer
 }
 
-fn processor_counts() -> (Option<u32>, Option<u32>) {
+pub(super) fn processor_records() -> Vec<u8> {
     use windows_sys::Win32::System::SystemInformation::{
         GetLogicalProcessorInformationEx, RelationProcessorCore,
     };
@@ -831,7 +831,7 @@ fn processor_counts() -> (Option<u32>, Option<u32>) {
         GetLogicalProcessorInformationEx(RelationProcessorCore, std::ptr::null_mut(), &mut len)
     };
     if len == 0 {
-        return (None, None);
+        return Vec::new();
     }
     let mut buffer = vec![0u64; (len as usize).div_ceil(8)];
     let ok = unsafe {
@@ -842,15 +842,17 @@ fn processor_counts() -> (Option<u32>, Option<u32>) {
         )
     };
     if ok == 0 {
-        return (None, None);
+        return Vec::new();
     }
-    let bytes = unsafe {
-        std::slice::from_raw_parts(
-            buffer.as_ptr().cast::<u8>(),
-            (len as usize).min(buffer.len() * 8),
-        )
-    };
-    crate::system::core_counts(bytes)
+    buffer
+        .iter()
+        .flat_map(|word| word.to_ne_bytes())
+        .take(len as usize)
+        .collect()
+}
+
+fn processor_counts() -> (Option<u32>, Option<u32>) {
+    crate::system::core_counts(&processor_records())
 }
 
 fn memory_bytes() -> (Option<f64>, Option<f64>) {
@@ -1335,7 +1337,7 @@ const UNDER_FOLDER: &str = "Get-Process | Where-Object { $_.Path -and $_.Path.St
 
 pub(super) fn stop_programs_under(dir: &Path) {
     let script = format!("{UNDER_FOLDER} | Stop-Process -Force -ErrorAction SilentlyContinue");
-    let mut c = Command::new("powershell");
+    let mut c = Command::new(super::system_tool(r"WindowsPowerShell\v1.0\powershell.exe"));
     c.args(["-NoProfile", "-NonInteractive", "-Command", &script]);
     c.env("DVR_FOLDER", folder_prefix(dir));
     hide_window(&mut c);
@@ -1495,7 +1497,7 @@ impl Drop for KillJob {
 }
 
 pub(super) fn other_launcher_running(me: u32) -> Result<bool, String> {
-    let mut command = Command::new("tasklist");
+    let mut command = Command::new(super::system_tool("tasklist.exe"));
     command.args(["/FI", "IMAGENAME eq DVR-Launcher.exe", "/FO", "CSV", "/NH"]);
     hide_window(&mut command);
     let output = command.output().map_err(|_| {
@@ -1703,7 +1705,7 @@ fn newest_first(versions: &mut Vec<String>) {
 }
 
 fn kits_root() -> Option<PathBuf> {
-    let mut c = Command::new("reg");
+    let mut c = Command::new(super::system_tool("reg.exe"));
     c.args([
         "query",
         r"HKLM\SOFTWARE\Microsoft\Windows Kits\Installed Roots",
@@ -1885,7 +1887,7 @@ fn read_vcvars(bat: &Path, sdk: Option<&str>) -> Option<Vec<(String, String)>> {
         Some(_) => return None,
         None => String::new(),
     };
-    let mut c = Command::new("cmd");
+    let mut c = Command::new(super::system_tool("cmd.exe"));
     c.raw_arg(format!(
         "/d /c \"call \"{}\"{sdk} >nul && set\"",
         bat.display()

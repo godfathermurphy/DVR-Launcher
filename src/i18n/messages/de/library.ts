@@ -82,7 +82,35 @@ export default {
     signInTitle: "Melde dich an, um mit Mods zu spielen",
     signInBody: "{build} startet mit dem Preset {preset}. Melde dich bei Vice Mods VI an und drücke dann erneut auf Spielen.",
     signInHelp: "Melde dich in Vice Mods VI an und schließ die Anmeldung im Browser-Tab ab, den es öffnet; dieser Tab gibt die Anmeldung an die App auf diesem PC zurück. Fragt der Browser „Vice Mods VI öffnen?“, wähle Öffnen: So kommt ein Mod von der Website oder aus DVR in die App.",
-    signInStore: "Vice Mods VI konnte deine Anmeldung nicht speichern: Windows hat das Speichern in der Anmeldeinformationsverwaltung abgelehnt (Fehler {code}), deshalb bleibt die App beim Anmeldebildschirm. Das passiert in Vice Mods VI, nicht in DVR. Schließ die App, öffne sie wieder und melde dich erneut an; passiert es weiter, melde es dem Vice-Mods-VI-Team.",
+    signInStore: "Windows hat sich geweigert, deine Anmeldung in seinem Kennworttresor, der Anmeldeinformationsverwaltung, zu speichern (Fehler {code}), deshalb bleibt Vice Mods VI beim Anmeldebildschirm. Öffne die Anmeldeinformationsverwaltung, entferne Einträge, die du nicht mehr brauchst, und melde dich dann in Vice Mods VI erneut an.",
+    vault: {
+      old: {
+        one: "Der Kennworttresor von Windows, die Anmeldeinformationsverwaltung, speichert nichts Neues mehr (Fehler {code}), deshalb kann Vice Mods VI deine Anmeldung nicht behalten. Darin liegt {count} altes Anmeldetoken der Xbox-App ({size}).",
+        other: "Der Kennworttresor von Windows, die Anmeldeinformationsverwaltung, speichert nichts Neues mehr (Fehler {code}), deshalb kann Vice Mods VI deine Anmeldung nicht behalten. Darin liegen {count} alte Anmeldetoken der Xbox-App (zusammen {size}).",
+      },
+      free: "Tresor freiräumen",
+      saves: "Der Kennworttresor von Windows speichert wieder. Öffne Vice Mods VI und melde dich noch einmal an.",
+      title: {
+        one: "{count} altes Anmeldetoken der Xbox-App löschen?",
+        other: "{count} alte Anmeldetoken der Xbox-App löschen?",
+      },
+      body: "Das sind Anmeldetoken, die die Xbox-App im Kennworttresor von Windows hinterlassen und seit über 90 Tagen nicht mehr beschrieben hat. Sie belegen {size}.",
+      note: "Das Löschen ist endgültig. Schlimmstenfalls fragt die Xbox-App noch einmal nach deiner Anmeldung. Sonst wird im Tresor nichts angerührt.",
+      confirm: "Endgültig löschen",
+      freed: {
+        one: "{count} altes Token gelöscht, und der Tresor speichert wieder. Öffne Vice Mods VI und melde dich noch einmal an.",
+        other: "{count} alte Token gelöscht, und der Tresor speichert wieder. Öffne Vice Mods VI und melde dich noch einmal an.",
+      },
+      still: {
+        one: "{count} altes Token gelöscht, aber Windows speichert weiterhin nichts Neues (Fehler {code}). Öffne die Anmeldeinformationsverwaltung, entferne Einträge, die du nicht mehr brauchst, und melde dich dann in Vice Mods VI erneut an.",
+        other: "{count} alte Token gelöscht, aber Windows speichert weiterhin nichts Neues (Fehler {code}). Öffne die Anmeldeinformationsverwaltung, entferne Einträge, die du nicht mehr brauchst, und melde dich dann in Vice Mods VI erneut an.",
+      },
+      kept: {
+        one: "Windows hat DVR {count} Token nicht löschen lassen.",
+        other: "Windows hat DVR {count} Token nicht löschen lassen.",
+      },
+      open: "Anmeldeinformationsverwaltung öffnen",
+    },
     alwaysAllow: "Vice Mods VI fragt nach, bevor es einen Build aus VILauncher startet. Um das zu überspringen, schalte in Vice Mods VI › Einstellungen › Spielinstallationen „Immer von VILauncher erlauben“ ein.",
     ownSavesOneDrive: "Modded-Spiele behalten eigene Spielstände, weil der DVR Launcher-Ordner in OneDrive liegt.",
     ownSavesLink: "Modded-Spiele behalten eigene Spielstände, weil der DVR Launcher-Ordner über eine Ordnerverknüpfung erreicht wird.",

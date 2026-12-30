@@ -86,9 +86,13 @@ const VALUE_WORDS: Record<string, ValueKey> = {
   map: "mapOnly",
   swipes: "swipesOnly",
   split: "split",
+  hybrid: "twoKinds",
+  safe: "safe",
+  custom: "custom",
 }
 
 const NAMES: Record<string, string> = {
+  x3d: "AMD X3D",
   "series-s": "Series S",
   "series-x": "Series X",
   xbox: "Xbox",

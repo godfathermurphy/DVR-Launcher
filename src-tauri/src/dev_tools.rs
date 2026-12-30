@@ -298,7 +298,7 @@ pub(crate) fn start_install(id: &str, ctx: &Ctx) -> Result<(), String> {
 fn install(via: Via) -> Result<(), String> {
     let mut command = match via {
         Via::Winget(id) => {
-            let mut c = Command::new("winget");
+            let mut c = crate::platform::on_path("winget");
             c.args([
                 "install",
                 "--id",
@@ -371,7 +371,7 @@ fn npm(args: &[&str]) -> Result<Command, String> {
         return Err("npm was not found: install Node.js first (Recommended tools).".into());
     }
     let mut c = if cfg!(windows) {
-        let mut c = Command::new("cmd");
+        let mut c = Command::new(crate::platform::system_tool("cmd.exe"));
         c.args(["/D", "/C", "npm"]);
         c
     } else {

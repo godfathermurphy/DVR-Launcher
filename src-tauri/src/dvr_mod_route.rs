@@ -168,7 +168,10 @@ pub(crate) fn safe(name: &str) -> Option<String> {
         match part {
             "" | "." => {}
             ".." => return None,
-            p => parts.push(p),
+            p => match p.trim_end_matches(['.', ' ']) {
+                "" => return None,
+                p => parts.push(p),
+            },
         }
     }
     (!parts.is_empty()).then(|| parts.join("/"))

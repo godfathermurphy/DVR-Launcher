@@ -956,6 +956,8 @@ pub(crate) enum Action {
     },
     ViceModsInstall,
     ViceModsOpen,
+    ViceModsVaultFree,
+    ViceModsVaultOpen,
     ViceModsInstallMod {
         owner: String,
         slug: String,
@@ -3269,6 +3271,11 @@ impl App {
             }
             Action::ViceModsOpen => {
                 crate::vice_mods::open_app()?;
+                Value::Null
+            }
+            Action::ViceModsVaultFree => Value::Null,
+            Action::ViceModsVaultOpen => {
+                crate::win_vault::open_manager()?;
                 Value::Null
             }
             Action::ViceModsInstallMod { owner, slug } => {
