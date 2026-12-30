@@ -470,15 +470,15 @@ mod tests {
         let code = Token::InviteCode {
             code: "sixm-0a1b-2c3d-4e5f".into(),
         };
-        let gone = check(&invite("sixm", "p11.199", code), &[], &victory);
-        assert!(gone.blocked);
-        assert!(gone
+        let back = check(&invite("sixm", "p11.199", code), &[], &victory);
+        assert!(!back.blocked);
+        assert!(back
             .items
             .iter()
-            .any(|i| i.id == "sixm" && i.what == What::NotInCatalog));
-        assert!(gone
+            .any(|i| i.id == "sixm" && i.what == What::Missing && i.fix == Some(Fix::Install)));
+        assert!(back
             .items
             .iter()
-            .all(|i| i.id != "sixm" || i.what != What::Missing));
+            .all(|i| i.id != "sixm" || i.what != What::NotInCatalog));
     }
 }

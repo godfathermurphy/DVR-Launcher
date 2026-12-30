@@ -1,7 +1,21 @@
 use super::*;
 use crate::dvr_mod_install::{Job as ModJob, Port};
 use crate::online::session::{self, Base, Newest, PlaceData, Session};
-use crate::online::{self, adapter, invite, ready, Want};
+use crate::online::{self, adapter, invite, ready, switch, Want};
+
+type States = Vec<(String, Option<bool>)>;
+
+static READIED: std::sync::Mutex<Option<(String, States)>> = std::sync::Mutex::new(None);
+
+fn put_back(port: &Port, before: &[(String, Option<bool>)]) {
+    let set = |on: bool| {
+        for (id, _) in before.iter().filter(|(_, was)| *was == Some(on)) {
+            let _ = crate::dvr_mod_engine::set_on(id, port, on);
+        }
+    };
+    set(false);
+    set(true);
+}
 
 fn safe_version(text: &str) -> String {
     text.split_whitespace()
@@ -187,6 +201,36 @@ impl App {
         view
     }
 
+    pub(super) fn online_get(&mut self, repo: &str, id: &str, ctx: &Ctx) -> Result<Value, String> {
+        adapter::by_id(id).ok_or("online.unknown_mod")?;
+        let port = self.online_port(repo)?;
+        let have = installed_of(&port, id);
+        if have.as_ref().is_some_and(|m| !m.off) {
+            return Ok(json!({ "installed": true }));
+        }
+        let before = switch::online_states(&port);
+        switch::others_off(&port, id);
+        let result = match have {
+            Some(_) => crate::dvr_mod_engine::set_on(id, &port, true),
+            None => crate::dvr_mod_install::start(id, port.clone(), false, ctx),
+        };
+        if let Err(error) = result {
+            put_back(&port, &before);
+            return Err(error);
+        }
+        *READIED.lock().unwrap() = Some((repo.to_owned(), before));
+        Ok(json!({ "installed": have.is_some() }))
+    }
+
+    pub(super) fn online_put_back(&mut self, repo: &str) -> Result<Value, String> {
+        let port = self.online_port(repo)?;
+        let before = READIED.lock().unwrap().take().filter(|(of, _)| of == repo);
+        if let Some((_, before)) = before {
+            put_back(&port, &before);
+        }
+        Ok(Value::Null)
+    }
+
     pub(super) fn online_host(
         &mut self,
         repo: &str,
@@ -218,7 +262,9 @@ impl App {
         let (port_version, mod_version, port_previous, mod_previous) =
             self.online_versions(repo, &port, a.id);
         let mut s = Session::new(repo, &port.key(), a, true);
-        s.before = crate::online::switch::online_states(&port);
+        let readied = READIED.lock().unwrap().take().filter(|(of, _)| of == repo);
+        let switched = readied.is_some();
+        s.before = readied.map_or_else(|| switch::online_states(&port), |(_, before)| before);
         s.port = Some(port.clone());
         s.base = Base {
             protocol: a.protocol_of(&have.version),
@@ -235,6 +281,15 @@ impl App {
         s.mod_version = mod_version;
         s.port_previous = port_previous;
         s.mod_previous = mod_previous;
+        if switched {
+            switch::begin(&port, &s.id, repo, a.id, &s.before)?;
+            s.switched = s
+                .before
+                .iter()
+                .filter(|(id, was)| id != a.id && *was == Some(true))
+                .map(|(id, _)| id.clone())
+                .collect();
+        }
         session::begin(s);
         if a.host != adapter::HostMethod::SixmServer {
             session::arm(repo);

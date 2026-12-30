@@ -2,16 +2,19 @@
   "recipes": [
     {
       "id": "sixm",
-      "repo": "https://github.com/traidy2222/sixm",
-      "sums": "SHA256SUMS.txt",
+      "repo": "https://git.gtahub.st/FasterMP/FasterMP",
+      "signed": {
+        "from": "https://fastermp.app/downloads",
+        "key": "4ff860b1fac61cad8bddc5d74929ec740df2a81506e20d71ad8309efe26e0377"
+      },
       "online": true,
       "plans": [
         {
           "families": ["larp", "vodka"],
-          "asset": "sixm-mod-*.zip",
+          "asset": "sixm.dll",
           "places": [
-            { "file": "sixm.dll", "to": "mods" },
-            { "file": "sixm_host.dll", "to": "mods" }
+            { "raw": true, "to": "mods", "rename": "sixm.dll" },
+            { "raw": true, "asset": "sixm_host.dll", "to": "mods", "rename": "sixm_host.dll" }
           ]
         }
       ],

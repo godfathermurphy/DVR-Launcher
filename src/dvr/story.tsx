@@ -1,12 +1,15 @@
-import { useEffect, useState } from "react"
+import { type CSSProperties, useEffect, useState } from "react"
 import { AnimatePresence, motion } from "motion/react"
 import { toast } from "sonner"
-import { BookOpenCheck, CheckCircle2, History, Loader2 } from "lucide-react"
-import { intlLocale, useT } from "@/i18n"
+import { Check, ShieldCheck } from "lucide-react"
+import { useShallow } from "zustand/react/shallow"
+import { intlLocale, isRtl, useLocale, useT } from "@/i18n"
 import { act } from "@/lib/api"
 import { allProjects, useStore } from "@/lib/store"
-import type { SaveSlot, SaveSource } from "@/lib/types"
+import type { Project, SaveSlot, SaveSource } from "@/lib/types"
 import { cn } from "@/lib/utils"
+import { artFor, PortArt } from "./art"
+import { ActProgress, GoButton } from "./play-button"
 
 const KEY = "dvrlauncher.story.asked"
 
@@ -31,6 +34,8 @@ function when(at: number) {
 
 export function StoryGuard() {
   const t = useT()
+  const locale = useLocale()
+  const ports = useStore(useShallow((s) => (s.snap ? allProjects(s.snap) : [])))
   const repo = useStore((s) => s.snap?.selected ?? null)
   const accepted = useStore((s) => s.snap?.notice_accepted === true)
   const port = useStore((s) => (s.snap && repo ? allProjects(s.snap).find((p) => p.repo === repo) ?? null : null))
@@ -80,43 +85,71 @@ export function StoryGuard() {
     }
   }
 
+  const from = offer?.sources.find((s) => s.path === picked) ?? offer?.sources[0]
   return (
     <AnimatePresence>
-      {offer && (
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[55] grid place-items-center bg-black/55 p-6 backdrop-blur-sm">
-          <motion.div initial={{ y: 16, scale: 0.98 }} animate={{ y: 0, scale: 1 }} exit={{ y: 10, opacity: 0 }} className="w-[min(560px,92vw)] rounded-[26px] border border-white/10 bg-[#140d1c] p-7 shadow-[0_40px_120px_-30px_rgb(0_0_0/0.9)]">
-            <div className="flex items-start gap-3">
-              <div className="grid size-11 shrink-0 place-items-center rounded-2xl bg-[rgb(var(--dvr-accent-rgb)/0.18)] text-[var(--dvr-accent-text)]"><BookOpenCheck className="size-5" /></div>
-              <div className="min-w-0">
-                <h2 className="font-display text-[22px] font-extrabold leading-tight">{t("dvr.storyFound.title")}</h2>
-                <p className="mt-1.5 text-[13.5px] leading-relaxed text-fg-2">{t("dvr.storyFound.lead", { port: port?.name ?? "" })}</p>
+      {offer && from && port && (
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} className="fixed inset-0 z-[55] grid place-items-center bg-black/65 p-6 backdrop-blur-sm">
+          <motion.div
+            role="dialog"
+            aria-modal
+            aria-labelledby="story-found"
+            initial={{ y: 22, opacity: 0, scale: 0.98 }}
+            animate={{ y: 0, opacity: 1, scale: 1 }}
+            exit={{ y: 10, opacity: 0 }}
+            transition={{ duration: 0.34, ease: [0.23, 1, 0.32, 1] }}
+            style={{ "--dvr-corner": "30px" } as CSSProperties}
+            className="dvr-cut max-h-[92vh] w-[min(640px,92vw)]"
+          >
+            <span aria-hidden className="dvr-cut-shape bg-[var(--dvr-ground,#0b0710)]" style={{ zIndex: -1 }}>
+              <img src="/gta6/art/jason-lucia-01.webp" alt="" draggable={false} className="absolute inset-x-0 top-0 h-[310px] w-full object-cover object-[50%_22%]" />
+              <span className="absolute inset-x-0 top-0 h-[311px] bg-linear-to-b from-[#0b0710]/25 via-[#0b0710]/60 to-[var(--dvr-ground,#0b0710)]" />
+            </span>
+            <div className="max-h-[92vh] overflow-y-auto px-9 pt-9 pb-7">
+              <div className="flex items-center justify-center gap-5" aria-hidden>
+                <PortTile p={ports.find((x) => x.name.toLowerCase() === from.name.toLowerCase())} name={from.name || from.kind} />
+                <span className="relative h-[3px] w-28 overflow-hidden bg-white/20"><motion.span className="absolute inset-y-0 start-0 w-1/2 bg-[var(--dvr-accent)]" initial={{ x: isRtl(locale) ? "100%" : "-100%" }} animate={{ x: isRtl(locale) ? "-200%" : "200%" }} transition={{ duration: busy ? 0.8 : 1.9, repeat: Infinity, ease: "easeInOut" }} /></span>
+                <PortTile p={port} name={port.name} strong />
+              </div>
+              <h2 id="story-found" className="mt-7 text-center font-display text-[34px] font-extrabold leading-tight text-white">{t("dvr.storyFound.title")}</h2>
+              <p className="mx-auto mt-2 max-w-[460px] text-center text-[14px] leading-relaxed text-white/80">{t("dvr.storyFound.lead", { port: port.name })}</p>
+              <div className="mt-6 divide-y divide-white/[0.07] bg-white/[0.045]" role="radiogroup">
+                {offer.sources.map((s) => {
+                  const on = picked === s.path
+                  return (
+                    <button key={s.path} type="button" role="radio" aria-checked={on} disabled={busy} onClick={() => setPicked(s.path)} className={cn("flex w-full items-center gap-4 px-5 py-3.5 text-start transition-colors", on ? "bg-[var(--dvr-accent-soft)]" : "hover:bg-white/[0.05]")}>
+                      <span aria-hidden className={cn("grid size-5 shrink-0 place-items-center rounded-full ring-1", on ? "bg-[var(--dvr-accent)] text-[var(--dvr-on-accent)] ring-transparent" : "ring-white/25")}>{on && <Check className="size-3" strokeWidth={3.4} />}</span>
+                      <span className="min-w-0 flex-1 truncate text-[15px] font-bold text-fg"><bdi>{s.name || s.kind}</bdi></span>
+                      <span className="shrink-0 text-end text-[12.5px] leading-snug text-fg-3"><span className="block font-semibold text-fg-2">{t("dvr.storyFound.saves", { n: s.saves })}</span>{s.newest ? <span className="block">{t("dvr.storyFound.newest", { time: when(s.newest) })}</span> : null}</span>
+                    </button>
+                  )
+                })}
+              </div>
+              <p className="mt-4 flex items-start gap-2.5 text-[12.5px] leading-relaxed text-fg-3"><ShieldCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-[#7ee6bf]" />{t("dvr.storyFound.safe")}</p>
+              <div className="mt-6 flex">
+                {busy ? <ActProgress className="h-16 w-full" text={t("dvr.storyFound.move")} share={null} /> : <GoButton compact={false} text={t("dvr.storyFound.move")} onClick={() => void move()} />}
+              </div>
+              <div className="mt-3 flex items-center justify-between text-[13px]">
+                <button type="button" disabled={busy} onClick={() => close(true)} className="h-9 px-2 text-fg-4 transition-colors hover:text-fg disabled:opacity-40">{t("dvr.storyFound.never")}</button>
+                <button type="button" disabled={busy} onClick={() => close(false)} className="h-9 px-2 font-semibold text-fg-2 transition-colors hover:text-fg disabled:opacity-40">{t("dvr.storyFound.later")}</button>
               </div>
             </div>
-            <div className="mt-5 space-y-2">
-              {offer.sources.map((s) => (
-                <button key={s.path} type="button" onClick={() => setPicked(s.path)} className={cn("flex w-full items-center gap-3 rounded-2xl border px-4 py-3 text-start transition", picked === s.path ? "border-[rgb(var(--dvr-accent-rgb)/0.6)] bg-[rgb(var(--dvr-accent-rgb)/0.10)]" : "border-white/[0.08] bg-white/[0.02] hover:border-white/20")}>
-                  <History className="size-4 shrink-0 text-fg-3" />
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate text-[14px] font-semibold"><bdi>{s.name || s.kind}</bdi></div>
-                    <div className="mt-0.5 text-[12px] text-fg-3">{t("dvr.storyFound.saves", { n: s.saves })}{s.newest ? ` · ${t("dvr.storyFound.newest", { time: when(s.newest) })}` : ""}</div>
-                  </div>
-                  {picked === s.path && <CheckCircle2 className="size-5 shrink-0 text-[var(--dvr-accent-text)]" />}
-                </button>
-              ))}
-            </div>
-            <p className="mt-4 text-[12px] leading-relaxed text-fg-3">{t("dvr.storyFound.safe")}</p>
-            <div className="mt-6 flex flex-wrap items-center gap-2">
-              <button type="button" onClick={() => close(true)} className="h-11 rounded-xl px-3 text-[13px] text-fg-3 hover:text-fg">{t("dvr.storyFound.never")}</button>
-              <div className="ms-auto flex gap-2">
-                <button type="button" onClick={() => close(false)} className="h-11 rounded-xl border border-white/10 px-4 text-[14px] hover:bg-white/[0.06]">{t("dvr.storyFound.later")}</button>
-                <button type="button" disabled={busy || !picked} onClick={() => void move()} className="flex h-11 min-w-[170px] items-center justify-center gap-2 rounded-xl dvr-primary px-5 text-[14.5px] font-bold text-[var(--dvr-on-accent)] hover:brightness-110 disabled:opacity-60">
-                  {busy && <Loader2 className="size-4 animate-spin" />}{t("dvr.storyFound.move")}
-                </button>
-              </div>
-            </div>
+            <span aria-hidden className="dvr-cut-frame" />
           </motion.div>
         </motion.div>
       )}
     </AnimatePresence>
+  )
+}
+
+function PortTile({ p, name, strong = false }: { p: Project | undefined; name: string; strong?: boolean }) {
+  return (
+    <span className="flex w-[116px] flex-col items-center gap-2.5">
+      <span data-quiet={!strong || undefined} style={{ "--dvr-corner": "17px" } as CSSProperties} className="dvr-cut size-[88px]">
+        <span className="dvr-cut-shape bg-[#170d22]" style={{ zIndex: 0 }}>{p ? <PortArt p={p} fill avatar={false} className="absolute inset-0" /> : <img src={artFor(name)} alt="" draggable={false} className="size-full object-cover" />}</span>
+        <span className="dvr-cut-frame" />
+      </span>
+      <span className="max-w-full truncate text-[13px] font-bold text-white"><bdi>{name}</bdi></span>
+    </span>
   )
 }

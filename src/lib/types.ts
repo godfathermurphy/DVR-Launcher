@@ -1910,6 +1910,8 @@ export type Action =
   | { type: "online_ready"; repo: string }
   | { type: "online_fix"; repo: string; ids: string[] }
   | { type: "online_confirm"; repo: string; id: string }
+  | { type: "online_get"; repo: string; id: string }
+  | { type: "online_put_back"; repo: string }
   | { type: "online_arm"; repo: string }
   | { type: "online_end" }
   | { type: "online_password"; password: string }

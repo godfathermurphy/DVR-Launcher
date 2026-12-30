@@ -1,4 +1,4 @@
-use crate::dvr_mod_recipes::{host_of, Host};
+use crate::dvr_mod_recipes::{page_of, Host};
 use serde::Serialize;
 use serde_json::Value;
 use std::collections::HashMap;
@@ -203,6 +203,7 @@ pub(crate) fn parse_repo(body: &[u8], host: &Host) -> Option<RepoDetail> {
             format!("https://gitlab.com/{path}"),
             text(&v["default_branch"], 100).unwrap_or_else(|| "main".to_owned()),
         ),
+        Host::Signed(_) => return None,
     };
     let branch: String = branch
         .chars()
@@ -221,6 +222,7 @@ pub(crate) fn parse_repo(body: &[u8], host: &Host) -> Option<RepoDetail> {
             format!("https://gitlab.com/{path}/-/raw/{branch}/"),
             format!("https://gitlab.com/{path}/-/blob/{branch}/"),
         ),
+        Host::Signed(_) => return None,
     };
     let owner = &v["owner"];
     let license = text(&v["license"]["spdx_id"], 64)
@@ -284,7 +286,7 @@ fn readme(raw_base: &str) -> Option<String> {
 }
 
 fn repo_detail(source: &str) -> Option<RepoDetail> {
-    let host = host_of(source)?;
+    let host = page_of(source)?;
     let (info, release, all) = match &host {
         Host::GitHub(path) => (
             format!("https://api.github.com/repos/{path}"),
@@ -304,6 +306,7 @@ fn repo_detail(source: &str) -> Option<RepoDetail> {
                 format!("https://gitlab.com/{path}/-/releases"),
             )
         }
+        Host::Signed(_) => return None,
     };
     let mut detail = get_api(&info, &host)
         .and_then(|b| parse_repo(&b, &host))

@@ -1251,6 +1251,125 @@ fn a_mod_with_only_pre_releases_takes_its_newest_published_one() {
     assert!(newest_in(b"{}").is_err());
 }
 
+fn signed_release(feed: &book::Feed) -> Result<Release, String> {
+    let file = |name: &str| forge_get(&format!("{}/{name}", feed.from));
+    let manifest = file("update.json")?;
+    let signature = file("update.sig")?;
+    let list = file("SHA256SUMS.txt")?;
+    release_from(feed, &manifest, &signature, &list)
+}
+
+fn release_from(
+    feed: &book::Feed,
+    manifest: &[u8],
+    signature: &[u8],
+    list: &[u8],
+) -> Result<Release, String> {
+    let signature = std::str::from_utf8(signature).unwrap_or("").trim();
+    let (Some(key), Some(signature)) = (unhex(&feed.key), unhex(signature)) else {
+        return Err("signature".into());
+    };
+    ring::signature::UnparsedPublicKey::new(&ring::signature::ED25519, key)
+        .verify(manifest, &signature)
+        .map_err(|_| "signature")?;
+    #[derive(Deserialize)]
+    struct Manifest {
+        build: u32,
+        sha256: String,
+        host_sha256: String,
+        #[serde(default)]
+        servers: std::collections::BTreeMap<String, String>,
+    }
+    let m: Manifest =
+        serde_json::from_slice(manifest).map_err(|e| format!("unreadable release ({e})"))?;
+    let protocol = std::str::from_utf8(list)
+        .unwrap_or("")
+        .split_whitespace()
+        .find_map(|word| {
+            word.strip_prefix("sixm-mod-")?
+                .strip_suffix(".zip")
+                .filter(|p| {
+                    p.strip_prefix('p')
+                        .is_some_and(|n| n.parse::<u16>().is_ok())
+                })
+        })
+        .ok_or("unreadable release")?;
+    let files = [
+        ("sixm.dll".to_owned(), m.sha256),
+        ("sixm_host.dll".to_owned(), m.host_sha256),
+    ];
+    let assets = files
+        .into_iter()
+        .chain(m.servers)
+        .filter(|(name, sha)| plain_file_name(name) && unhex(sha).is_some_and(|b| b.len() == 32))
+        .map(|(name, sha)| Asset {
+            browser_download_url: format!("{}/{name}", feed.from),
+            digest: Some(format!("sha256:{}", sha.to_ascii_lowercase())),
+            name,
+            uuid: None,
+            size: 0,
+        })
+        .collect();
+    Ok(Release {
+        tag_name: format!("{protocol}.{}", m.build),
+        body: None,
+        published_at: None,
+        assets,
+    })
+}
+
+fn unhex(text: &str) -> Option<Vec<u8>> {
+    if text.len() % 2 != 0 || !text.is_ascii() {
+        return None;
+    }
+    (0..text.len())
+        .step_by(2)
+        .map(|at| u8::from_str_radix(&text[at..at + 2], 16).ok())
+        .collect()
+}
+
+#[cfg(test)]
+#[test]
+fn fastermp_builds_come_from_its_own_signed_list() {
+    let Some(Host::Signed(feed)) = book::host_of(&book::recipe("sixm").unwrap().repo) else {
+        panic!("sixm has a signed feed");
+    };
+    let manifest = include_bytes!("../fixtures/online/fastermp-update.json");
+    let signature = include_bytes!("../fixtures/online/fastermp-update.sig");
+    let list =
+        b"022404afe5e40f6d772d8fde51262dd84f267c559ed7a7ffe51bf03e9db663d6  sixm-mod-p11.zip\n";
+    let release = release_from(&feed, manifest, signature, list).unwrap();
+    assert_eq!(release.tag_name, "p11.215");
+    let names: Vec<&str> = release.assets.iter().map(|a| a.name.as_str()).collect();
+    assert_eq!(
+        names,
+        [
+            "sixm.dll",
+            "sixm_host.dll",
+            "sixm-server-linux-x86_64",
+            "sixm-server.exe"
+        ]
+    );
+    let host = Host::Signed(feed.clone());
+    assert_eq!(
+        expected_sha(&host, &release, &release.assets[0], None).as_deref(),
+        Some("c537232436688c358c5d05531b36d20e302765654b63ce9a02f4a53b6cd3f7fd")
+    );
+    assert_eq!(
+        sources(&host, &release.assets[1]),
+        ["https://fastermp.app/downloads/sixm_host.dll"]
+    );
+    let changed = String::from_utf8_lossy(manifest).replace("215", "216");
+    for (m, s, l) in [
+        (changed.as_bytes(), signature.as_slice(), list.as_slice()),
+        (manifest.as_slice(), b"00".as_slice(), list.as_slice()),
+        (manifest.as_slice(), b"no".as_slice(), list.as_slice()),
+    ] {
+        assert_eq!(release_from(&feed, m, s, l).unwrap_err(), "signature");
+    }
+    assert!(release_from(&feed, manifest, signature, b"").is_err());
+}
+
 pub(crate) fn latest(host: &Host) -> Result<Release, String> {
     let body = match host {
         Host::GitHub(repo) => crate::github::get(
@@ -1258,6 +1377,7 @@ pub(crate) fn latest(host: &Host) -> Result<Release, String> {
             4 << 20,
         )
         .map_err(github_error)?,
+        Host::Signed(feed) => return signed_release(feed),
         Host::Gitea(base, repo) => {
             forge_get(&format!("{base}/api/v1/repos/{repo}/releases/latest"))?
         }
@@ -1483,6 +1603,7 @@ pub(crate) fn from_mod_host(url: &str) -> bool {
         "https://git.larpcity.xyz/",
         "https://codefloe.com/",
         "https://viper-mods.com/",
+        "https://fastermp.app/downloads/",
     ]
     .iter()
     .any(|host| url.starts_with(host))
@@ -1501,6 +1622,10 @@ fn mod_files_come_only_from_their_hosts() {
     ));
     assert!(!from_mod_host("http://github.com/a/b/x.zip"));
     assert!(!from_mod_host("https://github.com.evil.example/x.zip"));
+    assert!(from_mod_host("https://fastermp.app/downloads/sixm.dll"));
+    assert!(!from_mod_host(
+        "https://fastermp.app.evil.example/downloads/sixm.dll"
+    ));
     assert!(!from_mod_host("https://example.com/x.zip"));
 }
 
@@ -2240,23 +2365,19 @@ mod tests {
     #[test]
     fn online_mods_pick_their_own_release_file() {
         let names = [
-            "SHA256SUMS.txt",
-            "SixM-Windows-Launcher.zip",
-            "sixm-server-p11.zip",
-            "sixm-mod-p11.zip",
             "sixm.dll",
+            "sixm_host.dll",
+            "sixm-server-linux-x86_64",
+            "sixm-server.exe",
         ];
         let sixm = recipe("sixm");
-        let plan = sixm.plan_for(Family::Larp).unwrap();
-        assert_eq!(
-            names[book::pick_index(&names, &plan.asset, &sixm.skip, None).unwrap()],
-            "sixm-mod-p11.zip"
-        );
-        let later = ["sixm-server-p12.zip", "sixm-mod-p12.zip"];
-        assert_eq!(
-            later[book::pick_index(&later, &plan.asset, &sixm.skip, None).unwrap()],
-            "sixm-mod-p12.zip"
-        );
+        for family in [Family::Larp, Family::Vodka] {
+            let plan = sixm.plan_for(family).unwrap();
+            assert_eq!(
+                names[book::pick_index(&names, &plan.asset, &sixm.skip, Some(family)).unwrap()],
+                "sixm.dll"
+            );
+        }
         assert!(book::pick_index(&names, &["sixm-mod-*.tar".to_owned()], &[], None).is_none());
     }
 

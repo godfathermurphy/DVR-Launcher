@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils"
 import { startPlay } from "@/features/library/primary-action"
 import { canPlay, defaultPicked, errorKey, hostStage, otherWays, waysFor, worthSaying } from "./online-logic"
 import { HostCars } from "./host-cars"
+import { errorText } from "./mods"
 import { ActButton, ActProgress, GoButton } from "./play-button"
 import { ServerList } from "./server-list"
 
@@ -247,6 +248,36 @@ async function play(repo: string): Promise<boolean> {
   return startPlay(repo)
 }
 
+const SCENES: Record<OnlineWant, [string, string]> = {
+  story: ["/gta6/art/jason-lucia-01.webp", "object-[52%_30%]"],
+  servers: ["/gta6/art/beach.webp", "object-[50%_40%]"],
+  lobby: ["/gta6/art/lock-and-load.webp", "object-[60%_30%]"],
+}
+
+function WayCard({ want, on, disabled, onPick }: { want: OnlineWant; on: boolean; disabled: boolean; onPick(): void }) {
+  const t = useT()
+  const Icon = WANT_ICONS[want]
+  const [src, place] = SCENES[want]
+  return (
+    <button type="button" role="radio" aria-checked={on} disabled={disabled} onClick={onPick} data-quiet={!on || undefined} style={{ "--dvr-corner": "17px" } as React.CSSProperties} className="dvr-cut group h-[164px] text-start">
+      <span aria-hidden className="dvr-cut-shape" style={{ zIndex: -1 }}>
+        <img src={src} alt="" draggable={false} className={cn("size-full object-cover transition-[transform,filter] duration-500 ease-out group-hover:scale-[1.05]", place, on ? "scale-[1.03]" : "brightness-[0.55] saturate-[0.45] group-hover:brightness-75 group-hover:saturate-100")} />
+        <span className={cn("absolute inset-0 bg-linear-to-t from-15% transition-colors duration-300", on ? "from-[#1d0a30] via-[#1d0a30]/60 to-[#1d0a30]/5" : "from-[#0b0710] via-[#0b0710]/60 to-transparent")} />
+        <span className={cn("absolute inset-x-0 bottom-0 h-[3px] origin-center bg-[var(--dvr-accent)] transition-transform duration-300 ease-out", on ? "scale-x-100" : "scale-x-0")} />
+      </span>
+      <span className="flex size-full flex-col justify-end gap-1 p-4">
+        <span className="mb-auto flex items-start justify-between">
+          <Icon className={cn("size-6 transition-colors", on ? "text-white" : "text-white/70")} />
+          <span aria-hidden className={cn("me-3 grid size-6 place-items-center rounded-full transition-[transform,opacity] duration-200 ease-out", on ? "scale-100 bg-white text-[var(--dvr-accent)]" : "scale-50 opacity-0")}><Check className="size-3.5" strokeWidth={3.6} /></span>
+        </span>
+        <span className="font-display text-[16.5px] font-extrabold leading-tight text-white">{t(`dvr.online.wants.${want}.title`)}</span>
+        <span className="line-clamp-2 min-h-[34px] text-[12px] leading-snug text-white/75">{t(`dvr.online.wants.${want}.text`)}</span>
+      </span>
+      <span aria-hidden className="dvr-cut-frame" />
+    </button>
+  )
+}
+
 function useModState(repo: string, id: string | null) {
   const [state, setState] = useState<DvrModState | null>(null)
   useEffect(() => {
@@ -290,38 +321,26 @@ function InviteRoom({ p, view, onChange }: { p: Project; view: OnlineView; onCha
   useEffect(() => {
     if (!getting) return
     if (failed) {
-      setProblem(failed)
+      setProblem(errorText(t, failed))
       setGetting(null)
+      void act({ type: "online_put_back", repo: p.repo }).catch(() => {})
     } else if (here) {
       setGetting(null)
       void host(getting)
     }
-  }, [getting, failed, here, host])
+  }, [getting, failed, here, host, p.repo, t])
   if (!way || !adapter) return <p className="rounded-xl bg-white/[0.04] p-4 text-[13px] text-fg-2">{t("dvr.online.none")}</p>
   const start = () => {
     setProblem(null)
-    if (way.installed) return void host(way.id)
-    void act({ type: "dvr_mod_run", id: way.id, repo: p.repo }).then(() => setGetting(way.id)).catch((error) => setProblem(String(error)))
+    void act<{ installed: boolean }>({ type: "online_get", repo: p.repo, id: way.id }).then((r) => (r?.installed ? host(way.id) : setGetting(way.id))).catch((error) => setProblem(errorText(t, String(error).replace(/^Error:\s*/, ""))))
   }
   const progress = state?.progress
   return (
     <div className="grid gap-5">
       <Track steps={[t("dvr.online.track.ready"), t("dvr.online.track.open"), t("dvr.online.track.send")]} at={0} />
       {ways.length > 1 && (
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-2">
-          {ways.map((w) => {
-            const Icon = WANT_ICONS[w.want]
-            const on = w.id === way.id
-            return (
-              <button key={w.id} type="button" disabled={!!getting} aria-pressed={on} onClick={() => setChosen(w.id)} className={cn("flex items-start gap-3 rounded-2xl p-4 text-start ring-1 transition disabled:opacity-60", on ? "bg-[var(--dvr-accent-soft)] ring-[var(--dvr-accent)]" : "bg-white/[0.03] ring-white/10 hover:bg-white/[0.07]")}>
-                <Icon className={cn("mt-0.5 size-5 shrink-0", on ? "text-[var(--dvr-accent-text)]" : "text-fg-3")} />
-                <span className="min-w-0">
-                  <span className="block text-[14px] font-semibold text-fg">{t(`dvr.online.wants.${w.want}.title`)}</span>
-                  <span className="mt-0.5 block text-[12px] leading-snug text-fg-3">{t(`dvr.online.wants.${w.want}.text`)}</span>
-                </span>
-              </button>
-            )
-          })}
+        <div role="radiogroup" aria-label={t("dvr.online.title")} className="grid grid-cols-[repeat(auto-fit,minmax(170px,1fr))] gap-2.5">
+          {ways.map((w) => <WayCard key={w.id} want={w.want} on={w.id === way.id} disabled={!!getting} onPick={() => setChosen(w.id)} />)}
         </div>
       )}
       {getting ? (

@@ -2,7 +2,7 @@ import type { Action, OnlineAdapter, OnlineBadge, OnlineReady, OnlineSession, On
 import { HOST_CARS } from "./mock-cars"
 
 const ADAPTERS: OnlineAdapter[] = [
-  { id: "sixm", name: "FasterMP (SixM)", story: false, wants: ["servers"], host: "sixm_server", auto_join: "launch_file", automatic: true, reach: "no_router_change", host_port: 30120, verified: ["larp", "vodka"], warning: "", link: false, paste: "console", max_players: 64, in_catalog: true },
+  { id: "sixm", name: "FasterMP", story: false, wants: ["servers"], host: "sixm_server", auto_join: "launch_file", automatic: true, reach: "no_router_change", host_port: 30120, verified: ["larp", "vodka"], warning: "", link: false, paste: "console", max_players: 64, in_catalog: true },
   { id: "viceLink", name: "Vice Link", story: true, wants: ["story", "servers"], host: "in_game_log", auto_join: "none", automatic: false, reach: "no_router_change", host_port: 27460, verified: ["larp", "vodka"], warning: "", link: false, paste: "join_by_link", max_players: 6, in_catalog: true },
   { id: "keroseneMulti", name: "Kerosene Multi", story: false, wants: ["lobby"], host: "in_game_status", auto_join: "settings_file", automatic: true, reach: "no_router_change", host_port: 0, verified: ["victory"], warning: "", link: false, paste: "addon_page", max_players: 8, in_catalog: true },
   { id: "americasM", name: "AmericasM", story: false, wants: ["servers"], host: "own_server", auto_join: "env", automatic: true, reach: "port_forward", host_port: 30120, verified: ["larp", "vodka"], warning: "", link: true, paste: "mod_launcher", max_players: 64, in_catalog: false },
@@ -139,6 +139,9 @@ export function mockOnline(a: Action): unknown {
     case "online_join":
       online.session = session(a.repo, "keroseneMulti", false)
       return view(a.repo)
+    case "online_get":
+      if (!online.installed.includes(a.id)) online.installed.push(a.id)
+      return { installed: true }
     case "online_ready":
       return ready()
     case "online_fix":

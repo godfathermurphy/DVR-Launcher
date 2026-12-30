@@ -15,6 +15,7 @@ import { BeautyButton } from "./best-settings"
 import { GitHubMark, isGitHub } from "./brands"
 import { cn } from "@/lib/utils"
 import { usePlayed } from "./parts"
+import { isIdenticon } from "./art"
 import { ModTile } from "./emblem"
 import { ActButton, ActProgress } from "./play-button"
 import { matchesTerms, modBlurb, modHaystack, type ModTexts, searchTerms, urlKey, useModTexts } from "@/i18n/mod-texts"
@@ -76,7 +77,7 @@ const MODS: Mod[] = [
   { id: "wheelBridge", tab: "cars", repo: "maruyamajin/wheel-bridge", url: gh("maruyamajin/wheel-bridge"), by: "maruyamajin", licence: "GPL-3.0", stars: 6, status: "beta" },
   { id: "vise", tab: "tools", repo: "letilav0/VISE", url: gh("letilav0/VISE"), by: "letilav0", licence: "MIT", stars: 164, features: 3 },
   { id: "safeExit", tab: "tools", repo: "hamzahadu/SafeExit", url: gh("hamzahadu/SafeExit"), by: "hamzahadu", licence: "MIT", stars: 9 },
-  { id: "sixm", tab: "online", repo: "traidy2222/sixm", url: gh("traidy2222/sixm"), by: "traidy2222", licence: "GPL-3.0", stars: 120, closed: true },
+  { id: "sixm", tab: "online", repo: "git.gtahub.st/FasterMP/FasterMP", url: "https://git.gtahub.st/FasterMP/FasterMP", by: "FasterMP", licence: "GPL-3.0", stars: null, status: "works" },
   { id: "keroseneMulti", tab: "online", repo: "Satanas1275/Kerosene-multiplayer", url: gh("Satanas1275/Kerosene-multiplayer"), by: "Satanas1275", licence: "CC BY-NC-SA 4.0", stars: null, status: "alpha" },
   { id: "viceLink", tab: "online", repo: "git.gtahub.st/NextMP/ViceLink", url: "https://git.gtahub.st/NextMP/ViceLink", by: "NextMP", licence: "GPL-3.0", stars: null, status: "beta" },
   { id: "coop4", tab: "online", repo: "vyksav/4PlayersCoop", url: gh("vyksav/4PlayersCoop"), by: "vyksav", licence: "GPL-3.0", stars: 129, status: "onePc" },
@@ -724,11 +725,37 @@ const FAMILY_NAMES: Record<DvrFamily, string> = {
   darner: "Darner",
 }
 
-function Avatar({ owner }: { owner: string }) {
-  return <ModTile src={/^[\w.-]+$/.test(owner) ? `https://github.com/${owner}.png?size=160` : null} icon={<Puzzle strokeWidth={1.8} />} />
+const FACES = new Map<string, Promise<string | null>>()
+
+function realFace(owner: string): Promise<string | null> {
+  const known = FACES.get(owner)
+  if (known) return known
+  const url = `https://avatars.githubusercontent.com/${owner}?s=160`
+  const asked = new Promise<string | null>((done) => {
+    const img = new Image()
+    img.crossOrigin = "anonymous"
+    img.onload = () => done(isIdenticon(img) ? null : url)
+    img.onerror = () => done(null)
+    img.src = url
+  })
+  FACES.set(owner, asked)
+  return asked
 }
 
-function errorText(t: ReturnType<typeof useT>, error: string) {
+function Avatar({ owner }: { owner: string }) {
+  const [face, setFace] = useState<string | null>(null)
+  useEffect(() => {
+    if (!/^[\w.-]+$/.test(owner)) return
+    let live = true
+    void realFace(owner).then((url) => live && setFace(url))
+    return () => {
+      live = false
+    }
+  }, [owner])
+  return <ModTile src={face} icon={<Puzzle strokeWidth={1.8} />} />
+}
+
+export function errorText(t: ReturnType<typeof useT>, error: string) {
   const [code, first = "", second = ""] = error.split(":")
   switch (code) {
     case "conflict":
@@ -941,14 +968,21 @@ function InstallBar({ m, state, repo, refresh }: { m: Mod; state: DvrModState; r
   )
 }
 
-const TOGETHER = ["viceLink", "keroseneMulti", "coop4"] as const
+const TOGETHER = ["viceLink", "sixm", "keroseneMulti", "coop4"] as const
 
 function PlayTogether() {
   const t = useT()
   return (
-    <section className="mb-4 dvr-card p-5">
-      <h3 className="font-display text-[16px] font-bold">{t("dvr.modsHub.together.title")}</h3>
-      <p className="mt-1 text-[12.5px] text-fg-3">{t("dvr.modsHub.together.lead")}</p>
+    <details className="group/together mb-4 dvr-card px-5 py-4">
+      <summary className="flex cursor-pointer list-none items-center gap-3 select-none">
+        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-[var(--dvr-accent-soft)]"><Users className="size-5 text-[var(--dvr-accent-text)]" /></span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-display text-[15.5px] font-bold">{t("dvr.modsHub.together.title")}</span>
+          <span className="mt-0.5 block text-[12.5px] leading-relaxed text-fg-3">{t("dvr.modsHub.together.lead")}</span>
+        </span>
+        <ChevronDown aria-hidden className="size-5 shrink-0 text-fg-3 transition-transform duration-200 group-open/together:rotate-180" />
+      </summary>
+      <div className="mt-3">
       <p className="mt-1 text-[12.5px] text-fg-3">{t("dvr.stories.launchers")}</p>
       <div className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-3">
         {TOGETHER.map((id) => (
@@ -961,7 +995,8 @@ function PlayTogether() {
           </div>
         ))}
       </div>
-    </section>
+      </div>
+    </details>
   )
 }
 
