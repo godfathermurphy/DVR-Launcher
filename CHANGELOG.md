@@ -12,6 +12,7 @@
 - Mods has four places: picked for you, installed, the library and Vice Mods VI. The library starts with the search and the mods.
 - Mod pictures sit in a cut frame, and the Arabic translation has its own emblem.
 - Install buttons have the Play button's shape and fill up while the mod downloads.
+- Install what is missing, on the Runtime page, shows an empty slot for each missing part and fills it when the part is in.
 
 ### Switches and sliders
 - Every switch and check box has a new shape. A slider's blade sits exactly on its value, a small line marks the usual value, and a range with a minus side fills from zero.

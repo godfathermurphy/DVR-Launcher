@@ -3134,7 +3134,7 @@ mod tests {
         assert!(exe_names_agility(&exe));
         std::fs::write(&exe, b"MZ....D3D12SDKVersion\0 no path symbol").unwrap();
         assert!(!exe_names_agility(&exe));
-        std::fs::write(&exe, b"MZ....D3D12SDKVersionX\0....D3D12SDKPath").unwrap();
+        std::fs::write(&exe, b"MZ........D3D12SDKVersionX\0....D3D12SDKPath").unwrap();
         assert!(!exe_names_agility(&exe));
         assert!(!exe_names_agility(&root.join("missing.exe")));
         std::fs::remove_dir_all(root).unwrap();

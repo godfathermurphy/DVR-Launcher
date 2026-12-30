@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from "react"
+import { forwardRef, useCallback, useEffect, useRef, useState } from "react"
 import { AnimatePresence, motion } from "motion/react"
-import { Check, ChevronDown, CircleAlert, Download, FolderOpen, FolderSearch, Loader2, Lock, RefreshCw, Trash2 } from "lucide-react"
+import { Check, ChevronDown, CircleAlert, Download, FolderOpen, FolderSearch, Loader2, Lock, RefreshCw, Trash2, type LucideProps } from "lucide-react"
 import { toast } from "sonner"
 import { Slider } from "@/components/ui/slider"
 import { Switch } from "@/components/ui/switch"
@@ -12,6 +12,7 @@ import { scheduleRefresh, useStore } from "@/lib/store"
 import type { Action, DvrTranslationAnswer, DvrTranslationFlag, DvrTranslationKey, DvrTranslationRefusal, DvrTranslationView, Project } from "@/lib/types"
 import { cn } from "@/lib/utils"
 import { ArabicEmblem } from "./emblem"
+import { ActButton } from "./play-button"
 
 type T = ReturnType<typeof useT>
 export type TranslationBusy = "install" | "remove" | "source" | DvrTranslationKey | null
@@ -55,7 +56,8 @@ function day(secs: number | null): string | null {
 const FOCUS_EVERY = 5000
 const label = "text-[11px] font-semibold uppercase tracking-[0.12em] text-fg-4"
 const quiet = "flex h-10 items-center justify-center gap-1.5 rounded-xl border border-white/10 px-3 text-[12.5px] text-fg-2 transition hover:bg-white/[0.06] disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-transparent"
-const strong = "dvr-primary flex h-10 flex-1 items-center justify-center gap-2 rounded-xl px-3 text-[13.5px] font-semibold disabled:cursor-not-allowed disabled:opacity-40"
+const Spinner = forwardRef<SVGSVGElement, LucideProps>(({ className, ...props }, ref) => <Loader2 ref={ref} {...props} className={cn(className, "animate-spin")} />)
+Spinner.displayName = "Spinner"
 
 function Spin({ on, children }: { on: boolean; children: React.ReactNode }) {
   return on ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <>{children}</>
@@ -307,22 +309,13 @@ export function TranslationView({ view, busy, actions, enmaBusy = false, advance
         )}
         <div className="mt-3 flex flex-wrap items-center gap-2">
           {step === "pick" && (
-            <button type="button" disabled={busy !== null} onClick={actions.pick} className={strong}>
-              <Spin on={busy === "source"}><FolderSearch className="size-4" aria-hidden /></Spin>
-              {t("dvr.translation.files.pick")}
-            </button>
+            <ActButton disabled={busy !== null} icon={busy === "source" ? Spinner : FolderSearch} text={t("dvr.translation.files.pick")} onClick={actions.pick} />
           )}
           {(step === "install" || step === "reinstall" || step === "update") && (
-            <button type="button" disabled={locked} title={runningTip} onClick={actions.install} className={strong}>
-              <Spin on={busy === "install"}>{step === "update" ? <RefreshCw className="size-4" aria-hidden /> : <Download className="size-4" aria-hidden />}</Spin>
-              {t(`dvr.translation.files.${step}`)}
-            </button>
+            <ActButton strong={step === "update"} disabled={locked} title={runningTip} icon={busy === "install" ? Spinner : step === "update" ? RefreshCw : Download} text={t(`dvr.translation.files.${step}`)} onClick={actions.install} />
           )}
           {step === "replace" && (
-            <button type="button" disabled={locked} title={runningTip} onClick={actions.install} className={cn(quiet, "flex-1")}>
-              <Spin on={busy === "install"}><Download className="size-4" aria-hidden /></Spin>
-              {t("dvr.translation.files.replace")}
-            </button>
+            <ActButton disabled={locked} title={runningTip} icon={busy === "install" ? Spinner : Download} text={t("dvr.translation.files.replace")} onClick={actions.install} />
           )}
           {view.state !== "missing" && (
             <button

@@ -1,8 +1,8 @@
-import { useEffect, useState } from "react"
+import { type CSSProperties, useEffect, useState } from "react"
 import { create } from "zustand"
 import { useShallow } from "zustand/react/shallow"
-import { AnimatePresence, motion } from "motion/react"
-import { AlertTriangle, Boxes, CheckCircle2, Cpu, Download, Gamepad2, Hammer, Layers, Loader2, MonitorCog, RefreshCw, ShieldCheck, Sparkles, Wrench, XCircle } from "lucide-react"
+import { motion } from "motion/react"
+import { AlertTriangle, Boxes, Check, CheckCircle2, Cpu, Download, Gamepad2, Hammer, Layers, Loader2, MonitorCog, RefreshCw, ShieldCheck, Sparkles, Wrench, XCircle } from "lucide-react"
 import { Dialog } from "@/components/ui/dialog"
 import { requestInstall } from "@/features/dialogs/trust-dialog"
 import { useT } from "@/i18n"
@@ -13,7 +13,7 @@ import { BrandMark, brandOf } from "./brands"
 import { cn } from "@/lib/utils"
 import { PortArt } from "./art"
 import { Card } from "./parts"
-import { ActButton } from "./play-button"
+import { ActButton, Inside, marks } from "./play-button"
 
 const useRt = create<{ data: DvrRuntimes | null; loading: boolean }>(() => ({ data: null, loading: false }))
 let timer: ReturnType<typeof setTimeout> | undefined
@@ -259,14 +259,84 @@ function PartRow({ x, i }: { x: Part; i: number }) {
   )
 }
 
+const isGap = (x: Part) => !x.found && !x.manual && x.need !== "optional"
+const SLOT = "M1 1H34L43 10V43H10L1 34Z"
+
+export function slotState(x: Pick<Part, "found" | "busy" | "failed">): "empty" | "busy" | "done" | "failed" {
+  if (x.found) return "done"
+  if (x.busy) return "busy"
+  return x.failed ? "failed" : "empty"
+}
+
+function Slot({ x }: { x: Part }) {
+  const state = slotState(x)
+  return (
+    <span className="relative grid size-11 shrink-0 place-items-center" title={x.name}>
+      <svg viewBox="0 0 44 44" aria-hidden className="absolute inset-0 size-full rtl:-scale-x-100">
+        <path d={SLOT} strokeWidth="1.5" strokeDasharray={state === "empty" || state === "busy" ? "4.5 3.5" : undefined} className={cn("transition-[fill] duration-300", state === "done" ? "fill-white stroke-white" : state === "failed" ? "fill-[#ff5f6d]/20 stroke-[#ff9aa4]" : "fill-white/[0.05] stroke-white/45 group-hover/gaps:stroke-white/80")} />
+      </svg>
+      <span className="relative grid place-items-center">
+        {state === "done" ? <Check strokeWidth={3} className="size-5 text-[var(--dvr-accent)]" /> : state === "busy" ? <Loader2 className="size-5 animate-spin text-white" /> : <PartIcon id={x.id} vendor={x.vendor} className="size-5 text-white" />}
+      </span>
+    </span>
+  )
+}
+
+function FillGaps({ parts }: { parts: Part[] }) {
+  const t = useT()
+  const [batch, setBatch] = useState<string[] | null>(null)
+  const slots = parts.filter((x) => (batch ? batch.includes(x.id) : isGap(x))).sort((a, b) => Number(b.found) - Number(a.found))
+  const busy = slots.some((x) => x.busy)
+  const done = slots.filter((x) => x.found).length
+  const open = slots.filter((x) => isGap(x) && !x.busy)
+  const size = open.reduce((sum, x) => sum + x.size, 0)
+  const working = !!batch && (busy || done < slots.length) && !slots.some((x) => x.failed && !x.busy)
+  useEffect(() => {
+    if (!batch || busy) return
+    const timer = setTimeout(() => setBatch(null), 3000)
+    return () => clearTimeout(timer)
+  }, [batch, busy, done])
+  if (slots.length === 0) return null
+  const now = slots.find((x) => x.busy)
+  const detail = working ? [now?.name, `${done} / ${slots.length}`].filter(Boolean).join(" · ") : [slots.map((x) => x.name).join(", "), size > 0 ? t("dvr.runtime.size", { n: size }) : null].filter(Boolean).join(" · ")
+  const face = (
+    <span className="flex min-w-0 flex-1 items-center gap-4 px-6 text-start">
+      <span className="flex shrink-0 gap-1.5">{slots.slice(0, 5).map((x) => <Slot key={x.id} x={x} />)}</span>
+      <span className="min-w-0 flex-1 leading-tight">
+        <span className="block truncate font-display text-[19px] font-extrabold">{working ? t("dvr.runtime.installing") : t("dvr.runtime.installMissing")}</span>
+        <span className="mt-1 block truncate text-[12.5px] opacity-80"><bdi>{detail}</bdi></span>
+      </span>
+      <span className="grid size-11 shrink-0 place-items-center">{working ? <Loader2 className="size-6 animate-spin" /> : <Download strokeWidth={2.2} className="size-6 transition-transform duration-300 group-hover/gaps:translate-y-0.5" />}</span>
+    </span>
+  )
+  const cut = { compact: true, fill: working ? ("share" as const) : ("hover" as const), share: slots.length ? done / slots.length : 0, light: working ? ("always" as const) : ("sometimes" as const), children: face }
+  const look = marks(cut)
+  return (
+    <button
+      type="button"
+      aria-label={t("dvr.runtime.installMissing")}
+      aria-busy={working}
+      disabled={working}
+      onClick={() => {
+        setBatch(slots.map((x) => x.id))
+        open.forEach((x) => x.install())
+      }}
+      {...look}
+      style={{ ...look.style, "--dvr-corner": "18px", opacity: 1 } as CSSProperties}
+      className="dvr-cut group/gaps mt-5 flex h-[84px] w-full"
+    >
+      <Inside {...cut} />
+    </button>
+  )
+}
+
 export function DvrRuntime() {
   const t = useT()
   const { data, loading } = useRuntimes()
   const snap = useStore((s) => s.snap)!
   const parts = allParts(data, snap, t)
   const ports = useStore(useShallow((s) => (s.snap ? allProjects(s.snap).filter((p) => p.installed || p.repo === s.snap!.selected) : [])))
-  const missing = parts.filter((x) => !x.found && !x.manual && x.need !== "optional")
-  const [pressed, setPressed] = useState(false)
+  const missing = parts.filter(isGap)
   return (
     <div className="grid grid-cols-[1.35fr_1fr] gap-6 p-8 pt-4">
       <div className="space-y-4">
@@ -280,21 +350,7 @@ export function DvrRuntime() {
               <RefreshCw className={cn("size-4", loading && "animate-spin")} />
             </button>
           </div>
-          <AnimatePresence>
-            {missing.length > 0 && (
-              <motion.button
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: 48 }}
-                exit={{ opacity: 0, height: 0 }}
-                type="button"
-                disabled={pressed && missing.every((x) => x.busy)}
-                onClick={() => { setPressed(true); missing.filter((x) => !x.busy).forEach((x) => x.install()) }}
-                className="mt-4 flex w-full items-center justify-center gap-2 rounded-[14px] dvr-primary text-[15px] font-bold text-[var(--dvr-on-accent)] hover:brightness-110 disabled:opacity-60"
-              >
-                <Download className="size-5" />{t("dvr.runtime.installMissing")}
-              </motion.button>
-            )}
-          </AnimatePresence>
+          <FillGaps parts={parts} />
         </section>
         <div className="space-y-2.5">
           {data === null && loading ? (

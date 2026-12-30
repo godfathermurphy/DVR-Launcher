@@ -25,7 +25,7 @@ interface Cut {
 
 const shell = (compact: boolean) => cn("dvr-cut flex min-w-0 flex-1 text-start", compact ? "h-[50px]" : "h-16")
 
-function marks({ compact, fill, share = 0, danger = false, quiet = false }: Cut) {
+export function marks({ compact, fill, share = 0, danger = false, quiet = false }: Cut) {
   return {
     "data-compact": compact,
     "data-fill": fill,
@@ -35,7 +35,7 @@ function marks({ compact, fill, share = 0, danger = false, quiet = false }: Cut)
   }
 }
 
-function Inside({ fill, light, children, end }: Cut) {
+export function Inside({ fill, light, children, end }: Cut) {
   return (
     <>
       <span aria-hidden className="dvr-cut-core" />
@@ -59,7 +59,7 @@ function CutPanel({ cut, ...rest }: { cut: Cut } & HTMLAttributes<HTMLDivElement
   return <div {...rest} {...marks(cut)} className={shell(cut.compact)}><Inside {...cut} /></div>
 }
 
-export function ActButton({ text, icon: Icon, onClick, disabled = false, strong = false, tone, label, className, wrap = false }: { text: string; icon?: LucideIcon; wrap?: boolean; onClick(): void; disabled?: boolean; strong?: boolean; tone?: "good" | "danger"; label?: string; className?: string }) {
+export function ActButton({ text, icon: Icon, onClick, disabled = false, strong = false, tone, label, title, className, wrap = false }: { title?: string; text: string; icon?: LucideIcon; wrap?: boolean; onClick(): void; disabled?: boolean; strong?: boolean; tone?: "good" | "danger"; label?: string; className?: string }) {
   const face = (
     <span className="flex min-w-0 flex-1 items-center justify-center gap-2 px-4 text-[13.5px] font-bold">
       {Icon && <Icon strokeWidth={2.2} className="size-4 shrink-0" />}
@@ -68,7 +68,7 @@ export function ActButton({ text, icon: Icon, onClick, disabled = false, strong 
   )
   const cut: Cut = { compact: true, fill: strong ? "full" : "hover", children: face }
   return (
-    <button type="button" aria-label={label ?? text} disabled={disabled} onClick={onClick} {...marks(cut)} data-size="small" data-tone={tone} className={cn("dvr-cut flex h-10 min-w-0", className ?? "flex-1")}>
+    <button type="button" aria-label={label ?? text} title={title} disabled={disabled} onClick={onClick} {...marks(cut)} data-size="small" data-tone={tone} className={cn("dvr-cut flex h-10 min-w-0", className ?? "flex-1")}>
       <Inside {...cut} />
     </button>
   )
