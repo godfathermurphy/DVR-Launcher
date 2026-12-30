@@ -17,6 +17,7 @@ mod cli;
 mod console_pro;
 mod controller_keys;
 mod controls_preset;
+mod cpu_profile;
 mod dev_kit;
 mod dev_run;
 mod dev_tools;

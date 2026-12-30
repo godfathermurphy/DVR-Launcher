@@ -822,7 +822,7 @@ fn firmware_table() -> Vec<u8> {
     buffer
 }
 
-fn processor_counts() -> (Option<u32>, Option<u32>) {
+pub(super) fn processor_records() -> Vec<u8> {
     use windows_sys::Win32::System::SystemInformation::{
         GetLogicalProcessorInformationEx, RelationProcessorCore,
     };
@@ -831,7 +831,7 @@ fn processor_counts() -> (Option<u32>, Option<u32>) {
         GetLogicalProcessorInformationEx(RelationProcessorCore, std::ptr::null_mut(), &mut len)
     };
     if len == 0 {
-        return (None, None);
+        return Vec::new();
     }
     let mut buffer = vec![0u64; (len as usize).div_ceil(8)];
     let ok = unsafe {
@@ -842,15 +842,17 @@ fn processor_counts() -> (Option<u32>, Option<u32>) {
         )
     };
     if ok == 0 {
-        return (None, None);
+        return Vec::new();
     }
-    let bytes = unsafe {
-        std::slice::from_raw_parts(
-            buffer.as_ptr().cast::<u8>(),
-            (len as usize).min(buffer.len() * 8),
-        )
-    };
-    crate::system::core_counts(bytes)
+    buffer
+        .iter()
+        .flat_map(|word| word.to_ne_bytes())
+        .take(len as usize)
+        .collect()
+}
+
+fn processor_counts() -> (Option<u32>, Option<u32>) {
+    crate::system::core_counts(&processor_records())
 }
 
 fn memory_bytes() -> (Option<f64>, Option<f64>) {

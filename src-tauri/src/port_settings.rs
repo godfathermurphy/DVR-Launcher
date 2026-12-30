@@ -89,11 +89,15 @@ impl Own {
             launcher: self.launcher(),
             fields: match &self.adapter {
                 Adapter::Whiskey { .. } => crate::whiskey::view(&self.path),
-                Adapter::Vodka { app, tequila } => crate::vodka_settings::view(
-                    &self.path,
-                    *tequila,
-                    crate::vodka_settings::rain_fix_by_default(app),
-                ),
+                Adapter::Vodka { app, tequila } => {
+                    let mut fields = crate::vodka_settings::view(
+                        &self.path,
+                        *tequila,
+                        crate::vodka_settings::rain_fix_by_default(app),
+                    );
+                    fields.retain(|f| crate::vodka_settings::shown_for(app, *tequila, f.key));
+                    fields
+                }
                 Adapter::Mandy { .. } => crate::mandy_settings::view(&self.path),
             },
         }
@@ -117,7 +121,9 @@ impl Own {
             Adapter::Whiskey { .. } => self
                 .save("console", if series_s { "series-s" } else { "series-x" })
                 .and_then(|()| self.save("skip_intro", if skip_intro { "on" } else { "off" })),
-            Adapter::Vodka { .. } => crate::vodka_settings::seed(&self.path, series_s, skip_intro),
+            Adapter::Vodka { tequila, .. } => {
+                crate::vodka_settings::seed(&self.path, *tequila, series_s, skip_intro)
+            }
             Adapter::Mandy { .. } => crate::mandy_settings::seed(&self.path, series_s, skip_intro),
         };
     }

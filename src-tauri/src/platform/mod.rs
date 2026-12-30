@@ -593,6 +593,17 @@ pub(crate) fn trim_other_programs() -> usize {
     }
 }
 
+pub(crate) fn processor_records() -> Vec<u8> {
+    #[cfg(windows)]
+    {
+        windows::processor_records()
+    }
+    #[cfg(not(windows))]
+    {
+        Vec::new()
+    }
+}
+
 pub(crate) fn physical_memory() -> Option<(u64, u64)> {
     #[cfg(windows)]
     {
