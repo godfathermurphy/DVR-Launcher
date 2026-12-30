@@ -109,6 +109,8 @@ mod session_record;
 mod settings_store;
 mod shader_cache;
 mod shadow_files;
+mod share_code;
+mod share_fit;
 mod share_settings;
 mod splash;
 mod start_hold;

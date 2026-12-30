@@ -1,18 +1,19 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { create } from "zustand"
 import { AnimatePresence, motion } from "motion/react"
-import { ArrowLeft, ArrowRight, Car, Check, ClipboardPaste, Copy, FolderOpen, Gamepad2, History, Layers, Loader2, Monitor, Palette, Pencil, Plus, Puzzle, RotateCcw, Save, Share2, ShieldCheck, SlidersHorizontal, Sparkles, Trash2, TriangleAlert, Undo2 } from "lucide-react"
+import { ArrowLeft, ArrowRight, Car, Check, ClipboardPaste, Copy, FolderOpen, Gamepad2, Gauge, History, Image as ImageIcon, Layers, Loader2, MessageSquare, Monitor, Palette, Pencil, Plus, Puzzle, RotateCcw, Save, Share2, ShieldCheck, SlidersHorizontal, Trash2, TriangleAlert, Undo2, X } from "lucide-react"
 import { toast } from "sonner"
 import { Dialog } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
+import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu"
 import { Select } from "@/components/ui/select"
-import { useLocale, useT } from "@/i18n"
+import { isRtl, useLocale, useT } from "@/i18n"
 import dvrMessages from "@/i18n/messages/en/dvr"
 import { urlKey } from "@/i18n/mod-texts"
-import { act, copyText, inTauri, pickFile, saveFile } from "@/lib/api"
+import { act, copyText, inTauri, saveFile } from "@/lib/api"
 import { memoryLabel, outputLabel } from "@/lib/format"
-import { run, useStore } from "@/lib/store"
-import type { DvrLibView, MemorySaver, OutputResolution, Project, ShareExportView, ShareGroup, ShareImportView, ShareLine, ShareModNote, ShareRefused } from "@/lib/types"
+import { allProjects, run, useStore } from "@/lib/store"
+import type { DvrLibView, MemorySaver, OutputResolution, Project, ShareExportView, ShareGoal, ShareGroup, ShareImportView, ShareLine, ShareModNote, ShareRefused, ShareShown } from "@/lib/types"
 import { cn } from "@/lib/utils"
 import { isExtra, isPicture, isUntested, PRODUCTS, WORDS } from "@/features/library/larp-game-settings"
 import { refreshPortSettings, useValueLabel } from "@/features/library/port-settings"
@@ -21,11 +22,13 @@ import { libraryId, setModsTab } from "./mods"
 import { linkHost } from "./car-names"
 import { FAMILY_NAMES, type Family } from "./port-family"
 import { HostCars } from "./host-cars"
+import { drawCard, pngOf, type CardWords } from "./share-card"
+import { useShareCatch } from "./share-catch"
+import { codeInFile, FILE_TYPES, PICTURE_TYPES, withNote, type Found } from "./share-picture"
 
 type Tab = "mine" | "friend" | "setups"
 type PartId = "game" | "dvr" | "look" | "mods"
 type Parts = Record<PartId, boolean>
-type PresetId = "settings" | "mods" | "both" | "all"
 type ModState = "same" | "other" | "missing" | "unknown" | "gone" | "blocked" | "page" | "windows" | "port" | "loading"
 type Outcome = "done" | "failed" | "waiting"
 type Refusal = { refused: ShareRefused }
@@ -49,13 +52,6 @@ interface Restored {
   failed: { id: string; error: string }[]
   offers: { id: string; version: string; source: string; have: string | null; previous: boolean }[]
 }
-
-const PRESETS: { id: PresetId; icon: typeof Puzzle; parts: Parts }[] = [
-  { id: "settings", icon: SlidersHorizontal, parts: { game: true, dvr: true, look: false, mods: false } },
-  { id: "mods", icon: Puzzle, parts: { game: false, dvr: false, look: false, mods: true } },
-  { id: "both", icon: Layers, parts: { game: true, dvr: true, look: false, mods: true } },
-  { id: "all", icon: Sparkles, parts: { game: true, dvr: true, look: true, mods: true } },
-]
 
 const PART_ICONS: Record<PartId, typeof Puzzle> = { game: Gamepad2, dvr: Monitor, look: Palette, mods: Puzzle }
 const GROUPS: ShareGroup[] = ["dvr", "own", "game", "switches", "look"]
@@ -175,14 +171,6 @@ function Tick({ on, onChange, label, disabled }: { on: boolean; onChange(on: boo
   )
 }
 
-function Switchy({ on, onChange, label, disabled }: { on: boolean; onChange(on: boolean): void; label: string; disabled?: boolean }) {
-  return (
-    <button type="button" role="switch" aria-checked={on} aria-label={label} disabled={disabled} onClick={() => onChange(!on)} className={cn("relative h-6 w-11 shrink-0 rounded-full border transition-colors disabled:opacity-40", on ? "border-[var(--dvr-accent)] bg-[var(--dvr-accent)]" : "border-white/15 bg-white/[0.08]")}>
-      <motion.span layout transition={{ type: "spring", stiffness: 600, damping: 36 }} className={cn("absolute top-[3px] size-4 rounded-full bg-white shadow", on ? "end-[3px]" : "start-[3px]")} />
-    </button>
-  )
-}
-
 function Badge({ children, tone = "plain" }: { children: ReactNode; tone?: "plain" | "good" | "warn" | "bad" | "accent" }) {
   const tones = {
     plain: "bg-white/[0.07] text-fg-2",
@@ -204,12 +192,19 @@ function SectionTitle({ icon: Icon, children, aside }: { icon: typeof Puzzle; ch
   )
 }
 
+const shortCard = (gpu: string) => gpu.replace(/^(NVIDIA|AMD|Intel\(R\))\s+/i, "")
+const together = (parts: string[], between: string) => {
+  const kept = parts.filter(Boolean)
+  if (kept.length < 2 || document.documentElement.dir !== "rtl") return kept.join(between)
+  return `\u2067${kept.map((part) => `\u2068${part}\u2069`).join(between)}\u2069`
+}
+
 function useCardText() {
   const t = useT()
   return (vendor: string, vram: string) => {
     const maker = vendor ? (VENDORS[vendor] ?? t("dvr.share.otherVendor")) : ""
     const size = vram ? (vram === "4" ? t("dvr.share.gbSmall") : t("dvr.share.gb", { n: vram })) : ""
-    return [maker, size].filter(Boolean).join(" · ")
+    return together([maker, size], " \u00b7 ")
   }
 }
 
@@ -329,13 +324,22 @@ function useSetupList(repo: string) {
 export function ShareSettingsButton({ p, onOpenMods, className }: { p: Project; onOpenMods?(): void; className?: string }) {
   const t = useT()
   const [open, setOpen] = useState(false)
+  const [caught, setCaught] = useState<Found | null>(null)
+  useShareCatch(open ? null : "home", (found) => {
+    if ("refused" in found) {
+      toast.error(t(`dvr.share.refused.${found.refused}`))
+      return
+    }
+    setCaught(found)
+    setOpen(true)
+  })
   return (
     <>
       <button type="button" onClick={() => setOpen(true)} className={cn("flex h-11 items-center justify-center gap-2.5 rounded-xl bg-white/[0.06] px-5 text-[14px] font-semibold text-fg ring-1 ring-white/10 backdrop-blur transition hover:bg-white/[0.12]", className)}>
         <Share2 className="size-[17px]" />
         {t("dvr.share.button")}
       </button>
-      {open && <ShareDialog p={p} onClose={() => setOpen(false)} onOpenMods={onOpenMods} />}
+      {open && <ShareDialog p={p} caught={caught} onClose={() => { setOpen(false); setCaught(null) }} onOpenMods={onOpenMods} />}
     </>
   )
 }
@@ -423,9 +427,16 @@ export function QuickSets({ p, onOpenMods, className }: { p: Project; onOpenMods
   )
 }
 
-function ShareDialog({ p, first = "mine", onClose, onOpenMods }: { p: Project; first?: Tab; onClose(): void; onOpenMods?(): void }) {
+function ShareDialog({ p: opened, first = "mine", caught = null, onClose, onOpenMods }: { p: Project; first?: Tab; caught?: Found | null; onClose(): void; onOpenMods?(): void }) {
   const t = useT()
-  const [tab, setTab] = useState<Tab>(first)
+  const [repo, setRepo] = useState(opened.repo)
+  const p = useStore((s) => (s.snap && repo !== opened.repo ? allProjects(s.snap).find((x) => x.repo === repo) : undefined)) ?? opened
+  const [tab, setTab] = useState<Tab>(caught ? "friend" : first)
+  const [given, setGiven] = useState<Found | null>(caught)
+  useShareCatch("dialog", (found) => {
+    setGiven(found)
+    setTab("friend")
+  })
   const tabs: { id: Tab; icon: typeof Puzzle }[] = [
     { id: "mine", icon: Share2 },
     { id: "friend", icon: ClipboardPaste },
@@ -449,23 +460,66 @@ function ShareDialog({ p, first = "mine", onClose, onOpenMods }: { p: Project; f
       </div>
       <AnimatePresence mode="wait">
         <motion.div key={tab} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.16 }}>
-          {tab === "mine" ? <MinePanel p={p} /> : tab === "friend" ? <FriendPanel p={p} onOpenMods={openMods} onSetups={() => setTab("setups")} /> : <SetupsPanel p={p} onOpenMods={openMods} />}
+          {tab === "mine" ? <MinePanel p={p} /> : tab === "friend" ? <FriendPanel key={p.repo} p={p} given={given} onGiven={setGiven} onPort={setRepo} onOpenMods={openMods} onSetups={() => setTab("setups")} /> : <SetupsPanel p={p} onOpenMods={openMods} />}
         </motion.div>
       </AnimatePresence>
     </Dialog>
   )
 }
 
+const GOAL_IDS: ShareGoal[] = ["picture", "balanced", "performance"]
+const CARD_KEYS = ["resolution", "output", "render_scale", "upscaler", "upscaler_mode", "upscaler_scale", "frame_generation", "frame_gen", "frame_generator", "frame_rate", "fps_cap", "texture_detail", "console", "ray_reconstruction", "dlss_rr", "neural_rendering", "reflex", "hdr", "look"]
+const CARD_ROWS = 8
+const MODE_GOALS: Record<string, ShareGoal> = { native: "picture", "ultra quality": "picture", quality: "picture", balanced: "balanced", performance: "performance", "ultra performance": "performance" }
+
+function goalOf(shown: ShareShown[]): ShareGoal | "" {
+  const of = (key: string) => shown.find((s) => s.key === key)?.value
+  const scale = Number(of("upscaler_scale") ?? of("render_scale"))
+  if (of("upscaler_mode")) return MODE_GOALS[of("upscaler_mode") ?? ""] ?? ""
+  return scale > 0 ? (scale > 0.6 ? "picture" : scale > 0.52 ? "balanced" : "performance") : ""
+}
+
+function forCard(shown: ShareShown[]): ShareShown[] {
+  const rank = (s: ShareShown) => (CARD_KEYS.includes(s.key) ? CARD_KEYS.indexOf(s.key) : CARD_KEYS.length)
+  return shown.map((s, i) => ({ s, i })).sort((a, b) => rank(a.s) - rank(b.s) || a.i - b.i).map(({ s }) => s)
+}
+
+const softButton = "flex h-11 items-center gap-2 rounded-xl border border-white/12 bg-white/[0.05] px-4 text-[13.5px] font-semibold text-fg transition hover:bg-white/[0.1] disabled:opacity-50"
+
+function Chip({ on, onClick, disabled, title, children }: { on: boolean; onClick(): void; disabled?: boolean; title?: string; children: ReactNode }) {
+  return (
+    <button type="button" aria-pressed={on} disabled={disabled} title={title} onClick={onClick} className={cn("flex h-9 items-center gap-2 rounded-xl px-3.5 text-[13px] ring-1 transition disabled:opacity-40", on ? "bg-[rgb(var(--dvr-accent-rgb,140_90_255)/0.18)] font-semibold text-fg ring-[rgb(var(--dvr-accent-rgb,140_90_255)/0.6)]" : "bg-white/[0.04] text-fg-3 ring-white/10 hover:text-fg")}>
+      {children}
+    </button>
+  )
+}
+
+function Labelled({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex items-start gap-3">
+      <span className="w-[76px] shrink-0 pt-2 text-[12.5px] text-fg-3">{label}</span>
+      <div className="flex min-w-0 flex-1 flex-wrap gap-2">{children}</div>
+    </div>
+  )
+}
+
 function MinePanel({ p }: { p: Project }) {
   const t = useT()
+  const rtl = isRtl(useLocale())
+  const cardText = useCardText()
+  const lineText = useLineText()
   const setups = useSetupList(p.repo)
   const setupName = useSetupName()
   const { list: catalog } = useCatalogList()
-  const [parts, setParts] = useState<Parts>(PRESETS[0].parts)
+  const [parts, setParts] = useState<Parts>({ game: true, dvr: true, look: false, mods: false })
   const [leftOut, setLeftOut] = useState<string[]>([])
   const [from, setFrom] = useState("now")
+  const [goal, setGoal] = useState<ShareGoal | "" | null>(null)
+  const [withFps, setWithFps] = useState(true)
   const [view, setView] = useState<ShareExportView | null>(null)
   const [gone, setGone] = useState(false)
+  const [drawn, setDrawn] = useState<"waiting" | "ready" | "too_long">("waiting")
+  const canvas = useRef<HTMLCanvasElement>(null)
   const installed = view?.installed ?? []
   const installedKey = installed.map((m) => m.id).join("|")
   const chosenMods = parts.mods ? installed.filter((m) => !leftOut.includes(m.id)).map((m) => m.id) : []
@@ -477,7 +531,7 @@ function MinePanel({ p }: { p: Project }) {
 
   useEffect(() => {
     let live = true
-    void act<Answer<ShareExportView>>({ type: "share_export", repo: p.repo, game: parts.game, dvr: parts.dvr, look: parts.look, mods: chosenKey ? chosenKey.split("|") : [], cars: chosenCarsKey ? chosenCarsKey.split("|") : [], setup: from === "now" ? null : from })
+    void act<Answer<ShareExportView>>({ type: "share_export", repo: p.repo, game: parts.game, dvr: parts.dvr, look: parts.look, mods: chosenKey ? chosenKey.split("|") : [], cars: chosenCarsKey ? chosenCarsKey.split("|") : [], setup: from === "now" ? null : from, goal: goal ?? "" })
       .then((answer) => {
         if (!live) return
         if (isRefusal(answer)) {
@@ -485,79 +539,166 @@ function MinePanel({ p }: { p: Project }) {
           setFrom("now")
           return
         }
+        if (!answer) return
         setGone(false)
-        if (answer) setView(answer)
+        const guess = goal === null ? goalOf(answer.shown) : ""
+        if (guess) setGoal(guess)
+        else setView(answer)
       })
       .catch(() => {})
     return () => {
       live = false
     }
-  }, [p.repo, parts.game, parts.dvr, parts.look, chosenKey, chosenCarsKey, from, installedKey, carsKey])
+  }, [p.repo, parts.game, parts.dvr, parts.look, chosenKey, chosenCarsKey, from, goal, installedKey, carsKey])
 
-  const preset = PRESETS.find((x) => (Object.keys(x.parts) as PartId[]).every((k) => x.parts[k] === parts[k]))?.id ?? null
   const counts: Record<PartId, number> = { game: view?.parts.game ?? 0, dvr: view?.parts.dvr ?? 0, look: view?.parts.look ?? 0, mods: installed.length + cars.length }
   const usable = (id: PartId) => counts[id] > 0
   const nothing = !(["game", "dvr", "look", "mods"] as PartId[]).some((id) => parts[id] && usable(id))
   const code = view && !nothing ? view.code : ""
-  const name = `${p.name.replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-+|-+$/g, "") || "dvr"}.dvrsettings`
-  const save = async () => {
-    const path = await saveFile(t("dvr.share.saveTitle"), name, [{ name: t("dvr.share.fileKind"), extensions: ["dvrsettings"] }])
-    if (typeof path !== "string") return
-    await run({ type: "share_save", repo: p.repo, path, game: parts.game, dvr: parts.dvr, look: parts.look, mods: chosenMods, cars: chosenCars, setup: from === "now" ? null : from }, t("dvr.share.saved"))
-  }
-  const copy = async () => {
+  const goalText = goal ? t(`dvr.share.goals.${goal}`) : null
+  const portName = view?.made.port || p.name
+  const name = [p.name, goalText].filter(Boolean).join(" ").replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-+|-+$/g, "") || "dvr"
+  const fps = view?.fps != null && withFps ? { value: String(Math.round(view.fps)), label: t("dvr.share.card.fps") } : null
+
+  const words = ((): CardWords | null => {
+    if (!view || !code) return null
+    const shown = forCard(view.shown)
+    const mods = view.mods > 0 ? [{ name: t("dvr.share.parts.mods"), value: String(view.mods) }] : []
+    const room = CARD_ROWS - mods.length
+    const more = Math.max(0, shown.length - room)
+    return {
+      rtl,
+      code,
+      port: portName,
+      goal: goalText,
+      gpu: shortCard(view.gpu),
+      memory: cardText(view.made.vendor, view.made.vram),
+      fps,
+      rows: [...shown.slice(0, room).map((s) => ({ name: lineText.name(s), value: lineText.value(s, s.value) })), ...mods],
+      more: more > 0 ? t("dvr.share.card.more", { count: more }) : shown.length === 0 ? t("dvr.share.card.plain") : null,
+      hint: t("dvr.share.card.hint"),
+    }
+  })()
+  const wordsKey = words ? JSON.stringify(words) : ""
+  useEffect(() => {
+    const at = canvas.current
+    if (!wordsKey || !at) return
+    let live = true
+    const next = document.createElement("canvas")
+    void drawCard(next, JSON.parse(wordsKey) as CardWords).then((done) => {
+      if (!live) return
+      if (done) {
+        at.width = next.width
+        at.height = next.height
+        at.getContext("2d")?.drawImage(next, 0, 0)
+      }
+      setDrawn(done ? "ready" : "too_long")
+    })
+    return () => {
+      live = false
+    }
+  }, [wordsKey])
+
+  const picture = async (use: (png: Blob) => Promise<void>) => {
+    if (!canvas.current) return
     try {
-      await copyText(code)
+      await use(await pngOf(canvas.current))
+    } catch (error) {
+      toast.error(t("dvr.share.pictureFailed", { error: String(error) }))
+    }
+  }
+  const copyPicture = () =>
+    picture(async (png) => {
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": png })])
+      toast.success(t("dvr.share.pictureCopied"))
+    })
+  const savePicture = () =>
+    picture(async (png) => {
+      const path = await saveFile(t("dvr.share.savePicture"), `${name}.png`, [{ name: "PNG", extensions: ["png"] }])
+      if (typeof path !== "string") return
+      const bytes = withNote(new Uint8Array(await png.arrayBuffer()), code)
+      await run({ type: "benchmark_picture", path, bytes: Array.from(bytes) }, t("dvr.share.pictureSaved"))
+    })
+  const save = async () => {
+    const file = `${name}.dvrsettings`
+    const path = await saveFile(t("dvr.share.save"), file, [{ name: t("dvr.share.fileKind"), extensions: ["dvrsettings"] }])
+    if (typeof path !== "string") return
+    await run({ type: "share_save", repo: p.repo, path, game: parts.game, dvr: parts.dvr, look: parts.look, mods: chosenMods, cars: chosenCars, setup: from === "now" ? null : from, goal: goal ?? "" }, t("dvr.share.saved"))
+  }
+  const copy = async (text: string) => {
+    try {
+      await copyText(text)
       toast.success(t("dvr.share.copied"))
     } catch (error) {
       toast.error(String(error))
     }
   }
-  const parts4: { id: PartId; hint: string; none: string | null }[] = [
-    { id: "game", hint: t("dvr.share.parts.gameHint"), none: null },
-    { id: "dvr", hint: t("dvr.share.parts.dvrHint"), none: null },
-    { id: "look", hint: t("dvr.share.parts.lookHint"), none: t("dvr.share.parts.lookNone") },
-    { id: "mods", hint: t("dvr.share.parts.modsHint"), none: t("dvr.share.parts.modsNone") },
-  ]
+  const pictureReady = !!code && drawn === "ready"
 
   return (
-    <div className="space-y-5 pb-5">
-      {setups.length > 0 && (
-        <div className="flex flex-wrap items-center gap-3">
-          <span className="text-[12.5px] text-fg-3">{t("dvr.share.from")}</span>
-          <Select label={t("dvr.share.from")} value={from} onChange={setFrom} options={[{ value: "now", label: t("dvr.share.fromNow") }, ...setups.map((s) => ({ value: s.id, label: `${setupName(s).title} · ${setupName(s).when}` }))]} className="min-w-64" />
-          {gone && <span className="text-[12px] text-[#ffb3bb]">{t("dvr.share.setups.gone")}</span>}
-        </div>
-      )}
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        {PRESETS.map(({ id, icon: Icon, parts: next }) => (
-          <button key={id} type="button" aria-pressed={preset === id} onClick={() => setParts(next)} className={cn("flex h-[68px] flex-col items-center justify-center gap-1.5 rounded-2xl border text-[12.5px] transition", preset === id ? "border-[rgb(var(--dvr-accent-rgb,140_90_255)/0.7)] bg-[rgb(var(--dvr-accent-rgb,140_90_255)/0.14)] font-semibold text-fg" : "border-white/[0.08] bg-white/[0.03] text-fg-2 hover:border-white/[0.18] hover:text-fg")}>
-            <Icon className={cn("size-5", preset === id ? "text-[var(--dvr-accent-text)]" : "text-fg-3")} />
-            {t(`dvr.share.presets.${id}`)}
-          </button>
-        ))}
+    <div className="space-y-4 pb-5">
+      <div className="relative aspect-[16/9] w-full">
+        <canvas ref={canvas} role="img" aria-label={t("dvr.share.card.label", { port: portName })} className={cn("size-full transition-opacity duration-200", pictureReady ? "opacity-100" : "opacity-0")} />
+        {!pictureReady && (
+          <div className="dvr-share-blank absolute inset-0 grid place-items-center px-10 text-center text-[13px] text-fg-3">
+            {nothing && view ? t("dvr.share.empty") : drawn === "too_long" && code ? t("dvr.share.noPicture") : <Loader2 className="size-5 animate-spin" />}
+          </div>
+        )}
       </div>
-      <div className="grid gap-2 sm:grid-cols-2">
-        {parts4.map(({ id, hint, none }) => {
-          const Icon = PART_ICONS[id]
-          const empty = view !== null && !usable(id)
-          return (
-            <div key={id} className={cn("flex items-start gap-3 rounded-2xl border p-3.5 transition", parts[id] && !empty ? "border-[rgb(var(--dvr-accent-rgb,140_90_255)/0.45)] bg-[rgb(var(--dvr-accent-rgb,140_90_255)/0.07)]" : "border-white/[0.07] bg-white/[0.025]")}>
-              <span className={cn("grid size-10 shrink-0 place-items-center rounded-xl ring-1", parts[id] && !empty ? "bg-[var(--dvr-accent)]/20 text-[var(--dvr-accent-text)] ring-[rgb(var(--dvr-accent-rgb,140_90_255)/0.4)]" : "bg-white/[0.05] text-fg-3 ring-white/10")}>
-                <Icon className="size-5" />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="flex items-center gap-2">
-                  <span className="truncate text-[13.5px] font-semibold text-fg">{t(`dvr.share.parts.${id}`)}</span>
-                  {!empty && view && <span className="text-[11.5px] tabular-nums text-fg-4">{counts[id]}</span>}
-                </span>
-                <span className="mt-0.5 block text-[11.5px] leading-snug text-fg-3">{empty && none ? none : hint}</span>
-              </span>
-              <Switchy on={parts[id] && !empty} disabled={empty} onChange={(on) => setParts((x) => ({ ...x, [id]: on }))} label={t(`dvr.share.parts.${id}`)} />
-            </div>
-          )
-        })}
+
+      <div className="flex items-center gap-2 rounded-xl bg-black/30 py-1.5 ps-4 pe-1.5 ring-1 ring-white/10">
+        <input readOnly value={code} aria-label={t("dvr.share.code")} onFocus={(e) => e.currentTarget.select()} dir="ltr" className="min-w-0 flex-1 bg-transparent font-mono text-[13px] tracking-wide text-fg outline-none" />
+        <button type="button" disabled={!code} onClick={() => void copy(code)} aria-label={t("dvr.share.copy")} title={t("dvr.share.copy")} className="grid size-8 shrink-0 place-items-center rounded-lg text-fg-3 transition hover:bg-white/[0.08] hover:text-fg disabled:opacity-40"><Copy className="size-4" /></button>
       </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" disabled={!pictureReady} onClick={() => void copyPicture()} className="dvr-primary flex h-11 items-center gap-2 rounded-xl px-5 text-[13.5px] font-semibold disabled:opacity-50">
+          <ImageIcon className="size-4" />
+          {t("dvr.share.copyPicture")}
+        </button>
+        <button type="button" disabled={!code} onClick={() => void copy([portName, goalText, code].filter(Boolean).join(" \u00b7 "))} className={softButton}>
+          <MessageSquare className="size-4" />
+          {t("dvr.share.copyChat")}
+        </button>
+        <Menu>
+          <MenuTrigger asChild>
+            <button type="button" disabled={!code || !inTauri} className={softButton}>
+              <Save className="size-4" />
+              {t("dvr.share.saveMenu")}
+            </button>
+          </MenuTrigger>
+          <MenuContent>
+            <MenuItem disabled={!pictureReady} onSelect={() => void savePicture()}><ImageIcon />{t("dvr.share.savePicture")}</MenuItem>
+            <MenuItem onSelect={() => void save()}><Save />{t("dvr.share.save")}</MenuItem>
+          </MenuContent>
+        </Menu>
+      </div>
+
+      <div className="space-y-3 border-t border-white/[0.06] pt-4">
+        {setups.length > 0 && (
+          <Labelled label={t("dvr.share.from")}>
+            <Select label={t("dvr.share.from")} value={from} onChange={(id) => { setFrom(id); setGoal(null) }} options={[{ value: "now", label: t("dvr.share.fromNow") }, ...setups.map((s) => ({ value: s.id, label: `${setupName(s).title} \u00b7 ${setupName(s).when}` }))]} className="min-w-64" />
+            {gone && <span className="pt-2 text-[12px] text-[#ffb3bb]">{t("dvr.share.setups.gone")}</span>}
+          </Labelled>
+        )}
+        <Labelled label={t("dvr.share.goals.label")}>
+          {GOAL_IDS.map((id) => <Chip key={id} on={goal === id} onClick={() => setGoal(goal === id ? "" : id)}>{t(`dvr.share.goals.${id}`)}</Chip>)}
+        </Labelled>
+        <Labelled label={t("dvr.share.include")}>
+          {(["game", "dvr", "look", "mods"] as PartId[]).map((id) => {
+            const Icon = PART_ICONS[id]
+            const empty = view !== null && !usable(id)
+            return (
+              <Chip key={id} on={parts[id] && !empty} disabled={empty} title={empty && id === "look" ? t("dvr.share.parts.lookNone") : empty && id === "mods" ? t("dvr.share.parts.modsNone") : undefined} onClick={() => setParts((x) => ({ ...x, [id]: !x[id] }))}>
+                <Icon className="size-4" />
+                {t(`dvr.share.parts.${id}`)}
+              </Chip>
+            )
+          })}
+          {view?.fps != null && <Chip on={withFps} onClick={() => setWithFps((x) => !x)}><Gauge className="size-4" />{t("dvr.share.myFps")}</Chip>}
+        </Labelled>
+      </div>
+
       {parts.mods && (installed.length > 0 || cars.length > 0) && (
         <div>
           <SectionTitle
@@ -606,29 +747,6 @@ function MinePanel({ p }: { p: Project }) {
           {cars.length > 0 && <p className="mt-2 text-[11.5px] text-fg-4">{t("dvr.modsHub.cars.host.inCode")}</p>}
         </div>
       )}
-      <div className="rounded-2xl border border-white/[0.08] bg-black/25 p-4">
-        <div className="mb-3 flex flex-wrap items-center gap-1.5">
-          <Badge tone="accent"><SlidersHorizontal className="size-3" />{t("dvr.share.settingsCount", { count: nothing ? 0 : (view?.settings ?? 0) })}</Badge>
-          <Badge tone="accent"><Puzzle className="size-3" />{t("dvr.share.modsCount", { count: nothing ? 0 : (view?.mods ?? 0) })}</Badge>
-          {!nothing && (view?.cars_shared ?? 0) > 0 && <Badge tone="accent"><Car className="size-3" /><span className="tabular-nums">{view?.cars_shared}</span></Badge>}
-          <Badge tone={view?.look && !nothing ? "accent" : "plain"}><Palette className="size-3" />{view?.look && !nothing ? t("dvr.share.lookYes") : t("dvr.share.lookNo")}</Badge>
-        </div>
-        {nothing ? (
-          <p className="text-[12.5px] text-fg-3">{t("dvr.share.empty")}</p>
-        ) : (
-          <textarea readOnly value={code} aria-label={t("dvr.share.copy")} onFocus={(e) => e.currentTarget.select()} className="h-[72px] w-full resize-none rounded-xl border border-white/10 bg-black/30 px-3 py-2 font-mono text-[11px] leading-relaxed text-fg-2 outline-none focus-visible:border-[var(--dvr-accent)]" dir="ltr" />
-        )}
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <button type="button" disabled={!code} onClick={() => void copy()} className="dvr-primary flex h-10 items-center gap-2 rounded-xl px-5 text-[13.5px] font-semibold disabled:opacity-50">
-            <Copy className="size-4" />
-            {t("dvr.share.copy")}
-          </button>
-          <button type="button" disabled={!code || !inTauri} onClick={() => void save()} className="flex h-10 items-center gap-2 rounded-xl border border-white/12 bg-white/[0.05] px-4 text-[13.5px] font-semibold text-fg transition hover:bg-white/[0.1] disabled:opacity-50">
-            <Save className="size-4" />
-            {t("dvr.share.save")}
-          </button>
-        </div>
-      </div>
       <p className="flex items-start gap-2 text-[11.5px] leading-relaxed text-fg-4">
         <ShieldCheck className="mt-px size-3.5 shrink-0" />
         {t("dvr.share.private")}
@@ -649,25 +767,51 @@ function modStateOf(m: ShareImportView["mods"][number], mod: CatalogMod | undefi
   return "missing"
 }
 
-function FriendPanel({ p, onOpenMods, onSetups }: { p: Project; onOpenMods(): void; onSetups(): void }) {
+const NO_FITS: ShareImportView["fits"] = []
+
+function useOtherPort(p: Project, port: string) {
+  const repo = useStore((s) => {
+    const want = port.trim().toLowerCase()
+    if (!s.snap || !want || p.name.toLowerCase() === want) return null
+    return allProjects(s.snap).find((x) => x.repo !== p.repo && x.installed && (!!x.launch_profile || !x.standalone) && x.name.toLowerCase() === want)?.repo ?? null
+  })
+  return repo
+}
+
+function FriendPanel({ p, given, onGiven, onPort, onOpenMods, onSetups }: { p: Project; given: Found | null; onGiven(found: Found | null): void; onPort(repo: string): void; onOpenMods(): void; onSetups(): void }) {
   const t = useT()
   const cardText = useCardText()
   const { name, value } = useLineText()
   const windows = useStore((s) => s.snap?.brand.platform === "windows")
   const { list: catalog, failed: catalogFailed } = useCatalogList()
-  const [text, setText] = useState("")
+  const [text, setText] = useState(given && "code" in given ? given.code : "")
   const [reading, setReading] = useState(false)
   const [view, setView] = useState<ShareImportView | null>(null)
-  const [refused, setRefused] = useState<ShareRefused | null>(null)
+  const [refused, setRefused] = useState<ShareRefused | "no_qr" | null>(given && "refused" in given ? given.refused : null)
   const [picked, setPicked] = useState<string[]>([])
   const [modPicked, setModPicked] = useState<string[]>([])
   const [phase, setPhase] = useState<"pick" | "applying" | "done">("pick")
   const [now, setNow] = useState<{ name: string; n: number; total: number; pct: number | null } | null>(null)
   const [results, setResults] = useState<Record<string, Outcome>>({})
   const [applied, setApplied] = useState(0)
+  const [setup, setSetup] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const box = useRef<HTMLTextAreaElement>(null)
+  const files = useRef<HTMLInputElement>(null)
+  const other = useOtherPort(p, view?.made.port ?? "")
   const Arrow = document.documentElement.dir === "rtl" ? ArrowLeft : ArrowRight
+
+  useEffect(() => {
+    if (!given || busy) return
+    setPhase("pick")
+    if ("code" in given) {
+      setText(given.code.slice(0, 70000))
+      return
+    }
+    setText("")
+    setView(null)
+    setRefused(given.refused)
+  }, [given])
 
   const mods = useMemo(
     () =>
@@ -684,10 +828,11 @@ function FriendPanel({ p, onOpenMods, onSetups }: { p: Project; onOpenMods(): vo
     const code = text.trim()
     if (!code) {
       setView(null)
-      setRefused(null)
+      setReading(false)
       return
     }
     let live = true
+    setRefused(null)
     setReading(true)
     const id = setTimeout(() => {
       void act<Answer<ShareImportView>>({ type: "share_preview", repo: p.repo, code })
@@ -700,7 +845,6 @@ function FriendPanel({ p, onOpenMods, onSetups }: { p: Project; onOpenMods(): vo
             return
           }
           if (!answer) return
-          setRefused(null)
           setView(answer)
           setPicked(answer.lines.map((l) => l.id))
           setPhase("pick")
@@ -711,7 +855,7 @@ function FriendPanel({ p, onOpenMods, onSetups }: { p: Project; onOpenMods(): vo
           setReading(false)
           toast.error(String(error))
         })
-    }, 250)
+    }, 200)
     return () => {
       live = false
       clearTimeout(id)
@@ -723,27 +867,38 @@ function FriendPanel({ p, onOpenMods, onSetups }: { p: Project; onOpenMods(): vo
     setModPicked(mods.filter((m) => m.able && m.state === "missing").map((m) => m.note.id))
   }, [modsKey])
 
+  const take = async (file: Blob) => {
+    setReading(true)
+    onGiven(await codeInFile(file))
+    setReading(false)
+  }
   const paste = async () => {
     try {
-      const got = await navigator.clipboard.readText()
-      if (got) {
-        setText(got.slice(0, 70000))
-        return
+      for (const item of await navigator.clipboard.read()) {
+        const type = item.types.find((x) => x.startsWith("image/"))
+        if (item.types.includes("text/plain")) {
+          const got = await (await item.getType("text/plain")).text()
+          if (got.trim()) {
+            onGiven({ code: got })
+            return
+          }
+        }
+        if (type) {
+          await take(await item.getType(type))
+          return
+        }
       }
     } catch {
     }
     box.current?.focus()
   }
-  const open = async () => {
-    const path = await pickFile(t("dvr.share.openTitle"), [{ name: t("dvr.share.fileKind"), extensions: ["dvrsettings", "txt"] }])
-    if (!path) return
-    const answer = await run<Answer<{ code: string }>>({ type: "share_read", path })
-    if (isRefusal(answer)) {
-      setView(null)
-      setRefused(answer.refused)
-      return
-    }
-    if (answer) setText(answer.code)
+  const clear = () => {
+    onGiven(null)
+    setText("")
+    setView(null)
+    setRefused(null)
+    setPhase("pick")
+    setResults({})
   }
 
   const lines = view?.lines ?? []
@@ -763,6 +918,7 @@ function FriendPanel({ p, onOpenMods, onSetups }: { p: Project; onOpenMods(): vo
       return
     }
     setApplied(answer.applied)
+    setSetup(answer.setup ?? null)
     void refreshPortSettings(p.repo)
     void refreshSetups(p.repo)
     const done: Record<string, Outcome> = {}
@@ -783,7 +939,11 @@ function FriendPanel({ p, onOpenMods, onSetups }: { p: Project; onOpenMods(): vo
 
   const undo = async () => {
     setBusy(true)
-    await run({ type: "share_undo", repo: p.repo }, t("dvr.share.undone"))
+    const answer = await run<Answer<Restored>>(setup ? { type: "share_restore", repo: p.repo, id: setup } : { type: "share_undo", repo: p.repo })
+    if (isRefusal(answer)) toast.error(t("dvr.share.setups.gone"))
+    else if (answer !== undefined && answer !== null && (answer.failed.length > 0 || answer.offers.length > 0)) onSetups()
+    if (answer !== undefined && !isRefusal(answer)) toast.success(t("dvr.share.undone"))
+    void refreshSetups(p.repo)
     void refreshPortSettings(p.repo)
     const fresh = await act<Answer<ShareImportView>>({ type: "share_preview", repo: p.repo, code: text.trim() }).catch(() => null)
     if (fresh && !isRefusal(fresh)) {
@@ -798,31 +958,41 @@ function FriendPanel({ p, onOpenMods, onSetups }: { p: Project; onOpenMods(): vo
   const madeOn = view ? view.made.port || (isFamily(view.made.family) ? FAMILY_NAMES[view.made.family] : "") : ""
   const hereOn = view ? view.here.port || (isFamily(view.here.family) ? FAMILY_NAMES[view.here.family] : "") : ""
   const card = view ? cardText(view.made.vendor, view.made.vram) : ""
+  const fits = view?.fits ?? NO_FITS
+  const tooMuch = fits.filter((f) => picked.includes(f.id))
+  const mine = view ? together([shortCard(view.card.gpu) || cardText(view.here.vendor, ""), cardText("", view.here.vram)], ", ") : ""
+  const skippedName = (key: string) => {
+    const at = key.indexOf(".")
+    const group = GROUPS.find((g) => g === key.slice(0, at))
+    return group ? name({ group, key: key.slice(at + 1) }) : key
+  }
 
   return (
-    <div className="space-y-5 pb-5">
-      {phase !== "done" && (
+    <div className={cn("space-y-5", view && phase === "pick" ? "pb-1" : "pb-5")}>
+      {!view && (
         <div>
-          <p className="mb-3 text-[12.5px] leading-relaxed text-fg-3">{t("dvr.share.friendLead")}</p>
-          <textarea
-            ref={box}
-            value={text}
-            onChange={(e) => setText(e.target.value.slice(0, 70000))}
-            placeholder={t("dvr.share.placeholder")}
-            aria-label={t("dvr.share.placeholder")}
-            spellCheck={false}
-            className="h-[76px] w-full resize-none rounded-2xl border border-white/10 bg-black/30 px-3.5 py-2.5 font-mono text-[11.5px] leading-relaxed text-fg outline-none placeholder:font-sans placeholder:text-fg-4 focus-visible:border-[var(--dvr-accent)]"
-            dir="ltr"
-          />
-          <div className="mt-2 flex flex-wrap items-center gap-2">
-            <button type="button" onClick={() => void paste()} className="flex h-9 items-center gap-2 rounded-xl border border-white/12 bg-white/[0.05] px-3.5 text-[13px] font-semibold text-fg transition hover:bg-white/[0.1]">
+          <label className={cn("block rounded-2xl border border-dashed p-4 transition focus-within:border-[var(--dvr-accent)]", refused ? "border-[#ff6b7a]/50" : "border-white/20")}>
+            <textarea
+              ref={box}
+              value={text}
+              onChange={(e) => setText(e.target.value.slice(0, 70000))}
+              placeholder={t("dvr.share.placeholder")}
+              aria-label={t("dvr.share.placeholder")}
+              spellCheck={false}
+              className="h-[92px] w-full resize-none bg-transparent font-mono text-[13px] leading-relaxed text-fg outline-none placeholder:font-sans placeholder:text-[14px] placeholder:text-fg-3"
+              dir={text ? "ltr" : "auto"}
+            />
+          </label>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <button type="button" onClick={() => void paste()} className="dvr-primary flex h-11 items-center gap-2 rounded-xl px-5 text-[13.5px] font-semibold">
               <ClipboardPaste className="size-4" />
               {t("dvr.share.paste")}
             </button>
-            <button type="button" disabled={!inTauri} onClick={() => void open()} className="flex h-9 items-center gap-2 rounded-xl border border-white/12 bg-white/[0.05] px-3.5 text-[13px] font-semibold text-fg transition hover:bg-white/[0.1] disabled:opacity-50">
+            <button type="button" onClick={() => files.current?.click()} className={softButton}>
               <FolderOpen className="size-4" />
               {t("dvr.share.open")}
             </button>
+            <input ref={files} type="file" hidden accept={[...PICTURE_TYPES, ...FILE_TYPES].map((x) => `.${x}`).join(",")} onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; if (file) void take(file) }} />
             {reading && (
               <span className="flex items-center gap-2 text-[12px] text-fg-3">
                 <Loader2 className="size-3.5 animate-spin" />
@@ -830,23 +1000,37 @@ function FriendPanel({ p, onOpenMods, onSetups }: { p: Project; onOpenMods(): vo
               </span>
             )}
           </div>
-          {refused && <p role="alert" className="mt-3 rounded-xl bg-[#ff6b7a]/10 px-3.5 py-2.5 text-[12.5px] text-[#ffb3bb]">{t(`dvr.share.refused.${refused}`)}</p>}
+          {refused && !reading && <p role="alert" className="mt-3 rounded-xl bg-[#ff6b7a]/10 px-3.5 py-2.5 text-[12.5px] text-[#ffb3bb]">{t(`dvr.share.refused.${refused}`)}</p>}
+          <p className="mt-4 text-[12.5px] leading-relaxed text-fg-3">{t("dvr.share.friendLead")}</p>
         </div>
       )}
 
       {view && (
         <>
-          <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-white/[0.08] bg-white/[0.03] px-4 py-3">
-            <Share2 className="size-4 text-[var(--dvr-accent-text)]" />
-            <span className="min-w-0 flex-1 truncate text-[13.5px] font-semibold text-fg"><bdi>{madeOn ? t("dvr.share.made", { port: madeOn }) : t("dvr.share.title")}</bdi></span>
-            {card && <Badge><bdi>{card}</bdi></Badge>}
-            {view.made.app && <Badge><bdi dir="ltr">DVR {view.made.app}</bdi></Badge>}
-          </div>
-          {(view.other_family || view.other_card) && (
-            <div className="space-y-1.5 rounded-2xl border border-[#f2b33d]/30 bg-[#f2b33d]/[0.07] px-4 py-3 text-[12.5px] leading-relaxed text-[#f6cf7f]">
-              {view.other_family && <p className="flex gap-2"><TriangleAlert className="mt-0.5 size-4 shrink-0" />{t("dvr.share.otherFamily", { family: madeOn, here: hereOn })}</p>}
-              {view.other_card && <p className="flex gap-2"><TriangleAlert className="mt-0.5 size-4 shrink-0" />{t("dvr.share.otherCard", { card })}</p>}
+          <div className="flex items-start gap-3">
+            <div className="min-w-0 flex-1">
+              <h4 className="truncate font-display text-[26px] font-extrabold leading-tight"><bdi>{madeOn || t("dvr.share.title")}</bdi></h4>
+              <p className="mt-1 text-[13px] text-fg-3"><bdi>{[view.made.goal && t(`dvr.share.goals.${view.made.goal}`), card && t("dvr.share.madeOn", { card })].filter(Boolean).join(" \u00b7 ")}</bdi></p>
             </div>
+            {phase !== "applying" && <button type="button" onClick={clear} className="flex h-9 shrink-0 items-center gap-2 rounded-xl px-3 text-[12.5px] text-fg-3 transition hover:bg-white/[0.07] hover:text-fg"><X className="size-4" />{t("dvr.share.another")}</button>}
+          </div>
+          {view.other_family && <p className="flex gap-2 rounded-xl bg-[#f2b33d]/[0.09] px-3.5 py-2.5 text-[12.5px] leading-relaxed text-[#f6cf7f]"><TriangleAlert className="mt-0.5 size-4 shrink-0" />{t("dvr.share.otherFamily", { family: madeOn, here: hereOn })}</p>}
+          {other && phase === "pick" && (
+            <button type="button" onClick={() => onPort(other)} className={cn(softButton, "w-full justify-between")}>
+              {t("dvr.share.openOn", { port: madeOn })}
+              <Arrow className="size-4" />
+            </button>
+          )}
+          {phase === "pick" && lines.length > 0 && mine && (
+            tooMuch.length === 0 ? (
+              <p className="flex items-center gap-2 rounded-xl bg-[#35d49a]/10 px-3.5 py-2.5 text-[12.5px] text-[#8fe9c5]"><Check className="size-4 shrink-0" /><span>{t("dvr.share.fit.good", { card: mine })}</span></p>
+            ) : (
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl bg-[#f2b33d]/[0.09] px-3.5 py-2.5 text-[12.5px] text-[#f6cf7f]">
+                <TriangleAlert className="size-4 shrink-0" />
+                <span className="min-w-0 flex-1">{t("dvr.share.fit.much", { count: tooMuch.length, card: mine })}</span>
+                <button type="button" onClick={() => setPicked((x) => x.filter((id) => !fits.some((f) => f.id === id)))} className="shrink-0 rounded-lg bg-white/[0.08] px-3 py-1.5 font-semibold text-fg hover:bg-white/[0.14]">{t("dvr.share.fit.leave")}</button>
+              </div>
+            )
           )}
 
           {phase === "applying" && (
@@ -868,12 +1052,40 @@ function FriendPanel({ p, onOpenMods, onSetups }: { p: Project; onOpenMods(): vo
               <p className="flex items-start gap-2 text-[13px] font-semibold text-fg"><Check className="mt-0.5 size-4 shrink-0 text-[#8fe9c5]" />{t("dvr.share.applied")}</p>
               {applied > 0 && <p className="text-[12px] text-fg-2">{t("dvr.share.settingsCount", { count: applied })}</p>}
               <div className="flex flex-wrap gap-2">
-                <button type="button" onClick={onSetups} className="flex h-9 items-center gap-2 rounded-xl bg-white/[0.08] px-3.5 text-[12.5px] font-semibold text-fg hover:bg-white/[0.14]"><History className="size-4" />{t("dvr.share.tabs.setups")}</button>
-                {view.undo && <button type="button" disabled={busy} onClick={() => void undo()} className="flex h-9 items-center gap-2 rounded-xl px-3 text-[12.5px] text-fg-2 hover:bg-white/[0.07] hover:text-fg disabled:opacity-50"><Undo2 className="size-4" />{t("dvr.share.undo")}</button>}
+                {(setup || view.undo) && <button type="button" disabled={busy} onClick={() => void undo()} className="flex h-9 items-center gap-2 rounded-xl bg-white/[0.08] px-3.5 text-[12.5px] font-semibold text-fg hover:bg-white/[0.14] disabled:opacity-50">{busy ? <Loader2 className="size-4 animate-spin" /> : <Undo2 className="size-4" />}{t("dvr.share.undo")}</button>}
+                <button type="button" onClick={onSetups} className="flex h-9 items-center gap-2 rounded-xl px-3 text-[12.5px] text-fg-2 hover:bg-white/[0.07] hover:text-fg"><History className="size-4" />{t("dvr.share.tabs.setups")}</button>
                 {Object.values(results).includes("waiting") && <button type="button" onClick={onOpenMods} className="flex h-9 items-center gap-2 rounded-xl px-3 text-[12.5px] text-fg-2 hover:bg-white/[0.07] hover:text-fg"><Puzzle className="size-4" />{t("dvr.share.openMods")}</button>}
               </div>
             </div>
           )}
+
+          {grouped.map(({ group, lines: list }) => {
+            const all = list.every((l) => picked.includes(l.id))
+            return (
+              <div key={group}>
+                <SectionTitle icon={group === "look" ? Palette : group === "game" ? Gamepad2 : group === "own" ? SlidersHorizontal : Monitor} aside={phase === "pick" && <Tick on={all} label={group} onChange={(on) => setPicked((x) => (on ? [...new Set([...x, ...list.map((l) => l.id)])] : x.filter((id) => !list.some((l) => l.id === id))))} />}>
+                  {group === "own" ? t("dvr.share.groups.own", { launcher: view.here.launcher || view.made.launcher }) : t(`dvr.share.groups.${group}`)}
+                </SectionTitle>
+                <ul className="divide-y divide-white/[0.05] overflow-hidden rounded-2xl bg-black/20">
+                  {list.map((line) => {
+                    const fit = fits.find((f) => f.id === line.id)
+                    return (
+                    <li key={line.id} className="flex items-center gap-3 px-3.5 py-2.5 text-[13px]">
+                      <Tick on={picked.includes(line.id)} disabled={phase !== "pick"} label={name(line)} onChange={(on) => setPicked((x) => toggle(x, line.id, on))} />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-fg-2">{name(line)}</span>
+                        {fit && <span className="block text-[11.5px] text-[#f6cf7f]">{t(`dvr.share.fit.why.${fit.why}`)}</span>}
+                      </span>
+                      <span className="shrink-0 text-fg-4" dir="ltr">{value(line, line.from)}</span>
+                      <Arrow className="size-3.5 shrink-0 text-fg-4" />
+                      <span className="shrink-0 rounded-md bg-[var(--dvr-accent)]/20 px-2 py-0.5 font-semibold text-fg" dir="ltr">{value(line, line.to)}</span>
+                    </li>
+                    )
+                  })}
+                </ul>
+              </div>
+            )
+          })}
 
           {mods.length > 0 && (
             <div>
@@ -916,39 +1128,17 @@ function FriendPanel({ p, onOpenMods, onSetups }: { p: Project; onOpenMods(): vo
             </div>
           )}
 
-          {grouped.map(({ group, lines: list }) => {
-            const all = list.every((l) => picked.includes(l.id))
-            return (
-              <div key={group}>
-                <SectionTitle icon={group === "look" ? Palette : group === "game" ? Gamepad2 : group === "own" ? SlidersHorizontal : Monitor} aside={phase === "pick" && <Tick on={all} label={group} onChange={(on) => setPicked((x) => (on ? [...new Set([...x, ...list.map((l) => l.id)])] : x.filter((id) => !list.some((l) => l.id === id))))} />}>
-                  {group === "own" ? t("dvr.share.groups.own", { launcher: view.here.launcher || view.made.launcher }) : t(`dvr.share.groups.${group}`)}
-                </SectionTitle>
-                <ul className="divide-y divide-white/[0.05] overflow-hidden rounded-2xl bg-black/20">
-                  {list.map((line) => (
-                    <li key={line.id} className="flex items-center gap-3 px-3.5 py-2.5 text-[13px]">
-                      <Tick on={picked.includes(line.id)} disabled={phase !== "pick"} label={name(line)} onChange={(on) => setPicked((x) => toggle(x, line.id, on))} />
-                      <span className="min-w-0 flex-1 truncate text-fg-2">{name(line)}</span>
-                      <span className="shrink-0 text-fg-4" dir="ltr">{value(line, line.from)}</span>
-                      <Arrow className="size-3.5 shrink-0 text-fg-4" />
-                      <span className="shrink-0 rounded-md bg-[var(--dvr-accent)]/20 px-2 py-0.5 font-semibold text-fg" dir="ltr">{value(line, line.to)}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )
-          })}
-
           <HostCars repo={p.repo} cars={view.cars} />
 
           {lines.length === 0 && mods.length === 0 && (view.cars?.length ?? 0) === 0 && <p className="text-[13px] text-fg-2">{t("dvr.share.nothing")}</p>}
           {view.same > 0 && <p className="text-[12px] text-fg-3">{t("dvr.share.same", { count: view.same })}</p>}
           {view.skipped.length > 0 && (
-            <details className="rounded-xl bg-white/[0.03] px-3.5 py-2.5 text-[12px] text-fg-3">
+            <details open={view.skipped.length <= 4} className="rounded-xl bg-white/[0.03] px-3.5 py-2.5 text-[12px] text-fg-3">
               <summary className="cursor-pointer select-none">{t("dvr.share.skipped", { count: view.skipped.length })}</summary>
               <ul className="mt-2 space-y-1">
                 {view.skipped.map((s, i) => (
                   <li key={`${s.key}-${i}`} className="flex gap-2">
-                    <bdi dir="ltr" className="min-w-0 flex-1 truncate font-mono text-[11px] text-fg-2">{s.key}</bdi>
+                    <bdi className="min-w-0 flex-1 truncate text-fg-2">{skippedName(s.key)}</bdi>
                     <span className="shrink-0">{t(`dvr.share.why.${s.why}`)}</span>
                   </li>
                 ))}
@@ -957,26 +1147,16 @@ function FriendPanel({ p, onOpenMods, onSetups }: { p: Project; onOpenMods(): vo
           )}
 
           {phase === "pick" && (
-            <div className="space-y-3 border-t border-white/[0.06] pt-4">
+            <div className="sticky -bottom-1 z-10 -mx-6 flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-white/[0.08] bg-[color-mix(in_oklab,var(--dvr-ground,#0b0710),#fff_7%)] px-6 py-3.5">
               {view.running ? (
-                <p className="flex items-center gap-2 text-[12.5px] text-[#f6cf7f]"><TriangleAlert className="size-4" />{t("dvr.share.running")}</p>
+                <p className="flex min-w-0 flex-1 items-center gap-2 text-[12.5px] text-[#f6cf7f]"><TriangleAlert className="size-4 shrink-0" />{t("dvr.share.running")}</p>
               ) : (
-                <p className="flex items-center gap-2 text-[11.5px] text-fg-4"><ShieldCheck className="size-3.5" />{t("dvr.share.savedFirst")}</p>
+                <p className="flex min-w-0 flex-1 items-center gap-2 text-[11.5px] leading-snug text-fg-3"><ShieldCheck className="size-3.5 shrink-0" />{t("dvr.share.savedFirst")}</p>
               )}
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                {view.undo ? (
-                  <button type="button" disabled={busy} onClick={() => void undo()} className="flex h-10 items-center gap-2 rounded-xl px-3 text-[13px] text-fg-2 transition hover:bg-white/[0.07] hover:text-fg disabled:opacity-50">
-                    <Undo2 className="size-4" />
-                    {t("dvr.share.undo")}
-                  </button>
-                ) : (
-                  <span />
-                )}
-                <button type="button" disabled={busy || total === 0 || view.running} onClick={() => void apply()} className="dvr-primary flex h-10 items-center gap-2 rounded-xl px-5 text-[13.5px] font-semibold disabled:opacity-50">
-                  {busy ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />}
-                  {t("dvr.share.apply", { count: total })}
-                </button>
-              </div>
+              <button type="button" disabled={busy || total === 0 || view.running} onClick={() => void apply()} className="dvr-primary flex h-11 shrink-0 items-center gap-2 rounded-xl px-5 text-[13.5px] font-semibold disabled:opacity-50">
+                {busy ? <Loader2 className="size-4 animate-spin" /> : <Check className="size-4" />}
+                {t("dvr.share.apply", { count: total })}
+              </button>
             </div>
           )}
         </>

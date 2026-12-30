@@ -1138,7 +1138,28 @@ async function act(a: Action): Promise<unknown> {
       return autoTuneView(a.repo)
     case "share_export":
       return {
-        code: `DVR1.${btoa(JSON.stringify({ game: a.game, dvr: a.dvr, look: a.look, mods: a.mods })).replace(/=+$/, "")}.mock`,
+        code: `DVR2.${params.get("lang") === "ar" ? "X30DF63BM3ZPNGAF80W08Q3H8Y0S" : "WE1TV61V8VRBKB4GVEN0RSP2QC"}${a.goal ? a.goal[0].toUpperCase() : ""}${a.mods.map((id) => id.replace(/[^a-z0-9]/g, "").toUpperCase().slice(-9)).join("")}`,
+        made: { app: "", family: "larp", port: "Vodka", launcher: "Vodka", vendor: "nvidia", vram: "8", goal: a.goal ?? "" },
+        shown: [
+          ...(a.game
+            ? [
+                { group: "game", key: "upscaler", value: "dlss" },
+                { group: "game", key: "upscaler_mode", value: "balanced" },
+                { group: "game", key: "frame_generation", value: "2x" },
+                { group: "game", key: "texture_detail", value: "1 level down" },
+                { group: "game", key: "gamma", value: "30" },
+                { group: "game", key: "frame_rate", value: "120" },
+                { group: "own", key: "resolution", value: "1920x1080" },
+                { group: "game", key: "frame_generator", value: "dlss" },
+                { group: "game", key: "reflex", value: "boost" },
+                { group: "game", key: "exposure", value: "+0.75" },
+                { group: "game", key: "crowd_density", value: "40%" },
+              ]
+            : []),
+          ...(a.look ? [{ group: "look", key: "look", value: "vivid" }] : []),
+        ],
+        gpu: "NVIDIA GeForce RTX 4060",
+        fps: params.get("fps") === "0" || a.setup ? null : 87.4,
         parts: { game: 6, dvr: 7, look: 9 },
         settings: (a.game ? 6 : 0) + (a.dvr ? 7 : 0),
         look: a.look,
@@ -1156,11 +1177,12 @@ async function act(a: Action): Promise<unknown> {
     case "share_undo":
       break
     case "share_read":
-      return { code: "" }
+      return { refused: "not_code" }
     case "share_preview":
     case "share_apply": {
-      if (!a.code.includes("DVR1.")) return { refused: a.code.includes("DVR") ? "version" : "not_code" }
-      const made = { app: "0.1.19", family: "larp", port: "Whiskey", launcher: "Whiskey", vendor: "nvidia", vram: "12" }
+      if (!/DVR[12]\./.test(a.code)) return { refused: a.code.includes("DVR") ? "version" : "not_code" }
+      if (a.code.includes("BAD")) return { refused: "damaged" }
+      const made = { app: "", family: "larp", port: params.get("made") ?? "Whiskey", launcher: "Whiskey", vendor: "nvidia", vram: "12", goal: "picture" }
       const applied = a.type === "share_apply" ? a.picked.length : 0
       const lines = [
         { id: "dvr.frame_rate", group: "dvr", key: "frame_rate", from: "default", to: "60" },
@@ -1176,6 +1198,8 @@ async function act(a: Action): Promise<unknown> {
         other_family: false,
         other_card: true,
         lines,
+        fits: lines.flatMap((l) => (l.id === "game.upscaler_mode" ? [{ id: l.id, level: "heavy", why: "mode" }] : l.id === "dvr.console" ? [{ id: l.id, level: "heavy", why: "console" }] : [])),
+        card: { gpu: "NVIDIA GeForce RTX 4060", vram_gb: 8 },
         same: 14,
         skipped: [{ key: "own.unlock_dlc", why: "blocked" }, { key: "game.texture_detail", why: "value" }],
         mods: [

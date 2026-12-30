@@ -4,6 +4,10 @@ use serde::{Deserialize, Serialize};
 
 const BEFORE: &str = "dvr-share-before.json";
 const OWN_LEFT_OUT: &[&str] = &["language"];
+const GAME_LEFT_OUT: &[&str] = &["language"];
+const PICTURES: &[&str] = &["png", "jpg", "jpeg", "webp", "bmp", "gif"];
+const MAX_PICTURE: u64 = 16 * 1024 * 1024;
+const SETTLE_SECS: u64 = 120;
 const OWN_GROUPS_LEFT_OUT: &[&str] = &["controls"];
 const OUTPUTS: &[(&str, OutputResolution)] = &[
     ("Default", OutputResolution::Default),
@@ -79,6 +83,7 @@ struct Here {
     cars: Vec<crate::car_notes::CarNote>,
     mods_here: bool,
     exe: Option<PathBuf>,
+    facts: crate::auto_tune::Facts,
 }
 
 const SETUPS: &str = "dvr-setups";
@@ -291,6 +296,49 @@ fn shown_family(family: &str) -> &'static str {
     }
 }
 
+fn aimed(mut shared: code::Shared, goal: &str) -> code::Shared {
+    shared.made.goal = code::GOALS
+        .iter()
+        .find(|g| **g == goal)
+        .map(|g| (*g).to_owned())
+        .unwrap_or_default();
+    shared.made.port = crate::share_code::port_title(&shared.made.port);
+    shared
+}
+
+fn measured_now(
+    last: &crate::perf_check::Session,
+    text: Option<&str>,
+    touched: Option<u64>,
+) -> Option<f64> {
+    let stats = last
+        .stats
+        .as_ref()
+        .filter(|_| last.counts && !last.settings_moved)?;
+    let then = &last.frames.as_ref()?.facts;
+    let now = crate::frame_causes::frames(crate::frame_causes::Sources {
+        settings: text,
+        observed: None,
+        env: &[],
+        caps: Vec::new(),
+        fps: None,
+        low: None,
+        minutes: None,
+        memory: None,
+        card_gb: None,
+        waits: 0,
+        moved: false,
+    })
+    .facts;
+    let ended = last.at + u64::from(stats.secs) + SETTLE_SECS;
+    let same = (then.generation, &then.mode, &then.textures)
+        == (now.generation, &now.mode, &now.textures)
+        && (then.neural, then.ray_reconstruction, then.frame_warp)
+            == (now.neural, now.ray_reconstruction, now.frame_warp)
+        && touched.is_none_or(|at| at <= ended);
+    (same && stats.median > 0.0).then_some(stats.median)
+}
+
 fn names<T>(list: &[(&'static str, T)]) -> Vec<&'static str> {
     list.iter().map(|(name, _)| *name).collect()
 }
@@ -426,6 +474,13 @@ pub(super) fn read_code_file(path: &str) -> Result<Value, String> {
         msg!("Could not open {path}: {error}")
     };
     let size = std::fs::metadata(file).map_err(open)?.len();
+    let picture = file
+        .extension()
+        .is_some_and(|e| PICTURES.iter().any(|p| e.eq_ignore_ascii_case(p)));
+    if picture && size <= MAX_PICTURE {
+        let bytes = std::fs::read(file).map_err(open)?;
+        return Ok(json!({ "picture": code::base64url(&bytes) }));
+    }
     if size > code::MAX_CODE as u64 {
         return Ok(json!({ "refused": code::Refused::TooBig }));
     }
@@ -434,6 +489,23 @@ pub(super) fn read_code_file(path: &str) -> Result<Value, String> {
         Ok(text) => json!({ "code": text.trim_start_matches('\u{feff}').trim() }),
         Err(_) => json!({ "refused": code::Refused::NotCode }),
     })
+}
+
+pub(super) fn save_code_file(path: &str, view: Value) -> Result<Value, String> {
+    let Some(text) = view["code"].as_str() else {
+        return Ok(view);
+    };
+    let mut file = PathBuf::from(path);
+    if !file
+        .extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case(code::EXTENSION))
+    {
+        file.as_mut_os_string()
+            .push(format!(".{}", code::EXTENSION));
+    }
+    std::fs::write(&file, format!("{text}\n"))
+        .map_err(|error| msg!("Could not save the settings file: {error}"))?;
+    Ok(Value::Null)
 }
 
 impl App {
@@ -465,6 +537,7 @@ impl App {
             launcher: launcher.to_owned(),
             vendor: vendor_name(facts.vendor).to_owned(),
             vram: tier_name(facts.vram_gb).to_owned(),
+            goal: String::new(),
         };
         let mut settings = Vec::new();
         let text = path
@@ -508,7 +581,10 @@ impl App {
         }
         if larp && path.is_some() {
             for d in &defs {
-                if code::blocked(&d.key) || own.as_ref().is_some_and(|own| own.owns(&d.key)) {
+                if code::blocked(&d.key)
+                    || GAME_LEFT_OUT.contains(&d.key.as_str())
+                    || own.as_ref().is_some_and(|own| own.owns(&d.key))
+                {
                     continue;
                 }
                 let now = match (&d.env, d.launch_only) {
@@ -625,6 +701,7 @@ impl App {
             cars,
             mods_here,
             exe: shown_exe,
+            facts,
         })
     }
 
@@ -657,12 +734,24 @@ impl App {
         mods: &[String],
         cars: &[String],
         setup: Option<&str>,
+        goal: &str,
     ) -> Result<Value, String> {
         let Some((base, mods_here)) = self.share_base(repo, setup)? else {
             return Ok(json!({ "refused": code::Refused::Damaged }));
         };
-        let shared = code::with_cars(code::narrow(&base, |g| parts.has(g), mods), cars);
-        let text = code::encode(&shared)?;
+        let shared = aimed(
+            code::with_cars(code::narrow(&base, |g| parts.has(g), mods), cars),
+            goal,
+        );
+        let text = match code::encode(&shared) {
+            Ok(text) => text,
+            Err(why) => return Ok(json!({ "refused": why })),
+        };
+        let shown: Vec<Value> = crate::share_code::changed(&shared)
+            .into_iter()
+            .map(|(group, key, value)| json!({ "group": group, "key": key, "value": value }))
+            .collect();
+        let gpu = self.tune_facts().gpu;
         let count = |shared: &code::Shared, groups: &[Group]| -> usize {
             groups
                 .iter()
@@ -672,6 +761,10 @@ impl App {
         };
         Ok(json!({
             "code": text,
+            "made": shared.made,
+            "shown": shown,
+            "gpu": gpu,
+            "fps": setup.is_none().then(|| self.share_fps(repo)).flatten(),
             "parts": {
                 "game": count(&base, &[Group::Game, Group::Own]),
                 "dvr": count(&base, &[Group::Dvr, Group::Switches]),
@@ -687,33 +780,20 @@ impl App {
         }))
     }
 
-    pub(super) fn share_save(
-        &self,
-        repo: &str,
-        path: &str,
-        parts: Parts,
-        mods: &[String],
-        cars: &[String],
-        setup: Option<&str>,
-    ) -> Result<Value, String> {
-        let Some((base, _)) = self.share_base(repo, setup)? else {
-            return Ok(json!({ "refused": code::Refused::Damaged }));
+    fn share_fps(&self, repo: &str) -> Option<f64> {
+        let p = self.project(repo).ok()?;
+        let sessions = crate::perf_check::load(&project_state(&p.repo));
+        let path = self.larp_settings_file(repo).ok()?;
+        let text = std::fs::read_to_string(&path).ok();
+        let changed = |path: &Path| {
+            let at = std::fs::metadata(path).and_then(|m| m.modified()).ok()?;
+            Some(at.duration_since(std::time::UNIX_EPOCH).ok()?.as_secs())
         };
-        let text = code::encode(&code::with_cars(
-            code::narrow(&base, |g| parts.has(g), mods),
-            cars,
-        ))?;
-        let mut file = PathBuf::from(path);
-        if !file
-            .extension()
-            .is_some_and(|e| e.eq_ignore_ascii_case(code::EXTENSION))
-        {
-            file.as_mut_os_string()
-                .push(format!(".{}", code::EXTENSION));
-        }
-        std::fs::write(&file, format!("{text}\n"))
-            .map_err(|error| msg!("Could not save the settings file: {error}"))?;
-        Ok(Value::Null)
+        let own = dev_program(&p)
+            .as_deref()
+            .and_then(crate::port_settings::own)
+            .and_then(|own| changed(&own.path));
+        measured_now(sessions.last()?, text.as_deref(), changed(&path).max(own))
     }
 
     fn can_undo(&self, repo: &str, here: &Here) -> bool {
@@ -740,6 +820,18 @@ impl App {
         let differs = |a: &str, b: &str| !a.is_empty() && !b.is_empty() && a != b;
         let mut skipped = decoded.skipped.clone();
         skipped.extend(plan.skipped);
+        let fits = crate::share_fit::fits(
+            &plan.lines,
+            &here.facts,
+            crate::platform::hdr_on(),
+            &|key| {
+                here.settings
+                    .iter()
+                    .find(|s| s.key == key && matches!(s.group, Group::Game | Group::Own))
+                    .map(|s| s.now.clone())
+                    .unwrap_or_default()
+            },
+        );
         let mods: Vec<Value> = decoded
             .shared
             .mods
@@ -763,6 +855,8 @@ impl App {
             "other_family": differs(&made.family, &here.made.family),
             "other_card": differs(&made.vendor, &here.made.vendor) || differs(&made.vram, &here.made.vram),
             "lines": plan.lines,
+            "fits": fits,
+            "card": { "gpu": here.facts.gpu, "vram_gb": here.facts.vram_gb },
             "same": plan.same,
             "skipped": skipped,
             "mods": mods,
@@ -778,11 +872,12 @@ impl App {
     }
 
     pub(super) fn share_preview(&self, repo: &str, text: &str) -> Result<Value, String> {
-        let decoded = match code::decode(text) {
+        let mut decoded = match code::decode(text) {
             Ok(decoded) => decoded,
             Err(why) => return Ok(json!({ "refused": why })),
         };
         let here = self.share_here(repo)?;
+        decoded.shared = code::for_launcher(decoded.shared, &here.made.launcher);
         Ok(self.share_view(repo, &decoded, &here, 0))
     }
 
@@ -911,11 +1006,12 @@ impl App {
         mods: &[String],
     ) -> Result<Value, String> {
         self.refuse_setting_changes(repo)?;
-        let decoded = match code::decode(text) {
+        let mut decoded = match code::decode(text) {
             Ok(decoded) => decoded,
             Err(why) => return Ok(json!({ "refused": why })),
         };
         let here = self.share_here(repo)?;
+        decoded.shared = code::for_launcher(decoded.shared, &here.made.launcher);
         let chosen: Vec<Line> = code::plan(&decoded.shared, &here.settings)
             .lines
             .into_iter()
@@ -1266,6 +1362,85 @@ mod tests {
         assert_eq!(odd.render_scale, 1.0);
     }
 
+    #[test]
+    fn a_frame_rate_is_shown_only_when_these_settings_made_it() {
+        const TEXT: &str = "[picture]\r\nupscaler = dlss\r\nupscaler_mode = balanced\r\ntexture_detail = 1 level down\r\nframe_generation = 2x\r\n";
+        let played = |text: &str| crate::perf_check::Session {
+            at: 1_000,
+            counts: true,
+            stats: Some(crate::perf_check::Stats {
+                secs: 600,
+                median: 61.4,
+                ..Default::default()
+            }),
+            frames: Some(crate::frame_causes::frames(crate::frame_causes::Sources {
+                settings: Some(text),
+                observed: None,
+                env: &[],
+                caps: vec![30, 60],
+                fps: Some(61.4),
+                low: None,
+                minutes: None,
+                memory: None,
+                card_gb: None,
+                waits: 0,
+                moved: false,
+            })),
+            ..Default::default()
+        };
+        assert_eq!(
+            measured_now(&played(TEXT), Some(TEXT), Some(1_650)),
+            Some(61.4)
+        );
+        assert_eq!(measured_now(&played(TEXT), Some(TEXT), Some(9_000)), None);
+        for (from, to) in [
+            ("balanced", "quality"),
+            ("2x", "off"),
+            ("1 level", "2 levels"),
+        ] {
+            let now = TEXT.replace(from, to);
+            assert_eq!(measured_now(&played(TEXT), Some(&now), None), None, "{to}");
+        }
+        let mut moved = played(TEXT);
+        moved.settings_moved = true;
+        assert_eq!(measured_now(&moved, Some(TEXT), None), None);
+        let mut brief = played(TEXT);
+        brief.counts = false;
+        assert_eq!(measured_now(&brief, Some(TEXT), None), None);
+    }
+
+    #[test]
+    fn a_dropped_file_is_a_picture_or_a_code_and_never_too_big() {
+        let dir = std::env::temp_dir().join(format!("dvr-share-read-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let read = |name: &str, bytes: &[u8]| {
+            let path = dir.join(name);
+            std::fs::write(&path, bytes).unwrap();
+            read_code_file(path.to_str().unwrap()).unwrap()
+        };
+        assert_eq!(read("a.PNG", b"\x89PNG")["picture"], json!("iVBORw"));
+        assert_eq!(
+            read("a.dvrsettings", b"\xef\xbb\xbfDVR2.X\r\n")["code"],
+            json!("DVR2.X")
+        );
+        assert_eq!(read("b.txt", &[0xff, 0xfe])["refused"], json!("not_code"));
+        assert_eq!(
+            read("c.txt", &vec![b'A'; code::MAX_CODE + 1])["refused"],
+            json!("too_big")
+        );
+        assert!(read_code_file(dir.join("none.txt").to_str().unwrap()).is_err());
+        let out = dir.join("mine");
+        let saved = save_code_file(out.to_str().unwrap(), json!({ "code": "DVR2.X" }));
+        assert_eq!(saved.unwrap(), Value::Null);
+        let text = std::fs::read_to_string(dir.join("mine.dvrsettings")).unwrap();
+        assert_eq!(text, "DVR2.X\n");
+        let refused = json!({ "refused": "too_big" });
+        let answer = save_code_file(dir.join("no").to_str().unwrap(), refused.clone());
+        assert_eq!(answer.unwrap(), refused);
+        assert!(!dir.join("no.dvrsettings").exists());
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
     #[cfg(windows)]
     const REPO: &str = "larpcity/larp";
     #[cfg(windows)]
@@ -1318,7 +1493,7 @@ mod tests {
 
     #[cfg(windows)]
     fn friends_code(app: &App, console: bool) -> String {
-        let text = app.share_export(REPO, ALL, &[], &[], None).unwrap()["code"]
+        let text = app.share_export(REPO, ALL, &[], &[], None, "").unwrap()["code"]
             .as_str()
             .unwrap()
             .to_owned();
@@ -1378,7 +1553,7 @@ mod tests {
         let (mut app, settings) = larp_app(&root);
         let graphics = app.saved.graphics_for(REPO);
 
-        let exported = app.share_export(REPO, ALL, &[], &[], None).unwrap();
+        let exported = app.share_export(REPO, ALL, &[], &[], None, "").unwrap();
         let text = exported["code"].as_str().unwrap().to_owned();
         assert_eq!(exported["parts"]["game"], json!(4), "{exported}");
         let same = app.share_preview(REPO, &text).unwrap();
@@ -1396,9 +1571,29 @@ mod tests {
                 &[],
                 &[],
                 None,
+                "",
             )
             .unwrap();
         assert_eq!(only_game["settings"], json!(4), "{only_game}");
+        let aimed = app
+            .share_export(REPO, ALL, &[], &[], None, "performance")
+            .unwrap();
+        let sent = aimed["code"].as_str().unwrap();
+        assert!(sent.len() < 60, "{sent}");
+        assert_eq!(aimed["made"]["goal"], json!("performance"));
+        assert_eq!(aimed["fps"], Value::Null);
+        assert_eq!(
+            aimed["shown"],
+            json!([
+                { "group": "game", "key": "resolution", "value": "1920x1080" },
+                { "group": "game", "key": "taa", "value": "1" },
+                { "group": "dvr", "key": "console", "value": "series-x" }
+            ])
+        );
+        let read = app.share_preview(REPO, sent).unwrap();
+        assert_eq!(read["made"]["goal"], json!("performance"));
+        assert_eq!(read["lines"], json!([]), "{read}");
+        assert_eq!(read["skipped"], json!([]), "{read}");
 
         let theirs = friends_code(&app, graphics.series_s);
         let preview = app.share_preview(REPO, &theirs).unwrap();
@@ -1594,7 +1789,7 @@ mod tests {
         assert_eq!(listed[0]["kind"], json!("mine"));
         let mine = listed[0]["id"].as_str().unwrap().to_owned();
         let from_setup = app
-            .share_export(REPO, ALL, &["lib-a".to_owned()], &[], Some(&setup))
+            .share_export(REPO, ALL, &["lib-a".to_owned()], &[], Some(&setup), "")
             .unwrap();
         let shared = code::decode(from_setup["code"].as_str().unwrap())
             .unwrap()
@@ -1603,7 +1798,8 @@ mod tests {
         assert_eq!(shared.mods[0].id, "lib-a");
         assert_eq!(shared.values[&Group::Game]["resolution"], "1920x1080");
         assert_eq!(
-            app.share_export(REPO, ALL, &[], &[], Some("../x")).unwrap()["refused"],
+            app.share_export(REPO, ALL, &[], &[], Some("../x"), "")
+                .unwrap()["refused"],
             json!("damaged")
         );
         let listed = app.share_setup_delete(REPO, &setup).unwrap();
