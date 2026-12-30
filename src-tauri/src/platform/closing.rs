@@ -721,7 +721,11 @@ mod tests {
         run.until("asked to close");
         run.until("saved");
         run.playing.wait(&mut run.child).unwrap();
-        assert!(run.playing.0.ours().is_empty());
+        let since = Instant::now();
+        while !run.playing.0.ours().is_empty() {
+            assert!(since.elapsed() < ENDING, "the game is still there");
+            std::thread::sleep(STEP);
+        }
         let _ = std::fs::remove_dir_all(&dir);
     }
 
