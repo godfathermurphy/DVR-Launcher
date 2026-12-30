@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react"
+import { type CSSProperties, useEffect, useRef, useState } from "react"
 import { Direction } from "radix-ui"
 import { Toaster, toast } from "sonner"
 import { motion } from "motion/react"
@@ -358,7 +358,7 @@ export function DvrApp() {
         <PerfPlayDialog />
         <BroughtOverNotice />
         <StoryBlockedDialog />
-        <Toaster position="bottom-right" theme="dark" containerAriaLabel={t("shell.notifications")} toastOptions={{ className: "!rounded-xl !border-white/10 !bg-[#1b1226] !text-fg !text-[13px]" }} />
+        <Toaster position={rtl ? "bottom-left" : "bottom-right"} theme="dark" expand gap={12} style={{ "--width": "400px" } as CSSProperties} containerAriaLabel={t("shell.notifications")} />
       </TooltipProvider>
     </Direction.Provider>
   )

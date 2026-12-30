@@ -6,7 +6,7 @@ import { lastJob, repoOwner } from "./port-job"
 import { motion } from "motion/react"
 import { type CSSProperties, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { flushSync } from "react-dom"
-import { Check, Flame, Gamepad2, History, Layers, type LucideIcon, MonitorCog, Puzzle, RefreshCw, Rocket, ScrollText, SlidersHorizontal, Sparkles, Star, TriangleAlert, Trophy, X } from "lucide-react"
+import { Check, Flame, Gamepad2, History, Layers, type LucideIcon, MonitorCog, Puzzle, RefreshCw, Rocket, ScrollText, SlidersHorizontal, Star, TriangleAlert, Trophy, X } from "lucide-react"
 import { Drawer } from "@/components/ui/drawer"
 import { Dialog } from "@/components/ui/dialog"
 import { VersionsList, foundPort, hasVersions } from "@/features/library/versions-list"
@@ -28,7 +28,7 @@ import { usePlayRow } from "./play-dock"
 import { ShaderPrep } from "./prep"
 import { CacheCard } from "./cache-offer"
 import { PortArt } from "./art"
-import { openWhatsNew } from "./updates"
+import { UpdateButton } from "./updates"
 import { openPortLater } from "./ports"
 import { Kebab } from "@/features/library/library-view"
 import { playWithoutMods } from "@/features/library/primary-action"
@@ -201,11 +201,7 @@ export function Hero({ onScreen, port, top, onOpen }: { onScreen: (s: DvrScreen)
             </span>
             {p.gpu.map((g) => <BrandChip key={g} text={g} className={cn("h-8 rounded-[10px] px-3 text-[13px] font-semibold", fits === false ? "bg-[#f2b33d]/15 text-[#f6cf7f] ring-1 ring-[#f2b33d]/35" : "bg-black/35 text-fg ring-1 ring-white/10")} />)}
             {spot && foundPort(p) && <span className="inline-flex h-8 items-center rounded-[10px] bg-black/35 px-3 text-[12.5px] font-semibold text-fg ring-1 ring-white/10" dir="auto">{spot.launcher ? t("dvr.home.from", { launcher: spot.launcher }) : t("dvr.home.fromPc")}</span>}
-            {p.update && (
-              <button type="button" onClick={() => openWhatsNew(p.repo)} className="inline-flex h-8 items-center gap-1.5 rounded-[10px] bg-[var(--dvr-accent)] px-3 font-semibold text-[var(--dvr-on-accent)]">
-                <Sparkles className="size-3.5" />{t("dvr.update.available")}
-              </button>
-            )}
+            <UpdateButton p={p} />
           </div>
           <h1 className="mt-5 min-w-0 font-display text-[clamp(56px,6.6vw,92px)] font-extrabold leading-[0.95] tracking-[-0.03em] [overflow-wrap:anywhere]"><bdi>{p.name}</bdi></h1>
           <p className="mt-4 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[15px] text-fg-2">
@@ -224,7 +220,9 @@ export function Hero({ onScreen, port, top, onOpen }: { onScreen: (s: DvrScreen)
           <div className="mt-9 mb-7 w-fit max-w-full">
           <div ref={playRow} className="flex flex-wrap items-center gap-3.5">
             <div className="flex w-[300px]"><MainButton p={p} /></div>
-            <div className="dvr-tools">
+            <div data-compact data-quiet className="dvr-cut dvr-tools">
+              <span aria-hidden className="dvr-cut-core" />
+              <span aria-hidden className="dvr-cut-frame" />
               {!port && <button type="button" onClick={() => onScreen("ports")} aria-label={t("dvr.ready.change")} title={t("dvr.ready.change")}><Layers className="size-5" /></button>}
               <button type="button" onClick={() => onScreen("mods")} aria-label={t("dvr.nav.mods")} title={t("dvr.nav.mods")}><Puzzle className="size-5" /></button>
               <UpdateTools p={p} />

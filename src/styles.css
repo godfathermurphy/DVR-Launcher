@@ -966,32 +966,124 @@ input[type="checkbox"]:disabled {
 }
 .dvr-tools {
   display: flex;
-  align-items: center;
-  gap: 2px;
   height: 64px;
-  padding: 6px;
-  border-radius: 18px;
-  background: rgb(var(--dvr-ground-rgb, 11 7 16) / 0.62);
-  border: 1px solid rgb(255 255 255 / 0.1);
-  backdrop-filter: blur(18px);
+  align-items: stretch;
+  padding: 0 8px;
+}
+.dvr-tools .dvr-cut-core {
+  background: rgb(var(--dvr-ground-rgb, 11 7 16) / 0.72);
+  backdrop-filter: blur(14px);
 }
 .dvr-tools button {
+  position: relative;
   display: grid;
-  width: 52px;
-  height: 50px;
+  width: 56px;
+  height: 64px;
   place-items: center;
   border: 0;
-  border-radius: 12px;
+  border-radius: 0;
   background: transparent;
   box-shadow: none;
-  color: var(--color-fg-2);
+  color: #fff;
   backdrop-filter: none;
-  transition: background-color 0.15s ease, color 0.15s ease;
 }
-.dvr-tools button:hover:not(:disabled),
-.dvr-tools button[data-state="open"] {
-  background: rgb(255 255 255 / 0.1);
+.dvr-tools button::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 10px 3px;
+  background: linear-gradient(var(--dvr-angle), var(--dvr-deep), var(--dvr-mid) 48%, var(--dvr-lit));
+  clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+  opacity: 0;
+  transform: scaleY(0.4);
+  transition: opacity 0.2s ease, transform 0.28s cubic-bezier(0.23, 1, 0.32, 1);
+}
+.dvr-tools button + button::after {
+  content: "";
+  position: absolute;
+  inset-block: 21px;
+  inset-inline-start: -0.5px;
+  width: 1px;
+  background: rgb(255 255 255 / 0.2);
+  transform: skewX(-12deg);
+}
+[dir="rtl"] .dvr-tools button::before {
+  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 100%, 10px 100%);
+}
+[dir="rtl"] .dvr-tools button + button::after {
+  transform: skewX(12deg);
+}
+.dvr-tools button:hover:not(:disabled)::before,
+.dvr-tools button:focus-visible::before,
+.dvr-tools button[data-state="open"]::before {
+  opacity: 1;
+  transform: none;
+}
+.dvr-tools button svg {
+  transition: transform 0.28s cubic-bezier(0.23, 1, 0.32, 1);
+}
+.dvr-tools button:hover:not(:disabled) svg:not(.animate-spin) {
+  transform: scale(1.12);
+}
+.dvr-rise {
+  animation: dvr-rise 1.8s cubic-bezier(0.23, 1, 0.32, 1) infinite;
+}
+@keyframes dvr-rise {
+  0% {
+    transform: translateY(3px);
+  }
+  45%,
+  80% {
+    transform: translateY(-1px);
+  }
+  100% {
+    transform: translateY(3px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dvr-rise {
+    animation: none;
+  }
+}
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] {
+  --cut: 14px;
+  --edge: color-mix(in oklab, var(--dvr-accent, #9d06fb), #fff 20%);
+  padding: 16px 20px;
+  border: 1px solid color-mix(in oklab, var(--dvr-accent, #9d06fb), transparent 45%);
+  border-radius: 0;
+  background:
+    linear-gradient(135deg, transparent calc(var(--cut) * 0.7071 - 1px), var(--edge) 0 calc(var(--cut) * 0.7071 + 1.7px), transparent 0) border-box,
+    linear-gradient(315deg, transparent calc(var(--cut) * 0.7071 - 1px), var(--edge) 0 calc(var(--cut) * 0.7071 + 1.7px), transparent 0) border-box,
+    color-mix(in oklab, var(--dvr-ground, #0b0710), #fff 5%);
+  box-shadow: none;
   color: var(--color-fg);
+  font-size: 13.5px;
+  clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut));
+}
+[dir="rtl"] [data-sonner-toast][data-styled="true"],
+[data-sonner-toaster][dir="rtl"] [data-sonner-toast][data-styled="true"] {
+  background:
+    linear-gradient(225deg, transparent calc(var(--cut) * 0.7071 - 1px), var(--edge) 0 calc(var(--cut) * 0.7071 + 1.7px), transparent 0) border-box,
+    linear-gradient(45deg, transparent calc(var(--cut) * 0.7071 - 1px), var(--edge) 0 calc(var(--cut) * 0.7071 + 1.7px), transparent 0) border-box,
+    color-mix(in oklab, var(--dvr-ground, #0b0710), #fff 5%);
+  clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, var(--cut) 100%, 0 calc(100% - var(--cut)));
+}
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-button] {
+  height: 34px;
+  padding: 0 16px;
+  border-radius: 0;
+  background: var(--dvr-accent, #9d06fb);
+  color: var(--dvr-on-accent, #fff);
+  font-size: 12.5px;
+  font-weight: 700;
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+}
+[data-sonner-toaster][dir="rtl"] [data-sonner-toast][data-styled="true"] [data-button] {
+  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
+}
+[data-sonner-toaster] [data-sonner-toast][data-styled="true"] [data-cancel] {
+  background: rgb(255 255 255 / 0.12);
+  color: #fff;
 }
 
 @keyframes dvr-ring-turn {
