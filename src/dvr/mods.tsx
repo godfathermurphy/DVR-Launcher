@@ -2,7 +2,7 @@ import { sizeText, transferParts } from "@/components/shell/job-progress"
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { create } from "zustand"
 import { AnimatePresence, motion } from "motion/react"
-import { Ban, BookOpen, Car, Check, ChevronDown, CircleAlert, CirclePause, Clock, Download, ExternalLink, FileCode, FileQuestionMark, Files, FolderInput, FolderOpen, Gamepad2, Languages, LayoutGrid, LayoutList, LibraryBig, Loader2, Map as MapIcon, Music, PackageCheck, Palette, Pencil, Play, Puzzle, RefreshCw, Search, ShieldCheck, Sparkles, Star, Store, Trash2, Undo2, Upload, Users, Wrench, X } from "lucide-react"
+import { Ban, BookOpen, Car, Check, ChevronDown, CircleAlert, CirclePause, Clock, Download, ExternalLink, FileCode, FileQuestionMark, Files, FolderInput, FolderOpen, Gamepad2, Keyboard, Languages, LayoutGrid, LayoutList, LibraryBig, Loader2, Map as MapIcon, Music, PackageCheck, Palette, Pencil, Play, Puzzle, RefreshCw, Search, ShieldCheck, Sparkles, Star, Store, Trash2, Undo2, Upload, Users, Wrench, X } from "lucide-react"
 import { ModsView } from "@/features/library/mods-view"
 import { ReshadeTuning } from "@/features/library/reshade-tuning"
 import { useShallow } from "zustand/react/shallow"
@@ -367,17 +367,20 @@ function MenuKeys() {
   const menus: DvrMenuKey[] = lib.view?.menus ?? []
   if (menus.length === 0) return null
   return (
-    <section className="mb-4 dvr-card px-5 py-4">
-      <h3 className="text-[13px] font-semibold text-fg">{t("dvr.modsHub.menuKeys.title")}</h3>
-      <ul className="mt-1.5 space-y-1 text-[12.5px] text-fg-2">
-        {menus.map((menu) => (
-          <li key={`${menu.name}-${menu.role ?? "open"}`} className="flex flex-wrap items-center gap-x-2">
-            <span>{menu.role === "reload" ? t("dvr.modsHub.menuKeys.reload", { name: menu.name, key: keyLabel(t, menu.key) }) : t("dvr.modsHub.menuKeys.line", { name: menu.name, key: keyLabel(t, menu.key) })}</span>
-            {menu.moved_from && <span className="text-fg-4">{menu.role === "reload" ? t("dvr.modsHub.menuKeys.movedReload", { old: keyLabel(t, menu.moved_from) }) : t("dvr.modsHub.menuKeys.moved", { old: keyLabel(t, menu.moved_from) })}</span>}
-            {menu.clash && <span className="text-[#f6cf7f]">{t("dvr.modsHub.menuKeys.clash", { other: menu.clash })}</span>}
-          </li>
-        ))}
-      </ul>
+    <section className="mb-4 flex flex-wrap items-center gap-x-5 gap-y-2.5 dvr-card px-5 py-3.5 text-[13px] text-fg-2">
+      <h3 className="flex items-center gap-2 font-semibold text-fg"><Keyboard className="size-[17px] text-[var(--dvr-accent-text)]" />{t("dvr.modsHub.menuKeys.title")}</h3>
+      {menus.map((menu) => {
+        const reload = menu.role === "reload"
+        const moved = menu.moved_from ? (reload ? t("dvr.modsHub.menuKeys.movedReload", { old: keyLabel(t, menu.moved_from) }) : t("dvr.modsHub.menuKeys.moved", { old: keyLabel(t, menu.moved_from) })) : undefined
+        return (
+          <span key={`${menu.name}-${menu.role ?? "open"}`} title={moved} className="flex items-center gap-2">
+            <bdi>{menu.name}</bdi>
+            {reload && <RefreshCw className="size-3.5 text-fg-4" aria-hidden />}
+            <kbd dir="ltr" className={cn("inline-grid h-6 min-w-8 place-items-center rounded-md border-b-2 bg-white/[0.1] px-2 font-display text-[12px] font-bold text-fg", menu.clash ? "border-[#f2b33d]" : "border-white/25")}>{keyLabel(t, menu.key)}</kbd>
+            {menu.clash && <span className="text-[12px] text-[#f6cf7f]">{t("dvr.modsHub.menuKeys.clash", { other: menu.clash })}</span>}
+          </span>
+        )
+      })}
     </section>
   )
 }
@@ -2010,9 +2013,6 @@ function Installed() {
   return (
     <>
       <MenuKeys />
-      <p className="mb-4 max-w-[760px] text-[13px] leading-relaxed text-fg-3">{t("dvr.modsHub.installed.lead")}</p>
-      <OwnPanel />
-      <ModSettings repo={repo} nameOf={(id) => modName(t, id, id)} />
       <OwnList />
       {hub.length > 0 && (
         <div className="mb-3 grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-3">
@@ -2021,6 +2021,10 @@ function Installed() {
       )}
       <Library installedOnly skip={skip} hasHub={hub.length > 0 || own > 0} />
       <ManagedElsewhere groups={view?.managed ?? []} repo={repo} refresh={refresh} />
+      <div className="mt-4">
+        <ModSettings repo={repo} nameOf={(id) => modName(t, id, id)} />
+        <OwnPanel />
+      </div>
     </>
   )
 }

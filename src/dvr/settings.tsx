@@ -16,6 +16,7 @@ import type { DvrScreen } from "./shell"
 import { DvrReleases } from "./releases"
 import { openWelcome } from "./welcome"
 import { PortSpace } from "./port-space"
+import { Switch } from "@/components/ui/switch"
 import { DvrNeon } from "@/components/fx/dvr-neon"
 import { BranchedMenu } from "@/components/ui/branched-menu"
 import { DiscordPreview } from "./discord-preview"
@@ -46,11 +47,7 @@ const GROUPS: { id: "basics" | "storage" | "more"; tabs: Tab[] }[] = [
 ]
 
 export function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
-  return (
-    <button type="button" role="switch" aria-checked={on} aria-label={label} onClick={() => onChange(!on)} className={cn("relative h-7 w-12 shrink-0 rounded-full border transition-colors", on ? "border-[var(--dvr-accent)] bg-[var(--dvr-accent)]" : "border-white/15 bg-white/[0.08]")}>
-      <motion.span layout transition={{ type: "spring", stiffness: 600, damping: 36 }} className={cn("absolute top-[3px] size-5 rounded-full bg-white shadow", on ? "end-[3px]" : "start-[3px]")} />
-    </button>
-  )
+  return <Switch checked={on} onCheckedChange={onChange} aria-label={label} />
 }
 
 function Row({ label, hint, children }: { label: ReactNode; hint?: ReactNode; children?: ReactNode }) {
