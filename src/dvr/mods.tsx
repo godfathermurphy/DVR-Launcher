@@ -15,6 +15,7 @@ import { BeautyButton } from "./best-settings"
 import { GitHubMark, isGitHub } from "./brands"
 import { cn } from "@/lib/utils"
 import { usePlayed } from "./parts"
+import { ModTile } from "./emblem"
 import { ActButton, ActProgress } from "./play-button"
 import { matchesTerms, modBlurb, modHaystack, type ModTexts, searchTerms, urlKey, useModTexts } from "@/i18n/mod-texts"
 import type { CatalogMod } from "./catalog-types"
@@ -432,7 +433,7 @@ function ModArt({ repo, name, thumb, hidden }: { repo: string; name: string; thu
       ) : face ? (
         <>
           <img src={face} alt="" aria-hidden draggable={false} onLoad={() => setFaceIn(true)} className={cn("absolute inset-0 size-full scale-150 object-cover blur-2xl saturate-150 transition-opacity duration-500", faceIn ? "opacity-50" : "opacity-0")} />
-          <img src={face} alt={name} draggable={false} className={cn("absolute start-4 top-1/2 size-16 -translate-y-1/2 rounded-2xl object-cover shadow-[0_12px_30px_-10px_rgb(0_0_0/0.8)] ring-1 ring-white/15 transition-opacity duration-500", faceIn ? "opacity-100" : "opacity-0")} />
+          <span role="img" aria-label={name} className="absolute start-4 top-1/2 -translate-y-1/2"><ModTile src={face} icon={<Puzzle strokeWidth={1.8} />} className="size-[72px]" /></span>
         </>
       ) : (
         <div className="absolute inset-0 grid place-items-center"><Puzzle className="size-8 text-white/30" /></div>
@@ -724,10 +725,7 @@ const FAMILY_NAMES: Record<DvrFamily, string> = {
 }
 
 function Avatar({ owner }: { owner: string }) {
-  const [ok, setOk] = useState(false)
-  const [gone, setGone] = useState(false)
-  if (gone || !/^[\w.-]+$/.test(owner)) return <div className="grid size-11 place-items-center rounded-xl bg-[var(--dvr-accent-soft)]"><Puzzle className="size-5 text-[var(--dvr-accent-text)]" /></div>
-  return <img src={`https://github.com/${owner}.png?size=88`} alt="" onLoad={() => setOk(true)} onError={() => setGone(true)} className={cn("size-11 rounded-xl border border-white/10 transition-opacity", ok ? "opacity-100" : "opacity-0")} />
+  return <ModTile src={/^[\w.-]+$/.test(owner) ? `https://github.com/${owner}.png?size=160` : null} icon={<Puzzle strokeWidth={1.8} />} />
 }
 
 function errorText(t: ReturnType<typeof useT>, error: string) {
@@ -983,7 +981,7 @@ function ModCard({ m, i, state, repo, refresh }: { m: Mod; i: number; state: Dvr
       className={cn("group relative flex flex-col dvr-card p-5 transition hover:border-white/[0.18]", state?.installed && "border-[var(--dvr-accent-line)]")}
     >
       <div className="relative flex items-center gap-3.5">
-        {m.vm6 ? <div className="grid size-11 place-items-center rounded-xl bg-[var(--dvr-accent-soft)]"><Car className="size-5 text-[var(--dvr-accent-text)]" /></div> : <Avatar owner={owner} />}
+        {m.vm6 ? <ModTile icon={<Car strokeWidth={1.8} />} /> : <Avatar owner={owner} />}
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
             <h3 className="truncate font-display text-[16px] font-bold rtl:text-right" dir="ltr">{t(`dvr.modsHub.names.${m.id}`)}</h3>

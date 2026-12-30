@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { AnimatePresence, motion } from "motion/react"
 import { Check, ChevronDown, CircleAlert, Download, FolderOpen, FolderSearch, Loader2, Lock, RefreshCw, Trash2 } from "lucide-react"
 import { toast } from "sonner"
@@ -11,6 +11,7 @@ import { hideHome } from "@/lib/format"
 import { scheduleRefresh, useStore } from "@/lib/store"
 import type { Action, DvrTranslationAnswer, DvrTranslationFlag, DvrTranslationKey, DvrTranslationRefusal, DvrTranslationView, Project } from "@/lib/types"
 import { cn } from "@/lib/utils"
+import { ArabicEmblem } from "./emblem"
 
 type T = ReturnType<typeof useT>
 export type TranslationBusy = "install" | "remove" | "source" | DvrTranslationKey | null
@@ -131,19 +132,6 @@ function LineRow({ view, disabled, busy, onChange }: { view: DvrTranslationView;
   )
 }
 
-function Emblem() {
-  return (
-    <span aria-hidden data-quiet="false" style={{ "--dvr-corner": "11px" } as CSSProperties} className="dvr-cut size-[52px] shrink-0">
-      <span className="dvr-cut-shape" style={{ zIndex: 0 }}>
-        <img src="/gta6/art/thumbs/jason-lucia-02.webp" alt="" draggable={false} className="size-full scale-[1.25] object-cover object-[62%_20%]" />
-        <span className="absolute inset-0 bg-linear-to-b from-[#120a1c]/10 from-25% to-[#120a1c]/95 to-85%" />
-      </span>
-      <span lang="ar" dir="rtl" className="absolute inset-x-0 bottom-[5px] z-[1] text-center text-[14px] font-extrabold leading-[17px] text-white [font-family:var(--font-arabic-dvr)]">عربي</span>
-      <span className="dvr-cut-frame" />
-    </span>
-  )
-}
-
 export interface TranslationActions {
   set: (key: DvrTranslationKey, value: string) => void
   install: () => void
@@ -188,7 +176,7 @@ export function TranslationView({ view, busy, actions, enmaBusy = false, advance
       className={cn("group relative flex flex-col dvr-card p-5 transition hover:border-white/[0.18]", className)}
     >
       <div className="relative flex items-start gap-3">
-        <Emblem />
+        <ArabicEmblem />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <h3 id="dvr-translation-title" className="font-display text-[16px] font-bold leading-5">{t("dvr.translation.title")}</h3>
