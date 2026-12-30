@@ -67,37 +67,27 @@ function row(repo: string, over: Partial<BoardRow> = {}): BoardRow {
 const board = (rows: BoardRow[]): Leaderboard => ({ yours: { vendor: "NVIDIA", rows }, boards: [], tier: null, card: null, generated: null, fetching: false })
 
 describe("welcomePicks", () => {
-  it("follows the leaderboard for this PC, not the stars", () => {
-    const projects = [
-      project("a/famous", { listing: { id: null, url: null, activity: null, nuked: null, mirror: null, tier: null, stars: 9000, commits7d: null } }),
-      project("b/first"),
-      project("c/second"),
-    ]
-    const picks = welcomePicks(projects, board([row("b/first", { fps_yours: 61 }), row("c/second", { fps: 40 }), row("a/famous")]), pc)
-    expect(picks.map((p) => p.project.repo)).toEqual(["b/first", "c/second", "a/famous"])
-    expect(picks[0].rank).toBe(0)
-    expect(picks[0].fps).toBe(61)
-    expect(picks[0].fpsYours).toBe(true)
-    expect(picks[1].fpsYours).toBe(false)
+  const names = (picks: ReturnType<typeof welcomePicks>) => picks.map((p) => p.project.repo)
+
+  it("names only ports with solid numbers from cards like this one, in the board's order", () => {
+    const projects = [project("a/famous", { listing: { id: null, url: null, activity: null, nuked: null, mirror: null, tier: null, stars: 9000, commits7d: null } }), project("b/first"), project("c/second")]
+    const rows = [row("a/famous"), row("b/first", { proven: true, pcs: 465, fps: 30 }), row("c/second", { proven: true, pcs: 33 })]
+    const picks = welcomePicks(projects, board(rows), pc)
+    expect(names(picks)).toEqual(["b/first", "c/second"])
+    expect(picks[0].row.pcs).toBe(465)
   })
 
-  it("leaves out ports for another card, taken down ones and ones that need more memory than the PC has", () => {
+  it("leaves out taken down ports and ones that need more memory than the PC has", () => {
     const projects = [
-      project("amd/only", { gpu: ["AMD"] }),
-      project("gone/port"),
+      project("gone/port", { listing: { id: null, url: null, activity: null, nuked: "gone", mirror: null, tier: null, stars: null, commits7d: null } }),
       project("big/port", { reported: { ram_gb: null, vram_gb: 16, commit_gb: null } }),
       project("ok/one"),
-      project("ok/two"),
-      project("ok/three"),
     ]
-    const rows = [row("amd/only", { fits: false }), row("gone/port", { taken_down: true }), row("big/port"), row("ok/one"), row("ok/two"), row("ok/three")]
-    const picks = welcomePicks(projects, board(rows), pc).map((p) => p.project.repo)
-    expect(picks).toEqual(["ok/one", "ok/two", "ok/three"])
+    const rows = ["gone/port", "big/port", "ok/one", "not/listed"].map((repo) => row(repo, { proven: true }))
+    expect(names(welcomePicks(projects, board(rows), pc))).toEqual(["ok/one"])
   })
 
-  it("still offers a port when the leaderboard has not loaded", () => {
-    const picks = welcomePicks([project("x/one"), project("amd/only", { gpu: ["AMD"] })], null, pc)
-    expect(picks.map((p) => p.project.repo)).toEqual(["x/one"])
-    expect(picks[0].rank).toBeNull()
+  it("names nothing while the numbers have not loaded", () => {
+    expect(welcomePicks([project("x/one")], null, pc)).toEqual([])
   })
 })

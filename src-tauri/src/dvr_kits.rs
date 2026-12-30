@@ -73,13 +73,20 @@ pub(crate) const KITS: &[Kit] = &[
         version: "310.9.16",
         folder: "dlss",
         vendor: Some("NVIDIA"),
-        size_mb: 60,
+        size_mb: 65,
         source: Source::Files { base: DLSS_BASE },
-        files: &[f(
-            "nvngx_dlss.dll",
-            "",
-            "d00b5b0ab29c3ca101b70c3a5ecb3a01b7ef33766a3383a28a18623083e6123e",
-        )],
+        files: &[
+            f(
+                "nvngx_dlss.dll",
+                "",
+                "d00b5b0ab29c3ca101b70c3a5ecb3a01b7ef33766a3383a28a18623083e6123e",
+            ),
+            f(
+                "nvngx_dlssg.dll",
+                "",
+                "8d59d49b36410dd6b62fef2503a5871d347415bd85d943fa0848563a95dd50c7",
+            ),
+        ],
     },
     Kit {
         id: "dlssRr",

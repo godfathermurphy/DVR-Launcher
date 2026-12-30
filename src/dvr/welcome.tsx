@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState } from "react"
+import { useMemo, useState } from "react"
 import { create } from "zustand"
 import { useShallow } from "zustand/react/shallow"
 import { AnimatePresence, motion } from "motion/react"
-import { ArrowLeft, ArrowRight, Check, CheckCircle2, Cpu, Download, FolderOpen, Gpu, Loader2, MemoryStick, Search, AlertTriangle, Trophy, Zap } from "lucide-react"
+import { ArrowLeft, ArrowRight, Check, CheckCircle2, Cpu, Download, FolderOpen, Gpu, Loader2, MemoryStick, Search, AlertTriangle } from "lucide-react"
 import { isRtl, useLocale, useT } from "@/i18n"
 import { pickFolder } from "@/lib/api"
 import { allProjects, run, useStore } from "@/lib/store"
@@ -159,10 +159,6 @@ function Port() {
   const { data: board, loading } = useLeaderboard()
   const picks = useMemo(() => welcomePicks(projects, board, system), [projects, board, system])
   const waiting = !board && loading
-  const best = picks[0]?.project.repo
-  useEffect(() => {
-    if (board && best && selected === null) void run({ type: "select", repo: best })
-  }, [board, best, selected])
   return (
     <div>
       <Heading step="port" />
@@ -172,26 +168,29 @@ function Port() {
         <p className="mt-6 text-[13.5px] text-fg-3">{t("dvr.welcome.port.none")}</p>
       ) : (
         <div className="mt-5 grid grid-cols-3 gap-3">
-          {picks.map(({ project: p, rank, fps, fpsYours }, i) => {
+          {picks.map(({ project: p, row }, i) => {
             const on = p.repo === selected
+            const crashes = row.crashes_per_hour
             return (
               <motion.button key={p.repo} type="button" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.08 * i }} onClick={() => void run({ type: "select", repo: p.repo })} className={cn("group overflow-hidden rounded-2xl border text-start transition", on ? "border-[var(--dvr-accent)] shadow-[0_0_0_3px_rgb(var(--dvr-accent-rgb)/0.25)]" : "border-white/10 hover:border-[rgb(var(--dvr-accent-rgb)/0.50)]")}>
-                <div className="relative h-[120px]">
+                <div className="relative h-[72px]">
                   <PortArt p={p} className="absolute inset-0 transition duration-500 group-hover:scale-[1.04]" />
                   {on && <span className="absolute start-2.5 top-2.5 inline-flex items-center gap-1 rounded-md bg-[var(--dvr-accent)] px-2 py-0.5 text-[11px] font-semibold text-[var(--dvr-on-accent)]"><Check className="size-3" />{t("dvr.welcome.port.picked")}</span>}
-                  {i === 0 && rank !== null && <span className="absolute end-2.5 top-2.5 inline-flex items-center gap-1 rounded-md bg-black/60 px-2 py-0.5 text-[11px] font-semibold text-[#ffd479] backdrop-blur"><Trophy className="size-3" />{t("dvr.welcome.port.best")}</span>}
                 </div>
                 <div className="p-3">
                   <div className="truncate font-display text-[15px] font-bold rtl:text-right" dir="ltr">{p.name}</div>
-                  <div className="truncate text-[12px] text-fg-3 rtl:text-right" dir="ltr">{p.owner ?? p.repo}</div>
-                  {rank !== null && <div className="mt-2 flex items-center gap-1 truncate text-[11.5px] text-fg-2"><Trophy className="size-3 shrink-0 text-[#ffd479]" />{t("dvr.welcome.port.rank", { n: rank + 1 })}</div>}
-                  {fps !== null && <div className="mt-1 flex items-center gap-1 truncate text-[11.5px] text-fg-3"><Zap className="size-3 shrink-0" />{fpsYours ? t("dvr.board.fpsYours", { n: Math.round(fps) }) : t("dvr.board.fps", { n: Math.round(fps) })}</div>}
+                  <div className="mt-1.5 grid gap-0.5 text-[11.5px] tabular-nums text-fg-2">
+                    <span className="truncate">{t("dvr.welcome.port.players", { count: row.pcs })}</span>
+                    {row.works !== null && <span className="truncate">{t("dvr.board.works", { n: row.works })}</span>}
+                    <span className="truncate text-fg-3">{[row.fps !== null && t("dvr.board.fps", { n: Math.round(row.fps) }), crashes !== null && t("dvr.board.crash", { n: crashes })].filter(Boolean).join(" · ")}</span>
+                  </div>
                 </div>
               </motion.button>
             )
           })}
         </div>
       )}
+      {picks.length > 0 && <p className="mt-3 text-[12px] text-fg-3">{t("dvr.welcome.port.more")}</p>}
     </div>
   )
 }

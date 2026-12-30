@@ -2958,11 +2958,11 @@ fn fetch_projects() -> Result<Vec<Project>, String> {
         (activity, overlay.ok_or(errors))
     });
     match (activity, overlay) {
-        (Some(Ok(builds)), overlay) => Ok(with_new_ports(moved(merge_activity(
+        (Some(Ok(builds)), overlay) => Ok(with_added_ports(merge_activity(
             builds,
             overlay.unwrap_or_default(),
-        )))),
-        (_, Ok(list)) => Ok(with_new_ports(moved(list))),
+        ))),
+        (_, Ok(list)) => Ok(with_added_ports(list)),
         (activity, Err(mut errors)) => {
             if let Some(Err(e)) = activity {
                 errors.insert(0, e);
@@ -3006,6 +3006,73 @@ const NEW_PORTS: &[NewPort] = &[
         summary: "LarpCity runtime tuned for 6 GB graphics cards and 12 GB of RAM, with its own launcher and an F9 performance overlay.",
     },
 ];
+
+fn with_added_ports(list: Vec<Project>) -> Vec<Project> {
+    let played = crate::portwatch::played(&workspace().join("bench"));
+    with_played_ports(with_new_ports(moved(list)), played)
+}
+
+fn with_played_ports(
+    mut list: Vec<Project>,
+    played: Vec<crate::portwatch::Played>,
+) -> Vec<Project> {
+    for port in played {
+        let key = project_key(&port.repo);
+        if list.iter().any(|p| project_key(&p.repo) == key) || crate::homes::is_gone(&port.repo) {
+            continue;
+        }
+        let fps = port
+            .fps
+            .map(|fps| format!(", about {fps} fps"))
+            .unwrap_or_default();
+        list.push(Project {
+            listing: Listing::default(),
+            name: port.repo.rsplit('/').next().unwrap_or_default().to_owned(),
+            branch: None,
+            gpu: port.cards,
+            fps: None,
+            render: None,
+            verified: false,
+            summary: format!(
+                "Community port tried by {} players: it works for {}% of them{fps}.",
+                port.testers, port.works
+            ),
+            custom: false,
+            local_exe: None,
+            archive_exe: None,
+            download: None,
+            highlights: Vec::new(),
+            blockers: Vec::new(),
+            repo: port.repo,
+        });
+    }
+    list
+}
+
+#[cfg(test)]
+#[test]
+fn ports_many_players_tried_join_the_list_by_themselves() {
+    let played = |repo: &str| crate::portwatch::Played {
+        repo: repo.into(),
+        cards: vec!["NVIDIA".into()],
+        testers: 121,
+        works: 96,
+        fps: Some(30),
+    };
+    let listed = Project {
+        repo: "skuza-oss/vodka".into(),
+        name: "VODKA".into(),
+        ..test_project()
+    };
+    let list = with_played_ports(
+        vec![listed],
+        vec![played("Skuza-oss/Vodka"), played("DKSus17/Suspect")],
+    );
+    assert_eq!(list.len(), 2);
+    assert_eq!(list[0].name, "VODKA");
+    assert_eq!(list[1].name, "Suspect");
+    assert!(list[1].summary.contains("121 players"));
+}
 
 fn with_new_ports(mut list: Vec<Project>) -> Vec<Project> {
     for port in NEW_PORTS {
@@ -3091,8 +3158,17 @@ fn moved(list: Vec<Project>) -> Vec<Project> {
         } else if crate::homes::is_gone(&p.repo) {
             p.listing.mirror = None;
             p.listing.nuked = Some(MISSING_NOTE.to_owned());
+        } else if p.listing.nuked.is_some() && p.listing.mirror.is_none() {
+            if let Some(copy) = crate::homes::saved_copy(&p.repo) {
+                p.listing.mirror = Some(copy.link());
+                p.listing.nuked = None;
+            }
         }
     }
+    crate::homes::learn_mirrors(
+        list.iter()
+            .filter_map(|p| Some((p.repo.as_str(), p.listing.mirror.as_deref()?))),
+    );
     for (repo, name, gpu, summary) in KEPT {
         let key = project_key(repo);
         match list.iter_mut().find(|p| project_key(&p.repo) == key) {
@@ -5654,8 +5730,10 @@ fn install_from_release(
     crate::ready_update::clear_downloads(&downloads, None);
     let file = downloads.join(&asset.name);
     stage(job, ctx, msg_str!("Downloading the project's release"));
-    let asset = release::with_digest(&found, asset)?;
-    release::download_watched(
+    let asset = release::with_digest(&found, asset.clone()).unwrap_or(asset);
+    release::download_from_any(
+        &p.repo,
+        &found.tag,
         &asset,
         &file,
         &|line| {
@@ -5747,7 +5825,9 @@ fn update_found(
     std::fs::create_dir_all(&downloads).map_err(|error| error.to_string())?;
     let file = downloads.join(&asset.name);
     stage(job, ctx, msg_str!("Downloading the project's release"));
-    release::download_watched(
+    release::download_from_any(
+        &p.repo,
+        &found.tag,
         &asset,
         &file,
         &|line| {
@@ -5852,7 +5932,9 @@ fn install_file(
             let fresh = crate::ready_update::fresh_dir(&app);
             let repo_name = repo_name(p);
             let names = [repo_name.as_str(), p.name.as_str(), asset_name];
-            let exe = match build_zip::extract(file, &fresh, &names)? {
+            let was = installed_exe(&p.repo);
+            let played = was.strip_prefix(&app).ok();
+            let exe = match build_zip::extract_update(file, &fresh, &names, played)? {
                 build_zip::Extracted::Program(exe) => exe,
                 build_zip::Extracted::Source if source.is_some() => {
                     let _ = std::fs::remove_dir_all(&fresh);
@@ -5865,7 +5947,6 @@ fn install_file(
                     ));
                 }
             };
-            let was = installed_exe(&p.repo);
             let port = |path: &Path| crate::dvr_mod_install::Family::of(path).is_some();
             if was.starts_with(&app) && port(&was) && !port(&exe) {
                 let _ = std::fs::remove_dir_all(&fresh);

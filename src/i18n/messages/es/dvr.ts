@@ -678,12 +678,12 @@ export default {
     },
     port: {
       title: "Elige tu port",
-      lead: "El mejor para tu PC. Cámbialo cuando quieras.",
-      none: "La lista se está cargando. Elige uno después.",
+      lead: "Muchos jugadores los probaron en tarjetas como la tuya. Estos son sus números. Puedes cambiarlo cuando quieras.",
+      none: "Los números aún no han llegado. Sigue y elige un port en la página de ports.",
       picked: "Elegido",
-      best: "El mejor para tu PC",
-      rank: "N.º {n} en la clasificación para tu PC",
-      ranking: "Ordenando los ports para tu PC…",
+      ranking: "Reuniendo los números de los jugadores…",
+      players: { one: "Probado por {count} jugador", many: "Probado por {count} jugadores", other: "Probado por {count} jugadores" },
+      more: "Todos los ports y sus números están en la página de ports.",
     },
   },
   theme: {

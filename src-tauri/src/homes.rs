@@ -1,5 +1,6 @@
 use std::collections::BTreeMap;
-use std::sync::{OnceLock, RwLock};
+use std::sync::{Mutex, OnceLock, RwLock};
+use std::time::{Duration, Instant};
 
 const BUILT_IN: &str = include_str!("../homes.json");
 const ONLINE: &str =
@@ -15,7 +16,9 @@ struct Table {
     archive: Option<String>,
     renamed: Vec<(String, String)>,
     gone: Vec<String>,
+    reports: Vec<(String, String)>,
     mirrors: BTreeMap<String, String>,
+    saved: BTreeMap<String, String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -116,6 +119,17 @@ fn parse(body: &[u8]) -> Option<Table> {
         .flatten()
         .filter_map(|repo| crate::release::github_repo(repo.as_str()?))
         .collect();
+    let reports = json["reports"]
+        .as_object()
+        .into_iter()
+        .flatten()
+        .filter_map(|(build, repo)| {
+            let repo = repo.as_str()?;
+            let repo = crate::release::github_repo(repo)
+                .or_else(|| split(repo).map(|home| home.link()))?;
+            Some((build.clone(), repo))
+        })
+        .collect();
     (!hosts.is_empty()).then_some(Table {
         edition: json["edition"].as_u64().unwrap_or(0),
         hosts,
@@ -125,7 +139,9 @@ fn parse(body: &[u8]) -> Option<Table> {
         archive,
         renamed,
         gone,
+        reports,
         mirrors: BTreeMap::new(),
+        saved: BTreeMap::new(),
     })
 }
 
@@ -141,6 +157,74 @@ pub(crate) fn refresh() {
     if let Some(fresh) = body.and_then(|body| parse(&body)) {
         table().write().unwrap().take(fresh);
     }
+    learn_saved();
+}
+
+const SAVED_PAGES: usize = 8;
+const SAVED_KEPT: Duration = Duration::from_secs(6 * 60 * 60);
+
+fn learn_saved() {
+    static LEARNED: Mutex<Option<Instant>> = Mutex::new(None);
+    let mut learned = LEARNED.lock().unwrap();
+    if learned.is_some_and(|at| at.elapsed() < SAVED_KEPT) {
+        return;
+    }
+    let Some(archive) = table().read().unwrap().archive.clone() else {
+        return;
+    };
+    let Some((host, name)) = archive.split_once('/') else {
+        return;
+    };
+    let pages: Vec<Option<Vec<u8>>> = std::thread::scope(|scope| {
+        let asked: Vec<_> = (1..=SAVED_PAGES)
+            .map(|page| {
+                let url = format!("https://{host}/api/v1/orgs/{name}/repos?limit=50&page={page}");
+                scope.spawn(move || {
+                    crate::github::get(&url, 4 * 1024 * 1024)
+                        .ok()
+                        .or_else(|| crate::github::remembered(&url))
+                })
+            })
+            .collect();
+        asked
+            .into_iter()
+            .map(|answer| answer.join().ok().flatten())
+            .collect()
+    });
+    let whole = pages.iter().all(Option::is_some);
+    let found: BTreeMap<String, String> = pages
+        .iter()
+        .flatten()
+        .flat_map(|body| saved_in(host, body))
+        .collect();
+    if !found.is_empty() {
+        table().write().unwrap().saved = found;
+        if whole {
+            *learned = Some(Instant::now());
+        }
+    }
+}
+
+fn saved_in(host: &str, body: &[u8]) -> Vec<(String, String)> {
+    let rows: Vec<serde_json::Value> = serde_json::from_slice(body).unwrap_or_default();
+    rows.iter()
+        .filter(|row| row["release_counter"].as_u64().unwrap_or(0) > 0)
+        .filter_map(|row| {
+            let link = format!("{host}/{}", row["full_name"].as_str()?);
+            let home = split(&link)?;
+            let (_, name) = home.path.split_once('/')?;
+            Some((name.to_ascii_lowercase(), link))
+        })
+        .collect()
+}
+
+pub(crate) fn saved_copy(repo: &str) -> Option<Home> {
+    let repo = crate::release::github_repo(repo)?;
+    let table = table().read().unwrap();
+    let link = table
+        .saved
+        .get(&repo.replace('/', "--").to_ascii_lowercase())?;
+    split(link)
 }
 
 impl Table {
@@ -149,7 +233,12 @@ impl Table {
             return;
         }
         let mirrors = std::mem::take(&mut self.mirrors);
-        *self = Table { mirrors, ..fresh };
+        let saved = std::mem::take(&mut self.saved);
+        *self = Table {
+            mirrors,
+            saved,
+            ..fresh
+        };
     }
 }
 
@@ -207,9 +296,7 @@ pub(crate) fn kept(repo: &str) -> Vec<Home> {
 
 pub(crate) fn spares(repo: &str) -> Vec<Home> {
     let kept = kept(repo);
-    let Some(home) = kept.first() else {
-        return Vec::new();
-    };
+    let saved = saved_copy(repo).map(|home| home.link());
     let table = table().read().unwrap();
     let mut links: Vec<String> = table
         .spares
@@ -217,8 +304,9 @@ pub(crate) fn spares(repo: &str) -> Vec<Home> {
         .filter(|(old, _)| old.eq_ignore_ascii_case(repo))
         .flat_map(|(_, links)| links.clone())
         .chain(table.mirrors.get(&repo.to_ascii_lowercase()).cloned())
+        .chain(saved)
         .collect();
-    if let Some(archive) = &table.archive {
+    if let (Some(archive), Some(home)) = (&table.archive, kept.first()) {
         let first = crate::release::github_repo(repo);
         links.extend(first.map(|repo| format!("{archive}/{}", repo.replace('/', "--"))));
         let path = home.path.replace('/', "--");
@@ -269,12 +357,29 @@ pub(crate) fn first_name(repo: &str) -> Option<String> {
         .cloned()
 }
 
+pub(crate) fn reported_as(build: &str) -> Option<String> {
+    let table = table().read().unwrap();
+    table
+        .reports
+        .iter()
+        .find(|(known, _)| known.eq_ignore_ascii_case(build))
+        .map(|(_, repo)| repo.clone())
+}
+
 pub(crate) fn is_gone(repo: &str) -> bool {
     let table = table().read().unwrap();
     table
         .gone
         .iter()
         .any(|gone| gone.eq_ignore_ascii_case(repo))
+}
+
+pub(crate) fn host_of(url: &str) -> String {
+    plain(url)
+        .split('/')
+        .next()
+        .unwrap_or_default()
+        .to_ascii_lowercase()
 }
 
 pub(crate) fn serves(url: &str) -> bool {
@@ -294,8 +399,48 @@ pub(crate) fn serves(url: &str) -> bool {
 }
 
 #[cfg(test)]
+pub(crate) fn save_for_tests(host: &str, body: &[u8]) {
+    let found = saved_in(host, body);
+    table().write().unwrap().saved.extend(found);
+}
+
+#[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_port_on_github_has_its_saved_copy_to_fall_back_on() {
+        save_for_tests(
+            "git.gtahub.st",
+            br#"[{"full_name":"github/OneMore--Port","release_counter":5},
+                 {"full_name":"github/OnlySource--Port","release_counter":0}]"#,
+        );
+        assert!(kept("OneMore/Port").is_empty());
+        let spare: Vec<String> = spares("onemore/port").iter().map(Home::link).collect();
+        assert_eq!(spare, ["https://git.gtahub.st/github/OneMore--Port"]);
+        assert!(saved_copy("OnlySource/Port").is_none());
+        assert!(spares("OnlySource/Port").is_empty());
+        assert_eq!(
+            host_of("https://Git.gtahub.st/a/b/releases/download/v1/x.zip"),
+            "git.gtahub.st"
+        );
+    }
+
+    #[test]
+    fn the_ports_people_play_most_have_more_than_one_place() {
+        for repo in [
+            "skuza-oss/vodka",
+            "ProjectLeonida/mandy",
+            "recompdev/tequila",
+            "larpcity/larp",
+            "ClemEsBot1/vodka-continued",
+            "ByBogdy/victory-bogdy",
+        ] {
+            let github = usize::from(of(repo).is_none());
+            let places = github + kept(repo).len() + spares(repo).len();
+            assert!(places >= 2, "{repo} has {places}");
+        }
+    }
 
     #[test]
     fn the_shipped_table_reads_whole() {
@@ -433,7 +578,11 @@ mod tests {
             paths(spares("https://git.victorybogdy.com/one/port")),
             ["github/git.victorybogdy.com--one--port"]
         );
-        assert!(kept("recompdev/tequila").is_empty() && spares("recompdev/tequila").is_empty());
+        assert!(kept("recompdev/tequila").is_empty());
+        assert_eq!(
+            paths(spares("recompdev/tequila")),
+            ["github/recompdev--tequila"]
+        );
     }
 
     #[test]

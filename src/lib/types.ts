@@ -2093,6 +2093,7 @@ export interface BoardRow {
   bench_pcs?: number
   listed_fps?: number | null
   commits7d?: number | null
+  proven?: boolean
 }
 
 export interface Leaderboard {

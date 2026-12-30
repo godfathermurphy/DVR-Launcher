@@ -42,6 +42,7 @@ pub(crate) struct Row {
     pub bench_pcs: u32,
     pub listed_fps: Option<f64>,
     pub commits7d: Option<u64>,
+    pub proven: bool,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
@@ -129,6 +130,9 @@ fn bucket_vendor(gpu: &str) -> Option<Vendor> {
     }
 }
 
+const PROVEN_TESTERS: u64 = 25;
+const PROVEN_ON_CARD: u64 = 10;
+
 fn curve(value: f64, full: f64) -> f64 {
     if value <= 0.0 {
         return 0.0;
@@ -213,7 +217,8 @@ pub(crate) fn board(
                 score *= 0.3;
                 notes.push("other_card");
             }
-            let taken_down = assessed.is_some_and(|a| a.taken_down);
+            let taken_down =
+                assessed.is_some_and(|a| a.taken_down) && !crate::homes::has_moved(e.repo);
             if taken_down {
                 score *= 0.5;
                 notes.push("taken_down");
@@ -262,6 +267,15 @@ pub(crate) fn board(
                 bench_pcs: all.pcs,
                 listed_fps: e.listed_fps.map(|f| (f * 10.0).round() / 10.0),
                 commits7d: e.commits7d,
+                proven: fits
+                    && !taken_down
+                    && lab.is_some_and(|l| {
+                        l.ranked()
+                            && l.testers >= PROVEN_TESTERS
+                            && l.works.is_some_and(|w| w >= 0.9)
+                            && l.crashes_per_hour.is_none_or(|c| c < 1.0)
+                    })
+                    && lab_vendor.is_some_and(|(reports, _)| *reports >= PROVEN_ON_CARD),
             }
         })
         .collect();

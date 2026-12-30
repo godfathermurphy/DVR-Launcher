@@ -291,14 +291,14 @@ function FamilyCard({ p, onOpen }: { p: Project; onOpen: (repo: string) => void 
         <p className="text-[12.5px] text-fg-3">{t("dvr.family.none")}</p>
       ) : (
         <ol className="space-y-1.5">
-          {ranked.map(({ project: x, rank, fps, fpsYours }, i) => (
+          {ranked.map(({ project: x, row }, i) => (
             <li key={x.repo}>
               <button type="button" onClick={() => onOpen(x.repo)} className={cn("flex w-full items-center gap-3 rounded-xl px-3 py-2 text-start transition hover:bg-white/[0.06]", x.repo === p.repo && "bg-white/[0.06]")}>
                 <span className="w-5 text-center font-display text-[15px] font-extrabold text-fg-3 tabular-nums">{i + 1}</span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[13.5px] font-semibold" dir="ltr">{x.name}</span>
                   <span className="block truncate text-[11.5px] text-fg-3">
-                    {[x.repo === p.repo ? t("dvr.family.current") : null, rank !== null ? t("dvr.welcome.port.rank", { n: rank + 1 }) : null, fps !== null ? (fpsYours ? t("dvr.board.fpsYours", { n: Math.round(fps) }) : t("dvr.board.fps", { n: Math.round(fps) })) : null].filter(Boolean).join(" · ")}
+                    {[x.repo === p.repo ? t("dvr.family.current") : null, t("dvr.welcome.port.players", { count: row.pcs }), row.fps !== null ? t("dvr.board.fps", { n: Math.round(row.fps) }) : null].filter(Boolean).join(" · ")}
                   </span>
                 </span>
                 {x.installed && <Check className="size-4 shrink-0 text-[#7ee6bf]" />}

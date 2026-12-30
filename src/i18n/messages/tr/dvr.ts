@@ -678,12 +678,12 @@ export default {
     },
     port: {
       title: "Portunu seç",
-      lead: "Bilgisayarın için en iyisi. İstediğin zaman değiştir.",
-      none: "Liste yükleniyor. Sonra bir tane seç.",
+      lead: "Bunları seninkine benzer kartlarda birçok oyuncu denedi. İşte sayıları. İstediğin zaman değiştir.",
+      none: "Sayılar henüz gelmedi. Devam et ve portu Portlar sayfasından seç.",
       picked: "Seçildi",
-      best: "Bilgisayarın için en iyisi",
-      rank: "Bilgisayarın için sıralamada {n}.",
-      ranking: "Portlar bilgisayarına göre sıralanıyor…",
+      ranking: "Oyuncuların sayıları toplanıyor…",
+      players: { one: "{count} oyuncu denedi", other: "{count} oyuncu denedi" },
+      more: "Tüm portlar ve sayıları Portlar sayfasında.",
     },
   },
   theme: {

@@ -37,6 +37,15 @@ impl Lab {
     }
 }
 
+fn port_of(id: &str, build: &serde_json::Value) -> Option<(String, bool)> {
+    if let Some(repo) = crate::homes::reported_as(id) {
+        return Some((repo, true));
+    }
+    let repo = build["repo"].as_str().filter(|r| !r.trim().is_empty())?;
+    let now = crate::homes::first_name(repo);
+    Some((now.unwrap_or_else(|| repo.to_owned()), false))
+}
+
 pub(crate) fn parse_community(bytes: &[u8], out: &mut BTreeMap<String, Assessment>) {
     let Ok(v) = serde_json::from_slice::<serde_json::Value>(bytes) else {
         return;
@@ -44,8 +53,8 @@ pub(crate) fn parse_community(bytes: &[u8], out: &mut BTreeMap<String, Assessmen
     let Some(builds) = v["builds"].as_object() else {
         return;
     };
-    for b in builds.values() {
-        let Some(repo) = b["repo"].as_str().filter(|r| !r.trim().is_empty()) else {
+    for (id, b) in builds {
+        let Some((repo, lives_on)) = port_of(id, b) else {
             continue;
         };
         let Some(score) = number(&b["lab"]["score"]) else {
@@ -66,7 +75,10 @@ pub(crate) fn parse_community(bytes: &[u8], out: &mut BTreeMap<String, Assessmen
             .unwrap_or_default();
         let lab = Lab {
             score: score.clamp(0.0, 100.0),
-            status: b["status"].as_str().unwrap_or("").to_owned(),
+            status: match b["status"].as_str().unwrap_or("") {
+                "retired" if lives_on => "testing".to_owned(),
+                status => status.to_owned(),
+            },
             testers: b["testers"].as_u64().unwrap_or(0),
             evidence: b["withEvidence"].as_u64().unwrap_or(0),
             works: number(&b["worksShare"]),
@@ -74,8 +86,52 @@ pub(crate) fn parse_community(bytes: &[u8], out: &mut BTreeMap<String, Assessmen
             fps: number(&b["gta"]["fps"]),
             by_vendor,
         };
-        out.entry(key(repo)).or_default().lab = Some(lab);
+        out.entry(key(&repo)).or_default().lab = Some(lab);
     }
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub(crate) struct Played {
+    pub repo: String,
+    pub cards: Vec<String>,
+    pub testers: u64,
+    pub works: u8,
+    pub fps: Option<u32>,
+}
+
+const PLAYED_BY: u64 = 25;
+
+pub(crate) fn parse_played(community: &[u8]) -> Vec<Played> {
+    let Ok(v) = serde_json::from_slice::<serde_json::Value>(community) else {
+        return Vec::new();
+    };
+    let cards = parse_cards(b"", community);
+    let mut out: Vec<Played> = v["builds"]
+        .as_object()
+        .into_iter()
+        .flatten()
+        .filter_map(|(id, b)| {
+            let (repo, lives_on) = port_of(id, b)?;
+            let testers = b["testers"].as_u64()?;
+            let works = number(&b["worksShare"])?;
+            let testing = lives_on || b["status"].as_str() == Some("testing");
+            let reachable =
+                crate::release::github_repo(&repo).is_some() || crate::homes::of(&repo).is_some();
+            (testing && reachable && testers >= PLAYED_BY && works >= 0.9).then(|| Played {
+                cards: cards.get(&key(&repo)).cloned().unwrap_or_default(),
+                testers,
+                works: (works * 100.0).round() as u8,
+                fps: number(&b["fpsMedian"]).map(|fps| fps.round() as u32),
+                repo,
+            })
+        })
+        .collect();
+    out.sort_by(|a, b| b.testers.cmp(&a.testers).then_with(|| a.repo.cmp(&b.repo)));
+    out
+}
+
+pub(crate) fn played(dir: &Path) -> Vec<Played> {
+    parse_played(&std::fs::read(community_file(dir)).unwrap_or_default())
 }
 
 static RUNNING: Mutex<bool> = Mutex::new(false);
@@ -148,11 +204,11 @@ pub(crate) fn parse_cards(tracker: &[u8], community: &[u8]) -> BTreeMap<String, 
         }
     }
     if let Ok(v) = serde_json::from_slice::<serde_json::Value>(community) {
-        for b in v["builds"].as_object().into_iter().flat_map(|m| m.values()) {
-            let Some(repo) = b["repo"].as_str().filter(|r| !r.trim().is_empty()) else {
+        for (id, b) in v["builds"].as_object().into_iter().flatten() {
+            let Some((repo, _)) = port_of(id, b) else {
                 continue;
             };
-            let k = key(repo);
+            let k = key(&repo);
             if out.contains_key(&k) {
                 continue;
             }
@@ -376,6 +432,33 @@ mod tests {
                 println!("  tracker {} community {}", parse(&body).len(), probe.len());
             }
         }
+    }
+
+    #[test]
+    fn reports_reach_their_port_when_the_tracker_lost_or_changed_its_address() {
+        let body = br#"{"builds":{
+          "vodka":{"repo":null,"status":"retired","lab":{"score":94.3},"testers":465,"withEvidence":108,"worksShare":0.96,"fpsMedian":29.4,"byVendor":{"NVIDIA":{"reports":408,"fps":29.8},"AMD":{"reports":100,"fps":31.4}}},
+          "mandy":{"repo":"MandyFR/mandy","status":"testing","lab":{"score":94.6},"testers":33,"withEvidence":26,"worksShare":0.99},
+          "suspect":{"repo":"DKSus17/Suspect","status":"testing","lab":{"score":97.3},"testers":121,"withEvidence":52,"worksShare":0.96},
+          "small":{"repo":"a/small","status":"testing","lab":{"score":30},"testers":8,"worksShare":1},
+          "broken":{"repo":"a/broken","status":"testing","lab":{"score":30},"testers":80,"worksShare":0.4},
+          "over":{"repo":"a/over","status":"retired","lab":{"score":68.8},"testers":57,"worksShare":0.99},
+          "far":{"repo":"rad:z2K8@iris.radicle.network","status":"testing","lab":{"score":98},"testers":285,"worksShare":0.99},
+          "nameless":{"repo":null,"status":"retired","lab":{"score":30},"testers":66,"worksShare":0.95}
+        }}"#;
+        let mut found = BTreeMap::new();
+        parse_community(body, &mut found);
+        assert!(found["skuza-oss/vodka"].lab.as_ref().unwrap().ranked());
+        assert!(found["projectleonida/mandy"].lab.as_ref().unwrap().ranked());
+        assert!(!found["a/over"].lab.as_ref().unwrap().ranked());
+        let played = parse_played(body);
+        let repos: Vec<&str> = played.iter().map(|p| p.repo.as_str()).collect();
+        assert_eq!(
+            repos,
+            ["skuza-oss/vodka", "DKSus17/Suspect", "ProjectLeonida/mandy"]
+        );
+        assert_eq!(played[0].cards, ["NVIDIA", "AMD"]);
+        assert_eq!((played[0].works, played[0].fps), (96, Some(29)));
     }
 
     #[test]

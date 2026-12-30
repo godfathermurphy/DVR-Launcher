@@ -528,15 +528,102 @@ fn listed_now(repo: &str) -> Result<Vec<Listed>, String> {
     let url = releases_url(repo, PER_PAGE);
     match crate::github::get(&url, 4 * 1024 * 1024) {
         Ok(body) => parse_list(&body).map(|list| with_the_finished_one(repo, list)),
-        Err(Error::Status(404)) => Ok(Vec::new()),
-        Err(Error::Status(451)) => Err(TAKEN_DOWN.into()),
-        Err(error) => listed_from_web(repo).map_err(|web| {
-            if web == TAKEN_DOWN {
-                return web;
-            }
-            api_error(error)
-        }),
+        Err(Error::Status(404)) => Ok(listed_in_spares(repo).unwrap_or_default()),
+        Err(Error::Status(451)) => listed_in_spares(repo).ok_or_else(|| TAKEN_DOWN.into()),
+        Err(error) => match listed_from_web(repo) {
+            Ok(list) if !list.is_empty() => Ok(list),
+            web => match (listed_in_spares(repo), web) {
+                (Some(list), _) => Ok(list),
+                (None, Err(web)) if web != TAKEN_DOWN => Err(api_error(error)),
+                (None, web) => web,
+            },
+        },
     }
+}
+
+fn rows_of(home: &crate::homes::Home, count: usize) -> Result<Rows, Error> {
+    let body = crate::github::get(
+        &home.api(&format!("releases?limit={count}")),
+        4 * 1024 * 1024,
+    )?;
+    serde_json::from_slice(&body).map_err(|error| Error::Other(format!("The answer: {error}")))
+}
+
+fn listed_in_spares(repo: &str) -> Option<Vec<Listed>> {
+    let answers = read_all(&crate::homes::spares(repo), &|home| rows_of(home, PER_PAGE));
+    let mut list = listed_of(&joined(answers.into_iter().flatten().collect()));
+    list.retain(|listed| !listed.release.assets.is_empty());
+    (!list.is_empty()).then_some(list)
+}
+
+fn release_at(home: &crate::homes::Home, tag: &str) -> Option<Release> {
+    let listed = rows_of(home, PER_PAGE).ok().and_then(|rows| {
+        listed_of(&rows)
+            .into_iter()
+            .find(|listed| listed.release.tag == tag)
+    });
+    match listed {
+        Some(listed) => Some(listed.release),
+        None if home.host == "github.com" => from_web(&home.path, tag).ok(),
+        None => None,
+    }
+}
+
+fn same_asset<'a>(asset: &Asset, others: &'a [Asset]) -> Option<&'a Asset> {
+    others.iter().find(|other| {
+        other.name == asset.name
+            && other.url != asset.url
+            && (asset.size == 0 || other.size == 0 || other.size == asset.size)
+            && match (&asset.digest, &other.digest) {
+                (Some(one), Some(two)) => one.eq_ignore_ascii_case(two),
+                _ => true,
+            }
+    })
+}
+
+pub(crate) fn same_file_elsewhere(repo: &str, tag: &str, asset: &Asset) -> Vec<Asset> {
+    let mut homes = crate::homes::kept(repo);
+    homes.extend(crate::homes::spares(repo));
+    let releases = std::thread::scope(|scope| {
+        let asked: Vec<_> = homes
+            .iter()
+            .map(|home| scope.spawn(move || release_at(home, tag)))
+            .collect();
+        asked
+            .into_iter()
+            .filter_map(|answer| answer.join().ok().flatten())
+            .collect::<Vec<Release>>()
+    });
+    releases
+        .iter()
+        .filter_map(|release| same_asset(asset, &release.assets).cloned())
+        .map(|other| Asset {
+            digest: asset.digest.clone().or(other.digest.clone()),
+            ..other
+        })
+        .collect()
+}
+
+pub(crate) fn download_from_any(
+    repo: &str,
+    tag: &str,
+    asset: &Asset,
+    to: &Path,
+    say: &dyn Fn(String),
+    watch: &dyn Fn(u64, Option<u64>),
+) -> Result<(), String> {
+    let Err(error) = download_watched(asset, to, say, watch) else {
+        return Ok(());
+    };
+    let others = same_file_elsewhere(repo, tag, asset);
+    for other in others {
+        let host = crate::homes::host_of(&other.url);
+        say(format!("{error} Trying the same file at {host}."));
+        if download_watched(&other, to, say, watch).is_ok() {
+            return Ok(());
+        }
+    }
+    Err(error)
 }
 
 fn host_name(repo: &str) -> String {
@@ -2428,6 +2515,68 @@ mod tests {
         assert_eq!(opened.len(), 2);
         assert!(opened[0].ends_with(".zip.002") && opened[1].ends_with(".zip.003"));
         assert_eq!(parts_from(&release.assets[1]), None);
+    }
+
+    #[test]
+    fn the_same_file_elsewhere_has_its_name_size_and_checksum() {
+        let asset = |url: &str, size, digest: Option<&str>| Asset {
+            name: "mandy-win64.zip".into(),
+            url: url.into(),
+            size,
+            digest: digest.map(str::to_owned),
+        };
+        let wanted = asset("https://a.example/1", 10, Some("sha256:AA"));
+        let others = [
+            asset("https://a.example/1", 10, None),
+            asset("https://b.example/1", 11, None),
+            asset("https://c.example/1", 10, Some("sha256:bb")),
+            asset("https://d.example/1", 10, Some("sha256:aa")),
+        ];
+        assert_eq!(
+            same_asset(&wanted, &others).map(|a| a.url.as_str()),
+            Some("https://d.example/1")
+        );
+        assert!(same_asset(&wanted, &others[..3]).is_none());
+    }
+
+    #[test]
+    #[ignore = "reads the network"]
+    fn the_ports_people_play_most_are_whole_at_their_other_places() {
+        crate::homes::refresh();
+        for repo in [
+            "skuza-oss/vodka",
+            "ProjectLeonida/mandy",
+            "recompdev/tequila",
+            "larpcity/larp",
+            "ClemEsBot1/vodka-continued",
+            "ByBogdy/victory-bogdy",
+            "ReTerryDavis/ReVIctory",
+            "DoubleGhosty/cool_fox",
+        ] {
+            println!(
+                "{repo} spares {:?}",
+                crate::homes::spares(repo)
+                    .iter()
+                    .map(|home| home.link())
+                    .collect::<Vec<_>>()
+            );
+            let Some(found) = next(repo, &WIN11, None).unwrap() else {
+                panic!("{repo} has nothing for Windows");
+            };
+            let (asset, _) = choose_for(&found.assets, &WIN11, 1, false).unwrap();
+            let asset = with_digest(&found, asset.clone()).unwrap();
+            let others = same_file_elsewhere(repo, &found.tag, &asset);
+            println!(
+                "{repo} {} {} from {} | also {:?}",
+                found.tag,
+                asset.name,
+                crate::homes::host_of(&asset.url),
+                others
+                    .iter()
+                    .map(|a| crate::homes::host_of(&a.url))
+                    .collect::<Vec<_>>()
+            );
+        }
     }
 
     #[test]

@@ -54,10 +54,19 @@ pub enum Extracted {
 }
 
 pub fn extract(input: &Path, destination: &Path, names: &[&str]) -> Result<Extracted, String> {
+    extract_update(input, destination, names, None)
+}
+
+pub fn extract_update(
+    input: &Path,
+    destination: &Path,
+    names: &[&str],
+    installed: Option<&Path>,
+) -> Result<Extracted, String> {
     let file = File::open(input).map_err(|error| error.to_string())?;
     let mut zip = zip::ZipArchive::new(file).map_err(|error| error.to_string())?;
     fs::create_dir(destination).map_err(|error| error.to_string())?;
-    let result = extract_contents(&mut zip, destination, names);
+    let result = extract_contents(&mut zip, destination, names, installed);
     if result.is_err() {
         let _ = fs::remove_dir_all(destination);
     }
@@ -68,6 +77,7 @@ fn extract_contents(
     zip: &mut zip::ZipArchive<File>,
     destination: &Path,
     names: &[&str],
+    installed: Option<&Path>,
 ) -> io::Result<Extracted> {
     if zip.len() > 50_000 {
         return Err(io::Error::other(msg_str!(
@@ -189,11 +199,29 @@ fn extract_contents(
         _ => Err(io::Error::other(msg_str!(
             "The ZIP contains multiple possible launch executables."
         ))),
-    }?;
+    };
+    let is_port = |path: &Path| crate::dvr_mod_install::Family::of(path).is_some();
+    let picked_a_port = matches!(&chosen, Ok(Extracted::Program(exe)) if is_port(exe));
+    let same_as_installed = installed
+        .filter(|path| !manifest && !picked_a_port && is_port(path))
+        .and_then(|path| executables.iter().find(|exe| same_file(exe, path)));
+    let chosen = match same_as_installed {
+        Some(exe) => Extracted::Program(exe.clone()),
+        None => chosen?,
+    };
     if let Extracted::Program(exe) = &chosen {
         crate::platform::make_executable(&destination.join(exe));
     }
     Ok(chosen)
+}
+
+fn same_file(a: &Path, b: &Path) -> bool {
+    let key = |path: &Path| {
+        path.to_string_lossy()
+            .replace('\\', "/")
+            .to_ascii_lowercase()
+    };
+    key(a) == key(b)
 }
 
 const LIBRARY_EXTENSIONS: &[&str] = &["dll", "dylib", "so", "sys", "ocx"];
@@ -301,11 +329,14 @@ pub(crate) fn main_program(executables: &[PathBuf], names: &[&str]) -> Option<Pa
         let name = stem(path).to_ascii_lowercase();
         runtimes.iter().all(|other| {
             let other_name = stem(other).to_ascii_lowercase();
-            path.parent() == other.parent()
-                && (*path == other
-                    || other_name
+            let (Some(folder), Some(other_folder)) = (path.parent(), other.parent()) else {
+                return false;
+            };
+            *path == other
+                || other_folder.starts_with(folder)
+                    && other_name
                         .strip_prefix(&name)
-                        .is_some_and(|rest| rest.starts_with(['-', '_', '.'])))
+                        .is_some_and(|rest| rest.starts_with(['-', '_', '.']))
         })
     });
     if let Some(plain) = plain {
@@ -685,6 +716,90 @@ mod tests {
             main_program(&paths(&["vodka-launcher.exe", "vodka.exe"]), &["vodka"]),
             Some(PathBuf::from("vodka.exe"))
         );
+        for files in [
+            &[
+                "mandy-launcher.exe",
+                "leonida.exe",
+                "scripts/native/leonida-native.exe",
+                "scripts/native/make-pack.exe",
+            ][..],
+            &[
+                "scripts/native/leonida-native.exe",
+                "leonida.exe",
+                "mandy-launcher.exe",
+            ][..],
+        ] {
+            assert_eq!(
+                main_program(&paths(files), &["mandy", "Mandy", "mandy-win64.zip"]),
+                Some(PathBuf::from("leonida.exe")),
+                "a second engine in a folder below is not the port's main program"
+            );
+        }
+    }
+
+    #[test]
+    fn an_update_keeps_the_program_the_port_is_played_with() {
+        let root = std::env::temp_dir().join(format!("dvr-zip-update-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(&root).unwrap();
+        let zip = |name: &str, files: &[&str]| {
+            let archive = root.join(name);
+            let mut writer = zip::ZipWriter::new(File::create(&archive).unwrap());
+            for file in files {
+                writer
+                    .start_file(*file, zip::write::SimpleFileOptions::default())
+                    .unwrap();
+                writer.write_all(b"MZ").unwrap();
+            }
+            writer.finish().unwrap();
+            archive
+        };
+        let open = |name: &str, files: &[&str], installed: Option<&str>| {
+            extract_update(
+                &zip(name, files),
+                &root.join(format!("{name}-out")),
+                &["mandy", "mandy-win64.zip"],
+                installed.map(Path::new),
+            )
+        };
+        let two = &[
+            "mandy-launcher.exe",
+            "stable/leonida.exe",
+            "native/leonida-native.exe",
+        ];
+        assert_eq!(
+            open("a.zip", two, Some("stable\\Leonida.exe")),
+            Ok(Extracted::Program("stable/leonida.exe".into()))
+        );
+        assert_eq!(
+            open("b.zip", two, None),
+            Ok(Extracted::Program("mandy-launcher.exe".into()))
+        );
+        assert_eq!(
+            open(
+                "c.zip",
+                &["one.exe", "two.exe", "leonida.exe", "x/leonida.exe"],
+                Some("leonida.exe")
+            ),
+            Ok(Extracted::Program("leonida.exe".into()))
+        );
+        assert_eq!(
+            open(
+                "d.zip",
+                &["mandy-launcher.exe", "vodka.exe"],
+                Some("leonida.exe")
+            ),
+            Ok(Extracted::Program("vodka.exe".into()))
+        );
+        assert_eq!(
+            open(
+                "e.zip",
+                &["mandy-launcher.exe", "helper.exe"],
+                Some("leonida.exe")
+            ),
+            Ok(Extracted::Program("mandy-launcher.exe".into()))
+        );
+        fs::remove_dir_all(&root).unwrap();
     }
 
     #[test]
@@ -944,5 +1059,80 @@ mod tests {
         assert!(error.contains(r"..\escape.exe"), "{error}");
         assert!(!root.join("traversal").exists());
         fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    #[ignore = "reads the network"]
+    fn the_newest_release_of_every_port_starts_its_own_program() {
+        use crate::dvr_mod_install::Family;
+        let list = std::env::var("DVR_PORTS").expect("a JSON list of repos");
+        let repos: Vec<String> = serde_json::from_str(&fs::read_to_string(list).unwrap()).unwrap();
+        let agent = ureq::AgentBuilder::new()
+            .timeout(std::time::Duration::from_secs(20))
+            .user_agent("DVR-Launcher")
+            .build();
+        let look = |repo: &str| -> Result<String, String> {
+            let pc = crate::release::Pc::this(Some(26000));
+            let Some(found) = crate::release::next(repo, &pc, None)? else {
+                return Ok("no release".into());
+            };
+            let Some((asset, kind)) = crate::release::choose(&found.assets, &pc) else {
+                return Ok(format!("{} nothing for Windows", found.tag));
+            };
+            if kind != crate::release::Kind::Zip {
+                return Ok(format!("{} {} {kind:?}", found.tag, asset.name));
+            }
+            let size = match asset.size {
+                0 => agent
+                    .get(&asset.url)
+                    .set("Range", "bytes=0-0")
+                    .call()
+                    .map_err(|error| error.to_string())?
+                    .header("Content-Range")
+                    .and_then(|range| range.rsplit('/').next()?.parse().ok())
+                    .ok_or("no size")?,
+                size => size,
+            };
+            let remote = crate::download::Remote::new(agent.clone(), asset.url.clone(), size);
+            let zip = zip::ZipArchive::new(remote).map_err(|error| error.to_string())?;
+            let programs: Vec<PathBuf> = zip
+                .file_names()
+                .flatten()
+                .filter(|name| name.to_ascii_lowercase().ends_with(".exe"))
+                .map(|name| PathBuf::from(name.replace('\\', "/")))
+                .collect();
+            let name = repo.rsplit('/').next().unwrap_or(repo);
+            let names = [name, asset.name.as_str()];
+            let picked = programs
+                .iter()
+                .find(|path| is_victory(path))
+                .cloned()
+                .or_else(|| main_program(&programs, &names))
+                .or_else(|| sharing_a_word(&programs, &names));
+            let port = |path: &PathBuf| Family::of(path).is_some();
+            let mark = match &picked {
+                Some(path) if port(path) => "ok",
+                _ if programs.iter().any(port) => "WRONG",
+                Some(_) => "other",
+                None => "NONE",
+            };
+            Ok(format!(
+                "{mark} {} {} -> {picked:?} of {programs:?}",
+                found.tag, asset.name
+            ))
+        };
+        let next = std::sync::atomic::AtomicUsize::new(0);
+        std::thread::scope(|scope| {
+            for _ in 0..8 {
+                scope.spawn(|| loop {
+                    let at = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                    let Some(repo) = repos.get(at) else { break };
+                    println!(
+                        "{repo}: {}",
+                        look(repo).unwrap_or_else(|e| format!("ERR {e}"))
+                    );
+                });
+            }
+        });
     }
 }

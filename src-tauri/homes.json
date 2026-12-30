@@ -1,11 +1,12 @@
 {
-  "edition": 3,
+  "edition": 4,
   "hosts": [
     "git.gtahub.st",
     "git.larpcity.xyz",
     "git.victorybogdy.com",
     "git.getmandy.ch",
-    "codeberg.org"
+    "codeberg.org",
+    "codefloe.com"
   ],
   "homes": {
     "skuza-oss/vodka": "git.gtahub.st/github/git.vodka.build--skuza--vodka",
@@ -22,6 +23,9 @@
     "skuza-oss/vodka": ["git.gtahub.st/github/skuza-oss--vodka"]
   },
   "spares": {
+    "recompdev/tequila": ["git.gtahub.st/github/recompdev--tequila"],
+    "ClemEsBot1/vodka-continued": ["codefloe.com/ClemEsBot1/vodka-continued"],
+    "ByBogdy/victory-bogdy": ["git.gtahub.st/github/victorybogdy.xyz-git--victory-bogdy--victory-bogdy"],
     "ProjectLeonida/mandy": ["github.com/MandyFR/mandy"]
   },
   "archive": "git.gtahub.st/github",
@@ -30,6 +34,15 @@
     "kylepelham/El1xr": "bonemeld/El1xr",
     "MandyFR/mandy": "ProjectLeonida/mandy",
     "https://clearfieldswimming.com/leonida/mandy": "ProjectLeonida/mandy"
+  },
+  "reports": {
+    "vodka": "skuza-oss/vodka",
+    "vodka-continued": "ClemEsBot1/vodka-continued",
+    "recompdev-tequila": "recompdev/tequila",
+    "mandy": "ProjectLeonida/mandy",
+    "larpcity": "larpcity/larp",
+    "victory-bogdy": "ByBogdy/victory-bogdy",
+    "cnf": "https://git.gtahub.st/recklessfish/CNF-Larp"
   },
   "gone": [
     "brcly/TuxBox"
