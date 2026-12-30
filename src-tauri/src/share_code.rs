@@ -1074,7 +1074,7 @@ mod tests {
     }
 
     const FIRST: &str = "DVR2.32PM80PJTSHY9TGQC1HA3GWZAQWW1FG8BR9";
-    const IN_WORDS: &str = "DVR2.32PM80PJTSHY9TGQC1HA3GWZAQWW1G0AARVZ2JFNT4K490KAG2";
+    const IN_WORDS: &str = "DVR2.32PM80PJTSHY9TGQC1HA3GWZAQWW1G04YJXXAZY3TQ5G4C226B";
 
     #[test]
     fn a_code_fits_in_one_line_of_a_chat() {
@@ -1100,7 +1100,7 @@ mod tests {
                 .iter()
                 .map(|b| format!("{b:02x}"))
                 .collect::<String>(),
-            "6824e17f8a120525db4f3dc761b8d9c99a950e914447f95a1fbbaad5717efd59",
+            "e16c0d881251ada21238bcaca2b490552e45b1cd61b57170706b2a5ddf19fd5f",
             "numbered lines never change: add new ones after a new rev line"
         );
         assert_eq!(encode(&a_real_vodka()).unwrap(), FIRST);

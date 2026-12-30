@@ -3,8 +3,8 @@ use crate::share_settings::{self as code, Choices, Group, Line, Setting};
 use serde::{Deserialize, Serialize};
 
 const BEFORE: &str = "dvr-share-before.json";
-const OWN_LEFT_OUT: &[&str] = &["language"];
-const GAME_LEFT_OUT: &[&str] = &["language"];
+const OWN_LEFT_OUT: &[&str] = &["language", "cpu_profile", "quad_prewarm", "trophies"];
+const GAME_LEFT_OUT: &[&str] = &["language", "memory_warning", "quiet_behind"];
 const PICTURES: &[&str] = &["png", "jpg", "jpeg", "webp", "bmp", "gif"];
 const MAX_PICTURE: u64 = 16 * 1024 * 1024;
 const SETTLE_SECS: u64 = 120;

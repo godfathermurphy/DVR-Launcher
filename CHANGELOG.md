@@ -1,5 +1,44 @@
 # Changelog
 
+## 0.1.31
+
+### Ports update again
+- Mandy 2.2.5 and other ports that ship a second engine beside their own could not be updated or installed: DVR took the wrong program and kept the old version. It now finds the right one, and an update keeps the program you already play with.
+- A port whose page is gone or not answering is taken from its saved copy by itself, without a launcher update. Several removed ports can be installed again.
+- Ports that many players have tried join the list by themselves.
+
+### Native engines of Tequila and Mandy
+- Tequila 1.0.0 and Mandy 2.2.5 can play with their own Direct3D 12 engine: choose Native (experimental) in the port's options. The first start prepares it once, which takes 20 minutes or more and about 11 GB of free space, with the progress on the Play button.
+- If it cannot run, the stable engine plays instead and DVR says why. If it crashes, one click goes back. Saves and settings are the same for both.
+
+### The same speed as each port's own launcher
+- Ports installed from a release no longer stay at the game's own 30 fps cap. DVR sets 60 once, and your own choice stays.
+- Vodka and Vodka Continued pick the output size from your screen when you chose none. Series X no longer draws 4K on a 1080p or 1440p screen.
+- Tequila gets its processor profile, a limit for all frames shown, sharper shadows, trophies, and shader preparation that fits your memory.
+- Whiskey starts with the values its own launcher uses for the installed version.
+- Mandy's DLSS frame generation was missing one of NVIDIA's files, so turning it on inside the game fell back to another one. The file is part of the DLSS download now.
+- Mandy's new 2.2.5 settings are listed.
+
+### Faster starts
+- While the launcher is open, DVR quietly reads the port's shader files and NVIDIA's cache of them into free memory, so the game does not wait for the drive or for Windows to check every file. It is a switch in Settings, Playing.
+- A new switch, off by default, prepares a port's shaders right after an update instead of at your next Play.
+
+### Best settings with three goals
+- Best picture, Balanced or Best performance. Every change shows its old value, its new value and the reason, and you can untick any of them. Settings you picked by hand are marked as yours and stay. No goal turns frame generation off.
+- A quick check says whether the goal suits your PC. After your next session DVR tells you whether it helped and by how much, with one click to put the old settings back.
+
+### Sharing settings
+- Codes are about 20 to 45 characters long instead of about 2,000. Old codes still work, but a new code needs this version.
+- A settings picture shows your port, goal, card and main settings with a square code that DVR reads back, even after a chat app shrinks it.
+- Paste a code, picture or file in one box. DVR shows each change, marks what is too much for your card, and can undo it.
+
+### Welcome screen
+- It no longer names a best port. It shows the ports many players tried on cards like yours, with their numbers. Reports about Vodka, Mandy and others now reach the right port.
+
+### Fixes
+- Vice Mods VI stuck on its sign-in screen: when Windows' password vault is full, DVR says so and can free it by deleting old Xbox app sign-in tokens. It asks first.
+- Ten security fixes: signed mod lists now cover the file itself, Windows' own tools are never started from a copy beside the launcher, and damaged or oversized downloads, stories and pages are refused.
+
 ## 0.1.30
 
 ### Stop closes the game

@@ -484,3 +484,13 @@ mod|lib-github-com-sjackp-too-much-baggage|github.com/sjackp/too-much-baggage|1
 mod|lib-github-com-bunniejin-joker-shades-up|github.com/bunniejin-joker/shades-up|1
 mod|lib-github-com-wuruoye-gta6-mods|github.com/wuruoye/gta6-mods|1
 mod|lib-github-com-jannes-31-vodka-bink-fix|github.com/jannes-31/vodka-bink-fix|1
+own|T|60|shown_frame_cap|off|auto:6|30|60:3|90|120:3|144:2|165:2|180|240:2
+own|T|18|sharp_shadows|off|on
+own|W|18|card_budget|Auto|4096|6144|8192|10240|12288
+own|W|18|weather_fix|off|on
+own|W|18|rain_fix|off|on
+game|M|30|fsr_rr|default|off|on
+game|M|18|neural_keep_lights|default|off|on
+game|M|18|neural_force|default|off|on
+game|M|18|effect_vignettes|default|off|on
+game|M|18|reflection_sparkles|default|off|on
