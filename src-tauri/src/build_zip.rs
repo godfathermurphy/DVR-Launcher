@@ -213,7 +213,10 @@ fn extract_contents(
         .and_then(|path| executables.iter().find(|exe| same_file(exe, path)));
     let chosen = match same_as_installed {
         Some(exe) => Extracted::Program(exe.clone()),
-        None => chosen?,
+        None => match chosen {
+            Err(error) => Extracted::Program(last_guess(&executables, names).ok_or(error)?),
+            chosen => chosen?,
+        },
     };
     if let Extracted::Program(exe) = &chosen {
         crate::platform::make_executable(&destination.join(exe));
@@ -497,6 +500,64 @@ fn sharing_a_word(executables: &[PathBuf], names: &[&str]) -> Option<PathBuf> {
         })
         .collect();
     match matching.as_slice() {
+        [only] => Some((*only).clone()),
+        _ => None,
+    }
+}
+
+fn last_guess(executables: &[PathBuf], names: &[&str]) -> Option<PathBuf> {
+    beside_an_added_engine(executables, names).or_else(|| named_as_the_app(executables, names))
+}
+
+fn beside_an_added_engine(executables: &[PathBuf], names: &[&str]) -> Option<PathBuf> {
+    let engines: Vec<PathBuf> = executables
+        .iter()
+        .filter(|path| !is_tool(path) && crate::dvr_mod_install::Family::of(path).is_some())
+        .cloned()
+        .collect();
+    let native_part = |front: &Path, part: &Path| {
+        let (Some(folder), Some(below)) = (front.parent(), part.parent()) else {
+            return false;
+        };
+        below != folder
+            && below.starts_with(folder)
+            && stem(part)
+                .to_ascii_lowercase()
+                .strip_prefix(&stem(front).to_ascii_lowercase())
+                .is_some_and(|rest| matches!(rest, "-native" | "_native" | ".native"))
+    };
+    let own: Vec<PathBuf> = engines
+        .iter()
+        .filter(|path| {
+            !engines
+                .iter()
+                .any(|other| native_part(path, other) || native_part(other, path))
+        })
+        .cloned()
+        .collect();
+    if own.is_empty() || own.len() == engines.len() {
+        return None;
+    }
+    main_program(&own, names)
+}
+
+fn named_as_the_app(executables: &[PathBuf], names: &[&str]) -> Option<PathBuf> {
+    if executables
+        .iter()
+        .any(|path| crate::dvr_mod_install::Family::of(path).is_some())
+    {
+        return None;
+    }
+    let names: Vec<String> = names.iter().map(|name| product(name)).collect();
+    let apps: Vec<&PathBuf> = executables
+        .iter()
+        .filter(|path| {
+            let words = name_words(&stem(path));
+            matches!(words.split_last(), Some((last, front))
+                if last == "app" && !front.is_empty() && names.contains(&front.concat()))
+        })
+        .collect();
+    match apps.as_slice() {
         [only] => Some((*only).clone()),
         _ => None,
     }
@@ -805,6 +866,121 @@ mod tests {
             ),
             Ok(Extracted::Program("mandy-launcher.exe".into()))
         );
+        fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn a_port_with_a_second_engine_added_starts_its_own() {
+        let aetos = &[
+            "bin/larp.exe",
+            "bin/tequila.exe",
+            "bin/native/tequila-native.exe",
+        ][..];
+        let names = &["Aetos", "Aetos-1.9.26-win64.zip"][..];
+        assert_eq!(main_program(&paths(aetos), names), None);
+        assert_eq!(
+            last_guess(&paths(aetos), names),
+            Some("bin/larp.exe".into())
+        );
+        let turned: Vec<&str> = aetos.iter().rev().copied().collect();
+        assert_eq!(
+            last_guess(&paths(&turned), names),
+            Some("bin/larp.exe".into())
+        );
+        for (files, wanted) in [
+            (
+                &[
+                    "victory.exe",
+                    "vodka.exe",
+                    "native/vodka-native.exe",
+                    "Front.exe",
+                ][..],
+                Some("victory.exe"),
+            ),
+            (
+                &[
+                    "bin/larp.exe",
+                    "bin/larp-avx2.exe",
+                    "bin/tequila.exe",
+                    "bin/native/tequila-native.exe",
+                ],
+                Some("bin/larp.exe"),
+            ),
+            (&["bin/larp.exe", "bin/tequila.exe"], None),
+            (
+                &["bin/larp.exe", "bin/tequila.exe", "bin/tequila-native.exe"],
+                None,
+            ),
+            (&["tequila.exe", "native/tequila-native.exe"], None),
+            (&["alpha.exe", "beta.exe"], None),
+        ] {
+            assert_eq!(
+                last_guess(&paths(files), names),
+                wanted.map(PathBuf::from),
+                "{files:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_port_whose_front_end_is_called_its_app_starts_it() {
+        let names = &["nyxia", "nyxia-v0.1.0-alpha.7-windows-x86_64.zip"][..];
+        let files = &["nyxia-app.exe", "nyxia-pack.exe"][..];
+        assert_eq!(main_program(&paths(files), names), None);
+        assert_eq!(
+            last_guess(&paths(files), names),
+            Some("nyxia-app.exe".into())
+        );
+        for (files, wanted) in [
+            (&["NyxiaPack.exe", "NyxiaApp.exe"][..], Some("NyxiaApp.exe")),
+            (&["other-app.exe", "nyxia-pack.exe"], None),
+            (&["app.exe", "nyxia-pack.exe"], None),
+            (&["a/nyxia-app.exe", "b/nyxia-app.exe"], None),
+            (&["nyxia-app.exe", "larp.exe", "vodka.exe"], None),
+            (&["nyxia-pack.exe", "nyxia-tool.exe"], None),
+        ] {
+            assert_eq!(
+                last_guess(&paths(files), names),
+                wanted.map(PathBuf::from),
+                "{files:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_guess_never_replaces_the_engine_a_player_already_uses() {
+        let root = std::env::temp_dir().join(format!("dvr-zip-guess-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(&root).unwrap();
+        let archive = root.join("Aetos-1.9.26-win64.zip");
+        let mut writer = zip::ZipWriter::new(File::create(&archive).unwrap());
+        for file in [
+            "bin/larp.exe",
+            "bin/tequila.exe",
+            "bin/native/tequila-native.exe",
+        ] {
+            writer
+                .start_file(file, zip::write::SimpleFileOptions::default())
+                .unwrap();
+            writer.write_all(b"MZ").unwrap();
+        }
+        writer.finish().unwrap();
+        for (at, installed, wanted) in [
+            ("new", None, "bin/larp.exe"),
+            ("classic", Some("bin/larp.exe"), "bin/larp.exe"),
+            ("native", Some("bin/tequila.exe"), "bin/tequila.exe"),
+        ] {
+            assert_eq!(
+                extract_update(
+                    &archive,
+                    &root.join(at),
+                    &["Aetos", "Aetos-1.9.26-win64.zip"],
+                    installed.map(Path::new),
+                ),
+                Ok(Extracted::Program(wanted.into())),
+                "{at}"
+            );
+        }
         fs::remove_dir_all(&root).unwrap();
     }
 
@@ -1133,7 +1309,8 @@ mod tests {
                 .find(|path| is_victory(path))
                 .cloned()
                 .or_else(|| main_program(&programs, &names))
-                .or_else(|| sharing_a_word(&programs, &names));
+                .or_else(|| sharing_a_word(&programs, &names))
+                .or_else(|| last_guess(&programs, &names));
             let port = |path: &PathBuf| Family::of(path).is_some();
             let mark = match &picked {
                 Some(path) if port(path) => "ok",

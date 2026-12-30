@@ -11,6 +11,7 @@ import type { ViceModsBuild, ViceModsView } from "@/lib/types"
 import { cn } from "@/lib/utils"
 import { PresetsPage } from "./mods-presets"
 import { choosable, openApp, ownSaves, PresetSelect, ProblemButton, problemLine, StepButton, stepLine, useViceMods, type ViceMods } from "./vicemods"
+import { SignInStore } from "./vicemods-vault"
 
 const COLUMN = "mx-auto w-full max-w-[860px] px-12"
 
@@ -175,9 +176,7 @@ function StepRow({ n, step: s, next, view: v, vice }: { n: number; step: Step; n
   const failed =
     (s.id === "app" || s.id === "update") && next && v.install.state === "failed"
       ? v.install.error
-      : s.id === "signin" && !s.done && v.sign_in_store_error != null
-        ? t("library.mods.signInStore", { code: String(v.sign_in_store_error) })
-        : null
+      : null
   return (
     <li className="flex min-h-14 items-center gap-4 py-3">
       <span
@@ -203,6 +202,7 @@ function StepRow({ n, step: s, next, view: v, vice }: { n: number; step: Step; n
             {failed}
           </p>
         )}
+        {s.id === "signin" && !s.done && <SignInStore view={v} vice={vice} />}
       </div>
       {next && button && <div className="shrink-0">{button}</div>}
     </li>

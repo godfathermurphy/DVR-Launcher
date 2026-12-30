@@ -1,4 +1,4 @@
-import type { ViceModsBuild, ViceModsProblem, ViceModsStep, ViceModsView } from "@/lib/types"
+import type { ViceModsBuild, ViceModsProblem, ViceModsStep, ViceModsVault, ViceModsVaultFreed, ViceModsView } from "@/lib/types"
 
 let downloadStarted = 0
 
@@ -45,6 +45,22 @@ const chosen = new Map<string, string | null>([["Belobug/VIctory-Belobug-AMD", "
 
 export function mockChoosePreset(repo: string, preset: string | null) {
   chosen.set(repo, preset)
+}
+
+let vaultFreed = false
+
+function mockVault(): ViceModsVault {
+  const which = typeof location === "undefined" ? null : new URLSearchParams(location.search).get("vault")
+  if (which === "saves") return { refused: null, old: 0, bytes: 0 }
+  if (which === "refused") return { refused: 8, old: 0, bytes: 0 }
+  if (vaultFreed) return { refused: which === "still" ? 8 : null, old: 0, bytes: 0 }
+  return { refused: 8, old: 240, bytes: 389_346 }
+}
+
+export function mockFreeVault(): ViceModsVaultFreed {
+  const removed = mockVault().old
+  vaultFreed = true
+  return { removed, kept: 0, vault: mockVault() }
 }
 
 export const MOCK_NO_LOADER = "DexNom/VIctory"
@@ -107,6 +123,7 @@ export function mockViceMods(param: string | null, platform: string, install: bo
     state: step === "not_linked" ? "ready" : step,
     builds: builds.map((b) => mockViceModsBuild(b.repo, b.name, param, platform)).filter((b): b is ViceModsBuild => !!b),
     sign_in_store_error: step === "signed_out" ? 8 : null,
+    vault: step === "signed_out" ? mockVault() : null,
   }
   if (!view.available) return { ...view, installed: false, version: null, offer: null, state: "missing", builds: [] }
   if (which === "failed") return { ...view, install: { state: "failed", error: "The downloaded Vice Mods VI setup does not match its published SHA-256 checksum, so it was not started." } }
