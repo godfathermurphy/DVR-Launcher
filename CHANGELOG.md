@@ -17,6 +17,10 @@
 - A link to a repository that does not exist is refused right away instead of leaving a broken port in the list.
 - Adding a port that is already in the list opens it instead of making a second, emptier copy. A new one opens as soon as it is added.
 
+### Native engine
+
+- When a native game crashes, its reason is shown even if it arrives after the exit code.
+
 ## 0.1.32
 
 ### Play with friends

@@ -17,6 +17,7 @@ pub(super) struct Run {
     left: bool,
     unused: Option<String>,
     because: Option<String>,
+    bare_code: Option<u32>,
     ended: Option<String>,
     no_room: bool,
 }
@@ -32,6 +33,7 @@ impl Run {
             left: false,
             unused: None,
             because: None,
+            bare_code: None,
             ended: None,
             no_room: false,
         }
@@ -465,12 +467,16 @@ pub(super) fn heard(j: &mut Job, line: &str) {
         }
         Said::Because(why) => {
             if let Some(run) = j.native.as_mut() {
+                if let Some(code) = run.bare_code.take() {
+                    run.ended = Some(native_engine::crash_words(Some(code), Some(&why)));
+                }
                 run.because = Some(why);
             }
         }
         Said::Ended { code, why } => {
             if let Some(run) = j.native.as_mut().filter(|run| !run.left) {
                 let why = why.or_else(|| run.because.clone());
+                run.bare_code = code.filter(|_| why.is_none());
                 run.ended = Some(native_engine::crash_words(code, why.as_deref()));
             }
         }
@@ -852,6 +858,26 @@ mod tests {
                 .detail
                 .as_deref(),
             Some("0xC0000005: a crash at nvwgf2umx.dll+0x12ab")
+        );
+    }
+
+    #[test]
+    fn a_crash_reason_that_arrives_after_the_exit_code_is_still_told() {
+        let mut j = playing_with(Engine::Tequila);
+        for line in [
+            "engine         native",
+            "x INFO tequila_pc::start: everything is in place; the game begins",
+            "title exited with -1073741819",
+            "x ERROR tequila_pc::system::ending: the game ends here: a crash at x.dll+0x1",
+        ] {
+            heard(&mut j, line);
+        }
+        assert_eq!(
+            problem(&j, "tequila.exe ended", "play")
+                .unwrap()
+                .detail
+                .as_deref(),
+            Some("0xC0000005: a crash at x.dll+0x1")
         );
     }
 
