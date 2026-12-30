@@ -541,6 +541,7 @@ pub(crate) struct View {
     pub state: crate::vicemods_bridge::Step,
     pub builds: Vec<crate::vicemods_bridge::BuildView>,
     pub sign_in_store_error: Option<u32>,
+    pub vault: Option<crate::win_vault::Vault>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -565,6 +566,7 @@ pub(crate) fn view(
     };
     let offer = offer(refresh, changed);
     let install = install_state().lock().unwrap().clone();
+    let sign_in_store_error = (state == Step::SignedOut).then(sign_in_failure).flatten();
     View {
         available: cfg!(windows),
         installed: detected.installed,
@@ -575,7 +577,8 @@ pub(crate) fn view(
         }),
         install,
         download_page: DOWNLOAD_PAGE,
-        sign_in_store_error: (state == Step::SignedOut).then(sign_in_failure).flatten(),
+        vault: sign_in_store_error.and_then(|_| crate::win_vault::seen()),
+        sign_in_store_error,
         state,
         builds,
     }
@@ -731,5 +734,6 @@ mod tests {
         assert_eq!(v.install, Install::Idle);
         assert_eq!(v.state, Step::Missing);
         assert!(v.builds.is_empty());
+        assert_eq!((v.sign_in_store_error, v.vault), (None, None));
     }
 }

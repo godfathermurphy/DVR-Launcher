@@ -134,6 +134,7 @@ mod virage;
 mod vodka_settings;
 mod webview_guard;
 mod whiskey;
+mod win_vault;
 
 pub(crate) use launcher::{default_workspace, hide_window};
 use launcher::{Action, App};
@@ -274,6 +275,14 @@ async fn act(action: Action, handle: tauri::AppHandle) -> Result<serde_json::Val
         return off_window(handle, move |_, _| {
             pc_checks::fix(&id)
                 .map(|()| serde_json::Value::Bool(true))
+                .map_err(|error| i18n::localize(&error))
+        })
+        .await;
+    }
+    if matches!(action, Action::ViceModsVaultFree) {
+        return off_window(handle, |_, _| {
+            win_vault::free_old_tokens()
+                .and_then(|freed| serde_json::to_value(freed).map_err(|error| error.to_string()))
                 .map_err(|error| i18n::localize(&error))
         })
         .await;

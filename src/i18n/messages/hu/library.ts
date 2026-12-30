@@ -82,7 +82,35 @@ export default {
     signInTitle: "Jelentkezz be a modokkal való játékhoz",
     signInBody: "A(z) {build} a(z) {preset} készlettel indul. Jelentkezz be a Vice Mods VI-ba, majd nyomd meg újra a Játék gombot.",
     signInHelp: "Jelentkezz be a Vice Mods VI-ban, és fejezd be a böngészőlapon, amit megnyit; ez a lap adja vissza a bejelentkezést az alkalmazásnak ezen a gépen. Ha a böngésző megkérdezi: „Megnyitod a Vice Mods VI-t?”, válaszd a Megnyitást: így jut el egy mod a weboldalról vagy a DVR-ből az alkalmazásba.",
-    signInStore: "A Vice Mods VI nem tudta elmenteni a bejelentkezésedet: a Windows nem engedte eltárolni a Hitelesítőadat-kezelőben ({code}. hiba), ezért az alkalmazás a bejelentkezési képernyőn marad. Ez a Vice Mods VI-on belül történik, nem a DVR-ben. Zárd be az alkalmazást, nyisd meg újra, és jelentkezz be még egyszer; ha továbbra is így van, jelezd a Vice Mods VI csapatának.",
+    signInStore: "A Windows nem engedte elmenteni a bejelentkezésedet a jelszótárolójában, a Hitelesítőadat-kezelőben ({code}. hiba), ezért a Vice Mods VI a bejelentkezési képernyőn marad. Nyisd meg a Hitelesítőadat-kezelőt, távolítsd el, amire már nincs szükséged, majd jelentkezz be újra a Vice Mods VI-ban.",
+    vault: {
+      old: {
+        one: "A Windows jelszótárolója, a Hitelesítőadat-kezelő semmi újat nem ment el ({code}. hiba), ezért a Vice Mods VI nem tudja megőrizni a bejelentkezésedet. {count} régi Xbox-bejelentkezési token van benne ({size}).",
+        other: "A Windows jelszótárolója, a Hitelesítőadat-kezelő semmi újat nem ment el ({code}. hiba), ezért a Vice Mods VI nem tudja megőrizni a bejelentkezésedet. {count} régi Xbox-bejelentkezési token van benne (összesen {size}).",
+      },
+      free: "Tároló felszabadítása",
+      saves: "A Windows jelszótárolója újra ment. Nyisd meg a Vice Mods VI-t, és jelentkezz be még egyszer.",
+      title: {
+        one: "Törlöd az Xbox alkalmazás {count} régi bejelentkezési tokenjét?",
+        other: "Törlöd az Xbox alkalmazás {count} régi bejelentkezési tokenjét?",
+      },
+      body: "Ezeket a bejelentkezési tokeneket az Xbox alkalmazás hagyta a Windows jelszótárolójában, és több mint 90 napja nem írt beléjük. {size} helyet foglalnak.",
+      note: "A törlés végleges. Legfeljebb annyi történhet, hogy az Xbox alkalmazás újra bejelentkezést kér. A tárolóban semmi máshoz nem nyúlunk.",
+      confirm: "Végleges törlés",
+      freed: {
+        one: "{count} régi token törölve, és a tároló újra ment. Nyisd meg a Vice Mods VI-t, és jelentkezz be még egyszer.",
+        other: "{count} régi token törölve, és a tároló újra ment. Nyisd meg a Vice Mods VI-t, és jelentkezz be még egyszer.",
+      },
+      still: {
+        one: "{count} régi token törölve, de a Windows továbbra sem ment el semmi újat ({code}. hiba). Nyisd meg a Hitelesítőadat-kezelőt, távolítsd el, amire már nincs szükséged, majd jelentkezz be újra a Vice Mods VI-ban.",
+        other: "{count} régi token törölve, de a Windows továbbra sem ment el semmi újat ({code}. hiba). Nyisd meg a Hitelesítőadat-kezelőt, távolítsd el, amire már nincs szükséged, majd jelentkezz be újra a Vice Mods VI-ban.",
+      },
+      kept: {
+        one: "A Windows {count} token törlését nem engedte a DVR-nek.",
+        other: "A Windows {count} token törlését nem engedte a DVR-nek.",
+      },
+      open: "Hitelesítőadat-kezelő megnyitása",
+    },
     alwaysAllow: "A Vice Mods VI rákérdez, mielőtt elindít egy buildet a VILauncherből. Ennek kihagyásához kapcsold be a Mindig engedélyezés a VILauncherből opciót: Vice Mods VI › Beállítások › Játéktelepítések.",
     ownSavesOneDrive: "A modolt játék saját mentéseket használ, mert a DVR Launcher mappája a OneDrive-ban van.",
     ownSavesLink: "A modolt játék saját mentéseket használ, mert a DVR Launcher mappája mappahivatkozáson keresztül érhető el.",

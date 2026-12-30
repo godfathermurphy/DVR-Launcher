@@ -82,7 +82,30 @@ export default {
     signInTitle: "登录后即可带模组游玩",
     signInBody: "{build} 使用“{preset}”预设运行。请登录 Vice Mods VI，然后再次点击“开始游戏”。",
     signInHelp: "请在 Vice Mods VI 里登录，并在它打开的浏览器标签页中完成；那个标签页会把登录交还给这台电脑上的应用。如果浏览器询问“要打开 Vice Mods VI 吗？”，请选择打开：网站或 DVR 中的模组就是这样传到应用里的。",
-    signInStore: "Vice Mods VI 无法保存你的登录：Windows 拒绝将其存入凭据管理器（错误 {code}），所以应用一直停在登录界面。这发生在 Vice Mods VI 内部，而不是 DVR。请关闭应用，重新打开并再登录一次；如果仍然这样，请告诉 Vice Mods VI 团队。",
+    signInStore: "Windows 拒绝把你的登录存进它的密码保险库“凭据管理器”（错误 {code}），所以 Vice Mods VI 一直停在登录界面。请打开凭据管理器，删除不再需要的条目，然后在 Vice Mods VI 里重新登录。",
+    vault: {
+      old: {
+        other: "Windows 的密码保险库“凭据管理器”存不进任何新内容（错误 {code}），所以 Vice Mods VI 无法保留你的登录。里面有 {count} 个 Xbox 应用的旧登录令牌（共 {size}）。",
+      },
+      free: "清理保险库",
+      saves: "Windows 的密码保险库又能保存了。请打开 Vice Mods VI 再登录一次。",
+      title: {
+        other: "删除 {count} 个 Xbox 应用的旧登录令牌？",
+      },
+      body: "这些是 Xbox 应用留在 Windows 密码保险库里的登录令牌，已经超过 90 天没有写入过，占用 {size}。",
+      note: "删除后无法恢复。最多就是 Xbox 应用让你重新登录一次。保险库里的其他内容都不会动。",
+      confirm: "永久删除",
+      freed: {
+        other: "已删除 {count} 个旧令牌，保险库又能保存了。请打开 Vice Mods VI 再登录一次。",
+      },
+      still: {
+        other: "已删除 {count} 个旧令牌，但 Windows 仍然存不进任何新内容（错误 {code}）。请打开凭据管理器，删除不再需要的条目，然后在 Vice Mods VI 里重新登录。",
+      },
+      kept: {
+        other: "Windows 不允许 DVR 删除其中 {count} 个令牌。",
+      },
+      open: "打开凭据管理器",
+    },
     alwaysAllow: "Vice Mods VI 在启动来自 VILauncher 的版本前会先询问。若要跳过，请在 Vice Mods VI › 设置 › 游戏安装中开启“始终允许来自 VILauncher”。",
     ownSavesOneDrive: "带模组游玩会使用单独的存档，因为 DVR Launcher 的文件夹位于 OneDrive 中。",
     ownSavesLink: "带模组游玩会使用单独的存档，因为 DVR Launcher 的文件夹经过了文件夹链接。",

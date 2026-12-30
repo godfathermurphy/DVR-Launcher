@@ -1,7 +1,7 @@
 import { isLocale, systemLocale } from "@/i18n/locales"
 import type { ControlsFamily, ControlsKind, ControlsView } from "@/lib/types"
 import { BUILD_NOW, mockCommunity, mockSessions, mockShare } from "./mock-bench"
-import { MOCK_NO_LOADER, mockChoosePreset, mockViceMods, mockViceModsBuild } from "./mock-vicemods"
+import { MOCK_NO_LOADER, mockChoosePreset, mockFreeVault, mockViceMods, mockViceModsBuild } from "./mock-vicemods"
 import { mockOnline, mockOnlineBadge } from "./mock-online"
 import { HOST_CARS, mockCarName, mockCarNotes, mockCarRestore, mockCars } from "./mock-cars"
 import { mockBackUp, mockSaveBackups, mockSavePicture, mockSaveRename, mockSaveRestore, mockSaveSlots, mockTransferImport, mockTransferScan, mockWgsImport, mockWgsScan } from "./mock-saves"
@@ -1562,7 +1562,10 @@ async function act(a: Action): Promise<unknown> {
     case "vice_mods_preset":
       mockChoosePreset(a.repo, a.preset)
       break
+    case "vice_mods_vault_free":
+      return mockFreeVault()
     case "vice_mods_open":
+    case "vice_mods_vault_open":
     case "vice_mods_send":
       break
     case "vice_mods_install_mod":
