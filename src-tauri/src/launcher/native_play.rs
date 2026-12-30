@@ -81,7 +81,29 @@ fn free_near(dir: &Path) -> Option<u64> {
         .and_then(crate::platform::free_bytes)
 }
 
-pub(super) fn choice(
+impl Choice {
+    pub(super) fn ready_to_play(&self) -> Option<bool> {
+        (self.native && self.there).then_some(self.ready)
+    }
+}
+
+impl App {
+    pub(super) fn engine_of(&self, p: &Project) -> Option<Choice> {
+        let launch = self.saved.project_launch.get(&project_key(&p.repo));
+        let switches = launch
+            .and_then(|launch| launch.switches.as_deref())
+            .unwrap_or(&self.saved.extra_env);
+        choice(
+            p,
+            Path::new(self.saved.game_dir.trim()),
+            launch.is_some_and(|launch| launch.native_engine),
+            switches,
+            self.card_driver().as_deref(),
+        )
+    }
+}
+
+fn choice(
     p: &Project,
     game_dir: &Path,
     chosen: bool,

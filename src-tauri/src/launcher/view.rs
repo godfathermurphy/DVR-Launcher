@@ -1060,20 +1060,10 @@ impl App {
             hooks: script_preset::enabled(&effective, script_preset::HOOKS),
         };
         let game_dir = std::path::Path::new(self.saved.game_dir.trim());
-        let engine = installed
-            .then(|| {
-                super::native_play::choice(
-                    p,
-                    game_dir,
-                    launch.is_some_and(|l| l.native_engine),
-                    &effective,
-                    self.card_driver().as_deref(),
-                )
-            })
-            .flatten();
-        let native = engine.as_ref().filter(|e| e.native && e.there);
-        let shaders_ready = match native {
-            Some(engine) => Some(engine.ready),
+        let engine = installed.then(|| self.engine_of(p)).flatten();
+        let native_ready = engine.as_ref().and_then(|engine| engine.ready_to_play());
+        let shaders_ready = match native_ready {
+            Some(ready) => Some(ready),
             None => installed
                 .then(|| shaders_ready(p, game_dir, &self.ctx))
                 .flatten(),
