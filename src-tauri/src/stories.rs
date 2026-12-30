@@ -604,12 +604,15 @@ fn open_package(path: &Path) -> Result<(ZipArchive<File>, Shared), Refused> {
     if shared.format > FORMAT {
         return Err(Refused::Newer);
     }
-    let total: u64 = shared.files.values().map(|sum| sum.bytes).sum();
+    let total = shared
+        .files
+        .values()
+        .try_fold(0u64, |total, sum| total.checked_add(sum.bytes));
     let plain_sum =
         |sum: &FileSum| sum.sha256.len() == 64 && sum.sha256.bytes().all(|b| b.is_ascii_hexdigit());
     if shared.format == 0
         || shared.files.len() > MAX_FILES
-        || total > MAX_BYTES
+        || total.is_none_or(|total| total > MAX_BYTES)
         || !shared
             .files
             .iter()
@@ -1412,6 +1415,35 @@ mod tests {
             .filter(|copy| copy.story == "root")
             .all(|copy| copy.snapshot.as_ref().is_some_and(|s| s.slots.len() == 1)));
         assert!(copies.iter().any(|copy| copy.story == "root"));
+    }
+
+    #[test]
+    fn a_shared_story_whose_sizes_wrap_around_is_damaged() {
+        let t = Temp::new("story-wrap");
+        let path = t.0.join("wrap.story");
+        let sum = |bytes: u64| FileSum {
+            bytes,
+            sha256: sha_hex(b""),
+        };
+        let mut shared = Shared {
+            kind: KIND.to_owned(),
+            format: FORMAT,
+            ..Shared::default()
+        };
+        shared.files.insert("saves/a".into(), sum(1 << 40));
+        shared
+            .files
+            .insert("saves/b".into(), sum(u64::MAX - (1 << 40) + 9));
+        shared.sum = whole(&shared.files);
+        let mut writer = ZipWriter::new(File::create(&path).unwrap());
+        writer
+            .start_file(INFO, SimpleFileOptions::default())
+            .unwrap();
+        writer
+            .write_all(&serde_json::to_vec(&shared).unwrap())
+            .unwrap();
+        writer.finish().unwrap();
+        assert!(matches!(open_package(&path), Err(Refused::Damaged)));
     }
 
     #[test]

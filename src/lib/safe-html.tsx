@@ -17,6 +17,7 @@ export type SafeNode = string | Element
 type Token = { kind: "open"; tag: string; attrs: Record<string, string>; closed: boolean } | { kind: "close"; tag: string } | { kind: "text"; text: string }
 
 const MAX_HTML = 300_000
+const MAX_DEPTH = 100
 
 const ALLOWED = new Set(
   "p br hr h1 h2 h3 h4 h5 h6 strong b em i u s del ins code pre blockquote ul ol li a img table thead tbody tfoot tr th td details summary sup sub kbd span div figure figcaption dl dt dd mark small".split(" "),
@@ -245,7 +246,8 @@ export function sanitize(html: string, base?: SafeBase): SafeNode[] {
     }
     const tag = RENAMED[token.tag] ?? token.tag
     if (token.kind === "close") {
-      const at = stack.map((s) => s.tag).lastIndexOf(tag)
+      let at = stack.length - 1
+      while (at > 0 && stack[at].tag !== tag) at--
       if (at > 0) stack.length = at
       continue
     }
@@ -262,7 +264,7 @@ export function sanitize(html: string, base?: SafeBase): SafeNode[] {
       continue
     }
     if (token.closed) continue
-    if (allowed && attrs) {
+    if (allowed && attrs && stack.length <= MAX_DEPTH) {
       const node: Element = { tag, attrs, children: [] }
       top().node.children.push(node)
       stack.push({ tag, node, dropped: false })

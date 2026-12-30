@@ -220,13 +220,15 @@ pub(crate) fn with_digest(found: &Release, mut asset: Asset) -> Result<Asset, St
         return Ok(asset);
     };
     let unread = |error: String| format!("Could not read {}: {error}", sums.name);
-    let response = crate::net::agent()
-        .get(&sums.url)
-        .set("User-Agent", crate::brand::USER_AGENT)
-        .timeout(Duration::from_secs(30))
-        .call()
+    let agent = crate::net::builder()
+        .timeout(Duration::from_secs(15))
+        .build();
+    let list = crate::steady::open(agent, &sums.url, &sums.name, &|_| {})
         .map_err(|error| unread(error.to_string()))?;
-    let bytes = crate::net::capped(response, 1 << 20).map_err(|error| unread(error.to_string()))?;
+    let mut bytes = Vec::new();
+    list.take(1 << 20)
+        .read_to_end(&mut bytes)
+        .map_err(|error| unread(error.to_string()))?;
     asset.digest = digest_in(&String::from_utf8_lossy(&bytes), &asset.name);
     Ok(asset)
 }
@@ -596,12 +598,21 @@ pub(crate) fn same_file_elsewhere(repo: &str, tag: &str, asset: &Asset) -> Vec<A
     });
     releases
         .iter()
-        .filter_map(|release| same_asset(asset, &release.assets).cloned())
-        .map(|other| Asset {
-            digest: asset.digest.clone().or(other.digest.clone()),
-            ..other
-        })
+        .filter_map(|release| same_asset(asset, &release.assets))
+        .map(|other| stand_in(asset, other))
         .collect()
+}
+
+fn stand_in(asset: &Asset, other: &Asset) -> Asset {
+    Asset {
+        size: if other.size == 0 {
+            asset.size
+        } else {
+            other.size
+        },
+        digest: asset.digest.clone().or(other.digest.clone()),
+        ..other.clone()
+    }
 }
 
 pub(crate) fn download_from_any(
@@ -2537,6 +2548,24 @@ mod tests {
             Some("https://d.example/1")
         );
         assert!(same_asset(&wanted, &others[..3]).is_none());
+        let copy = asset("https://github.com/e/e/releases/download/v1/1", 0, None);
+        let taken = stand_in(&wanted, same_asset(&wanted, &[copy]).unwrap());
+        assert_eq!((taken.size, taken.digest), (10, wanted.digest));
+        assert!(taken.url.starts_with("https://github.com/e/"));
+    }
+
+    #[test]
+    #[ignore = "reads the network"]
+    fn a_real_release_takes_its_checksum_from_its_own_list() {
+        crate::homes::refresh();
+        let pc = Pc::this(None);
+        for repo in ["ProjectLeonida/mandy", "larpcity/larp", "skuza-oss/vodka"] {
+            let found = latest(repo).unwrap().unwrap();
+            let (asset, _) = choose(&found.assets, &pc).unwrap();
+            let known = with_digest(&found, asset.clone()).unwrap();
+            println!("{repo} {} {} {:?}", found.tag, known.name, known.digest);
+            assert!(known.digest.is_some(), "{repo}");
+        }
     }
 
     #[test]

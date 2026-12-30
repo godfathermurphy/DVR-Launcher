@@ -1404,7 +1404,7 @@ pub(crate) fn signed_sums(
     sums: &str,
     sig: &str,
     key: &str,
-) -> Result<(), String> {
+) -> Result<String, String> {
     let find = |name: &str| {
         release
             .assets
@@ -1418,11 +1418,14 @@ pub(crate) fn signed_sums(
     let signature = small_file(host, signature)
         .and_then(|bytes| String::from_utf8(bytes).ok())
         .ok_or("signature")?;
-    if verify_sums(&text, &signature, key) {
-        Ok(())
-    } else {
-        Err("signature".into())
+    if !verify_sums(&text, &signature, key) {
+        return Err("signature".into());
     }
+    String::from_utf8(text).map_err(|_| "signature".into())
+}
+
+pub(crate) fn signed_sha(sums: &str, name: &str) -> Result<String, String> {
+    sums_lookup(sums, name).ok_or_else(|| "signature".into())
 }
 
 #[cfg(test)]
@@ -1449,6 +1452,15 @@ fn vice_link_release_sums_are_signed_with_its_own_key() {
     assert_eq!(
         sums_lookup(sums, "ViceLink-v0.24.0-FULL.zip").as_deref(),
         Some("a3b45bfbbdce90b83833fe6ee5d6971936383a0e08536d5500907712ddcb0b44")
+    );
+    assert_eq!(
+        signed_sha(sums, "ViceLink-v0.24.0-FULL.zip").as_deref(),
+        Ok("a3b45bfbbdce90b83833fe6ee5d6971936383a0e08536d5500907712ddcb0b44")
+    );
+    assert_eq!(
+        signed_sha(sums, "ViceLink-v0.99.0-FULL.zip").unwrap_err(),
+        "signature",
+        "a file the signed list does not name is never installed"
     );
 }
 

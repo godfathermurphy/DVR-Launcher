@@ -1843,6 +1843,25 @@ mod tests {
     }
 
     #[test]
+    fn a_program_is_refused_whatever_windows_would_trim_from_its_name() {
+        for name in [
+            "mods/tool.exe.",
+            "mods/tool.exe ",
+            "mods/tool.exe. .",
+            "mods/run.cmd..",
+        ] {
+            let p = plan(&list(&["mods/Mod.asi", name]), Family::Vodka, &mut no_text).unwrap();
+            assert_eq!(placed(&p), [(Dest::Mods, "Mod.asi".into())], "{name}");
+            assert_eq!(p.refused.len(), 1, "{name}");
+        }
+        assert_eq!(route::safe("mods/... /a.dll"), None);
+        assert_eq!(
+            route::safe("Mod v1./a.dll").as_deref(),
+            Some("Mod v1/a.dll")
+        );
+    }
+
+    #[test]
     fn archives_with_a_known_layout_go_where_the_port_reads_them() {
         let p = plan(
             &list(&[

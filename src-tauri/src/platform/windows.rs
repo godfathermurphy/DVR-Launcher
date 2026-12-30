@@ -10,7 +10,7 @@ pub(super) fn create_junction(
     target: &std::path::Path,
     link: &std::path::Path,
 ) -> Result<(), String> {
-    let mut c = Command::new("cmd");
+    let mut c = Command::new(super::system_tool("cmd.exe"));
     let native = |path: &std::path::Path| path.components().collect::<PathBuf>();
     c.args(["/D", "/C", "mklink", "/J"])
         .arg(native(link))
@@ -1335,7 +1335,7 @@ const UNDER_FOLDER: &str = "Get-Process | Where-Object { $_.Path -and $_.Path.St
 
 pub(super) fn stop_programs_under(dir: &Path) {
     let script = format!("{UNDER_FOLDER} | Stop-Process -Force -ErrorAction SilentlyContinue");
-    let mut c = Command::new("powershell");
+    let mut c = Command::new(super::system_tool(r"WindowsPowerShell\v1.0\powershell.exe"));
     c.args(["-NoProfile", "-NonInteractive", "-Command", &script]);
     c.env("DVR_FOLDER", folder_prefix(dir));
     hide_window(&mut c);
@@ -1495,7 +1495,7 @@ impl Drop for KillJob {
 }
 
 pub(super) fn other_launcher_running(me: u32) -> Result<bool, String> {
-    let mut command = Command::new("tasklist");
+    let mut command = Command::new(super::system_tool("tasklist.exe"));
     command.args(["/FI", "IMAGENAME eq DVR-Launcher.exe", "/FO", "CSV", "/NH"]);
     hide_window(&mut command);
     let output = command.output().map_err(|_| {
@@ -1703,7 +1703,7 @@ fn newest_first(versions: &mut Vec<String>) {
 }
 
 fn kits_root() -> Option<PathBuf> {
-    let mut c = Command::new("reg");
+    let mut c = Command::new(super::system_tool("reg.exe"));
     c.args([
         "query",
         r"HKLM\SOFTWARE\Microsoft\Windows Kits\Installed Roots",
@@ -1885,7 +1885,7 @@ fn read_vcvars(bat: &Path, sdk: Option<&str>) -> Option<Vec<(String, String)>> {
         Some(_) => return None,
         None => String::new(),
     };
-    let mut c = Command::new("cmd");
+    let mut c = Command::new(super::system_tool("cmd.exe"));
     c.raw_arg(format!(
         "/d /c \"call \"{}\"{sdk} >nul && set\"",
         bat.display()
