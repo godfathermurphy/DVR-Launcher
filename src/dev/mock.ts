@@ -142,6 +142,8 @@ const state = {
     : null) as Snapshot["bulk"],
   warm: false,
   fastShaders: true,
+  readAhead: true,
+  prepareAfterUpdate: false,
   shareReports: false,
   playOnOpen: !!params.get("autoplay"),
   autoplay: (params.get("autoplay") ? SAMPLE[1]?.repo ?? null : null) as string | null,
@@ -408,6 +410,8 @@ function snapshot(): Snapshot {
       saves_shared: false,
       warm_before_play: state.warm,
       fast_shaders: state.fastShaders,
+      read_ahead: state.readAhead,
+      prepare_after_update: state.prepareAfterUpdate,
       share_reports: state.shareReports,
       team_reports: true,
       play_on_open: state.playOnOpen,
@@ -1328,6 +1332,8 @@ async function act(a: Action): Promise<unknown> {
     case "set_settings":
       if (a.patch.warm_before_play != null) state.warm = a.patch.warm_before_play
       if (a.patch.fast_shaders != null) state.fastShaders = a.patch.fast_shaders
+      if (a.patch.read_ahead != null) state.readAhead = a.patch.read_ahead
+      if (a.patch.prepare_after_update != null) state.prepareAfterUpdate = a.patch.prepare_after_update
       if (a.patch.share_reports != null) state.shareReports = a.patch.share_reports
       if (a.patch.play_on_open != null) state.playOnOpen = a.patch.play_on_open
       if (a.patch.ingame_bar != null) state.ingameBar = a.patch.ingame_bar

@@ -2,6 +2,7 @@ use crate::places::{self, Carried, Step, Stuck, Watch};
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::Read;
 use std::path::{Path, PathBuf};
+use std::sync::{Mutex, PoisonError};
 use std::time::SystemTime;
 
 pub(crate) const FLAG: &str = "--nv-cache-links";
@@ -10,6 +11,7 @@ pub(crate) const NO_PRIVILEGE: i32 = 1314;
 
 const SLOTS: u32 = 10;
 const MAGIC: &[u8] = b"nvph";
+const USED_AT: usize = 0x08;
 const NAME_AT: usize = 0x11;
 const HEAD: usize = 0x111;
 const KIND: &str = ".nvph";
@@ -148,20 +150,79 @@ fn ours(dir: &Path) -> bool {
             .is_some_and(|name| name == FOLDER)
 }
 
-fn owner(path: &Path) -> Option<String> {
+fn head(path: &Path) -> Option<Vec<u8>> {
     let mut head = Vec::with_capacity(HEAD);
     std::fs::File::open(path)
         .ok()?
         .take(HEAD as u64)
         .read_to_end(&mut head)
         .ok()?;
-    if !head.starts_with(MAGIC) {
-        return None;
-    }
+    head.starts_with(MAGIC).then_some(head)
+}
+
+fn owner(path: &Path) -> Option<String> {
+    named(&head(path)?)
+}
+
+fn named(head: &[u8]) -> Option<String> {
     let name = head.get(NAME_AT..)?;
     let end = name.iter().position(|byte| *byte == 0)?;
     let name = std::str::from_utf8(&name[..end]).ok()?.to_lowercase();
     name.ends_with(".exe").then_some(name)
+}
+
+fn filled(head: &[u8], bytes: u64) -> u64 {
+    head.get(USED_AT..USED_AT + 8)
+        .and_then(|used| used.try_into().ok())
+        .map(u64::from_le_bytes)
+        .filter(|used| (1..=bytes).contains(used))
+        .unwrap_or(bytes)
+}
+
+pub(crate) fn main_files(folder: &Path, program: &str, at_least: u64) -> Vec<(PathBuf, u64)> {
+    static KNOWN: Mutex<BTreeMap<String, u32>> = Mutex::new(BTreeMap::new());
+    let known = || KNOWN.lock().unwrap_or_else(PoisonError::into_inner);
+    let program = program.to_lowercase();
+    let large: Vec<(Slot, PathBuf, u64)> = std::fs::read_dir(folder)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter_map(|entry| {
+            let slot = Slot::of_file(entry.file_name().to_str()?)?;
+            let mut meta = entry.metadata().ok()?;
+            if meta.file_type().is_symlink() {
+                meta = std::fs::metadata(entry.path()).ok()?;
+            }
+            (meta.is_file() && meta.len() >= at_least).then(|| (slot, entry.path(), meta.len()))
+        })
+        .collect();
+    let of_program = |first: Option<u32>| -> Vec<(Slot, PathBuf, u64)> {
+        large
+            .iter()
+            .filter(|(slot, ..)| first.is_none_or(|first| slot.program == first))
+            .filter_map(|(slot, path, bytes)| {
+                let head = head(path)?;
+                (named(&head)? == program).then(|| (*slot, path.clone(), filled(&head, *bytes)))
+            })
+            .collect()
+    };
+    let first = known().get(&program).copied();
+    let mut found = first
+        .map(|first| of_program(Some(first)))
+        .unwrap_or_default();
+    if found.is_empty() {
+        found = of_program(None);
+        let Some(first) = found.iter().map(|(slot, ..)| slot.program).min() else {
+            return Vec::new();
+        };
+        found.retain(|(slot, ..)| slot.program == first);
+        known().insert(program, first);
+    }
+    found.sort_by_key(|(slot, _, used)| (std::cmp::Reverse(*used), *slot));
+    found
+        .into_iter()
+        .map(|(_, path, used)| (path, used))
+        .collect()
 }
 
 fn names(folder: &Path) -> BTreeMap<u32, String> {
@@ -836,6 +897,43 @@ mod tests {
             folder,
             target,
         }
+    }
+
+    #[test]
+    fn a_programs_first_files_are_found_with_what_they_hold() {
+        let fixture = fixture("main-files");
+        let found = |program: &str, at_least: u64| -> Vec<(String, u64)> {
+            main_files(&fixture.folder, program, at_least)
+                .into_iter()
+                .map(|(path, used)| {
+                    let name = path.file_name().unwrap().to_string_lossy().into_owned();
+                    (name, used)
+                })
+                .collect()
+        };
+        let whole = |len: u64| len + HEAD as u64;
+        let both = vec![
+            (name(0x5d8a_a918, VODKA), whole(9000)),
+            (name(0x0002_a918, VODKA), whole(5000)),
+        ];
+        assert_eq!(found("Vodka.exe", 0), both, "not the second process's file");
+        assert_eq!(found("vodka.exe", 0), both, "the place is known by now");
+        assert_eq!(found("vodka.exe", 8000), both[..1]);
+        assert!(found("tequila.exe", 0).is_empty());
+        let path = fixture.folder.join(name(0x5d8a_a918, VODKA));
+        let mut bytes = std::fs::read(&path).unwrap();
+        bytes[USED_AT..USED_AT + 8].copy_from_slice(&4000u64.to_le_bytes());
+        std::fs::write(&path, &bytes).unwrap();
+        assert_eq!(
+            found("vodka.exe", 0),
+            vec![
+                (name(0x0002_a918, VODKA), whole(5000)),
+                (name(0x5d8a_a918, VODKA), 4000),
+            ],
+            "only the part in use, the fullest first"
+        );
+        bytes[USED_AT..USED_AT + 8].copy_from_slice(&u64::MAX.to_le_bytes());
+        assert_eq!(filled(&bytes, 700), 700, "a wrong count is not believed");
     }
 
     fn can_link(fixture: &Fixture) -> bool {

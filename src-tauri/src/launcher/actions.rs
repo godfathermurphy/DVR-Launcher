@@ -998,6 +998,8 @@ pub(crate) struct SettingsPatch {
     proxy_url: Option<String>,
     warm_before_play: Option<bool>,
     fast_shaders: Option<bool>,
+    read_ahead: Option<bool>,
+    prepare_after_update: Option<bool>,
     share_reports: Option<bool>,
     build_from_source: Option<bool>,
     play_on_open: Option<bool>,
@@ -2337,6 +2339,12 @@ impl App {
                 }
                 if let Some(v) = patch.fast_shaders {
                     self.saved.fast_shaders_off = !v;
+                }
+                if let Some(v) = patch.read_ahead {
+                    self.saved.read_ahead_off = !v;
+                }
+                if let Some(v) = patch.prepare_after_update {
+                    self.saved.prepare_after_update = v;
                 }
                 if let Some(v) = patch.share_reports {
                     self.saved.share_reports = v;

@@ -10,6 +10,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
 mod actions;
+pub(crate) mod ahead;
 mod autoplay;
 pub(crate) use autoplay::plain_start;
 mod bulk;
@@ -173,6 +174,10 @@ pub(crate) struct Saved {
     pub(crate) auto_tune_off: bool,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub(crate) fast_shaders_off: bool,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) read_ahead_off: bool,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub(crate) prepare_after_update: bool,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub(crate) start_hold_off: bool,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
@@ -982,6 +987,7 @@ struct Launch {
     auto: Option<crate::auto_tune::Facts>,
     console_auto: bool,
     fast_shaders: bool,
+    read_ahead: bool,
     ready_builds: bool,
     share_reports: Option<Vec<String>>,
     dlss_guard: Option<crate::auto_tune::Guard>,
@@ -4194,6 +4200,7 @@ impl App {
         if self.job.lock().unwrap().running {
             return;
         }
+        crate::start_warm::stop_quiet();
         self.next_generation += 1;
         let job = if kind == Kind::Install {
             let Some(job) = self.builds.start(&p.repo, self.next_generation) else {
@@ -4271,6 +4278,7 @@ impl App {
             fullscreen: graphics.fullscreen,
             warm_first: self.saved.warm_before_play,
             fast_shaders: !self.saved.fast_shaders_off,
+            read_ahead: !self.saved.read_ahead_off,
             ready_builds: !self.saved.build_from_source,
             share_reports: (self.saved.share_reports && crate::bench::team_reports_url().is_some())
                 .then(|| self.private_text()),
@@ -4360,7 +4368,8 @@ impl App {
                 Kind::Install => install(&job, &ctx, &p, updating, &mut launch)
                     .inspect(|()| follow_reshade(&job, &p))
                     .inspect(|()| restore_launcher_profile(&p))
-                    .inspect(|()| carry_key_files(&job, &p, &launch)),
+                    .inspect(|()| carry_key_files(&job, &p, &launch))
+                    .inspect(|()| ahead::updated(&p, updating)),
                 Kind::Play(choice) => {
                     mods_before_play(&job, mod_port.as_ref(), without_mods)?;
                     perf_hooks::before(&job, &p, mod_port.as_ref());
@@ -7595,6 +7604,7 @@ fn test_launch(dir: PathBuf) -> Launch {
         auto: None,
         console_auto: false,
         fast_shaders: false,
+        read_ahead: false,
         ready_builds: false,
         share_reports: None,
         dlss_guard: None,
@@ -9536,6 +9546,7 @@ fn warm(job: &Arc<Mutex<Job>>, ctx: &Ctx, p: &Project, l: &Launch) -> Result<(),
     }) {
         let (exe, _) = crate::platform::program_for(&runnable(exe)?);
         agility_before_warm(job, ctx, p, &exe);
+        ahead::at_warm(job, l);
         let first = profile.makes_shaders_first(&exe);
         let translates = first.is_none() && victory_help(&exe, "prepare-shaders").is_some();
         let preloads = profile.id == "larp" && preloads_pipelines(&exe);
@@ -13586,6 +13597,7 @@ fn play(
         return result;
     }
     let (exe, _) = crate::platform::program_for(&runnable(project_exe(p)?)?);
+    ahead::at_play(job, p, l, &exe);
     prefer_main_gpu(job, p, l, &exe);
     let profile = crate::launch_profile::for_program(&exe);
     let version = installed_version(&p.repo);
@@ -14820,6 +14832,8 @@ fn run_with_output(
         .is_some_and(|stem| stem.eq_ignore_ascii_case("git"));
     if is_git {
         crate::platform::own_process_group(c);
+    } else {
+        crate::start_warm::shut();
     }
     let mut started = c.spawn();
     let (playing, game) = {
