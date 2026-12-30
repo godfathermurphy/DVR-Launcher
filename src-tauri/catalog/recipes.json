@@ -344,17 +344,21 @@
     },
     {
       "id": "villainFps",
-      "repo": "https://github.com/Villain-GH/Villain-FPS",
+      "repo": "https://github.com/Villain-GH/Villain-FPV",
       "sums": "SHA256SUMS.txt",
-      "keep": ["villain_fps.ini", "fp-drivecam.ini"],
+      "keep": ["villain_fpv.ini", "villain_fps.ini", "fp-drivecam.ini", "mirrors.ini"],
       "plans": [
         {
           "families": ["larp", "vodka"],
-          "asset": "villain_fps.dll",
-          "places": [{ "raw": true, "to": "mods", "rename": "villain_fps.dll" }]
+          "asset": "villain_fpv.dll",
+          "places": [{ "raw": true, "to": "mods", "rename": "villain_fpv.dll" }]
         }
       ],
-      "marks": [{ "look": "mods", "name": "villain_fps.dll" }]
+      "retire": [{ "to": "mods", "name": "villain_fps.dll" }],
+      "marks": [
+        { "look": "mods", "name": "villain_fpv.dll" },
+        { "look": "mods", "name": "villain_fps.dll" }
+      ]
     },
     {
       "id": "persistentCars",

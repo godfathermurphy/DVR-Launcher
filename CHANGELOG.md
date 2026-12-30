@@ -37,6 +37,7 @@
 
 ### Fixes
 - Vice Mods VI stuck on its sign-in screen: when Windows' password vault is full, DVR says so and can free it by deleting old Xbox app sign-in tokens. It asks first.
+- Villain-FPS is now Villain-FPV and renamed its file, which stopped its updates. It updates again, the old file is set aside so the mod never loads twice, and your settings stay. Two mods whose authors deleted them are no longer offered.
 - Ten security fixes: signed mod lists now cover the file itself, Windows' own tools are never started from a copy beside the launcher, and damaged or oversized downloads, stories and pages are refused.
 
 ## 0.1.30

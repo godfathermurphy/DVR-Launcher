@@ -1101,14 +1101,14 @@ mod tests {
         );
         let villain = [
             "SHA256SUMS.txt",
-            "Villain-FPS-v1.2.16-PengVIn-linux-x64.tar.gz",
-            "Villain-FPS-v1.2.16-VODKA-LARP-plugin-windows-x64.zip",
-            "villain_fps.dll",
-            "villain_fps.so",
+            "Villain-FPV-v1.5.2-linux-x64.tar.gz",
+            "Villain-FPV-v1.5.2-windows-x64.zip",
+            "villain_fpv.dll",
+            "villain_fpv.so",
         ];
         assert_eq!(
             pick("villainFps", Family::Larp, &villain),
-            Some("villain_fps.dll")
+            Some("villain_fpv.dll")
         );
         let stance = [
             "VI-Stance-v0.8.2-alpha.1-phone-addon.zip",

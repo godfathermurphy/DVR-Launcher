@@ -36,6 +36,7 @@ interface Mod {
   status?: "works" | "alpha" | "beta" | "onePc"
   recipe?: string
   generic?: boolean
+  closed?: boolean
   vm6?: { owner: string; slug: string }
 }
 
@@ -62,12 +63,12 @@ const MODS: Mod[] = [
   { id: "vehiclePack", tab: "cars", url: "https://vicemods6.com/mods/opensource/ultimate-vehicle-pack", by: "OpenSource", licence: "Custom", stars: null, status: "alpha", vm6: { owner: "vicemods", slug: "ultimate-vehicle-pack" } },
   { id: "viceGarage", tab: "cars", url: "https://github.com/0x000NULL/vicehook/tree/main/examples/garage", by: "0x000NULL", licence: "MIT", stars: null },
   { id: "persistentCars", tab: "cars", repo: "affifuddin-hazam/persistent-cars", url: gh("affifuddin-hazam/persistent-cars"), by: "affifuddin-hazam", licence: "GPL-3.0", stars: 6 },
-  { id: "vehicleCare", tab: "cars", repo: "StuartVoid/vehicle-care", url: gh("StuartVoid/vehicle-care"), by: "StuartVoid", licence: "GPL-3.0", stars: 1 },
-  { id: "vehicleUnlock", tab: "cars", repo: "Picerus/all-vehicle-unlock-register", url: gh("Picerus/all-vehicle-unlock-register"), by: "Picerus", licence: "MIT", stars: 2 },
+  { id: "vehicleCare", tab: "cars", repo: "StuartVoid/vehicle-care", url: gh("StuartVoid/vehicle-care"), by: "StuartVoid", licence: "GPL-3.0", stars: 1, closed: true },
+  { id: "vehicleUnlock", tab: "cars", repo: "Picerus/all-vehicle-unlock-register", url: gh("Picerus/all-vehicle-unlock-register"), by: "Picerus", licence: "MIT", stars: 2, closed: true },
   { id: "realGarages", tab: "cars", repo: "korpsicle/real-garages-vi", url: gh("korpsicle/real-garages-vi"), by: "korpsicle", licence: "MIT", stars: 3 },
   { id: "viStance", tab: "cars", repo: "embrayage/VI-Stance", url: gh("embrayage/VI-Stance"), by: "embrayage", licence: "MIT", stars: 7, status: "alpha" },
   { id: "drivingOverhaul", tab: "cars", repo: "atef1995/gta6-driving-overhaul", url: gh("atef1995/gta6-driving-overhaul"), by: "atef1995", licence: "GPL-3.0", stars: 1 },
-  { id: "villainFps", tab: "cars", repo: "Villain-GH/Villain-FPS", url: gh("Villain-GH/Villain-FPS"), by: "Villain-GH", licence: "GPL-3.0", stars: 5 },
+  { id: "villainFps", tab: "cars", repo: "Villain-GH/Villain-FPV", url: gh("Villain-GH/Villain-FPV"), by: "Villain-GH", licence: "GPL-3.0", stars: 5 },
   { id: "gta6Wheel", tab: "cars", repo: "kipavy/gta6-wheel", url: gh("kipavy/gta6-wheel"), by: "kipavy", licence: "GPL-3.0", stars: 7 },
   { id: "wheelBridge", tab: "cars", repo: "maruyamajin/wheel-bridge", url: gh("maruyamajin/wheel-bridge"), by: "maruyamajin", licence: "GPL-3.0", stars: 6, status: "beta" },
   { id: "vise", tab: "tools", repo: "letilav0/VISE", url: gh("letilav0/VISE"), by: "letilav0", licence: "MIT", stars: 164, features: 3 },
@@ -670,7 +671,7 @@ const SAMPLE: Release[] = [
 
 async function loadReleases() {
   if (useReleases.getState().list) return
-  const repos = MODS.flatMap((m) => (m.repo ? [m.repo] : []))
+  const repos = MODS.flatMap((m) => (m.repo && !m.closed ? [m.repo] : []))
   try {
     if (!inTauri) {
       await new Promise((r) => setTimeout(r, 400))
@@ -2033,7 +2034,7 @@ export function DvrMods() {
   useEffect(() => {
     if (updatesDue(repo)) void act({ type: "dvr_mod_updates", repo, force: true }).then(() => Promise.all([refresh(), refreshLib(repo)])).catch(() => {})
   }, [repo, refresh])
-  const shown = useMemo(() => MODS.filter((m) => m.tab === tab), [tab])
+  const shown = useMemo(() => MODS.filter((m) => m.tab === tab && (!m.closed || view?.mods.some((s) => s.id === (m.recipe ?? m.id) && s.installed))), [tab, view])
   const enmaJob = view?.mods.find((s) => s.id === "enmaArabic")?.job?.state
   return (
     <div className="p-8">

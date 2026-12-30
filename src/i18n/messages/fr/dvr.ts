@@ -1043,7 +1043,7 @@ export default {
       realGarages: "Real Garages VI",
       viStance: "VI-Stance",
       drivingOverhaul: "Driving Overhaul",
-      villainFps: "Villain-FPS",
+      villainFps: "Villain-FPV",
       gta6Wheel: "gta6-wheel",
       wheelBridge: "Wheel Bridge",
       safeExit: "SafeExit",

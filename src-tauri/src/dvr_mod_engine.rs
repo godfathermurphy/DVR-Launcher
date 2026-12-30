@@ -3071,8 +3071,8 @@ mod apply_tests {
             [m.join("DrivingOverhaul.asi")]
         );
         assert_eq!(
-            place("villainFps", &vodka, "villain_fps.dll", &[]),
-            [m.join("villain_fps.dll")]
+            place("villainFps", &vodka, "villain_fpv.dll", &[]),
+            [m.join("villain_fpv.dll")]
         );
         assert_eq!(
             place(
@@ -3404,6 +3404,43 @@ mod apply_tests {
         );
         assert!(mods.join("GotTwoApplesMP.dll").is_file());
         let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn a_mod_that_renamed_its_file_never_loads_twice() {
+        let ctx = Ctx::new(|| {});
+        for by_hand in [false, true] {
+            let root = scratch(if by_hand { "renamed-hand" } else { "renamed" });
+            let larp = port_at(root.join("Larp").join("bin").join("larp.exe"));
+            let mods = root.join("Larp").join("mods");
+            let (old, new) = (mods.join("villain_fps.dll"), mods.join("villain_fpv.dll"));
+            let ini = mods.join("villain_fps.ini");
+            let key = "test/renamed";
+            let mut first = prepared(recipe("villainFps"), &larp, "villain_fpv.dll", "v1.4.0");
+            if by_hand {
+                put(old.clone(), b"MZ by hand");
+            } else {
+                let file = root.join("first.dll");
+                put(file.clone(), b"MZ first");
+                apply_files(&first, &file, &BTreeMap::new(), "a", key, None, &ctx).unwrap();
+                fs::rename(&new, &old).unwrap();
+                let mut record = read_manifest(&larp.key(), "villainFps").unwrap();
+                record.files = vec![old.clone()];
+                save(&larp.key(), record).unwrap();
+            }
+            put(ini.clone(), b"manual = true");
+            let file = root.join("second.dll");
+            put(file.clone(), b"MZ second");
+            first.tag = "v1.5.2".into();
+            apply_files(&first, &file, &BTreeMap::new(), "b", key, None, &ctx).unwrap();
+            assert_eq!(fs::read(&new).unwrap(), b"MZ second");
+            assert!(!old.exists(), "by hand {by_hand}");
+            assert_eq!(fs::read(&ini).unwrap(), b"manual = true");
+            if !by_hand {
+                rollback("villainFps", &larp).unwrap();
+                assert!(old.is_file() && !new.exists());
+            }
+        }
     }
 
     #[test]
@@ -3994,10 +4031,8 @@ mod live {
             "https://github.com/ghstace/ghst-trainer",
             "https://github.com/embrayage/VI-Stance",
             "https://github.com/atef1995/gta6-driving-overhaul",
-            "https://github.com/Villain-GH/Villain-FPS",
+            "https://github.com/Villain-GH/Villain-FPV",
             "https://github.com/affifuddin-hazam/persistent-cars",
-            "https://github.com/StuartVoid/vehicle-care",
-            "https://github.com/Picerus/all-vehicle-unlock-register",
             "https://github.com/dazacode/phone-kit",
             "https://github.com/korpsicle/real-garages-vi",
             "https://github.com/kipavy/gta6-wheel",
