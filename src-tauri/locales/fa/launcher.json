@@ -590,5 +590,9 @@
   "NVIDIA's shader cache is already there.": "حافظهٔ شیدر NVIDIA از قبل همان‌جاست.",
   "NVIDIA's driver has not saved shaders for this port yet. Play it once, then try again.": "درایور NVIDIA هنوز برای این پورت شیدری ذخیره نکرده. یک بار بازی‌اش کن و دوباره امتحان کن.",
   "This PC has no NVIDIA shader cache to move.": "این رایانه حافظهٔ شیدر NVIDIA برای انتقال ندارد.",
-  "Windows could not link NVIDIA's files to {drive} ({error}), so nothing was moved.": "ویندوز نتوانست فایل‌های NVIDIA را به {drive} پیوند دهد ({error})، پس چیزی منتقل نشد."
+  "Windows could not link NVIDIA's files to {drive} ({error}), so nothing was moved.": "ویندوز نتوانست فایل‌های NVIDIA را به {drive} پیوند دهد ({error})، پس چیزی منتقل نشد.",
+  "Preparing the game's shaders for the native engine (the first time takes 20 minutes or more)": "آماده‌سازی شیدرهای بازی برای موتور بومی (بار اول ۲۰ دقیقه یا بیشتر طول می‌کشد)",
+  "Files of the native engine are missing from this port: {files}": "فایل‌های موتور بومی در این پورت کم است: {files}",
+  "The native engine first makes its files on drive {drive}: that takes {needed} GB of free space, and {free} GB are free. Free some space there, or go back to the stable engine.": "موتور بومی اول فایل‌هایش را روی درایو {drive} می‌سازد: {needed} گیگابایت فضای خالی می‌خواهد و {free} گیگابایت خالی است. آنجا جا باز کن یا به موتور پایدار برگرد.",
+  "This version of the port prepares its native engine only when the game starts: press Play.": "این نسخهٔ پورت موتور بومی‌اش را فقط هنگام شروع بازی آماده می‌کند: بازی را بزن."
 }

@@ -41,7 +41,8 @@ function Dock({ p, onOpen, onLog }: { p: Project; onOpen: () => void; onLog: (re
   const console = CONSOLES[field("console") ?? (p.launch_profile ? (p.launch.graphics.series_s ? "series-s" : "series-x") : "")]
   const size = field("resolution")
   const version = p.release || p.kind === "local" ? p.built : shortCommit(p.built)
-  const line = [console, size && /^\d+x\d+$/.test(size) ? size.replace("x", " × ") : null, version].filter(Boolean)
+  const engine = p.engine?.native && p.engine.there ? t("dvr.engine.native") : null
+  const line = [console, engine, size && /^\d+x\d+$/.test(size) ? size.replace("x", " × ") : null, version].filter(Boolean)
   return (
     <motion.section
       aria-label={t("dvr.ready.play")}

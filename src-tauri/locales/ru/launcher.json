@@ -590,5 +590,9 @@
   "NVIDIA's shader cache is already there.": "Кэш шейдеров NVIDIA уже там.",
   "NVIDIA's driver has not saved shaders for this port yet. Play it once, then try again.": "Драйвер NVIDIA ещё не сохранил шейдеры для этого порта. Запустите его один раз и попробуйте снова.",
   "This PC has no NVIDIA shader cache to move.": "На этом ПК нет кэша шейдеров NVIDIA для переноса.",
-  "Windows could not link NVIDIA's files to {drive} ({error}), so nothing was moved.": "Windows не смогла связать файлы NVIDIA с {drive} ({error}), поэтому ничего не перенесено."
+  "Windows could not link NVIDIA's files to {drive} ({error}), so nothing was moved.": "Windows не смогла связать файлы NVIDIA с {drive} ({error}), поэтому ничего не перенесено.",
+  "Preparing the game's shaders for the native engine (the first time takes 20 minutes or more)": "Подготовка шейдеров игры для нативного движка (в первый раз 20 минут или дольше)",
+  "Files of the native engine are missing from this port: {files}": "В этом порте не хватает файлов нативного движка: {files}",
+  "The native engine first makes its files on drive {drive}: that takes {needed} GB of free space, and {free} GB are free. Free some space there, or go back to the stable engine.": "Нативный движок сначала создаёт свои файлы на диске {drive}: нужно {needed} ГБ свободного места, а свободно {free} ГБ. Освободите там место или вернитесь к стабильному движку.",
+  "This version of the port prepares its native engine only when the game starts: press Play.": "Эта версия порта готовит нативный движок только при запуске игры: нажмите «Играть»."
 }

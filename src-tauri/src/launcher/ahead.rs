@@ -61,7 +61,7 @@ fn give_room(say: &dyn Fn(String)) {
 
 pub(super) fn at_play(job: &Arc<Mutex<Job>>, p: &Project, l: &Launch, exe: &Path) {
     let stop = start_warm::play_turn();
-    if l.read_ahead {
+    if l.read_ahead && !native_play::is_wanted(exe, l) {
         let port = port_of(exe, run_cache(&p.repo, &l.game_dir), &l.game_dir);
         get_ready(job, port, stop);
     }
@@ -108,6 +108,17 @@ fn prepares_without_a_window(exe: &Path) -> bool {
         profile.makes_shaders_first(exe).is_some()
             || !(profile.id == "larp" && preloads_pipelines(exe))
     })
+}
+
+fn to_prepare(
+    native_ready: Option<bool>,
+    stable_ready: impl FnOnce() -> Option<bool>,
+    without_a_window: impl FnOnce() -> bool,
+) -> Option<bool> {
+    match native_ready {
+        Some(ready) => Some(!ready),
+        None => stable_ready().map(|ready| !ready && without_a_window()),
+    }
 }
 
 #[derive(Default)]
@@ -212,8 +223,14 @@ impl App {
         };
         let game_dir = PathBuf::from(self.saved.game_dir.trim());
         let ctx = self.ctx.clone();
-        match shaders_ready(&p, &game_dir, &ctx) {
-            Some(false) if project_exe(&p).is_ok_and(|exe| prepares_without_a_window(&exe)) => {
+        let native_ready = self.engine_of(&p).and_then(|engine| engine.ready_to_play());
+        let prepare = to_prepare(
+            native_ready,
+            || shaders_ready(&p, &game_dir, &ctx),
+            || project_exe(&p).is_ok_and(|exe| prepares_without_a_window(&exe)),
+        );
+        match prepare {
+            Some(true) => {
                 drop(waiting);
                 self.start(&ctx, p, Kind::Warm);
             }
@@ -296,6 +313,17 @@ mod tests {
         assert!(turns.due(&port("leonida.exe"), true, start + EVERY * 2));
         assert!(!turns.worth_a_look(Some("a/mandy"), false, start + AGAIN * 2));
         assert!(turns.worth_a_look(Some("a/mandy"), true, start + AGAIN * 2));
+    }
+
+    #[test]
+    fn after_an_update_the_engine_that_plays_is_the_one_that_is_prepared() {
+        let never = || -> Option<bool> { panic!("the stable engine does not play") };
+        assert_eq!(to_prepare(Some(false), never, || false), Some(true));
+        assert_eq!(to_prepare(Some(true), never, || true), Some(false));
+        assert_eq!(to_prepare(None, || Some(false), || true), Some(true));
+        assert_eq!(to_prepare(None, || Some(false), || false), Some(false));
+        assert_eq!(to_prepare(None, || Some(true), || true), Some(false));
+        assert_eq!(to_prepare(None, || None, || true), None);
     }
 
     #[test]

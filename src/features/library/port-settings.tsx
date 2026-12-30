@@ -8,6 +8,7 @@ import { act } from "@/lib/api"
 import { run } from "@/lib/store"
 import type { FrameToolsView, PortSettingField, PortSettingsView, Project } from "@/lib/types"
 import dvrMessages from "@/i18n/messages/en/dvr"
+import { EngineChoice } from "@/dvr/engine-choice"
 import { PRODUCTS, WORDS } from "./larp-game-settings"
 
 type FieldKey = keyof typeof dvrMessages.portSettings.fields
@@ -41,7 +42,7 @@ export function usePortSettings(p: Project) {
   return { view: p.installed ? view : null, set }
 }
 
-const GROUPS = ["play", "picture", "upscaling", "overlay", "tuning", "controls"] as const
+const GROUPS = ["play", "native", "picture", "upscaling", "overlay", "tuning", "controls"] as const
 type GroupId = (typeof GROUPS)[number]
 
 const VALUE_WORDS: Record<string, ValueKey> = {
@@ -101,6 +102,8 @@ const NAMES: Record<string, string> = {
   sdl: "SDL",
 }
 
+const NOT_IN_TEQUILAS_NATIVE_ENGINE = new Set(["lazy_pipelines", "kept_mips_mb", "quad_prewarm"])
+
 const OFF_AT_ZERO = new Set(["perf_overlay", "vehicle_auto_center", "force_af", "inflate_cache_mb", "haptics_gain", "panel_opacity"])
 const AUTO_AT_ZERO = new Set(["subrender_workers"])
 
@@ -126,14 +129,14 @@ export function useValueLabel() {
   }
 }
 
-function FieldRow({ field, onChange }: { field: PortSettingField; onChange(value: string): void }) {
+function FieldRow({ field, idle, onChange }: { field: PortSettingField; idle: boolean; onChange(value: string): void }) {
   const t = useT()
   const shared = isShared(field.key) ? SHARED[field.key] : null
   const label = shared ? t(`dvr.portOptions.${shared}`) : isField(field.key) ? t(`dvr.portSettings.fields.${field.key}`) : field.key
   const hint = shared ? t(`dvr.portOptions.${shared}Hint`) : isHint(field.key) ? t(`dvr.portSettings.hints.${field.key}`) : undefined
   const valueLabel = useValueLabel()
   return (
-    <Row label={label} hint={hint}>
+    <Row label={label} hint={idle ? `${t("dvr.engine.noEffect")} ${hint ?? ""}`.trim() : hint}>
       {field.kind === "switch" ? (
         <Switch checked={field.value === "on"} onCheckedChange={(on) => onChange(on ? "on" : "off")} aria-label={label} />
       ) : (
@@ -180,13 +183,14 @@ export function PortSettingsGroups({ project: p, heading = true }: { project: Pr
         {heading && <h3 className="text-[16px] font-semibold text-fg">{t("dvr.portSettings.title", { launcher: view.launcher })}</h3>}
         <p className={heading ? "mt-1 text-[13px] leading-relaxed text-fg-3" : "text-[13px] leading-relaxed text-fg-3"}>{t(p.launch_profile === "mandy" ? "dvr.portSettings.leadOwn" : "dvr.portSettings.lead", { launcher: view.launcher })}</p>
       </div>
+      <EngineChoice project={p} onChange={() => void refreshPortSettings(p.repo)} />
       {GROUPS.map((group: GroupId) => {
         const fields = view.fields.filter((f) => f.group === group)
         if (fields.length === 0) return null
         return (
           <Group key={group} title={t(`dvr.portSettings.groups.${group}`)}>
             {fields.map((field) => (
-              <FieldRow key={field.key} field={field} onChange={(value) => void set(field.key, value)} />
+              <FieldRow key={field.key} field={field} idle={!!p.engine?.native && view.launcher === "Tequila" && NOT_IN_TEQUILAS_NATIVE_ENGINE.has(field.key)} onChange={(value) => void set(field.key, value)} />
             ))}
             {group === "upscaling" && p.launch_profile === "mandy" && <FrameToolsRow project={p} fields={fields} />}
           </Group>

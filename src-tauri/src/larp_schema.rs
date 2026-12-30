@@ -32,6 +32,25 @@ pub(crate) fn mandy() -> &'static [Def] {
     })
 }
 
+const LATER_CHOICES: &[(&str, &str, &str)] = &[
+    ("upscaler", "xess", "ultimate_edition"),
+    ("upscaler_sharpening", "0.05", "raw_reflections"),
+];
+
+pub(crate) fn mandy_for(exe: &Path) -> Vec<Def> {
+    let mut defs = mandy().to_vec();
+    let marks: Vec<&str> = LATER_CHOICES.iter().map(|(_, _, mark)| *mark).collect();
+    let Some(says) = crate::launch_profile::program_says(exe, &marks) else {
+        return defs;
+    };
+    for ((key, choice, _), knows) in LATER_CHOICES.iter().zip(says) {
+        if let Some(def) = defs.iter_mut().find(|def| def.key == *key && !knows) {
+            def.choices.retain(|offered| offered != choice);
+        }
+    }
+    defs
+}
+
 fn without_comments(src: &str) -> String {
     let b = src.as_bytes();
     let mut out = String::with_capacity(src.len());
@@ -436,7 +455,7 @@ pub const SETTINGS: &[Setting] = &[
     #[test]
     fn mandys_own_table_is_whole_and_safe() {
         let defs = mandy();
-        assert_eq!(defs.len(), 150);
+        assert_eq!(defs.len(), 158);
         assert!(defs.iter().all(valid));
         assert!(defs.iter().all(|def| !def.launch_only));
         assert!(defs.iter().all(|def| !def.label.is_empty()));
@@ -447,12 +466,21 @@ pub const SETTINGS: &[Setting] = &[
             "picture_preset",
             "no_letterbox",
             "dlss_rr",
+            "fsr_rr",
+            "raw_reflections",
+            "neural_keep_lights",
+            "neural_force",
+            "effect_vignettes",
+            "reflection_sparkles",
+            "memory_warning",
+            "quiet_behind",
         ] {
             assert!(
                 defs.iter().any(|def| def.key == key && !def.untested),
                 "{key}"
             );
         }
+        assert!(!defs.iter().any(|def| def.key == "ultimate_edition"));
         let root = std::env::temp_dir().join(format!("dvr-mandy-source-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
         let file = root.join("crates/leonida-game/src/settings.rs");
@@ -462,6 +490,38 @@ pub const SETTINGS: &[Setting] = &[
         assert_eq!(read[0].env.as_deref(), Some("LEONIDA_RESOLUTION"));
         assert!(!read[0].launch_only);
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn an_older_mandy_is_offered_only_what_it_knows() {
+        let dir = std::env::temp_dir().join(format!("dvr-mandy-older-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let offered = |name: &str, text: &str| {
+            let exe = dir.join(name);
+            std::fs::write(&exe, format!("MZ upscaler upscaler_sharpening {text}")).unwrap();
+            let defs = crate::larp_settings::read_by(&exe, mandy_for(&exe));
+            let has = |key: &str, choice: &str| {
+                defs.iter()
+                    .find(|def| def.key == key)
+                    .is_some_and(|def| def.choices.iter().any(|c| c == choice))
+            };
+            (
+                has("upscaler", "xess"),
+                has("upscaler_sharpening", "0.05"),
+                has("quiet_behind", "on"),
+                has("upscaler", "dlss") && has("upscaler_sharpening", "0.1"),
+            )
+        };
+        assert_eq!(offered("2.2.0.exe", ""), (false, false, false, true));
+        assert_eq!(
+            offered("2.2.1.exe", "raw_reflections"),
+            (false, true, false, true)
+        );
+        assert_eq!(
+            offered("2.2.5.exe", "raw_reflections ultimate_edition quiet_behind"),
+            (true, true, true, true)
+        );
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

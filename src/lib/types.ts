@@ -319,12 +319,22 @@ export interface ShareImportView {
   undo: boolean
   applied: number
 }
-export type ProblemGroup = "agility" | "driver" | "device" | "memory" | "game_files" | "port_files" | "cache" | "permissions" | "heap" | "own_launcher" | "macos" | "crash" | "antivirus" | "unknown"
+export type ProblemGroup = "agility" | "driver" | "device" | "memory" | "game_files" | "port_files" | "cache" | "permissions" | "heap" | "own_launcher" | "macos" | "crash" | "antivirus" | "unknown" | "native_engine" | "native_room"
 export interface JobProblem {
   group: ProblemGroup
   fix: string | null
   during: "warm" | "play" | "install"
   detail?: string | null
+}
+export interface EngineView {
+  native: boolean
+  there: boolean
+  missing: string[]
+  ready: boolean
+  made: boolean
+  needs_gb: number
+  free_gb: number | null
+  drive: string
 }
 export interface CardFile {
   id: string
@@ -684,6 +694,7 @@ export interface Project {
   launch_profile: string | null
   port_switches: string[] | null
   fast_start_auto?: boolean | null
+  engine?: EngineView | null
   shaders_ready?: boolean | null
   reshade: ReshadeView | null
   vicemods: ViceModsBuild | null
@@ -842,6 +853,7 @@ export interface Snapshot {
     import_error: string | null
     story_blocked?: { change: string; reason: string } | null
     problem?: JobProblem | null
+    native?: { plays: boolean; unused: string | null } | null
   }
   active_builds: number
   bulk: {
@@ -1779,6 +1791,7 @@ export type Action =
   | { type: "set_project_args"; repo: string; value: string | null }
   | { type: "set_project_branch"; repo: string; value: string | null }
   | { type: "set_project_switches"; repo: string; value: string | null }
+  | { type: "set_project_engine"; repo: string; native: boolean }
   | { type: "apply_advice"; repo: string; id: string }
   | { type: "set_script_option"; repo: string; option: keyof ScriptOptions; enabled: boolean }
   | { type: "larp_settings"; repo: string }

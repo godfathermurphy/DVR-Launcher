@@ -282,6 +282,7 @@ const DVR_MARKS: &[&str] = &[
     super::SHADERS_AHEAD_MARK,
     super::PRELOADED_MARK,
     super::PIPELINES_WARMED_MARK,
+    crate::native_engine::PREPARED_MARK,
 ];
 
 fn dvr_mark(name: &std::ffi::OsStr) -> bool {

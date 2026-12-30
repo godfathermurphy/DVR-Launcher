@@ -1135,6 +1135,18 @@ pub(crate) fn stop_program(pid: u32) {
     }
 }
 
+pub(crate) fn native_game_of(root: u32, shown: &dyn Fn(u32) -> bool) -> Option<u32> {
+    #[cfg(windows)]
+    {
+        closing::native_game_of(root, shown)
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = (root, shown);
+        None
+    }
+}
+
 pub(crate) fn end_program(pid: u32) {
     #[cfg(windows)]
     {

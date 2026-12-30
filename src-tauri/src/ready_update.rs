@@ -166,6 +166,7 @@ fn files_under(root: &Path, dir: &Path, out: &mut Vec<PathBuf>) {
 
 pub(crate) fn carry(old: &Path, app: &Path, mods: &HashSet<String>, log: &dyn Fn(String)) -> usize {
     let mut left = 0;
+    crate::native_engine::leave_the_old_one_behind(old);
     if let Ok(entries) = std::fs::read_dir(old) {
         for entry in entries.flatten() {
             let name = entry.file_name();
@@ -196,7 +197,11 @@ pub(crate) fn carry(old: &Path, app: &Path, mods: &HashSet<String>, log: &dyn Fn
         let setting = is_setting(&rel);
         let of_a_mod = mods.contains(&key(&turned_on(&to)));
         let keep = setting
-            || ((in_player_folder(&rel) || is_json(&rel) || of_a_mod || by_hand.contains(&rel))
+            || ((in_player_folder(&rel)
+                || is_json(&rel)
+                || of_a_mod
+                || by_hand.contains(&rel)
+                || crate::native_engine::made_beside_the_port(&rel))
                 && !to.exists());
         if !keep {
             if of_a_mod {
@@ -433,6 +438,35 @@ mod tests {
         assert_eq!(read(&app.join("vise.json")), "mod settings");
         assert_eq!(read(&app.join("xinput1_4.dll")), "dvr mod file");
         assert!(!app.join("readme.txt").exists());
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn what_a_native_engine_made_beside_the_port_stays_and_its_old_programs_go() {
+        let root = temp("native");
+        let app = root.join("app");
+        let old = old_dir(&app);
+        for (file, text) in [
+            ("tequila.exe", "old program"),
+            ("native/render.pack", "made from the game"),
+            ("native/render.pack.from", "for this card"),
+            ("native/prepared.txt", "done"),
+            ("native/tequila.exe", "the game's program"),
+            ("scripts/native/leonida-native.exe", "old engine"),
+            ("scripts/native/pipeline-recipes.bin", "old list"),
+            ("scripts/mine.luau", "a player's"),
+        ] {
+            put(&old.join(file), text);
+        }
+        put(&app.join("tequila.exe"), "new program");
+        put(&app.join("native").join("leonida-native.exe"), "new engine");
+        assert_eq!(carry(&old, &app, &HashSet::new(), &|_| {}), 0);
+        assert_eq!(read(&app.join("native/render.pack")), "made from the game");
+        assert_eq!(read(&app.join("native/render.pack.from")), "for this card");
+        assert_eq!(read(&app.join("native/prepared.txt")), "done");
+        assert!(!app.join("native/tequila.exe").exists());
+        assert!(!app.join("scripts/native").exists());
+        assert_eq!(read(&app.join("scripts/mine.luau")), "a player's");
         let _ = std::fs::remove_dir_all(&root);
     }
 

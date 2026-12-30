@@ -20,6 +20,7 @@ import { cn } from "@/lib/utils"
 import type { DvrScreen } from "./shell"
 import type { Project } from "@/lib/types"
 import { Dlss5Card } from "./dlss5-card"
+import { EngineChoice, EngineNote, backToStable } from "./engine-choice"
 import { LivePanel, MainButton, usePlayed } from "./parts"
 import { usePlayRow } from "./play-dock"
 import { ShaderPrep } from "./prep"
@@ -228,6 +229,7 @@ export function Hero({ onScreen, port, top, onOpen }: { onScreen: (s: DvrScreen)
           </div>
           <TabShortcuts />
           <ProblemCard p={p} />
+          <EngineNote p={p} />
         </div>
         {p.installed && !!p.launch_profile && <ConsolePicker p={p} />}
         <Board
@@ -517,6 +519,7 @@ function PortOptions({ p }: { p: Project }) {
           </>
         ) : (
           <div className="space-y-4">
+            <EngineChoice project={p} />
             <p className="text-[13px] leading-relaxed text-fg-3">{t("dvr.portOptions.lead")}</p>
             <div className="divide-y divide-white/[0.06] overflow-hidden rounded-xl bg-white/[0.035]">
               {portSwitches.filter((s) => offered(s, p.port_switches)).map((s) => (
@@ -546,7 +549,8 @@ function ProblemCard({ p }: { p: Project }) {
   }, [played, p.repo])
   if (!job || !problem || hidden === job.generation) return null
   const reinstall = problem.group === "port_files"
-  const plain = problem.group === "antivirus" ? "unknown" : problem.group
+  const plain = problem.group === "antivirus" || problem.group === "native_room" ? "unknown" : problem.group
+  const native = problem.group === "native_engine" || problem.group === "native_room"
   const said = problem.detail && plain === "unknown" ? problem.detail : t(`dvr.problem.groups.${plain}`)
   const action = reinstall || problem.group === "agility" || problem.group === "game_files" ? "install" : problem.group === "driver" ? "driver" : "fix"
   return (
@@ -557,7 +561,12 @@ function ProblemCard({ p }: { p: Project }) {
           <p className="text-[14px] font-semibold text-fg">{t(`dvr.problem.during.${problem.during}`, { name: p.name })}</p>
           <p className="mt-1 text-[12.5px] leading-relaxed text-fg-2 [overflow-wrap:anywhere]" dir="auto">{said}</p>
           {problem.detail && plain !== "unknown" && <p className="mt-1.5 text-[11.5px] leading-relaxed text-fg-3 [overflow-wrap:anywhere]" dir="auto">{problem.detail}</p>}
-          {problem.group !== "antivirus" && (
+          {native && (
+            <button type="button" onClick={() => void backToStable(p.repo).then(() => setHidden(job.generation))} className="mt-3 rounded-[10px] bg-white/[0.12] px-3.5 py-2 text-[13px] font-semibold text-fg transition hover:bg-white/[0.18]">
+              {t("dvr.problem.actions.stable")}
+            </button>
+          )}
+          {!native && problem.group !== "antivirus" && (
             <button type="button" onClick={() => void run({ type: reinstall ? "install" : "fix", repo: p.repo })} className="mt-3 rounded-[10px] bg-white/[0.12] px-3.5 py-2 text-[13px] font-semibold text-fg transition hover:bg-white/[0.18]">
               {t(`dvr.problem.actions.${action}`)}
             </button>

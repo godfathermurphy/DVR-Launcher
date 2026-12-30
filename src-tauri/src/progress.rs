@@ -161,6 +161,17 @@ fn shaders(t: &str, untrimmed: &str) -> Option<Update> {
     if let Some(m) = pattern!(r"^PROGRESS (\d+)/(\d+)$").captures(t) {
         return Some(Update::count(p, num(&m[1]), Some(num(&m[2]))));
     }
+    if let Some(m) =
+        pattern!(r"^PROGRESS (\d+)/(\d+) ([A-Z][A-Za-z' ]+) \(step \d+ of \d+\), \d+ %$")
+            .captures(t)
+    {
+        let phase = if m[3].ends_with("pipelines") {
+            Phase::Pipelines
+        } else {
+            p
+        };
+        return Some(Update::count(phase, num(&m[1]), Some(num(&m[2]))));
+    }
     if let Some(m) = pattern!(r"^prepared +(\d+)/(\d+) shaders\b").captures(t) {
         return Some(Update {
             complete: true,
@@ -645,6 +656,23 @@ mod tests {
         tracker.observe("prepared     41000/41231 shaders (0 cached, 41000 newly translated, 0 pipelines, 231 skipped)");
         let done = tracker.view().unwrap();
         assert_eq!(done.done, 41231);
+    }
+
+    #[test]
+    fn tequilas_native_preparation_is_counted_in_both_steps() {
+        let mut tracker = super::Tracker::default();
+        tracker.observe("PROGRESS 210/1000 Converting the game's shaders (step 1 of 2), 21 %");
+        let now = tracker.view().unwrap();
+        assert_eq!(
+            (now.phase, now.done, now.total),
+            (super::Phase::Translating, 210, Some(1000))
+        );
+        tracker.observe("PROGRESS 5/500 Building pipelines (step 2 of 2), 1 %");
+        let now = tracker.view().unwrap();
+        assert_eq!(
+            (now.phase, now.done, now.total),
+            (super::Phase::Pipelines, 5, Some(500))
+        );
     }
 
     use super::*;

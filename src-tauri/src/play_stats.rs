@@ -204,6 +204,20 @@ impl Session {
         }
     }
 
+    pub fn hold(&self) {
+        let mut records = self.history.0.lock().unwrap();
+        if let Some(record) = records.get_mut(&self.key) {
+            record.started = None;
+        }
+    }
+
+    pub fn begins(&self) {
+        let mut records = self.history.0.lock().unwrap();
+        if let Some(record) = records.get_mut(&self.key) {
+            record.started.get_or_insert_with(Instant::now);
+        }
+    }
+
     pub fn process_ended(
         &mut self,
         exit: Option<std::process::ExitStatus>,

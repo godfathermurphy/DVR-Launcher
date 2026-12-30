@@ -483,6 +483,10 @@ pub(crate) enum Action {
         repo: String,
         value: Option<String>,
     },
+    SetProjectEngine {
+        repo: String,
+        native: bool,
+    },
     ApplyAdvice {
         repo: String,
         id: String,
@@ -1026,6 +1030,8 @@ pub(crate) enum Outcome {
     OpenUpdateScreen,
     CloseUpdateScreen,
 }
+
+const TEQUILA: &str = "Tequila";
 
 impl Action {
     fn touches_files(&self) -> bool {
@@ -1856,7 +1862,7 @@ impl App {
                 Some(own) => {
                     let g = self.saved.graphics_for(&repo);
                     own.seed(g.series_s, g.runtime.skip_intro);
-                    json!(own.view())
+                    json!(self.with_native_options(&repo, &own))
                 }
                 None => Value::Null,
             },
@@ -1866,8 +1872,17 @@ impl App {
                 })?;
                 let g = self.saved.graphics_for(&repo);
                 own.seed(g.series_s, g.runtime.skip_intro);
-                own.save(&key, &value)?;
-                json!(own.view())
+                if crate::tequila_native::owns(&key) && own.launcher() == TEQUILA {
+                    crate::tequila_native::save(&own.path, &key, &value)?;
+                    if crate::tequila_native::changes_what_is_made(&key) {
+                        let game = Path::new(self.saved.game_dir.trim());
+                        let mark = crate::native_engine::PREPARED_MARK;
+                        let _ = std::fs::remove_file(run_cache(&repo, game).join(mark));
+                    }
+                } else {
+                    own.save(&key, &value)?;
+                }
+                json!(self.with_native_options(&repo, &own))
             }
             Action::DvrArabic { step, repo } => {
                 let port = self
@@ -2445,6 +2460,11 @@ impl App {
                 }
                 launch.switches = value;
                 self.tidy_launch(&repo);
+                Value::Null
+            }
+            Action::SetProjectEngine { repo, native } => {
+                self.project(&repo)?;
+                self.choose_engine(&repo, native);
                 Value::Null
             }
             Action::LarpSettings { repo } => json!(self.larp_settings(&repo)?),
@@ -3421,7 +3441,7 @@ impl App {
         if let Some(exe) = exe.as_deref().filter(|exe| {
             crate::launch_profile::for_program(exe).is_some_and(|profile| profile.id == "mandy")
         }) {
-            let defs = source.unwrap_or_else(|| crate::larp_schema::mandy().to_vec());
+            let defs = source.unwrap_or_else(|| crate::larp_schema::mandy_for(exe));
             return Some(crate::larp_settings::read_by(exe, defs));
         }
         let defs = source?;
@@ -4390,6 +4410,35 @@ impl App {
             .or_default()
     }
 
+    fn with_native_options(
+        &self,
+        repo: &str,
+        own: &crate::port_settings::Own,
+    ) -> crate::port_settings::View {
+        let mut view = own.view();
+        let native = self
+            .saved
+            .project_launch
+            .get(&project_key(repo))
+            .is_some_and(|launch| launch.native_engine);
+        if native && view.launcher == TEQUILA {
+            let amd = self.gpu_vendor() == Some("amd");
+            view.fields
+                .extend(crate::tequila_native::view(&own.path, amd));
+        }
+        view
+    }
+
+    fn choose_engine(&mut self, repo: &str, native: bool) {
+        let typed = crate::native_engine::without_typed(&self.effective_switches(repo));
+        let launch = self.launch_mut(repo);
+        launch.native_engine = native;
+        if let Some(rest) = typed {
+            launch.switches = Some(rest);
+        }
+        self.tidy_launch(repo);
+    }
+
     pub(super) fn tidy_launch(&mut self, repo: &str) {
         let key = project_key(repo);
         if self.saved.project_launch.get(&key).is_some_and(|launch| {
@@ -4400,6 +4449,7 @@ impl App {
                 && launch.addons.is_empty()
                 && !launch.keep_game_settings
                 && !launch.controls_preset
+                && !launch.native_engine
                 && !launch.has_confirmed_preset()
         }) {
             self.saved.project_launch.remove(&key);

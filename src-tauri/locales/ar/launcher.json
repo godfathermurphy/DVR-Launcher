@@ -590,5 +590,9 @@
   "NVIDIA's shader cache is already there.": "كاش شيدرات نفيديا موجود هناك أصلًا.",
   "NVIDIA's driver has not saved shaders for this port yet. Play it once, then try again.": "تعريف نفيديا ما حفظ شيدرات لهذا البورت للحين. شغّله مرة وجرّب من جديد.",
   "This PC has no NVIDIA shader cache to move.": "ما فيه كاش شيدرات لنفيديا على هذا الجهاز عشان ينتقل.",
-  "Windows could not link NVIDIA's files to {drive} ({error}), so nothing was moved.": "ويندوز ما قدر يربط ملفات نفيديا بـ {drive} ({error})، فما انتقل شي."
+  "Windows could not link NVIDIA's files to {drive} ({error}), so nothing was moved.": "ويندوز ما قدر يربط ملفات نفيديا بـ {drive} ({error})، فما انتقل شي.",
+  "Preparing the game's shaders for the native engine (the first time takes 20 minutes or more)": "يجهّز شيدرات اللعبة للمحرك الأصلي (أول مرة تاخذ 20 دقيقة أو أكثر)",
+  "Files of the native engine are missing from this port: {files}": "ملفات المحرك الأصلي ناقصة من هالبورت: {files}",
+  "The native engine first makes its files on drive {drive}: that takes {needed} GB of free space, and {free} GB are free. Free some space there, or go back to the stable engine.": "المحرك الأصلي يسوي ملفاته أول على القرص {drive}: يحتاج {needed} جيجا فاضية، والفاضي {free} جيجا. فضّ مساحة هناك، أو ارجع للمحرك المستقر.",
+  "This version of the port prepares its native engine only when the game starts: press Play.": "هالنسخة من البورت تجهّز محركها الأصلي بس لما تشتغل اللعبة: اضغط تشغيل."
 }
