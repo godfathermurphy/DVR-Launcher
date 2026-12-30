@@ -614,6 +614,79 @@ button.dvr-cut:not(:disabled):active {
   width: 12px;
   height: 12px;
 }
+.dvr-steps {
+  --s: 13px;
+  display: flex;
+}
+.dvr-step {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: rgb(255 255 255 / 0.055);
+  clip-path: polygon(var(--s) 0, 100% 0, calc(100% - var(--s)) 100%, 0 100%);
+}
+.dvr-step + .dvr-step {
+  margin-inline-start: calc(4px - var(--s));
+}
+.dvr-step:first-child {
+  clip-path: polygon(0 0, 100% 0, calc(100% - var(--s)) 100%, 0 100%);
+}
+.dvr-step:last-child {
+  clip-path: polygon(var(--s) 0, 100% 0, 100% 100%, 0 100%);
+}
+[dir="rtl"] .dvr-step {
+  clip-path: polygon(0 0, calc(100% - var(--s)) 0, 100% 100%, var(--s) 100%);
+}
+[dir="rtl"] .dvr-step:first-child {
+  clip-path: polygon(0 0, 100% 0, 100% 100%, var(--s) 100%);
+}
+[dir="rtl"] .dvr-step:last-child {
+  clip-path: polygon(0 0, calc(100% - var(--s)) 0, 100% 100%, 0 100%);
+}
+.dvr-step-fill {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, color-mix(in oklab, var(--dvr-accent, #9d06fb), #000 30%), var(--dvr-accent, #9d06fb));
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.45s cubic-bezier(0.23, 1, 0.32, 1), opacity 0.3s ease;
+}
+[dir="rtl"] .dvr-step-fill {
+  background: linear-gradient(260deg, color-mix(in oklab, var(--dvr-accent, #9d06fb), #000 30%), var(--dvr-accent, #9d06fb));
+  transform-origin: right;
+}
+.dvr-step[data-state="done"] .dvr-step-fill {
+  opacity: 0.55;
+  transform: none;
+}
+.dvr-step[data-state="now"] .dvr-step-fill {
+  transform: none;
+}
+.dvr-tally {
+  background: linear-gradient(100deg, color-mix(in oklab, var(--dvr-accent, #9d06fb), #000 25%), var(--dvr-accent, #9d06fb));
+  clip-path: polygon(0 0, 100% 0, calc(100% - 4px) 100%, 0 100%);
+}
+[dir="rtl"] .dvr-tally {
+  background: linear-gradient(260deg, color-mix(in oklab, var(--dvr-accent, #9d06fb), #000 25%), var(--dvr-accent, #9d06fb));
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 4px 100%);
+}
+.dvr-rail-on {
+  background: linear-gradient(100deg, color-mix(in oklab, var(--dvr-accent, #9d06fb), transparent 34%), color-mix(in oklab, var(--dvr-accent, #9d06fb), transparent 74%));
+  clip-path: polygon(9px 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%, 0 9px);
+}
+.dvr-rail-on[data-hover] {
+  background: rgb(255 255 255 / 0.06);
+}
+[dir="rtl"] .dvr-rail-on {
+  clip-path: polygon(0 0, calc(100% - 9px) 0, 100% 9px, 100% 100%, 9px 100%, 0 calc(100% - 9px));
+}
+[dir="rtl"] .dvr-rail-on:not([data-hover]) {
+  background: linear-gradient(260deg, color-mix(in oklab, var(--dvr-accent, #9d06fb), transparent 34%), color-mix(in oklab, var(--dvr-accent, #9d06fb), transparent 74%));
+}
 .dvr-needle {
   transform-origin: 80px 84px;
   transition: transform 0.4s cubic-bezier(0.23, 1, 0.32, 1);

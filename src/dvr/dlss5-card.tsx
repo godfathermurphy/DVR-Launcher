@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { Check, X } from "lucide-react"
+import { Check, ChevronDown, Cpu, HardDriveDownload, type LucideIcon, Scaling, X } from "lucide-react"
 import { Switch } from "@/components/ui/switch"
 import { NeuralRuntimeRow } from "@/features/library/neural-runtime"
 import { useT } from "@/i18n"
@@ -8,8 +8,11 @@ import { run, useStore } from "@/lib/store"
 import type { LarpSettingsView, NeuralRuntimeView, NeuralWhy, Project } from "@/lib/types"
 import { cn } from "@/lib/utils"
 import { SCALE_CHOICES, lastShow, neuralNeeds, scalePicked, type LastShow, type NeedState, type ScaleChoice } from "./neural-runtime"
+import { Grain, Track } from "./pictos"
 
 type T = ReturnType<typeof useT>
+
+const GRAIN = { "100%": 9, "75%": 7, "50%": 5, "25%": 3 } as const satisfies Record<ScaleChoice, number>
 
 const SCALE_HINT = { "100%": "full", "75%": "most", "50%": "half", "25%": "quarter" } as const satisfies Record<ScaleChoice, string>
 
@@ -38,14 +41,15 @@ function headline(t: T, show: Extract<LastShow, { kind: "last" }>): string {
   }
 }
 
-function Need({ state, text, yours }: { state: NeedState; text: string; yours?: string | null }) {
+function Need({ state, text, yours, icon: Icon }: { state: NeedState; text: string; yours?: string | null; icon: LucideIcon }) {
   return (
-    <li className="flex items-start gap-2 text-[12px] leading-[17px]">
-      {state === "ok" ? <Check className="mt-px size-3.5 shrink-0 text-ok" /> : state === "bad" ? <X className="mt-px size-3.5 shrink-0 text-bad" /> : <span className="mx-[5px] mt-[6px] size-1 shrink-0 rounded-full bg-white/35" />}
-      <span className="min-w-0 text-fg-2">
-        {text}
-        {yours && <span className="text-fg-4"> · <bdi>{yours}</bdi></span>}
+    <li className={cn("relative flex min-w-0 flex-col gap-1.5 p-3 [clip-path:polygon(0_0,calc(100%_-_10px)_0,100%_10px,100%_100%,0_100%)]", state === "ok" ? "bg-[#76b900]/12" : state === "bad" ? "bg-[#ff6b7a]/12" : "bg-white/[0.05]")}>
+      <span className="flex items-center gap-2">
+        <Icon aria-hidden className={cn("size-[18px]", state === "ok" ? "text-[#9ee63a]" : state === "bad" ? "text-[#ff9aa4]" : "text-fg-3")} strokeWidth={1.9} />
+        {state === "ok" ? <Check aria-hidden className="size-3.5 text-[#9ee63a]" strokeWidth={3} /> : state === "bad" ? <X aria-hidden className="size-3.5 text-[#ff9aa4]" strokeWidth={3} /> : null}
       </span>
+      <span className="text-[11.5px] leading-[16px] text-fg-2">{text}</span>
+      {yours && <span className="mt-auto text-[11px] leading-[14px] text-fg-4"><bdi>{yours}</bdi></span>}
     </li>
   )
 }
@@ -77,15 +81,6 @@ function LastGame({ show, min }: { show: LastShow; min: string }) {
 
 export function stepText(text: string): string {
   return text.replace(/^[\s\u200e\u200f\u2066-\u2069]*\d+[\u200e\u200f\u2066-\u2069]*[.)-]\s*/, "")
-}
-
-function StepTitle({ n, text, bare }: { n: number; text: string; bare?: boolean }) {
-  return (
-    <p className={cn("flex items-center gap-2 text-[12.5px] font-semibold text-fg", !bare && "mt-4")}>
-      <span className="grid size-5 shrink-0 place-items-center rounded-full bg-[#76b900] font-display text-[11px] font-extrabold text-black">{n}</span>
-      <span>{stepText(text)}</span>
-    </p>
-  )
 }
 
 export function Dlss5Card({ p }: { p: Project }) {
@@ -121,65 +116,56 @@ export function Dlss5View({ p, view, game, saving, change }: { p: Project; view:
   const picked = scalePicked(scale?.value)
   const offered = SCALE_CHOICES.filter((choice) => !scale || scale.choices.includes(choice))
   const needs = neuralNeeds(view, upscaler ? upscaler.value : null)
+  const last = lastShow(view, { on, upscaler: upscaler?.value ?? null })
+  const at = !ready ? 0 : !on ? 1 : last.kind === "last" && last.outcome.ran === "worked" ? 4 : 3
   return (
     <section className="dvr-card w-full overflow-hidden">
-      <div className="flex flex-col gap-3 border-b border-white/[0.06] px-6 pb-5 pt-6">
-        <img src="/brands/dlss5.png" alt={t("dvr.dlss5.title")} draggable={false} className="h-[46px] w-auto self-start object-contain" />
-        <p className="text-[12.5px] leading-[18px] text-fg-2">{t("dvr.dlss5.lead")}</p>
+      <div className="flex items-center gap-4 px-6 pt-6">
+        <img src="/brands/dlss5.png" alt={t("dvr.dlss5.title")} draggable={false} className="h-[42px] w-auto object-contain" />
+        {option && <span className="ms-auto"><Switch checked={on} onCheckedChange={() => change("neural_rendering", on ? "default" : "on")} disabled={(!ready && !on) || running || saving} aria-label={t("dvr.dlss5.step2")} /></span>}
       </div>
-      <div className="px-6 pb-6">
-        <p className="mt-5 text-[13px] font-semibold text-fg">{t("dvr.dlss5.needs")}</p>
-        <ul className="mt-1.5 space-y-1">
-          <Need state={needs.card} text={t("dvr.dlss5.needCard")} yours={view.card ? t("dvr.dlss5.yours", { value: view.card }) : null} />
-          <Need state={needs.driver} text={t("dvr.dlss5.needDriver", { min: view.min_driver })} yours={view.driver ? t("dvr.dlss5.yours", { value: view.driver }) : null} />
-          <Need state={needs.upscaler} text={t("dvr.dlss5.needUpscaler")} yours={needs.upscaler === "bad" ? t("dvr.dlss5.upscalerOff") : null} />
-        </ul>
-        <p className="mt-2 text-[11.5px] leading-[16px] text-fg-3">{t("dvr.dlss5.cost")}</p>
-        <StepTitle n={1} text={t("dvr.dlss5.step1")} />
-        <div className="-mx-1">
-          <NeuralRuntimeRow project={p} />
-        </div>
-        {option && (
-          <>
-            <div className="mt-2 flex items-center justify-between gap-3">
-              <StepTitle n={2} text={t("dvr.dlss5.step2")} bare />
-              <Switch checked={on} onCheckedChange={() => change("neural_rendering", on ? "default" : "on")} disabled={(!ready && !on) || running || saving} aria-label={t("dvr.dlss5.step2")} />
-            </div>
-            {!ready && !on && <p className="mt-1 text-[11.5px] text-fg-4">{t("dvr.dlss5.first")}</p>}
-          </>
-        )}
+      <p className="px-6 pt-3 text-[13px] leading-relaxed text-fg-2">{t("dvr.dlss5.lead")}</p>
+      <div className="px-6 pt-5 pb-6">
+        <Track steps={[t("dvr.dlss5.step1"), t("dvr.dlss5.step2"), t("dvr.dlss5.step3"), t("dvr.dlss5.step4")].map(stepText)} at={at} />
+        <div className="mt-4"><NeuralRuntimeRow project={p} card /></div>
+        {!ready && !on && option && <p className="mt-2 text-[11.5px] text-fg-4">{t("dvr.dlss5.first")}</p>}
         {scale && (
-          <>
-            <StepTitle n={3} text={t("dvr.dlss5.step3")} />
-            <div role="radiogroup" aria-label={t("dvr.dlss5.step3")} className="mt-1.5 grid grid-cols-4 gap-1.5">
-              {offered.map((choice) => {
-                const chosen = picked === choice
-                return (
-                  <button
-                    key={choice}
-                    type="button"
-                    role="radio"
-                    aria-checked={chosen}
-                    disabled={running || saving}
-                    onClick={() => !chosen && change("neural_rendering_scale", choice)}
-                    className={cn(
-                      "rounded-lg px-2 py-1.5 text-start transition disabled:cursor-not-allowed disabled:opacity-45",
-                      chosen ? "bg-[rgb(118_185_0/0.14)] ring-1 ring-[#76b900]" : "bg-white/[0.05] hover:bg-white/[0.09]",
-                    )}
-                  >
-                    <span className="block font-display text-[14px] font-bold tabular-nums" dir="ltr">{choice}</span>
-                    <span className="block text-[10.5px] leading-[13px] text-fg-3">{t(`dvr.dlss5.scale.${SCALE_HINT[choice]}`)}</span>
-                  </button>
-                )
-              })}
-            </div>
-            <p className="mt-1.5 text-[11.5px] leading-[16px] text-fg-4">{t("dvr.dlss5.scaleNote")}</p>
-          </>
+          <div role="radiogroup" aria-label={t("dvr.dlss5.step3")} className="mt-4 grid grid-cols-4 gap-2">
+            {offered.map((choice) => {
+              const chosen = picked === choice
+              return (
+                <button
+                  key={choice}
+                  type="button"
+                  role="radio"
+                  aria-checked={chosen}
+                  disabled={running || saving}
+                  onClick={() => !chosen && change("neural_rendering_scale", choice)}
+                  className={cn("group flex flex-col gap-2 p-3 text-start transition-colors [clip-path:polygon(0_0,calc(100%_-_10px)_0,100%_10px,100%_100%,10px_100%,0_calc(100%_-_10px))] disabled:cursor-not-allowed disabled:opacity-45", chosen ? "bg-[#76b900]/22" : "bg-white/[0.05] hover:bg-white/[0.1]")}
+                >
+                  <Grain cells={GRAIN[choice]} on={chosen} />
+                  <span className="block font-display text-[15px] font-extrabold tabular-nums" dir="ltr">{choice}</span>
+                  <span className="block text-[11px] leading-[14px] text-fg-3">{t(`dvr.dlss5.scale.${SCALE_HINT[choice]}`)}</span>
+                </button>
+              )
+            })}
+          </div>
         )}
-        {(option || scale) && running && <p className="mt-1.5 text-[11.5px] text-warn">{t("dvr.dlss5.closed")}</p>}
-        <StepTitle n={4} text={t("dvr.dlss5.step4")} />
-        <p className="mt-0.5 text-[11.5px] leading-[16px] text-fg-3">{t("dvr.dlss5.inGame")}</p>
-        <LastGame show={lastShow(view, { on, upscaler: upscaler?.value ?? null })} min={view.min_driver} />
+        {(option || scale) && running && <p className="mt-2 text-[11.5px] text-warn">{t("dvr.dlss5.closed")}</p>}
+        <LastGame show={last} min={view.min_driver} />
+        <details className="group/needs mt-4 border-t border-white/[0.07] pt-3" open={needs.card === "bad" || needs.driver === "bad" || needs.upscaler === "bad" || undefined}>
+          <summary className="flex cursor-pointer list-none items-center gap-1.5 text-[12.5px] font-semibold text-fg-3 transition-colors select-none hover:text-fg"><ChevronDown aria-hidden className="size-4 transition-transform group-open/needs:rotate-180" />{t("dvr.dlss5.needs")}</summary>
+          <ul className="mt-3 grid grid-cols-3 gap-2">
+            <Need icon={Cpu} state={needs.card} text={t("dvr.dlss5.needCard")} yours={view.card ? t("dvr.dlss5.yours", { value: view.card }) : null} />
+            <Need icon={HardDriveDownload} state={needs.driver} text={t("dvr.dlss5.needDriver", { min: view.min_driver })} yours={view.driver ? t("dvr.dlss5.yours", { value: view.driver }) : null} />
+            <Need icon={Scaling} state={needs.upscaler} text={t("dvr.dlss5.needUpscaler")} yours={needs.upscaler === "bad" ? t("dvr.dlss5.upscalerOff") : null} />
+          </ul>
+          <div className="mt-3 space-y-1.5 text-[11.5px] leading-[17px] text-fg-3">
+            <p>{t("dvr.dlss5.cost")}</p>
+            {scale && <p>{t("dvr.dlss5.scaleNote")}</p>}
+            <p>{t("dvr.dlss5.inGame")}</p>
+          </div>
+        </details>
       </div>
     </section>
   )

@@ -4,9 +4,9 @@ import { FAMILY_NAMES, familyOf } from "./port-family"
 import { welcomePicks } from "./welcome-picks"
 import { lastJob, repoOwner } from "./port-job"
 import { motion } from "motion/react"
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react"
+import { type CSSProperties, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { flushSync } from "react-dom"
-import { Check, Flame, History, Layers, Puzzle, RefreshCw, SlidersHorizontal, Sparkles, Star, TriangleAlert, Trophy, X } from "lucide-react"
+import { Check, Flame, Gamepad2, History, Layers, type LucideIcon, MonitorCog, Puzzle, RefreshCw, Rocket, ScrollText, SlidersHorizontal, Sparkles, Star, TriangleAlert, Trophy, X } from "lucide-react"
 import { Drawer } from "@/components/ui/drawer"
 import { Dialog } from "@/components/ui/dialog"
 import { VersionsList, foundPort, hasVersions } from "@/features/library/versions-list"
@@ -39,6 +39,7 @@ import { QuickSets, ShareSettingsButton } from "./share-settings"
 import { PlayWithFriendsButton } from "./online"
 import { offered, portSwitchesValue, switchOn as portSwitchOn, switchesOf } from "./port-options"
 import { Toggle } from "./settings"
+import { PortFace } from "./pictos"
 
 function Stat({ value, label }: { value: string; label: string }) {
   return (
@@ -289,37 +290,40 @@ function FamilyCard({ p, onOpen }: { p: Project; onOpen: (repo: string) => void 
   const ranked = useMemo(() => (family ? welcomePicks(projects.filter((x) => familyOf(x) === family), board, system, 5) : []), [family, projects, board, system])
   const others = useMemo(() => (family ? projects.filter((x) => familyOf(x) === family && !x.listing.nuked && !ranked.some((r) => r.project.repo === x.repo)).sort((a, b) => a.name.localeCompare(b.name)) : []), [family, projects, ranked])
   if (!family) return null
+  const most = Math.max(1, ...ranked.map((r) => r.row.pcs))
   return (
     <div className="dvr-card w-full p-6">
       <div className="mb-3 flex items-center gap-2.5 text-[15px] font-semibold"><Trophy className="size-4 text-[#ffd479]" />{t("dvr.family.title", { family: FAMILY_NAMES[family] })}</div>
       {ranked.length === 0 ? (
         <p className="text-[12.5px] text-fg-3">{t("dvr.family.none")}</p>
       ) : (
-        <ol className="space-y-1.5">
+        <ol className="-mx-2 space-y-0.5">
           {ranked.map(({ project: x, row }, i) => (
             <li key={x.repo}>
-              <button type="button" onClick={() => onOpen(x.repo)} className={cn("flex w-full items-center gap-3 rounded-xl px-3 py-2 text-start transition hover:bg-white/[0.06]", x.repo === p.repo && "bg-white/[0.06]")}>
-                <span className="w-5 text-center font-display text-[15px] font-extrabold text-fg-3 tabular-nums">{i + 1}</span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[13.5px] font-semibold" dir="ltr">{x.name}</span>
-                  <span className="block truncate text-[11.5px] text-fg-3">
-                    {[x.repo === p.repo ? t("dvr.family.current") : null, t("dvr.welcome.port.players", { count: row.pcs }), row.fps !== null ? t("dvr.board.fps", { n: Math.round(row.fps) }) : null].filter(Boolean).join(" · ")}
-                  </span>
+              <button type="button" onClick={() => onOpen(x.repo)} className="group relative flex w-full items-center gap-3.5 px-2 py-2.5 text-start">
+                <span aria-hidden data-hover className={cn("dvr-rail-on absolute inset-0 transition-opacity duration-150", x.repo === p.repo ? "opacity-100" : "opacity-0 group-hover:opacity-100")} />
+                <span className={cn("relative w-6 shrink-0 text-center font-display text-[22px] font-extrabold tabular-nums", i === 0 ? "text-[#ffd479]" : "text-white/35")}>{i + 1}</span>
+                <span className="relative size-12 shrink-0"><PortFace p={x} on={i === 0} /></span>
+                <span className="relative min-w-0 flex-1">
+                  <span className="flex items-center gap-2 text-[14.5px] font-bold"><bdi className="truncate">{x.name}</bdi>{x.installed && <Check className="size-4 shrink-0 text-[#7ee6bf]" strokeWidth={2.6} />}</span>
+                  <span aria-hidden className="mt-1.5 block h-[5px] bg-white/[0.08]"><span className={cn("dvr-tally block h-full transition-[filter] duration-200 group-hover:brightness-125", i > 0 && "opacity-55")} style={{ width: `${Math.max(6, (row.pcs / most) * 100)}%` }} /></span>
+                  <span className="mt-1.5 block truncate text-[11.5px] text-fg-3">{[x.repo === p.repo ? t("dvr.family.current") : null, t("dvr.welcome.port.players", { count: row.pcs })].filter(Boolean).join(" · ")}</span>
                 </span>
-                {x.installed && <Check className="size-4 shrink-0 text-[#7ee6bf]" />}
+                {row.fps !== null && <span className="relative w-14 shrink-0 text-center leading-none"><span className="block font-display text-[22px] font-extrabold tabular-nums">{Math.round(row.fps)}</span><span className="mt-1 block text-[11px] text-fg-3">{t("dvr.home.fps")}</span></span>}
               </button>
             </li>
           ))}
         </ol>
       )}
       {others.length > 0 && (
-        <div className="mt-3 border-t border-white/[0.06] pt-3">
-          <div className="mb-2 text-[11.5px] text-fg-3">{t("dvr.family.more")}</div>
+        <div className="mt-4 border-t border-white/[0.06] pt-4">
+          <div className="mb-2.5 text-[12px] font-semibold text-fg-3">{t("dvr.family.more")}</div>
           <div className="flex flex-wrap gap-1.5">
             {others.map((x) => (
-              <button key={x.repo} type="button" onClick={() => onOpen(x.repo)} className="inline-flex h-7 items-center gap-1.5 rounded-lg bg-white/[0.06] px-2.5 text-[12.5px] font-semibold transition hover:bg-white/[0.1]" dir="ltr">
-                {x.name}
-                {x.installed && <Check className="size-3.5 text-[#7ee6bf]" />}
+              <button key={x.repo} type="button" onClick={() => onOpen(x.repo)} className="group relative inline-flex h-10 items-center gap-2 bg-white/[0.05] ps-1 pe-3 text-[12.5px] font-semibold text-fg-2 transition-colors [clip-path:polygon(0_0,calc(100%_-_9px)_0,100%_9px,100%_100%,0_100%)] hover:bg-white/[0.11] hover:text-fg">
+                <span className="size-8 shrink-0"><PortFace p={x} /></span>
+                <bdi>{x.name}</bdi>
+                {x.installed && <Check className="size-3.5 text-[#7ee6bf]" strokeWidth={2.6} />}
               </button>
             ))}
           </div>
@@ -386,15 +390,22 @@ function SeriesXGlyph({ className }: { className?: string }) {
   )
 }
 
+const SHORTCUT_ICONS: Record<string, LucideIcon> = { graphics: MonitorCog, controls: Gamepad2, launch: Rocket, activity: ScrollText }
+
 function TabShortcuts() {
   const t = useT()
   return (
-    <div className="mt-6 flex flex-wrap gap-x-7 gap-y-2">
-      {SHORTCUT_TABS.map((id) => (
-        <button key={id} type="button" onClick={() => jumpToTab(id)} className="h-7 border-b border-white/20 text-[14px] font-medium text-fg-2 transition-colors hover:border-white/70 hover:text-fg">
-          {t(tabLabelKey(id))}
-        </button>
-      ))}
+    <div className="mt-4 mb-5 flex w-full max-w-[640px] flex-wrap gap-2">
+      {SHORTCUT_TABS.map((id) => {
+        const Icon = SHORTCUT_ICONS[id] ?? SlidersHorizontal
+        return (
+          <button key={id} type="button" onClick={() => jumpToTab(id)} data-quiet style={{ "--dvr-corner": "11px" } as CSSProperties} className="dvr-cut group h-[52px] flex-1 basis-[130px]">
+            <span aria-hidden className="dvr-cut-core transition-colors duration-200 group-hover:!bg-[color-mix(in_oklab,var(--dvr-ground,#0b0710),var(--dvr-accent,#9d06fb)_34%)]" />
+            <span className="flex size-full items-center justify-center gap-2.5 px-3 text-[14px] font-bold whitespace-nowrap text-white"><Icon aria-hidden className="size-[18px] shrink-0 text-[var(--dvr-accent-text)] transition-colors group-hover:text-white" />{t(tabLabelKey(id))}</span>
+            <span aria-hidden className="dvr-cut-frame" />
+          </button>
+        )
+      })}
     </div>
   )
 }

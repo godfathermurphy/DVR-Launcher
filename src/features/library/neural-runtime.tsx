@@ -1,13 +1,15 @@
-import { Download, Square, Trash2 } from "lucide-react"
+import { CheckCircle2, Download, Square, Trash2 } from "lucide-react"
 import { useCallback, useEffect, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Row } from "@/components/ui/group"
 import { Spinner } from "@/components/ui/spinner"
 import { blockedFailure, megabytes, neuralShow } from "@/dvr/neural-runtime"
+import { ActButton, ActProgress } from "@/dvr/play-button"
 import { useT } from "@/i18n"
 import { act } from "@/lib/api"
 import { run, useStore } from "@/lib/store"
 import type { NeuralBlocked, NeuralFailureCode, NeuralRuntimeView, NeuralUnavailable, Project } from "@/lib/types"
+import { cn } from "@/lib/utils"
 
 type T = ReturnType<typeof useT>
 
@@ -49,7 +51,7 @@ function packageText(t: T, view: NeuralRuntimeView): string {
   return view.package === "dlss-nr-compat" ? t("dvr.neural.forCompat") : t("dvr.neural.forSigned")
 }
 
-export function NeuralRuntimeRow({ project: p }: { project: Project }) {
+export function NeuralRuntimeRow({ project: p, card = false }: { project: Project; card?: boolean }) {
   const t = useT()
   const fetch = useStore((s) => s.snap?.neural ?? null)
   const [view, setView] = useState<NeuralRuntimeView | null>(null)
@@ -79,6 +81,44 @@ export function NeuralRuntimeRow({ project: p }: { project: Project }) {
       <Trash2 /> {t("dvr.neural.remove")}
     </Button>
   )
+
+  if (card) {
+    const bin = (
+      <button type="button" disabled={busy || !!view?.running} onClick={() => void remove()} title={t("dvr.neural.remove")} aria-label={t("dvr.neural.remove")} className="grid size-9 shrink-0 place-items-center rounded-lg text-fg-4 transition-colors hover:bg-white/[0.07] hover:text-[#ff9aa4] disabled:opacity-40">
+        <Trash2 className="size-4" />
+      </button>
+    )
+    if (show.kind === "getting") {
+      const [got, total] = [megabytes(show.got), megabytes(show.total)]
+      return (
+        <div className="flex items-center gap-2">
+          <ActProgress className="h-12 min-w-0 flex-1" text={show.connecting ? t("dvr.neural.connecting") : show.whole ? t("dvr.neural.gettingWhole", { got, total }) : t("dvr.neural.getting", { got, total })} share={!show.connecting && show.total > 0 ? show.got / show.total : null} />
+          <button type="button" onClick={() => void run({ type: "stop_neural_runtime" })} title={t("dvr.neural.stop")} aria-label={t("dvr.neural.stop")} className="grid size-9 shrink-0 place-items-center rounded-lg text-fg-3 transition-colors hover:bg-white/[0.07] hover:text-fg"><Square className="size-4" /></button>
+        </div>
+      )
+    }
+    const refused = show.kind === "unavailable" && show.view.unavailable ? unavailableText(t, show.view.unavailable, show.view.min_driver) : show.kind === "blocked" && show.view.blocked ? blockedText(t, show.view.blocked.why, show.view.blocked.path) : null
+    if (refused) return <div className="flex items-center gap-2"><p className="min-w-0 flex-1 text-[12.5px] leading-relaxed text-[#f6cf7f]">{refused}</p>{(show.kind === "unavailable" || show.kind === "blocked") && show.removable && bin}</div>
+    if (show.kind === "installed")
+      return (
+        <div className="flex items-center gap-2" title={[packageText(t, show.view), show.view.folder].filter(Boolean).join("\n")}>
+          <p className="flex min-w-0 flex-1 items-center gap-2 text-[12.5px] font-semibold text-[#7ee6bf]"><CheckCircle2 className="size-4 shrink-0" /><span className="truncate">{t("dvr.neural.installed", { version: show.view.version })}</span></p>
+          {show.view.running && <span className="text-[11.5px] text-fg-4">{t("dvr.neural.running")}</span>}
+          {bin}
+        </div>
+      )
+    if (show.kind !== "get") return null
+    const failed = show.failed ? failureText(t, show.failed.code, show.failed.detail) : null
+    return (
+      <div title={packageText(t, show.view)}>
+        <div className="flex items-center gap-2">
+          <ActButton strong className="h-12 min-w-0 flex-1" disabled={show.elsewhere || show.view.running} icon={Download} text={show.again ? t("dvr.neural.again", { size: show.size }) : t("dvr.neural.get", { size: show.size })} onClick={get} />
+          {show.view.present.length > 0 && bin}
+        </div>
+        {(failed || show.again || show.stopped || show.elsewhere || show.view.running) && <p className={cn("mt-2 text-[11.5px] leading-relaxed", failed ? "text-bad" : "text-fg-3")}>{failed ?? (show.again ? t("dvr.neural.changed") : show.stopped ? t("dvr.neural.stopped") : show.elsewhere ? t("dvr.neural.elsewhere") : t("dvr.neural.running"))}</p>}
+      </div>
+    )
+  }
 
   if (show.kind === "getting") {
     const got = megabytes(show.got)

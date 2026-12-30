@@ -1,6 +1,8 @@
 import type { CSSProperties, ReactNode } from "react"
 import { ArrowRight, Check, Plus, type LucideIcon, User } from "lucide-react"
+import type { Project } from "@/lib/types"
 import { cn } from "@/lib/utils"
+import { PortArt } from "./art"
 
 const CELL = "M1 1H25L31 7V31H7L1 25Z"
 
@@ -119,5 +121,43 @@ export function PickTile({ icon: Icon, title, text, picture, on, disabled, onPic
       </span>
       <span aria-hidden className="dvr-cut-frame" />
     </button>
+  )
+}
+
+export function Track({ steps, at }: { steps: string[]; at: number }) {
+  const many = steps.length > 3
+  return (
+    <ol className="dvr-steps">
+      {steps.map((text, i) => {
+        const state = i < at ? "done" : i === at ? "now" : "next"
+        return (
+          <li key={text} data-state={state} aria-current={state === "now" ? "step" : undefined} title={text} className={cn("dvr-step", many ? "h-10 gap-1.5 px-4" : "h-12 gap-2.5 px-6")}>
+            <span aria-hidden className="dvr-step-fill" />
+            <span className={cn("relative grid shrink-0 place-items-center font-display font-extrabold tabular-nums", many ? "text-[14px]" : "text-[17px]", state === "next" ? "text-white/35" : "text-white")}>{state === "done" ? <Check className={many ? "size-4" : "size-[18px]"} strokeWidth={3.4} /> : i + 1}</span>
+            <span className={cn("relative truncate", many ? "text-[12px]" : "text-[13.5px]", state === "now" ? "font-bold text-white" : state === "done" ? "font-semibold text-white/90" : "text-white/45")}>{text}</span>
+          </li>
+        )
+      })}
+    </ol>
+  )
+}
+
+export function PortFace({ p, on = false, className }: { p: Project; on?: boolean; className?: string }) {
+  return (
+    <span data-quiet={!on || undefined} style={{ "--dvr-corner": "10px" } as CSSProperties} className={cn("dvr-cut block", className ?? "size-full")}>
+      <span className="dvr-cut-shape bg-[#170d22]" style={{ zIndex: 0 }}><PortArt p={p} className="absolute inset-0" avatar={false} fill /></span>
+      <span aria-hidden className={cn("dvr-cut-frame", !on && "!bg-none !bg-white/25")} />
+    </span>
+  )
+}
+
+export function Grain({ cells, on }: { cells: number; on: boolean }) {
+  return (
+    <span aria-hidden className="grid size-9 gap-px" style={{ gridTemplateColumns: `repeat(${cells}, 1fr)` }}>
+      {Array.from({ length: cells * cells }, (_, i) => {
+        const [x, y] = [(i % cells) + 0.5 - cells / 2, Math.floor(i / cells) + 0.5 - cells / 2]
+        return <span key={i} className={cn("transition-colors duration-300", Math.hypot(x, y) <= cells / 2 ? (on ? "bg-[#8fdc00]" : "bg-white/40 group-hover:bg-white/60") : "bg-white/[0.06]")} />
+      })}
+    </span>
   )
 }

@@ -12,7 +12,7 @@ import { startPlay } from "@/features/library/primary-action"
 import { canPlay, defaultPicked, errorKey, hostStage, otherWays, waysFor, worthSaying } from "./online-logic"
 import { HostCars } from "./host-cars"
 import { errorText } from "./mods"
-import { ActionTile, CodeCells, Crowd, Pair, PickTile, Seats } from "./pictos"
+import { ActionTile, CodeCells, Crowd, Pair, PickTile, Seats, Track } from "./pictos"
 import { ActButton, ActProgress, GoButton } from "./play-button"
 import { ServerList } from "./server-list"
 
@@ -67,24 +67,6 @@ export function PlayWithFriendsButton({ p }: { p: Project }) {
       <ActionTile icon={Users} title={t("dvr.online.button")} text={t("dvr.online.doors.invite.text")} picture={<Seats />} dot={live || waiting} onClick={() => setOpen(true)} />
       {open && <OnlineDialog p={p} onClose={() => setOpen(false)} />}
     </>
-  )
-}
-
-function Track({ steps, at }: { steps: string[]; at: number }) {
-  return (
-    <ol className="flex items-center gap-3">
-      {steps.map((text, i) => {
-        const done = i < at
-        const now = i === at
-        return (
-          <li key={text} aria-current={now ? "step" : undefined} className={cn("flex min-w-0 items-center gap-3", i > 0 && "flex-1")}>
-            {i > 0 && <span className={cn("h-px min-w-4 flex-1 transition-colors duration-300", i <= at ? "bg-[var(--dvr-accent)]" : "bg-white/12")} />}
-            <span className={cn("grid size-7 shrink-0 place-items-center rounded-full text-[12.5px] font-bold tabular-nums ring-1 transition-colors duration-300", done ? "bg-[var(--dvr-accent)] text-[var(--dvr-on-accent)] ring-transparent" : now ? "bg-[var(--dvr-accent-soft)] text-fg ring-[var(--dvr-accent)]" : "text-fg-4 ring-white/15")}>{done ? <Check className="size-3.5" strokeWidth={3} /> : i + 1}</span>
-            <span className={cn("truncate text-[13px]", now ? "font-semibold text-fg" : done ? "text-fg-2" : "text-fg-4")}>{text}</span>
-          </li>
-        )
-      })}
-    </ol>
   )
 }
 

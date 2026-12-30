@@ -20,7 +20,8 @@ import { startPlay } from "@/features/library/primary-action"
 import { allProjects, run, scheduleRefresh, useStore } from "@/lib/store"
 import { cn } from "@/lib/utils"
 import type { FoundSpot } from "@/lib/types"
-import { imageKey, loadPortImages, PortArt } from "./art"
+import { imageKey, loadPortImages } from "./art"
+import { PortFace } from "./pictos"
 import { DISCORD_INVITE, DiscordMark } from "./brands"
 import { DvrHome } from "./home"
 import { DvrPorts, openPortLater } from "./ports"
@@ -102,26 +103,25 @@ function Rail({ screen, onScreen }: { screen: DvrScreen; onScreen: (s: DvrScreen
           <div key={id} className={small ? "" : "w-full"}>
             {label(
               text,
-              <button type="button" onClick={() => onScreen(id)} aria-label={text} aria-current={on ? "page" : undefined} className={cn("relative flex items-center rounded-xl transition-colors", small ? "size-11 justify-center" : "h-10 w-full gap-3 px-3", on ? "text-fg" : "text-fg-3 hover:bg-white/[0.05] hover:text-fg")}>
-                {on && <motion.span layoutId="dvr-rail-on" transition={{ type: "spring", stiffness: 460, damping: 36 }} className="absolute inset-0 rounded-xl bg-white/[0.08]" />}
-                {on && <motion.span layoutId="dvr-rail-bar" transition={{ type: "spring", stiffness: 460, damping: 36 }} className={cn("absolute top-2.5 h-5 w-[3px] rounded-full bg-[var(--dvr-accent)]", small ? "-start-3" : "-start-3")} />}
-                <Icon className={cn("relative size-[19px] shrink-0", on && "text-[var(--dvr-accent-text)]")} strokeWidth={1.8} aria-hidden />
-                {!small && <span className="relative truncate text-[14px] font-medium">{text}</span>}
+              <button type="button" onClick={() => onScreen(id)} aria-label={text} aria-current={on ? "page" : undefined} className={cn("group relative flex items-center transition-colors", small ? "size-11 justify-center" : "h-11 w-full gap-3 px-3.5", on ? "text-white" : "text-fg-3 hover:text-fg")}>
+                {on ? <motion.span layoutId="dvr-rail-on" transition={{ type: "spring", stiffness: 460, damping: 36 }} className="dvr-rail-on absolute inset-0" /> : <span aria-hidden className="dvr-rail-on absolute inset-0 opacity-0 transition-opacity duration-150 group-hover:opacity-100" data-hover />}
+                <Icon className={cn("relative size-[19px] shrink-0 transition-transform duration-200", !on && "group-hover:scale-110")} strokeWidth={on ? 2.2 : 1.8} aria-hidden />
+                {!small && <span className={cn("relative truncate text-[14px]", on ? "font-bold" : "font-medium")}>{text}</span>}
               </button>,
             )}
           </div>
         )
       })}
-      {ports.length > 0 && (small ? <span className="my-2 h-px w-7 bg-white/10" /> : <div className="mt-4 mb-1.5 px-3 text-[12.5px] font-semibold text-fg-3">{t("dvr.nav.myPorts")}</div>)}
-      <div className={cn("flex min-h-0 flex-col overflow-y-auto [scrollbar-width:none]", small ? "items-center gap-2" : "gap-1")}>
+      {ports.length > 0 && (small ? <span className="my-2 h-px w-7 bg-white/10" /> : <div className="mt-4 mb-2 flex items-center gap-2.5 px-3 text-[12.5px] font-semibold text-fg-3">{t("dvr.nav.myPorts")}<span className="h-px flex-1 bg-white/10" /><span className="tabular-nums text-fg-4">{ports.length}</span></div>)}
+      <div className={cn("flex min-h-0 flex-col overflow-y-auto pb-4 [mask-image:linear-gradient(#000_calc(100%_-_20px),transparent)] [scrollbar-width:none]", small ? "items-center gap-2" : "gap-1")}>
         {ports.map((p) => {
           const on = p.repo === selected
           const open = () => { void run({ type: "select", repo: p.repo }); onScreen("home") }
           if (small) {
             return (
               <Tooltip key={p.repo} label={p.name} side="right">
-                <button type="button" onClick={open} aria-label={p.name} className={cn("relative size-10 shrink-0 overflow-hidden rounded-xl ring-2 transition", on ? "ring-[var(--dvr-accent)]" : "ring-transparent opacity-70 hover:opacity-100")}>
-                  <PortArt p={p} className="absolute inset-0" avatar={false} fill />
+                <button type="button" onClick={open} aria-label={p.name} className={cn("relative size-11 shrink-0 transition-opacity", !on && "opacity-65 hover:opacity-100")}>
+                  <PortFace p={p} on={on} />
                   {(p.update || playing === p.repo) && <span className={cn("absolute end-1 top-1 size-2 rounded-full ring-2 ring-black", playing === p.repo ? "bg-[#35d49a]" : "bg-[var(--dvr-accent)]")} />}
                 </button>
               </Tooltip>
@@ -129,12 +129,14 @@ function Rail({ screen, onScreen }: { screen: DvrScreen; onScreen: (s: DvrScreen
           }
           const line = sub(p.repo, p.update, p.playtime)
           return (
-            <button key={p.repo} type="button" onClick={open} className={cn("group flex w-full items-center gap-3 rounded-xl p-1.5 text-start transition", on ? "bg-white/[0.08]" : "hover:bg-white/[0.05]")}>
-              <span className="relative size-10 shrink-0 overflow-hidden rounded-[10px]">
-                <PortArt p={p} className="absolute inset-0" avatar={false} fill />
+            <button key={p.repo} type="button" onClick={open} className="group relative flex w-full items-center gap-3 p-1.5 text-start">
+              <span aria-hidden data-hover={!on || undefined} className={cn("dvr-rail-on absolute inset-0 transition-opacity duration-150", !on && "opacity-0 group-hover:opacity-100")} />
+              <span className={cn("relative size-11 shrink-0 transition-opacity", !on && "opacity-80 group-hover:opacity-100")}>
+                <PortFace p={p} on={on} />
+                {(p.update || playing === p.repo) && <span className={cn("absolute -end-0.5 -top-0.5 size-2.5 rounded-full ring-2 ring-[var(--dvr-rail)]", playing === p.repo ? "bg-[#35d49a]" : "bg-[var(--dvr-accent)]")} />}
               </span>
-              <span className="min-w-0 flex-1 leading-tight">
-                <span className={cn("block truncate text-[13.5px] font-semibold", on ? "text-fg" : "text-fg-2 group-hover:text-fg")}><bdi>{p.name}</bdi></span>
+              <span className="relative min-w-0 flex-1 leading-tight">
+                <span className={cn("block truncate text-[13.5px]", on ? "font-bold text-white" : "font-semibold text-fg-2 group-hover:text-fg")}><bdi>{p.name}</bdi></span>
                 {line && <span className="mt-0.5 block truncate text-[11.5px] text-fg-3" dir="auto">{line}</span>}
               </span>
             </button>
