@@ -88,7 +88,9 @@ impl Own {
         View {
             launcher: self.launcher(),
             fields: match &self.adapter {
-                Adapter::Whiskey { .. } => crate::whiskey::view(&self.path),
+                Adapter::Whiskey { root } => {
+                    crate::whiskey::known_fields(root, crate::whiskey::view(&self.path))
+                }
                 Adapter::Vodka { app, tequila } => {
                     let mut fields = crate::vodka_settings::view(
                         &self.path,
@@ -128,13 +130,14 @@ impl Own {
         };
     }
 
-    pub(crate) fn launch(&self, game_dir: &Path) -> crate::whiskey::Launch {
+    pub(crate) fn launch(&self, game_dir: &Path, vram_gb: Option<f64>) -> crate::whiskey::Launch {
         match &self.adapter {
             Adapter::Whiskey { root } => {
                 crate::whiskey::launch(&crate::whiskey::read(&self.path), root, game_dir)
             }
             Adapter::Vodka { app, tequila } => {
-                crate::vodka_settings::launch(&self.path, *tequila, app, game_dir)
+                let host = crate::vodka_settings::Host::this(vram_gb);
+                crate::vodka_settings::launch(&self.path, *tequila, app, game_dir, &host)
             }
             Adapter::Mandy { app } => {
                 crate::mandy_settings::launch(&self.path, app, &crate::dvr_kits::root())

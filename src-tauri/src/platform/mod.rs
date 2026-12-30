@@ -604,6 +604,29 @@ pub(crate) fn processor_records() -> Vec<u8> {
     }
 }
 
+pub(crate) fn trim_quiet_programs() -> usize {
+    #[cfg(windows)]
+    {
+        windows::trim_quiet_programs()
+    }
+    #[cfg(not(windows))]
+    {
+        0
+    }
+}
+
+pub(crate) fn on_hdd(path: &Path) -> bool {
+    #[cfg(windows)]
+    {
+        windows::on_hdd(path)
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = path;
+        false
+    }
+}
+
 pub(crate) fn physical_memory() -> Option<(u64, u64)> {
     #[cfg(windows)]
     {

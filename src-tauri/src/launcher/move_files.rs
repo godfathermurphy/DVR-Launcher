@@ -647,6 +647,7 @@ impl App {
     }
 
     pub(super) fn move_free(&self) -> Result<(), String> {
+        crate::start_warm::stop_quiet();
         let mods = crate::dvr_mod_install::JOBS
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)

@@ -1004,6 +1004,8 @@ pub(crate) struct SettingsPatch {
     proxy_url: Option<String>,
     warm_before_play: Option<bool>,
     fast_shaders: Option<bool>,
+    read_ahead: Option<bool>,
+    prepare_after_update: Option<bool>,
     share_reports: Option<bool>,
     build_from_source: Option<bool>,
     play_on_open: Option<bool>,
@@ -2354,6 +2356,12 @@ impl App {
                 }
                 if let Some(v) = patch.fast_shaders {
                     self.saved.fast_shaders_off = !v;
+                }
+                if let Some(v) = patch.read_ahead {
+                    self.saved.read_ahead_off = !v;
+                }
+                if let Some(v) = patch.prepare_after_update {
+                    self.saved.prepare_after_update = v;
                 }
                 if let Some(v) = patch.share_reports {
                     self.saved.share_reports = v;
@@ -3846,7 +3854,7 @@ impl App {
         }
         let own = crate::port_settings::own(&exe)?;
         let game = PathBuf::from(self.saved.game_dir.trim());
-        Some((exe, own.launch(&game).env))
+        Some((exe, own.launch(&game, None).env))
     }
 
     pub(crate) fn benchmark_ask(&self, repo: &str) -> Result<BenchmarkAsk, String> {
@@ -3868,7 +3876,8 @@ impl App {
             .and_then(|path| std::fs::read_to_string(path).ok())
             .unwrap_or_default();
         let game = PathBuf::from(self.saved.game_dir.trim());
-        let own = crate::port_settings::own(&exe).map(|own| own.launch(&game));
+        let vram_gb = Some(self.tune_facts().vram_gb).filter(|gb| *gb > 0.0);
+        let own = crate::port_settings::own(&exe).map(|own| own.launch(&game, vram_gb));
         let series_s = own.as_ref().map_or_else(
             || self.saved.graphics_for(&p.repo).series_s,
             |own| own.series_s,
@@ -4170,8 +4179,15 @@ impl App {
             return None;
         }
         let TuneInputs {
-            defs, path, larp, ..
+            defs,
+            path,
+            larp,
+            own,
+            ..
         } = self.tune_inputs(repo).ok()?;
+        if own.is_some_and(|own| own.follows_own_table()) {
+            return None;
+        }
         let path = path.filter(|_| larp)?;
         let text = std::fs::read_to_string(&path).unwrap_or_default();
         let changed = crate::larp_settings::sixty_when_unset(&text, &defs)?;
