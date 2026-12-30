@@ -277,7 +277,7 @@ const RENAMED_KEYS: &[(&str, &str)] = &[
     ("weapon_max_texture_quality", "weapon_texture_limit"),
 ];
 
-fn current_key(key: &str) -> &str {
+pub(crate) fn current_key(key: &str) -> &str {
     RENAMED_KEYS
         .iter()
         .find(|(old, _)| *old == key)
@@ -427,6 +427,24 @@ pub(crate) fn current(text: &str, key: &str) -> String {
         .filter_map(|line| entry(split_end(line).0))
         .find(|(k, _)| current_key(k) == key)
         .map_or_else(|| DEFAULT.to_owned(), |(_, v)| v.to_owned())
+}
+
+pub(crate) fn has(text: &str, key: &str) -> bool {
+    lines(text)
+        .iter()
+        .filter_map(|line| entry(split_end(line).0))
+        .any(|(k, _)| current_key(k) == key)
+}
+
+pub(crate) fn without(text: &str, key: &str) -> String {
+    let mut out = lines(text);
+    if let Some(at) = out
+        .iter()
+        .rposition(|l| entry(split_end(l).0).is_some_and(|(k, _)| current_key(k) == key))
+    {
+        out.remove(at);
+    }
+    out.concat()
 }
 
 pub(crate) fn set(text: &str, key: &str, value: &str, section: Section) -> String {

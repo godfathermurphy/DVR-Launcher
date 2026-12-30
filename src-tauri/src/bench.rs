@@ -1400,6 +1400,10 @@ fn parse_aggregate(bytes: &[u8]) -> Option<Aggregate> {
     (agg.v == 1).then_some(agg)
 }
 
+pub(crate) fn kept_aggregate(dir: &Path) -> Option<Aggregate> {
+    parse_aggregate(&std::fs::read(dir.join("aggregate.json")).ok()?)
+}
+
 pub(crate) fn aggregate(
     dir: &Path,
     changed: impl Fn() + Send + 'static,

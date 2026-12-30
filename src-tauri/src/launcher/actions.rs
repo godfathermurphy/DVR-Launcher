@@ -6,6 +6,7 @@ use crate::save_zip;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
+mod goals;
 mod online;
 mod perf;
 mod share;
@@ -525,10 +526,23 @@ pub(crate) enum Action {
         #[serde(default)]
         beauty: bool,
     },
-    ApplyAutoTune {
+    Goals {
         repo: String,
         #[serde(default)]
-        beauty: bool,
+        goal: Option<crate::goals::Goal>,
+        #[serde(default)]
+        take: Vec<String>,
+    },
+    ApplyGoal {
+        repo: String,
+        goal: crate::goals::Goal,
+        take: Vec<goals::Taken>,
+    },
+    UndoGoal {
+        repo: String,
+    },
+    GoalResult {
+        repo: String,
     },
     UndoAutoTune {
         repo: String,
@@ -1044,7 +1058,8 @@ impl Action {
                 | Action::SetLarpSettings { .. }
                 | Action::SetConsolePro { .. }
                 | Action::InstallRuntime { .. }
-                | Action::ApplyAutoTune { .. }
+                | Action::ApplyGoal { .. }
+                | Action::UndoGoal { .. }
                 | Action::UndoAutoTune { .. }
                 | Action::ShareApply { .. }
                 | Action::ShareUndo { .. }
@@ -1859,6 +1874,10 @@ impl App {
                 let g = self.saved.graphics_for(&repo);
                 own.seed(g.series_s, g.runtime.skip_intro);
                 own.save(&key, &value)?;
+                if let Ok(path) = self.larp_settings_file(&repo) {
+                    let mark = crate::goals::mark(crate::goals::Place::Own, &key, &key);
+                    crate::auto_tune::mark_mine(&path, &mark);
+                }
                 json!(own.view())
             }
             Action::DvrArabic { step, repo } => {
@@ -2456,15 +2475,20 @@ impl App {
                 Value::Null
             }
             Action::AutoTune { repo, beauty } => self.auto_tune_view(&repo, beauty)?,
-            Action::ApplyAutoTune { repo, beauty } => {
-                self.apply_auto_tune(&repo, beauty)?;
+            Action::Goals { repo, goal, take } => {
+                self.goals_view(&repo, goal.map(|goal| (goal, take)))?
+            }
+            Action::ApplyGoal { repo, goal, take } => {
+                self.apply_goal(&repo, goal, &take)?;
                 self.get_card_files(&ctx);
                 if self.nv_cache_offered(&repo) {
                     let p = self.project(&repo)?;
                     self.start(&ctx, p, Kind::NvCache);
                 }
-                self.auto_tune_view(&repo, beauty)?
+                self.goals_view(&repo, None)?
             }
+            Action::UndoGoal { repo } => self.undo_goal(&repo)?,
+            Action::GoalResult { repo } => self.goal_outcome(&repo)?,
             Action::UndoAutoTune { repo } => self.undo_auto_tune(&repo)?,
             Action::ShareExport {
                 repo,
@@ -3919,106 +3943,6 @@ impl App {
         })
     }
 
-    fn auto_tune_view(&self, repo: &str, beauty: bool) -> Result<Value, String> {
-        let TuneInputs {
-            facts,
-            defs,
-            path,
-            larp,
-            version,
-            own,
-        } = self.tune_inputs(repo)?;
-        let text = path
-            .as_deref()
-            .and_then(|path| std::fs::read_to_string(path).ok())
-            .unwrap_or_default();
-        let now = |key: &str| {
-            own.as_ref()
-                .and_then(|own| own.tune_value(key))
-                .unwrap_or_else(|| crate::larp_settings::current(&text, key))
-        };
-        let measured = crate::auto_tune::read_measured(&crate::auto_tune::measured_path(
-            &workspace(),
-            &slug(repo),
-        ));
-        let hdr = crate::platform::hdr_on();
-        let own_table = !beauty
-            && own
-                .as_ref()
-                .is_some_and(crate::port_settings::Own::follows_own_table);
-        let mut picks = if beauty {
-            crate::auto_tune::beauty_tuned(&facts, &defs, hdr, measured.as_ref(), &now)
-        } else {
-            crate::auto_tune::tuned(&facts, &defs, measured.as_ref(), &now)
-        };
-        if let Some(own) = own.as_ref().filter(|_| own_table) {
-            picks.retain(|pick| !own.owns(&pick.key));
-        }
-        let look = if beauty {
-            crate::auto_tune::look_hint(hdr, &picks, &now)
-        } else {
-            None
-        };
-        let mut changes: Vec<Value> = crate::auto_tune::changes(&picks, &now)
-            .into_iter()
-            .map(|(pick, from)| json!({ "key": pick.key, "from": from, "to": pick.value, "why": pick.why }))
-            .collect();
-        if let Some(own) = own.as_ref() {
-            let port = if own_table {
-                own.recommended(&machine(&facts, measured.as_ref()))
-            } else {
-                own.tuning(&machine(&facts, measured.as_ref()))
-            };
-            changes.extend(port.into_iter().map(
-                |(key, from, to)| json!({ "key": key, "from": from, "to": to, "why": "portRule" }),
-            ));
-        }
-        let console_auto = !self.saved.console_chosen
-            && self
-                .saved
-                .project_launch
-                .get(&project_key(repo))
-                .is_none_or(|launch| launch.graphics.is_none());
-        let undo = path.as_deref().is_some_and(|path| {
-            crate::auto_tune::has_backup(path)
-                || Self::budget_mark(Some(path)).is_some_and(|mark| mark.is_file())
-        }) || own
-            .as_ref()
-            .is_some_and(crate::port_settings::Own::has_backup)
-            || share::kept(repo);
-        let series_s = match &own {
-            Some(_) if own_table => None,
-            Some(own) => crate::auto_tune::series_s_measured(&facts, measured.as_ref())
-                .filter(|s| own.series_s() != Some(*s)),
-            None if console_auto => crate::auto_tune::series_s_measured(&facts, measured.as_ref()),
-            None => None,
-        };
-        Ok(json!({
-            "on": !self.saved.auto_tune_off,
-            "applies": larp,
-            "gpu": facts.gpu,
-            "vram_gb": facts.vram_gb,
-            "ram_gb": facts.ram_gb,
-            "threads": facts.threads,
-            "display": facts.display,
-            "series_s": series_s,
-            "series_s_why": series_s.and(crate::auto_tune::console_why_measured(&facts, measured.as_ref())),
-            "own_settings": own.as_ref().map(crate::port_settings::Own::launcher),
-            "changes": changes,
-            "advice": crate::auto_tune::advice(&facts, version, measured.as_ref(), &now),
-            "measured": measured,
-            "undo": undo,
-            "hags_off": facts.hags_on == Some(false),
-            "budget_forced": self.saved.graphics_for(repo).runtime.stream_budget,
-            "beauty": beauty,
-            "hdr": hdr,
-            "fits": crate::auto_tune::fits(&facts, hdr),
-            "look": look,
-            "files": self.card_files_view(),
-            "nvidia_cache": self.nv_cache_offered(repo),
-        }))
-    }
-
     fn nv_cache_offered(&self, repo: &str) -> bool {
         let hardware = self.hardware();
         hardware.windows
@@ -4157,117 +4081,6 @@ impl App {
 
     fn budget_mark(path: Option<&std::path::Path>) -> Option<std::path::PathBuf> {
         Some(path?.with_file_name("dvr-budget-was-on.txt"))
-    }
-
-    fn apply_auto_tune(&mut self, repo: &str, beauty: bool) -> Result<Value, String> {
-        refuse_while_job(self.job_running().0)?;
-        if self.larp_game_running(repo) {
-            return Err(msg!(
-                "Close the game first: it rewrites its settings while it runs."
-            ));
-        }
-        let TuneInputs {
-            facts,
-            defs,
-            path,
-            larp,
-            own,
-            ..
-        } = self.tune_inputs(repo)?;
-        let path = path
-            .filter(|_| larp)
-            .ok_or_else(|| msg!("This port has no game settings file for DVR to change."))?;
-        let existing = match std::fs::read_to_string(&path) {
-            Ok(text) => Some(text),
-            Err(error) if error.kind() == std::io::ErrorKind::NotFound => None,
-            Err(error) => return Err(format!("Could not read {}: {error}", path.display())),
-        };
-        let text = existing.clone().unwrap_or_default();
-        let now = |key: &str| {
-            own.as_ref()
-                .and_then(|own| own.tune_value(key))
-                .unwrap_or_else(|| crate::larp_settings::current(&text, key))
-        };
-        let measured_path = crate::auto_tune::measured_path(&workspace(), &slug(repo));
-        let measured = crate::auto_tune::read_measured(&measured_path);
-        let wanted = if beauty {
-            crate::auto_tune::beauty_tuned(
-                &facts,
-                &defs,
-                crate::platform::hdr_on(),
-                measured.as_ref(),
-                &now,
-            )
-        } else {
-            crate::auto_tune::tuned(&facts, &defs, measured.as_ref(), &now)
-        };
-        let mut picks: Vec<crate::auto_tune::Pick> = crate::auto_tune::changes(&wanted, &now)
-            .into_iter()
-            .map(|(pick, _)| pick)
-            .collect();
-        if let Some(own) = own.as_ref() {
-            let own_table = !beauty && own.follows_own_table();
-            let mut changes: Vec<(&str, String)> = Vec::new();
-            if own_table {
-                picks.retain(|pick| !own.owns(&pick.key));
-                changes.extend(
-                    own.recommended(&machine(&facts, measured.as_ref()))
-                        .into_iter()
-                        .map(|(key, _, to)| (key, to)),
-                );
-            } else {
-                picks.retain(|pick| match own.tuned_to(&pick.key, &pick.value) {
-                    Some(change) => {
-                        changes.push(change);
-                        false
-                    }
-                    None => !own.owns(&pick.key),
-                });
-                if let Some(change) = crate::auto_tune::series_s_measured(&facts, measured.as_ref())
-                    .and_then(|series_s| own.console_change(series_s))
-                {
-                    changes.push(change);
-                }
-                changes.extend(
-                    own.tuning(&machine(&facts, measured.as_ref()))
-                        .into_iter()
-                        .map(|(key, _, to)| (key, to)),
-                );
-            }
-            if !changes.is_empty() {
-                own.keep_backup().map_err(|e| e.to_string())?;
-                for (key, value) in changes {
-                    own.save(key, &value)?;
-                }
-            }
-        }
-        let mut graphics = self.saved.graphics_for(repo);
-        if graphics.runtime.stream_budget {
-            graphics.runtime.stream_budget = false;
-            self.launch_mut(repo).graphics = Some(graphics);
-            if let Some(mark) = Self::budget_mark(Some(&path)) {
-                if let Some(dir) = mark.parent() {
-                    let _ = std::fs::create_dir_all(dir);
-                }
-                let _ = std::fs::write(mark, "on\n");
-            }
-        }
-        if !picks.is_empty() {
-            let mut record = crate::auto_tune::read_record(&path);
-            let (changed, _) = crate::auto_tune::apply_all(&text, &picks, &mut record, &defs);
-            if let Some(dir) = path.parent() {
-                std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
-            }
-            crate::auto_tune::keep_backup(&path, existing.as_deref()).map_err(|e| e.to_string())?;
-            crate::larp_settings::write(&path, &changed).map_err(|e| e.to_string())?;
-            crate::auto_tune::write_record(&path, &record).map_err(|e| e.to_string())?;
-        }
-        if let Some(mut measured) = measured.filter(crate::auto_tune::takes_a_step) {
-            measured.stepped = true;
-            crate::auto_tune::write_measured(&measured_path, &measured);
-        }
-        self.saved.auto_tune_off = false;
-        self.auto_tune_view(repo, beauty)
     }
 
     fn undo_auto_tune(&mut self, repo: &str) -> Result<Value, String> {
@@ -4852,17 +4665,4 @@ fn board_refreshed(dir: &std::path::Path) -> Option<u64> {
     .filter_map(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
     .map(|d| d.as_millis() as u64)
     .max()
-}
-
-fn machine(
-    facts: &crate::auto_tune::Facts,
-    measured: Option<&crate::auto_tune::Measured>,
-) -> crate::whiskey::Machine {
-    crate::whiskey::Machine {
-        busy: measured.and_then(|m| m.busy),
-        vram_gb: facts.vram_gb,
-        ram_gb: facts.ram_gb,
-        amd: facts.vendor == Some(crate::system::Vendor::Amd) || crate::release::amd_card(),
-        nvidia: facts.vendor == Some(crate::system::Vendor::Nvidia),
-    }
 }

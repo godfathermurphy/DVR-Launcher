@@ -69,39 +69,111 @@ export interface PcCheck {
   fix?: "pagefile" | "hags"
 }
 
-export interface AutoTuneChange {
-  key: string
-  from: string
-  to: string
-  why: string
-}
-
 export interface AutoTuneAdvice {
   key: string
   value: string | null
 }
 
 export interface AutoTuneView {
-  on: boolean
   applies: boolean
   gpu: string
   vram_gb: number
   ram_gb: number
   threads: number
   display: [number, number] | null
-  series_s: boolean | null
-  series_s_why?: string | null
-  changes: AutoTuneChange[]
-  advice: AutoTuneAdvice[]
+  changes: number
   undo: boolean
-  hags_off: boolean
-  budget_forced: boolean
-  measured?: { fps: number; low: number | null; vram: number | null; busy: number | null; minutes: number } | null
-  beauty?: boolean
-  hdr?: boolean | null
-  fits?: GraphicsFit[]
-  look?: "sharp" | "vivid" | null
-  own_settings?: string | null
+  hdr: boolean | null
+  fits: GraphicsFit[]
+}
+
+export type GoalId = "picture" | "balanced" | "performance"
+export type GoalWord = "fits" | "edge" | "no" | "unknown"
+export type GoalReasonId = "cardFits" | "cardRoom" | "cardLighter" | "cardFull" | "cardUnknown" | "consoleX" | "radeonX" | "output4k" | "output1440" | "textures" | "ramFits" | "ramTight" | "ramLow" | "portFits" | "portMissing"
+
+export interface GoalLine {
+  key: string
+  from: string
+  to: string
+  why: string
+  mine: boolean
+  port: boolean
+  back: boolean
+}
+
+export interface GoalReason {
+  id: GoalReasonId
+  word: GoalWord
+  gb: number | null
+  percent: number | null
+  keys: string[]
+}
+
+export interface GoalBench {
+  before: number
+  after: number
+  pct: number
+  track: string
+}
+
+export interface GoalFrames {
+  word: GoalWord
+  source: "same" | "other" | "none"
+  from: number | null
+  to: number | null
+  sessions: number
+  weight: "alike" | "lighter" | "heavier" | "mixed"
+  bench: GoalBench | null
+  cards: { card: string; from: number; to: number; reports: number } | null
+  players: { fps: number; count: number } | null
+}
+
+export interface GoalCheck {
+  word: GoalWord
+  reasons: GoalReason[]
+  frames: GoalFrames
+}
+
+export interface GoalPlan {
+  goal: GoalId
+  lines: GoalLine[]
+  check: GoalCheck
+}
+
+export interface GoalResult {
+  kind: "waiting" | "short" | "changed" | "first" | "yes" | "even" | "no"
+  goal: GoalId
+  at: number
+  session: number | null
+  sessions: number
+  fps: number | null
+  base: number | null
+  pct: number | null
+  low: [number, number] | null
+  memory: [number, number] | null
+  expected: [number, number] | null
+  updated: boolean
+  moved: boolean
+  bench: GoalBench | null
+  next: ("undo" | "balanced" | "performance")[]
+}
+
+export interface GoalsView {
+  applies: boolean
+  own_settings: string | null
+  gpu: string
+  vram_gb: number
+  ram_gb: number
+  threads: number
+  display: [number, number] | null
+  playing: boolean
+  goals?: GoalPlan[]
+  applied?: GoalId | null
+  undo?: boolean
+  undo_old?: boolean
+  result?: GoalResult | null
+  advice?: AutoTuneAdvice[]
+  hags_off?: boolean
   files?: CardFile[]
   nvidia_cache?: boolean
 }
@@ -1759,7 +1831,10 @@ export type Action =
   | { type: "restore_controls"; repo: string }
   | { type: "reveal_controls"; repo: string }
   | { type: "auto_tune"; repo: string; beauty?: boolean }
-  | { type: "apply_auto_tune"; repo: string; beauty?: boolean }
+  | { type: "goals"; repo: string; goal?: GoalId; take?: string[] }
+  | { type: "apply_goal"; repo: string; goal: GoalId; take: { key: string; to: string }[] }
+  | { type: "undo_goal"; repo: string }
+  | { type: "goal_result"; repo: string }
   | { type: "undo_auto_tune"; repo: string }
   | { type: "share_export"; repo: string; game: boolean; dvr: boolean; look: boolean; mods: string[]; cars: string[]; setup?: string | null }
   | { type: "share_save"; repo: string; path: string; game: boolean; dvr: boolean; look: boolean; mods: string[]; cars: string[]; setup?: string | null }

@@ -170,19 +170,29 @@ pub(crate) fn tuned(
     now: &dyn Fn(&str) -> String,
 ) -> Vec<Pick> {
     let mut out = picks(f, defs, now);
-    if let Some(m) = m {
-        adjust(&mut out, m, defs, now);
-        generation_by_measure(&mut out, f, m, defs, now);
-        hold_memory(&mut out, m, now);
-    }
-    if card_full(m) {
-        hold_load(&mut out, now);
-    }
+    settle(&mut out, f, m, defs, now);
     out
 }
 
-const MEMORY_TIGHT: f64 = 0.80;
-const MEMORY_FULL: f64 = 0.97;
+pub(crate) fn settle(
+    out: &mut Vec<Pick>,
+    f: &Facts,
+    m: Option<&Measured>,
+    defs: &[Def],
+    now: &dyn Fn(&str) -> String,
+) {
+    if let Some(m) = m {
+        adjust(out, m, defs, now);
+        generation_by_measure(out, f, m, defs, now);
+        hold_memory(out, m, now);
+    }
+    if card_full(m) {
+        hold_load(out, now);
+    }
+}
+
+pub(crate) const MEMORY_TIGHT: f64 = 0.80;
+pub(crate) const MEMORY_FULL: f64 = 0.97;
 const STUTTERS: f64 = 0.6;
 
 fn hold_memory(out: &mut Vec<Pick>, m: &Measured, now: &dyn Fn(&str) -> String) {
@@ -198,7 +208,7 @@ fn hold_memory(out: &mut Vec<Pick>, m: &Measured, now: &dyn Fn(&str) -> String) 
 
 const FG_ROOM_BUSY: f64 = 75.0;
 const FG_FULL_BUSY: f64 = 92.0;
-const FG_FULL_VRAM: f64 = 0.92;
+pub(crate) const FG_FULL_VRAM: f64 = 0.92;
 
 pub(crate) fn generation_most(f: &Facts) -> u32 {
     let dlss = f.hags_on != Some(false);
@@ -213,7 +223,7 @@ pub(crate) fn generation_most(f: &Facts) -> u32 {
 
 const RADEON_1440_GB: f64 = 15.0;
 
-fn radeon(f: &Facts) -> bool {
+pub(crate) fn radeon(f: &Facts) -> bool {
     f.vendor == Some(Vendor::Amd)
 }
 
@@ -338,7 +348,7 @@ fn generation_by_measure(
     }
 }
 
-fn texture_level(value: &str) -> Option<usize> {
+pub(crate) fn texture_level(value: &str) -> Option<usize> {
     let value = if value == crate::larp_settings::DEFAULT {
         "full"
     } else {
@@ -454,7 +464,7 @@ fn pixels(value: &str) -> u64 {
         .unwrap_or(1920 * 1080)
 }
 
-fn hold_load(out: &mut Vec<Pick>, now: &dyn Fn(&str) -> String) {
+pub(crate) fn hold_load(out: &mut Vec<Pick>, now: &dyn Fn(&str) -> String) {
     let mode_now = now("upscaler_mode");
     let mode_now = if MODES.contains(&mode_now.as_str()) {
         mode_scale(&mode_now)
@@ -587,7 +597,7 @@ pub(crate) fn picks(f: &Facts, defs: &[Def], now: &dyn Fn(&str) -> String) -> Ve
     out
 }
 
-const TOP_VRAM_GB: f64 = 19.0;
+pub(crate) const TOP_VRAM_GB: f64 = 19.0;
 
 pub(crate) fn beauty(
     f: &Facts,
@@ -737,7 +747,7 @@ pub(crate) fn beauty(
     out
 }
 
-const MODES: &[&str] = &[
+pub(crate) const MODES: &[&str] = &[
     "native",
     "ultra quality",
     "quality",
@@ -745,7 +755,7 @@ const MODES: &[&str] = &[
     "performance",
 ];
 
-fn mode_scale(mode: &str) -> f64 {
+pub(crate) fn mode_scale(mode: &str) -> f64 {
     match mode {
         "native" => 1.0,
         "ultra quality" => 1.0 / 1.3,
@@ -761,7 +771,7 @@ fn inside_safe_size((w, h): (u32, u32), mode: &str) -> bool {
     f64::from(w) * scale <= 2560.5 && f64::from(h) * scale <= 1440.5
 }
 
-fn output_size(value: &str) -> Option<(u32, u32)> {
+pub(crate) fn output_size(value: &str) -> Option<(u32, u32)> {
     let value = value.trim().to_ascii_lowercase();
     if let Some((w, h)) = value.split_once('x') {
         return Some((w.trim().parse().ok()?, h.trim().parse().ok()?));
@@ -773,25 +783,6 @@ fn output_size(value: &str) -> Option<(u32, u32)> {
         "2160p" | "4k" => Some((3840, 2160)),
         _ => None,
     }
-}
-
-pub(crate) fn beauty_tuned(
-    f: &Facts,
-    defs: &[Def],
-    hdr: Option<bool>,
-    m: Option<&Measured>,
-    now: &dyn Fn(&str) -> String,
-) -> Vec<Pick> {
-    let mut out = beauty(f, defs, hdr, now);
-    if let Some(m) = m {
-        adjust(&mut out, m, defs, now);
-        generation_by_measure(&mut out, f, m, defs, now);
-        hold_memory(&mut out, m, now);
-    }
-    if card_full(m) {
-        hold_load(&mut out, now);
-    }
-    out
 }
 
 pub(crate) fn look_hint(
@@ -2061,6 +2052,17 @@ mod tests {
         ),
     ];
 
+    fn settled(
+        f: &Facts,
+        hdr: Option<bool>,
+        m: Option<&Measured>,
+        now: &dyn Fn(&str) -> String,
+    ) -> Vec<Pick> {
+        let mut out = beauty(f, &ported(), hdr, now);
+        settle(&mut out, f, m, &ported(), now);
+        out
+    }
+
     #[test]
     fn no_pick_is_made_without_a_source() {
         let source = |why: &str| SOURCES.iter().any(|(key, _)| *key == why);
@@ -2127,7 +2129,7 @@ mod tests {
                             for hdr in [None, Some(true), Some(false)] {
                                 for p in tuned(&f, &ported(), m.as_ref(), now)
                                     .into_iter()
-                                    .chain(beauty_tuned(&f, &ported(), hdr, m.as_ref(), now))
+                                    .chain(settled(&f, hdr, m.as_ref(), now))
                                     .chain(dlss_guard(&f, &only("upscaler", "dlss"), false))
                                 {
                                     assert!(source(p.why), "{gpu} {gb}: {p:?}");

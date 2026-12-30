@@ -31,7 +31,7 @@ import { Kebab } from "@/features/library/library-view"
 import { playWithoutMods } from "@/features/library/primary-action"
 import { ProjectTabs, SHORTCUT_TABS, jumpToTab, tabLabelKey } from "@/features/library/project-tabs"
 import { PortSettingsGroups, usePortSettings } from "@/features/library/port-settings"
-import { BestSettingsButton } from "./best-settings"
+import { BestSettingsButton, GoalResultCard } from "./best-settings"
 import { PerfCard } from "./perf-check"
 import { QuickSets, ShareSettingsButton } from "./share-settings"
 import { PlayWithFriendsButton } from "./online"
@@ -232,7 +232,7 @@ export function Hero({ onScreen, port, top, onOpen }: { onScreen: (s: DvrScreen)
         {p.installed && !!p.launch_profile && <ConsolePicker p={p} />}
         <Board
           cells={[
-            { id: "perf", className: "space-y-3", node: p.installed && <PerfCard p={p} /> },
+            { id: "perf", className: "space-y-3", node: p.installed && <><GoalResultCard key={`goal-${p.repo}`} p={p} /><PerfCard p={p} /></> },
             { id: "dlss5", node: p.installed && <Dlss5Card p={p} /> },
             {
               id: "actions",
@@ -243,7 +243,7 @@ export function Hero({ onScreen, port, top, onOpen }: { onScreen: (s: DvrScreen)
                   {(!!p.launch_profile || !p.standalone) && (
                     <div className="dvr-card overflow-hidden">
                       <div className="dvr-rows">
-                        {!!p.launch_profile && <BestSettingsButton p={p} quiet />}
+                        <BestSettingsButton p={p} quiet />
                         <ShareSettingsButton p={p} onOpenMods={() => onScreen("mods")} />
                         <PlayWithFriendsButton p={p} />
                         {!!p.launch_profile && <PortOptions p={p} />}

@@ -48,6 +48,7 @@ mod fullscreen;
 mod git_locks;
 mod github;
 mod github_web;
+mod goals;
 mod harness;
 mod homes;
 mod housekeeping;
