@@ -452,11 +452,110 @@ fn on(flag: bool) -> &'static str {
     }
 }
 
+const AUTO_SIZES: &[(u32, u32)] = &[
+    (3840, 2400),
+    (3840, 2160),
+    (3440, 1440),
+    (2560, 1600),
+    (2560, 1440),
+    (1920, 1200),
+    (1920, 1080),
+    (1680, 1050),
+    (1664, 936),
+    (1280, 800),
+    (1280, 720),
+];
+
+#[derive(Clone, Copy, Debug, Default)]
+pub(crate) struct Host {
+    pub screen: Option<(u32, u32)>,
+    pub vram_gb: Option<f64>,
+}
+
+impl Host {
+    pub(crate) fn this(vram_gb: Option<f64>) -> Host {
+        Host {
+            screen: crate::platform::primary_screen(),
+            vram_gb,
+        }
+    }
+}
+
+fn screen_size(series_s: bool, host: &Host) -> Option<String> {
+    let (width, height) = host.screen.filter(|(w, h)| w >= h)?;
+    let (own, most) = if series_s {
+        ((1920, 1080), 2560 * 1440)
+    } else {
+        ((3840, 2160), 3840 * 2400)
+    };
+    let area = |(w, h): (u32, u32)| w * h;
+    let best = AUTO_SIZES
+        .iter()
+        .copied()
+        .filter(|size| size.0 <= width && size.1 <= height && area(*size) <= most)
+        .max_by_key(|size| (size.0 * height == size.1 * width, area(*size)))?;
+    let heavier = area(best) * 5 > area(own) * 6;
+    let room = host
+        .vram_gb
+        .is_some_and(|gb| gb >= crate::launch_profile::SMALL_CARD_GB);
+    (best != own && (room || !heavier)).then(|| format!("{}x{}", best.0, best.1))
+}
+
+fn typed_variables(text: &str) -> Vec<(String, String)> {
+    let Some(profile) = crate::launch_profile::PROFILES.first() else {
+        return Vec::new();
+    };
+    let free = [
+        profile.frame_rate_var,
+        profile.fsr_exposure_off.0,
+        profile.shader_wait.0,
+    ];
+    text.split(';')
+        .filter_map(|part| {
+            let (name, value) = part.split_once('=')?;
+            Some((name.trim().to_ascii_uppercase(), value.trim().to_owned()))
+        })
+        .filter(|(name, value)| {
+            name.starts_with(profile.prefix)
+                && !MANAGED.contains(&name.as_str())
+                && (free.contains(&name.as_str()) || !profile.sets_itself(name))
+                && crate::launch_profile::importable_switch(name, value, None)
+        })
+        .collect()
+}
+
+fn own_extras(s: &Settings) -> Vec<(&'static str, String)> {
+    let mut out: Vec<(&'static str, String)> = Vec::new();
+    let flag = |path: &str| at(&s.value, path).and_then(Value::as_bool);
+    let word = |path: &str, usual: &str| {
+        let text = s.text(path).trim().to_owned();
+        (!text.is_empty() && text != usual).then_some(text)
+    };
+    if let Some(model) = word("launch.rrPreset", "auto") {
+        out.push(("LARP_RR_PRESET", model));
+    }
+    if flag("launch.resizableBar") == Some(false) {
+        out.push(("LARP_RESIZABLE_BAR", "off".to_owned()));
+    }
+    if flag("launch.noLetterbox") == Some(true) {
+        out.push(("LARP_NO_LETTERBOX", "1".to_owned()));
+    }
+    if flag("launch.steadierSound") == Some(true) {
+        out.push(("LARP_AUDIO_BUFFER_MS", "150".to_owned()));
+        out.push(("LARP_AUDIO_MMCSS", "1".to_owned()));
+    }
+    if let Some(screen) = word("launch.gameDisplay", "last") {
+        out.push(("LARP_DISPLAY", screen));
+    }
+    out
+}
+
 pub(crate) fn launch(
     path: &Path,
     tequila: bool,
     app: &Path,
     game_dir: &Path,
+    host: &Host,
 ) -> crate::whiskey::Launch {
     let s = Settings::read(path, tequila);
     let mut env: Vec<(String, String)> = Vec::new();
@@ -472,8 +571,13 @@ pub(crate) fn launch(
         set("LARP_SHADER_REPLACE", &dir.to_string_lossy());
     }
     let resolution = s.text("launch.resolution");
+    let ultrawide = s.flag("launch.ultrawide");
     if resolution != "default" && !resolution.is_empty() {
         set("LARP_RESOLUTION", &resolution);
+    } else if !tequila && !ultrawide {
+        if let Some(size) = screen_size(s.text("launch.console") == "series-s", host) {
+            set("LARP_RESOLUTION", &size);
+        }
     }
     let dlss_int8 = s.text("launch.dlssInt8");
     if dlss_int8 != "off" && !dlss_int8.is_empty() {
@@ -484,7 +588,7 @@ pub(crate) fn launch(
         }
     }
     set("LARP_RT", "hardware");
-    set("LARP_ULTRAWIDE", on(s.flag("launch.ultrawide")));
+    set("LARP_ULTRAWIDE", on(ultrawide));
     if !tequila && s.flag("launch.disableNativeMods") {
         set("LARP_NO_MODS", "1");
     }
@@ -564,6 +668,14 @@ pub(crate) fn launch(
     if let Some(gb) = s.number("launch.dstorageCacheGb") {
         set("LARP_DSTORAGE_CACHE_GB", &gb.to_string());
     }
+    if !tequila {
+        for (name, value) in own_extras(&s) {
+            set(name, &value);
+        }
+        for (name, value) in typed_variables(&s.text("launch.customEnv")) {
+            set(&name, &value);
+        }
+    }
     let mut args = Vec::new();
     if let Some(mb) = s.number("launch.cardBudget") {
         args.extend(["--card-budget".to_owned(), mb.to_string()]);
@@ -621,7 +733,7 @@ mod tests {
         let app = scratch("launch");
         std::fs::create_dir_all(app.join("shader-replace")).unwrap();
         let path = app.join(CONFIG);
-        let l = launch(&path, false, &app, Path::new("E:/Game"));
+        let l = launch(&path, false, &app, Path::new("E:/Game"), &Host::default());
         assert!(l.series_s && l.skip_intro);
         assert_eq!(l.stream_budget, None);
         assert!(l.args.is_empty());
@@ -634,7 +746,7 @@ mod tests {
         assert_eq!(value(&l, "LARP_NO_TEARING"), None);
         assert!(value(&l, "LARP_SHADER_REPLACE").is_some());
         assert_eq!(value(&l, "LARP_OWNED"), None);
-        let t = launch(&path, true, &app, Path::new("E:/Game"));
+        let t = launch(&path, true, &app, Path::new("E:/Game"), &Host::default());
         assert_eq!(value(&t, "LARP_SUBRENDER_WORKERS"), None);
         assert_eq!(value(&t, "LARP_WEATHER_FIX"), None);
         assert_eq!(value(&t, "LARP_RAIN_FIX"), None);
@@ -645,7 +757,7 @@ mod tests {
             "{\"paths\":{\"gameDir\":\"C:\\\\G\"},\"launch\":{\"console\":\"series-x\",\"skipIntro\":false,\"streamBudget\":3000,\"cardBudget\":8192,\"ultimateEdition\":true,\"vicePack\":true,\"allowTearing\":false,\"vsync\":true,\"asyncCompute\":false,\"weatherFix\":true,\"rainFix\":true,\"dsInput\":\"native\",\"resolution\":\"2560x1440\",\"dlssPreset\":\"K\",\"keptMipsMb\":256}}",
         )
         .unwrap();
-        let l = launch(&path, false, &app, Path::new("E:/Game"));
+        let l = launch(&path, false, &app, Path::new("E:/Game"), &Host::default());
         assert!(!l.series_s && !l.skip_intro);
         assert_eq!(l.stream_budget, Some(3000));
         assert_eq!(l.args, ["--card-budget", "8192"]);
@@ -664,9 +776,135 @@ mod tests {
             assert_eq!(value(&l, name), Some(want), "{name}");
         }
         assert_eq!(value(&l, "LARP_OWNED"), None);
-        let t = launch(&path, true, &app, Path::new("E:/Game"));
+        let t = launch(&path, true, &app, Path::new("E:/Game"), &Host::default());
         assert_eq!(value(&t, "LARP_RAIN_FIX"), None);
         assert_eq!(value(&t, "LARP_DUALSENSE"), None);
+        let _ = std::fs::remove_dir_all(&app);
+    }
+
+    #[test]
+    fn with_no_size_chosen_the_picture_fits_the_screen_as_vodkas_launcher_does() {
+        let on = |screen: (u32, u32), vram_gb: f64| Host {
+            screen: Some(screen),
+            vram_gb: Some(vram_gb),
+        };
+        for (screen, s, x) in [
+            ((3840, 2400), Some("1920x1200"), Some("3840x2400")),
+            ((3840, 2160), Some("2560x1440"), None),
+            ((3440, 1440), Some("2560x1440"), Some("3440x1440")),
+            ((2880, 1800), Some("1920x1200"), Some("2560x1600")),
+            ((5120, 1440), Some("2560x1440"), Some("3440x1440")),
+            ((2560, 1440), Some("2560x1440"), Some("2560x1440")),
+            ((2560, 1080), None, Some("1920x1080")),
+            ((1920, 1080), None, Some("1920x1080")),
+            ((1280, 800), Some("1280x800"), Some("1280x800")),
+            ((1366, 768), Some("1280x720"), Some("1280x720")),
+            ((1080, 1920), None, None),
+        ] {
+            assert_eq!(
+                screen_size(true, &on(screen, 16.0)).as_deref(),
+                s,
+                "{screen:?}"
+            );
+            assert_eq!(
+                screen_size(false, &on(screen, 16.0)).as_deref(),
+                x,
+                "{screen:?}"
+            );
+        }
+        assert_eq!(screen_size(true, &on((2560, 1440), 7.7)), None);
+        assert_eq!(
+            screen_size(false, &on((2560, 1440), 7.7)).as_deref(),
+            Some("2560x1440")
+        );
+        assert_eq!(
+            screen_size(true, &on((1280, 800), 4.0)).as_deref(),
+            Some("1280x800")
+        );
+        assert_eq!(screen_size(false, &Host::default()), None);
+        let app = scratch("screen");
+        let path = app.join(CONFIG);
+        let host = on((1920, 1080), 16.0);
+        let size = |text: &str, tequila: bool| {
+            std::fs::write(&path, text).unwrap();
+            let l = launch(&path, tequila, &app, Path::new("E:/Game"), &host);
+            value(&l, "LARP_RESOLUTION").map(str::to_owned)
+        };
+        let x = "{\"launch\":{\"console\":\"series-x\"}}";
+        assert_eq!(size(x, false).as_deref(), Some("1920x1080"));
+        assert_eq!(size(x, true), None);
+        assert_eq!(
+            size(
+                "{\"launch\":{\"console\":\"series-x\",\"resolution\":\"3840x2160\"}}",
+                false
+            )
+            .as_deref(),
+            Some("3840x2160")
+        );
+        assert_eq!(
+            size(
+                "{\"launch\":{\"console\":\"series-x\",\"ultrawide\":true}}",
+                false
+            ),
+            None
+        );
+        let _ = std::fs::remove_dir_all(&app);
+    }
+
+    #[test]
+    fn what_the_player_set_in_the_ports_own_launcher_reaches_the_game() {
+        let app = scratch("extras");
+        let path = app.join(CONFIG);
+        let host = Host::default();
+        let start = |tequila: bool, text: &str| {
+            std::fs::write(&path, text).unwrap();
+            launch(&path, tequila, &app, Path::new("E:/Game"), &host)
+        };
+        let l = start(
+            false,
+            r#"{"launch":{"rrPreset":"F","resizableBar":false,"noLetterbox":true,"steadierSound":true,"gameDisplay":"primary","customEnv":"LARP_FG_CAR_FIX=0; larp_kills_go_on=all;LARP_PIPELINE_WAIT_MS=8;LARP_RESOLUTION=1280x720;LARP_DATA_DIR=C:\\x;LARP_DLSS_PATH=C:\\x;PATH=C:\\x;LARP_EMPTY="}}"#,
+        );
+        for (name, want) in [
+            ("LARP_RR_PRESET", "F"),
+            ("LARP_RESIZABLE_BAR", "off"),
+            ("LARP_NO_LETTERBOX", "1"),
+            ("LARP_AUDIO_BUFFER_MS", "150"),
+            ("LARP_AUDIO_MMCSS", "1"),
+            ("LARP_DISPLAY", "primary"),
+            ("LARP_FG_CAR_FIX", "0"),
+            ("LARP_KILLS_GO_ON", "all"),
+            ("LARP_PIPELINE_WAIT_MS", "8"),
+        ] {
+            assert_eq!(value(&l, name), Some(want), "{name}");
+        }
+        for name in [
+            "LARP_RESOLUTION",
+            "LARP_DATA_DIR",
+            "LARP_DLSS_PATH",
+            "PATH",
+            "LARP_EMPTY",
+        ] {
+            assert_eq!(value(&l, name), None, "{name}");
+        }
+        let l = start(
+            false,
+            r#"{"launch":{"rrPreset":"auto","resizableBar":true,"gameDisplay":"last","customEnv":""}}"#,
+        );
+        for name in ["LARP_RR_PRESET", "LARP_RESIZABLE_BAR", "LARP_DISPLAY"] {
+            assert_eq!(value(&l, name), None, "{name}");
+        }
+        let l = start(
+            true,
+            r#"{"launch":{"rrPreset":"F","noLetterbox":true,"gameDisplay":"primary","customEnv":"LARP_FG_CAR_FIX=0"}}"#,
+        );
+        for name in [
+            "LARP_RR_PRESET",
+            "LARP_NO_LETTERBOX",
+            "LARP_DISPLAY",
+            "LARP_FG_CAR_FIX",
+        ] {
+            assert_eq!(value(&l, name), None, "{name}");
+        }
         let _ = std::fs::remove_dir_all(&app);
     }
 
@@ -736,7 +974,7 @@ mod tests {
         ] {
             std::fs::write(&path, old).unwrap();
             let sent = || {
-                launch(&path, tequila, &app, Path::new("E:/Game"))
+                launch(&path, tequila, &app, Path::new("E:/Game"), &Host::default())
                     .env
                     .into_iter()
                     .find(|(k, _)| k == name)

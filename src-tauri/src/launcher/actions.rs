@@ -3819,7 +3819,7 @@ impl App {
         }
         let own = crate::port_settings::own(&exe)?;
         let game = PathBuf::from(self.saved.game_dir.trim());
-        Some((exe, own.launch(&game).env))
+        Some((exe, own.launch(&game, None).env))
     }
 
     pub(crate) fn benchmark_ask(&self, repo: &str) -> Result<BenchmarkAsk, String> {
@@ -3841,7 +3841,8 @@ impl App {
             .and_then(|path| std::fs::read_to_string(path).ok())
             .unwrap_or_default();
         let game = PathBuf::from(self.saved.game_dir.trim());
-        let own = crate::port_settings::own(&exe).map(|own| own.launch(&game));
+        let vram_gb = Some(self.tune_facts().vram_gb).filter(|gb| *gb > 0.0);
+        let own = crate::port_settings::own(&exe).map(|own| own.launch(&game, vram_gb));
         let series_s = own.as_ref().map_or_else(
             || self.saved.graphics_for(&p.repo).series_s,
             |own| own.series_s,
@@ -4143,8 +4144,15 @@ impl App {
             return None;
         }
         let TuneInputs {
-            defs, path, larp, ..
+            defs,
+            path,
+            larp,
+            own,
+            ..
         } = self.tune_inputs(repo).ok()?;
+        if own.is_some_and(|own| own.follows_own_table()) {
+            return None;
+        }
         let path = path.filter(|_| larp)?;
         let text = std::fs::read_to_string(&path).unwrap_or_default();
         let changed = crate::larp_settings::sixty_when_unset(&text, &defs)?;
