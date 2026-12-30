@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.1.32
+
+### Play with friends
+- Two choices instead of a page of tabs: Invite friends, or I have an invite. Each one leads through three steps and has one button at a time.
+- Invite friends puts the online mod in by itself, opens the game and shows the invite to send. Pasting an invite checks it at once and gets what you are missing.
+- An online mod that can no longer be downloaded is not offered. FasterMP (SixM) was taken off GitHub on December 22.
+
+### Story and mods pages
+- Progress has four parts: my saves, bring a story, separate stories and achievements. The port is picked on the picture at the top.
+- Mods has four places: picked for you, installed, the library and Vice Mods VI. The library starts with the search and the mods.
+- Install buttons have the Play button's shape and fill up while the mod downloads.
+
+### Switches and sliders
+- Every switch and check box has a new shape. A slider's blade sits exactly on its value, a small line marks the usual value, and a range with a minus side fills from zero.
+
 ## 0.1.31
 
 ### Ports update again
