@@ -109,7 +109,7 @@ pub(crate) static ADAPTERS: &[Adapter] = &[
     Adapter {
         id: "sixm",
         code: 1,
-        name: "FasterMP (SixM)",
+        name: "FasterMP",
         wants: &[Want::Servers],
         story: false,
         host: HostMethod::SixmServer,
@@ -796,7 +796,7 @@ mod tests {
             assert_eq!(by_code(a.code).unwrap().id, a.id);
         }
         assert!(by_id("sixm").unwrap().in_catalog());
-        assert!(!by_id("sixm").unwrap().can_be_installed());
+        assert!(by_id("sixm").unwrap().can_be_installed());
         assert!(by_id("keroseneMulti").unwrap().can_be_installed());
         assert!(by_id("keroseneMulti").unwrap().in_catalog());
         let vice = by_id("viceLink").unwrap();

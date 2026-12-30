@@ -62,7 +62,7 @@ export async function loadPortImages(repos: string[]) {
   }
 }
 
-function isIdenticon(img: HTMLImageElement) {
+export function isIdenticon(img: HTMLImageElement) {
   try {
     const c = document.createElement("canvas")
     c.width = 20
@@ -74,12 +74,14 @@ function isIdenticon(img: HTMLImageElement) {
     const d = g.getImageData(0, 0, 20, 20).data
     const colors = new Set<string>()
     let light = 0
+    let pale = 0
     for (let i = 0; i < d.length; i += 4) {
       const [r, gg, b] = [d[i] >> 4, d[i + 1] >> 4, d[i + 2] >> 4]
       colors.add(`${r}-${gg}-${b}`)
       if (d[i] > 232 && d[i + 1] > 232 && d[i + 2] > 232) light++
+      if (Math.min(d[i], d[i + 1], d[i + 2]) > 150 && Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2]) < 14) pale++
     }
-    return colors.size <= 3 && light > 60
+    return (colors.size <= 3 && light > 60) || (colors.size <= 8 && pale > 380)
   } catch {
     return false
   }

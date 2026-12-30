@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react"
 import { create } from "zustand"
 import { ChevronDown, Loader2, RotateCcw, Save, SlidersHorizontal } from "lucide-react"
 import { Input } from "@/components/ui/input"
+import { Switch } from "@/components/ui/switch"
 import { useT } from "@/i18n"
 import { act } from "@/lib/api"
 import { run, useStore } from "@/lib/store"
@@ -28,9 +29,7 @@ function Field({ entry, value, onChange }: { entry: ModConfigEntry; value: strin
   if (entry.kind === "flag") {
     const on = isOn(value)
     return (
-      <button type="button" role="switch" aria-checked={on} aria-label={entry.key} onClick={() => onChange(flipped(value))} className={cn("relative h-6 w-11 shrink-0 rounded-full transition", on ? "bg-[var(--dvr-accent)]" : "bg-white/15")}>
-        <span className={cn("absolute top-1 size-4 rounded-full bg-white transition-all", on ? "start-6" : "start-1")} />
-      </button>
+      <Switch checked={on} onCheckedChange={() => onChange(flipped(value))} aria-label={entry.key} />
     )
   }
   return (

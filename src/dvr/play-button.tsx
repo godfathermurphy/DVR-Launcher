@@ -14,7 +14,7 @@ const TWO_CLICKS_APART = 350
 
 interface Cut {
   compact: boolean
-  fill: "none" | "hover" | "share" | "wait" | "drain"
+  fill: "none" | "hover" | "full" | "share" | "wait" | "drain"
   share?: number
   danger?: boolean
   quiet?: boolean
@@ -25,7 +25,7 @@ interface Cut {
 
 const shell = (compact: boolean) => cn("dvr-cut flex min-w-0 flex-1 text-start", compact ? "h-[50px]" : "h-16")
 
-function marks({ compact, fill, share = 0, danger = false, quiet = false }: Cut) {
+export function marks({ compact, fill, share = 0, danger = false, quiet = false }: Cut) {
   return {
     "data-compact": compact,
     "data-fill": fill,
@@ -35,7 +35,7 @@ function marks({ compact, fill, share = 0, danger = false, quiet = false }: Cut)
   }
 }
 
-function Inside({ fill, light, children, end }: Cut) {
+export function Inside({ fill, light, children, end }: Cut) {
   return (
     <>
       <span aria-hidden className="dvr-cut-core" />
@@ -57,6 +57,41 @@ function CutButton({ cut, ...rest }: { cut: Cut } & ButtonHTMLAttributes<HTMLBut
 
 function CutPanel({ cut, ...rest }: { cut: Cut } & HTMLAttributes<HTMLDivElement>) {
   return <div {...rest} {...marks(cut)} className={shell(cut.compact)}><Inside {...cut} /></div>
+}
+
+export function ActButton({ text, icon: Icon, onClick, disabled = false, strong = false, tone, label, title, className, wrap = false }: { title?: string; text: string; icon?: LucideIcon; wrap?: boolean; onClick(): void; disabled?: boolean; strong?: boolean; tone?: "good" | "danger"; label?: string; className?: string }) {
+  const face = (
+    <span className="flex min-w-0 flex-1 items-center justify-center gap-2 px-4 text-[13.5px] font-bold">
+      {Icon && <Icon strokeWidth={2.2} className="size-4 shrink-0" />}
+      <span className={wrap ? "line-clamp-2 text-center leading-tight" : "truncate"}>{text}</span>
+    </span>
+  )
+  const cut: Cut = { compact: true, fill: strong ? "full" : "hover", children: face }
+  return (
+    <button type="button" aria-label={label ?? text} title={title} disabled={disabled} onClick={onClick} {...marks(cut)} data-size="small" data-tone={tone} className={cn("dvr-cut flex h-10 min-w-0", className ?? "flex-1")}>
+      <Inside {...cut} />
+    </button>
+  )
+}
+
+export function ActProgress({ text, detail, share, className }: { text: string; detail?: string | null; share: number | null; className?: string }) {
+  const known = share !== null
+  const part = known ? Math.min(1, Math.max(0, share)) : 0
+  const face = (
+    <span className="flex min-w-0 flex-1 items-center gap-3 px-3.5">
+      <span className="min-w-0 flex-1 leading-tight">
+        <span className="block truncate text-[12.5px] font-bold">{text}</span>
+        {detail && <span className="mt-0.5 block truncate text-[11px] tabular-nums opacity-80"><bdi>{detail}</bdi></span>}
+      </span>
+      {known && <span className="shrink-0 font-display text-[14px] font-extrabold tabular-nums">{formatNumber(Math.floor(part * 100) / 100, { style: "percent" })}</span>}
+    </span>
+  )
+  const cut: Cut = { compact: true, fill: known ? "share" : "wait", share: part, light: known ? undefined : "always", children: face }
+  return (
+    <div role="progressbar" aria-label={text} aria-valuemin={0} aria-valuemax={known ? 100 : undefined} aria-valuenow={known ? Math.round(part * 100) : undefined} title={[text, detail].filter(Boolean).join(" · ")} {...marks(cut)} data-size="small" className={cn("dvr-cut flex h-11 min-w-0", className ?? "flex-1")}>
+      <Inside {...cut} />
+    </div>
+  )
 }
 
 function Word({ text, icon: Icon, goes = false, compact }: { text: string; icon?: LucideIcon; goes?: boolean; compact: boolean }) {

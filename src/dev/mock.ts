@@ -1040,7 +1040,7 @@ async function act(a: Action): Promise<unknown> {
     case "save_transfer_import":
       return mockTransferImport(a.path, a.at)
     case "save_slots":
-      return mockSaveSlots()
+      return params.get("saves") === "none" ? [] : mockSaveSlots()
     case "save_rename":
       return mockSaveRename(a.slot, a.name, a.at)
     case "save_picture":
@@ -1249,6 +1249,8 @@ async function act(a: Action): Promise<unknown> {
     case "online_ready":
     case "online_fix":
     case "online_confirm":
+    case "online_get":
+    case "online_put_back":
     case "online_arm":
     case "online_end":
     case "online_password":

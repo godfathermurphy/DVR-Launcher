@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Group, Row } from "@/components/ui/group"
+import { Slider } from "@/components/ui/slider"
 import { Switch } from "@/components/ui/switch"
 import { useT } from "@/i18n"
 import { run, useStore } from "@/lib/store"
@@ -25,8 +26,7 @@ function SensitivityRow({ value, disabled, hint, onCommit }: { value: number; di
   const label = t("library.controls.sensitivity")
   return (
     <Row label={label} hint={hint}>
-      <input
-        type="range"
+      <Slider
         min={0}
         max={SLIDER_STEPS}
         step={1}
@@ -42,7 +42,7 @@ function SensitivityRow({ value, disabled, hint, onCommit }: { value: number; di
         onPointerUp={commit}
         onKeyUp={commit}
         onBlur={commit}
-        className="w-44 cursor-pointer accent-accent disabled:cursor-default disabled:opacity-45"
+        className="w-44"
       />
       <span className="w-11 text-end text-secondary text-fg-2 tabular-nums" dir="ltr">
         {sensitivityText(shown)}

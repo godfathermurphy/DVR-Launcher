@@ -137,6 +137,8 @@ pub(crate) struct Recipe {
     pub id: String,
     pub repo: String,
     #[serde(default)]
+    pub signed: Option<Feed>,
+    #[serde(default)]
     pub sums: Option<String>,
     #[serde(default)]
     pub sig: Option<String>,
@@ -334,6 +336,13 @@ pub(crate) enum Host {
     GitHub(String),
     Gitea(String, String),
     GitLab(String),
+    Signed(Feed),
+}
+
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
+pub(crate) struct Feed {
+    pub from: String,
+    pub key: String,
 }
 
 const GITEA: &[&str] = &[
@@ -353,6 +362,11 @@ fn plain_part(part: &str) -> bool {
 }
 
 pub(crate) fn host_of(repo: &str) -> Option<Host> {
+    let feed = recipe_for(repo).and_then(|r| r.signed.clone());
+    feed.map(Host::Signed).or_else(|| page_of(repo))
+}
+
+pub(crate) fn page_of(repo: &str) -> Option<Host> {
     let rest = repo.trim().strip_prefix("https://")?;
     let rest = rest.strip_prefix("www.").unwrap_or(rest);
     let rest = rest.trim_end_matches('/');

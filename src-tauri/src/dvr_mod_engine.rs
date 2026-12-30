@@ -2859,32 +2859,21 @@ mod apply_tests {
         let root = scratch("online");
         let larp = port_at(root.join("Larp").join("bin").join("larp.exe"));
         let vodka = port_at(root.join("Vodka").join("vodka.exe"));
-        let sixm = [
-            "README.txt",
-            "LICENSE.txt",
-            "host-source.json",
-            "sixm.dll",
-            "sixm_host.dll",
-        ];
         let larp_mods = root.join("Larp").join("mods");
         let vodka_mods = root.join("Vodka").join("mods");
-        assert_eq!(
-            targets(
-                &prepared(recipe("sixm"), &larp, "sixm-mod-p11.zip", "p11"),
-                &sixm
-            ),
-            [larp_mods.join("sixm.dll"), larp_mods.join("sixm_host.dll")]
-        );
-        assert_eq!(
-            targets(
-                &prepared(recipe("sixm"), &vodka, "sixm-mod-p11.zip", "p11"),
-                &sixm
-            ),
-            [
-                vodka_mods.join("sixm.dll"),
-                vodka_mods.join("sixm_host.dll")
-            ]
-        );
+        for (port, mods) in [(&larp, &larp_mods), (&vodka, &vodka_mods)] {
+            let mut sixm = prepared(recipe("sixm"), port, "sixm.dll", "p11.215");
+            sixm.extra.push(Fetch {
+                name: "sixm_host.dll".into(),
+                urls: Vec::new(),
+                size: None,
+                sha: None,
+            });
+            assert_eq!(
+                targets(&sixm, &[]),
+                [mods.join("sixm.dll"), mods.join("sixm_host.dll")]
+            );
+        }
         let multi = ["Multi.asi", "Multi/settings.ini", "README.md", "LICENSE"];
         assert_eq!(
             targets(

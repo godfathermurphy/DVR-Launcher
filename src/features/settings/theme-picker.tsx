@@ -4,6 +4,7 @@ import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Row } from "@/components/ui/group"
 import { Input } from "@/components/ui/input"
+import { Slider } from "@/components/ui/slider"
 import { useT } from "@/i18n"
 import { copyText, platformName } from "@/lib/api"
 import { useStore } from "@/lib/store"
@@ -164,14 +165,13 @@ function SliderRow(props: { label: string; hint: string; min: number; max: numbe
   return (
     <Row label={props.label} hint={props.hint}>
       <div className="flex items-center gap-3">
-        <input
-          type="range"
+        <Slider
           min={props.min}
           max={props.max}
           value={props.value}
           aria-label={props.label}
           onChange={(e) => props.onChange(Number(e.target.value))}
-          className="w-40 cursor-pointer accent-accent"
+          className="w-44"
         />
         <span className="w-11 text-right text-secondary text-fg-2 tabular-nums">{props.shown}</span>
       </div>

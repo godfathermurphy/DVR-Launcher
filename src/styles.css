@@ -337,13 +337,26 @@
   background: var(--dvr-ground, #0b0710);
 }
 .dvr-primary {
+  --pc: 9px;
+  border-radius: 0;
   color: var(--dvr-on-accent, #fff);
-  background: var(--dvr-accent, #9d06fb);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.24), inset 0 -1px 0 rgb(0 0 0 / 0.22), 0 1px 2px rgb(0 0 0 / 0.5);
-  transition: background-color 0.16s ease, transform 0.1s ease;
+  background: linear-gradient(100deg, color-mix(in oklab, var(--dvr-accent, #9d06fb), #000 24%), var(--dvr-accent, #9d06fb) 52%, color-mix(in oklab, var(--dvr-accent, #9d06fb), #fff 16%));
+  clip-path: polygon(var(--pc) 0, 100% 0, 100% calc(100% - var(--pc)), calc(100% - var(--pc)) 100%, 0 100%, 0 var(--pc));
+  transition: filter 0.16s ease, transform 0.17s cubic-bezier(0.23, 1, 0.32, 1);
+}
+[dir="rtl"] .dvr-primary {
+  background: linear-gradient(260deg, color-mix(in oklab, var(--dvr-accent, #9d06fb), #000 24%), var(--dvr-accent, #9d06fb) 52%, color-mix(in oklab, var(--dvr-accent, #9d06fb), #fff 16%));
+  clip-path: polygon(0 0, calc(100% - var(--pc)) 0, 100% var(--pc), 100% 100%, var(--pc) 100%, 0 calc(100% - var(--pc)));
 }
 .dvr-primary:hover:not(:disabled) {
-  background: color-mix(in oklab, var(--dvr-accent, #9d06fb), #fff 12%);
+  filter: brightness(1.14);
+}
+.dvr-primary:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px #fff;
+}
+button.dvr-primary:not(:disabled):active {
+  transform: scale(0.975);
 }
 .dvr-cut {
   --dvr-corner: 16px;
@@ -365,6 +378,18 @@
 .dvr-cut[data-compact="true"] {
   --dvr-corner: 12px;
 }
+.dvr-cut[data-size="small"] {
+  --dvr-corner: 10px;
+}
+.dvr-cut[data-tone="good"] {
+  --dvr-deep: #17674a;
+  --dvr-mid: #238c66;
+  --dvr-lit: #35b485;
+  --dvr-ink: #fff;
+}
+.dvr-cut:disabled {
+  opacity: 0.4;
+}
 .dvr-cut[data-tone="danger"] {
   --dvr-deep: #86172b;
   --dvr-mid: #b4263b;
@@ -378,7 +403,7 @@
   --dvr-none: inset(0 0 0 100%);
   --dvr-angle: 260deg;
 }
-button.dvr-cut:active {
+button.dvr-cut:not(:disabled):active {
   transform: scale(0.975);
 }
 .dvr-cut-core,
@@ -412,7 +437,7 @@ button.dvr-cut:active {
   clip-path: var(--dvr-none);
   transition: clip-path 0.46s cubic-bezier(0.23, 1, 0.32, 1);
 }
-.dvr-cut[data-fill="hover"]:hover .dvr-cut-fill,
+.dvr-cut[data-fill="hover"]:not(:disabled):hover .dvr-cut-fill,
 .dvr-cut[data-fill="hover"]:focus-visible .dvr-cut-fill,
 .dvr-cut[data-fill="full"] .dvr-cut-fill {
   clip-path: inset(0);
@@ -497,6 +522,236 @@ button.dvr-cut:active {
   align-items: center;
   width: 100%;
   height: 100%;
+}
+.dvr-switch {
+  --sw-w: 50px;
+  --sw-h: 26px;
+  --sw-knob: 18px;
+  --sw-gap: 4px;
+  --sw-c: 8px;
+  --sw-kc: 5px;
+  --sw-shape: polygon(var(--sw-c) 0, 100% 0, 100% calc(100% - var(--sw-c)), calc(100% - var(--sw-c)) 100%, 0 100%, 0 var(--sw-c));
+  --sw-knob-shape: polygon(var(--sw-kc) 0, 100% 0, 100% calc(100% - var(--sw-kc)), calc(100% - var(--sw-kc)) 100%, 0 100%, 0 var(--sw-kc));
+  --sw-angle: 100deg;
+  --sw-empty: inset(0 100% 0 0);
+  --sw-ease: cubic-bezier(0.23, 1, 0.32, 1);
+  position: relative;
+  display: inline-block;
+  flex-shrink: 0;
+  width: var(--sw-w);
+  height: var(--sw-h);
+  cursor: pointer;
+}
+[dir="rtl"] .dvr-switch {
+  --sw-shape: polygon(0 0, calc(100% - var(--sw-c)) 0, 100% var(--sw-c), 100% 100%, var(--sw-c) 100%, 0 calc(100% - var(--sw-c)));
+  --sw-knob-shape: polygon(0 0, calc(100% - var(--sw-kc)) 0, 100% var(--sw-kc), 100% 100%, var(--sw-kc) 100%, 0 calc(100% - var(--sw-kc)));
+  --sw-angle: 260deg;
+  --sw-empty: inset(0 0 0 100%);
+}
+.dvr-switch:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+.dvr-switch-edge,
+.dvr-switch-core,
+.dvr-switch-fill {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.dvr-switch-edge {
+  background: rgb(255 255 255 / 0.24);
+  clip-path: var(--sw-shape);
+  transition: background-color 0.24s ease;
+}
+.dvr-switch:not(:disabled):hover .dvr-switch-edge {
+  background: rgb(255 255 255 / 0.42);
+}
+.dvr-switch[data-state="checked"] .dvr-switch-edge,
+.dvr-switch[data-state="checked"]:not(:disabled):hover .dvr-switch-edge {
+  background: color-mix(in oklab, var(--dvr-accent, #9d06fb), #fff 46%);
+}
+.dvr-switch-core {
+  inset: 1.5px;
+  overflow: hidden;
+  background: color-mix(in oklab, var(--dvr-ground, #0b0710), #fff 4%);
+  clip-path: var(--sw-shape);
+}
+.dvr-switch-fill {
+  background: linear-gradient(var(--sw-angle), color-mix(in oklab, var(--dvr-accent, #9d06fb), #000 28%), var(--dvr-accent, #9d06fb));
+  clip-path: var(--sw-empty);
+  transition: clip-path 0.34s var(--sw-ease);
+}
+.dvr-switch[data-state="checked"] .dvr-switch-fill {
+  clip-path: inset(0);
+}
+.dvr-switch-knob {
+  position: absolute;
+  top: calc(50% - var(--sw-knob) / 2);
+  display: grid;
+  width: var(--sw-knob);
+  height: var(--sw-knob);
+  place-items: center;
+  color: transparent;
+  background: rgb(255 255 255 / 0.46);
+  clip-path: var(--sw-knob-shape);
+  inset-inline-start: var(--sw-gap);
+  pointer-events: none;
+  transition: inset-inline-start 0.3s var(--sw-ease), width 0.2s var(--sw-ease), background-color 0.2s ease, color 0.2s ease 0.06s;
+}
+.dvr-switch[data-state="checked"] .dvr-switch-knob {
+  color: color-mix(in oklab, var(--dvr-accent, #9d06fb), #000 12%);
+  background: #fff;
+  inset-inline-start: calc(var(--sw-w) - var(--sw-knob) - var(--sw-gap));
+}
+.dvr-switch:not(:disabled):active .dvr-switch-knob {
+  width: calc(var(--sw-knob) + 5px);
+}
+.dvr-switch[data-state="checked"]:not(:disabled):active .dvr-switch-knob {
+  inset-inline-start: calc(var(--sw-w) - var(--sw-knob) - var(--sw-gap) - 5px);
+}
+.dvr-switch-check {
+  width: 12px;
+  height: 12px;
+}
+.dvr-slider {
+  --blade: 16px;
+  --run: calc(100% - var(--blade));
+  position: relative;
+  display: inline-block;
+  height: 28px;
+  isolation: isolate;
+}
+.dvr-slider > input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  cursor: pointer;
+  appearance: none;
+  background: transparent;
+  outline: none;
+  opacity: 0;
+}
+.dvr-slider > input::-webkit-slider-runnable-track {
+  height: 28px;
+}
+.dvr-slider > input::-webkit-slider-thumb {
+  width: var(--blade);
+  height: 28px;
+  appearance: none;
+}
+.dvr-slider > input:disabled {
+  cursor: not-allowed;
+}
+.dvr-slider[data-disabled] {
+  opacity: 0.4;
+}
+.dvr-slider-rail,
+.dvr-slider-fill,
+.dvr-slider-mark,
+.dvr-slider-blade {
+  position: absolute;
+  pointer-events: none;
+}
+.dvr-slider-rail,
+.dvr-slider-fill,
+.dvr-slider-mark {
+  transition-property: none;
+}
+.dvr-slider-rail {
+  inset-block: 12px;
+  inset-inline: calc(var(--blade) / 2);
+  background: rgb(255 255 255 / 0.15);
+}
+.dvr-slider-fill {
+  inset-block: 12px;
+  inset-inline-start: calc(var(--blade) / 2 + var(--run) * var(--from));
+  width: calc(var(--run) * var(--long));
+  background: linear-gradient(100deg, color-mix(in oklab, var(--dvr-accent, #9d06fb), #000 28%), var(--dvr-accent, #9d06fb));
+}
+[dir="rtl"] .dvr-slider-fill {
+  background: linear-gradient(260deg, color-mix(in oklab, var(--dvr-accent, #9d06fb), #000 28%), var(--dvr-accent, #9d06fb));
+}
+.dvr-slider-mark {
+  inset-block: 8px;
+  inset-inline-start: calc(var(--blade) / 2 + var(--run) * var(--mark) - 1px);
+  width: 2px;
+  background: rgb(255 255 255 / 0.32);
+}
+.dvr-slider-blade {
+  top: 2px;
+  inset-inline-start: calc(var(--run) * var(--at));
+  width: var(--blade);
+  height: 24px;
+  background: #fff;
+  clip-path: polygon(38% 0, 100% 0, 62% 100%, 0 100%);
+  transition: transform 0.18s cubic-bezier(0.23, 1, 0.32, 1), background-color 0.18s ease;
+}
+[dir="rtl"] .dvr-slider-blade {
+  clip-path: polygon(0 0, 62% 0, 100% 100%, 38% 100%);
+}
+.dvr-slider:not([data-disabled]):hover .dvr-slider-blade {
+  transform: scaleY(1.12);
+}
+.dvr-slider:has(input:focus-visible) .dvr-slider-blade,
+.dvr-slider:not([data-disabled]):active .dvr-slider-blade {
+  background: color-mix(in oklab, var(--dvr-accent, #9d06fb), #fff 62%);
+  transform: scaleY(1.12);
+}
+input[type="checkbox"] {
+  --cc: 4px;
+  --cc-shape: polygon(var(--cc) 0, 100% 0, 100% calc(100% - var(--cc)), calc(100% - var(--cc)) 100%, 0 100%, 0 var(--cc));
+  position: relative;
+  display: inline-block;
+  flex-shrink: 0;
+  min-width: 18px;
+  min-height: 18px;
+  cursor: pointer;
+  appearance: none;
+  background: rgb(255 255 255 / 0.34);
+  border: 0;
+  clip-path: var(--cc-shape);
+  transition: background-color 0.18s ease;
+}
+[dir="rtl"] input[type="checkbox"] {
+  --cc-shape: polygon(0 0, calc(100% - var(--cc)) 0, 100% var(--cc), 100% 100%, var(--cc) 100%, 0 calc(100% - var(--cc)));
+}
+input[type="checkbox"]::before {
+  position: absolute;
+  inset: 1.5px;
+  content: "";
+  background: color-mix(in oklab, var(--dvr-ground, #0b0710), #fff 5%);
+  clip-path: var(--cc-shape);
+  transition: background-color 0.18s ease;
+}
+input[type="checkbox"]::after {
+  position: absolute;
+  inset: 4px;
+  content: "";
+  background: #fff;
+  clip-path: polygon(12% 46%, 0 60%, 38% 96%, 100% 22%, 87% 8%, 37% 68%);
+  opacity: 0;
+  transform: scale(0.6);
+  transition: opacity 0.14s ease, transform 0.2s cubic-bezier(0.23, 1, 0.32, 1);
+}
+input[type="checkbox"]:not(:disabled):hover {
+  background: rgb(255 255 255 / 0.6);
+}
+input[type="checkbox"]:checked {
+  background: color-mix(in oklab, var(--dvr-accent, #9d06fb), #fff 46%);
+}
+input[type="checkbox"]:checked::before {
+  background: var(--dvr-accent, #9d06fb);
+}
+input[type="checkbox"]:checked::after {
+  opacity: 1;
+  transform: none;
+}
+input[type="checkbox"]:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
 }
 .dvr-cut-end {
   position: relative;

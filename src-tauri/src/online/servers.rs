@@ -18,7 +18,7 @@ struct Source {
 const SOURCES: &[Source] = &[
     Source {
         adapter: "sixm",
-        url: "https://sixm-servers.vercel.app/api/servers",
+        url: "https://fastermp.app/api/servers",
         read: sixm_row,
     },
     Source {

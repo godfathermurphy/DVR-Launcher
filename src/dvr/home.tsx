@@ -10,6 +10,7 @@ import { Check, Flame, History, Layers, Puzzle, RefreshCw, SlidersHorizontal, Sp
 import { Drawer } from "@/components/ui/drawer"
 import { Dialog } from "@/components/ui/dialog"
 import { VersionsList, foundPort, hasVersions } from "@/features/library/versions-list"
+import { Switch } from "@/components/ui/switch"
 import { useT } from "@/i18n"
 import { matchesCard } from "@/lib/compat"
 import { shortCommit } from "@/lib/format"
@@ -628,9 +629,10 @@ function LarpTips({ p }: { p: Project }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h3 className="text-[15px] font-semibold">{t("dvr.tips.title")}</h3>
         {(wide || ultrawide) && (
-          <button type="button" role="switch" aria-checked={ultrawide} onClick={() => void run({ type: "set_project_switches", repo: p.repo, value: withSwitch(switches, "LARP_ULTRAWIDE", !ultrawide) })} className={cn("h-8 rounded-full px-3.5 text-[12.5px] font-semibold transition", ultrawide ? "bg-[var(--dvr-accent)] text-[var(--dvr-on-accent)]" : "bg-white/[0.08] text-fg-2 hover:bg-white/[0.14]")}>
+          <label className="flex cursor-pointer items-center gap-3 text-[13px] font-semibold text-fg-2">
             {t("dvr.tips.ultrawide")}
-          </button>
+            <Switch checked={ultrawide} onCheckedChange={(on) => void run({ type: "set_project_switches", repo: p.repo, value: withSwitch(switches, "LARP_ULTRAWIDE", on) })} aria-label={t("dvr.tips.ultrawide")} />
+          </label>
         )}
       </div>
       <p className="mt-1 text-[12.5px] text-fg-3">{t("dvr.tips.first")}</p>

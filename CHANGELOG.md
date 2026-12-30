@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.1.32
+
+### Play with friends
+- Two choices instead of a page of tabs: Invite friends, or I have an invite. Each one leads through three steps and has one button at a time.
+- Invite friends puts the online mod in by itself, opens the game and shows the invite to send. Pasting an invite checks it at once and gets what you are missing.
+- FasterMP (once SixM) is back. It left GitHub on December 22, and DVR now takes it from its authors' own site. Every file is checked against the list they sign, with the same key as before.
+- An online mod that can no longer be downloaded is not offered.
+- If another online mod is on, DVR switches it off for the session and back on when you end it.
+
+### Story and mods pages
+- Progress has four parts: my saves, bring a story, separate stories and achievements.
+- "We found your story" shows which port your story comes from and where it goes.
+- Mods has four places: picked for you, installed, the library and Vice Mods VI. The library starts with the search and the mods.
+- Mod pictures sit in a cut frame, and the Arabic translation has its own emblem.
+- Install buttons have the Play button's shape and fill up while the mod downloads.
+- Install what is missing, on the Runtime page, shows an empty slot for each missing part and fills it when the part is in.
+
+### Switches and sliders
+- Every switch and check box has a new shape. A slider's blade sits exactly on its value, a small line marks the usual value, and a range with a minus side fills from zero.
+
 ## 0.1.31
 
 ### Ports update again

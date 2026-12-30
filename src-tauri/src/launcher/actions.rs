@@ -677,6 +677,13 @@ pub(crate) enum Action {
         repo: String,
         id: String,
     },
+    OnlineGet {
+        repo: String,
+        id: String,
+    },
+    OnlinePutBack {
+        repo: String,
+    },
     OnlineArm {
         repo: String,
     },
@@ -1084,6 +1091,8 @@ impl Action {
                 | Action::OnlineJoin { .. }
                 | Action::OnlineFix { .. }
                 | Action::OnlineConfirm { .. }
+                | Action::OnlineGet { .. }
+                | Action::OnlinePutBack { .. }
                 | Action::BenchmarkStart { .. }
                 | Action::BenchmarkRemove { .. }
                 | Action::Checkpoint { .. }
@@ -2602,6 +2611,8 @@ impl App {
             Action::OnlineReady { repo } => self.online_ready(&repo)?,
             Action::OnlineFix { repo, ids } => self.online_fix(&repo, &ids, &ctx)?,
             Action::OnlineConfirm { repo, id } => self.online_confirm(&repo, &id, &ctx)?,
+            Action::OnlineGet { repo, id } => self.online_get(&repo, &id, &ctx)?,
+            Action::OnlinePutBack { repo } => self.online_put_back(&repo)?,
             Action::OnlineArm { repo } => self.online_arm(&repo)?,
             Action::OnlineEnd => {
                 crate::online::session::end();
