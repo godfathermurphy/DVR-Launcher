@@ -523,6 +523,7 @@ export default {
     empty: "清單載入中",
   },
   progress: {
+    rooms: { mine: "我的存檔", bring: "匯入劇情", stories: "獨立劇情", achievements: "成就" },
     sharedOn: "所有移植版共用一份進度：已開啟",
     sharedOnHint: "每個移植版都玩同一段劇情。",
     sharedOff: "切換移植版時保留你的劇情",
@@ -999,6 +1000,7 @@ export default {
     },
     installed: { lead: "這個移植版上安裝的所有 Mod 都在這裡：開關、更新、回到上一版或移除。點任一 Mod 開啟它的頁面。", empty: "這個移植版上還沒安裝 Mod。從 Mod 庫或其他分頁安裝一個，就會出現在這裡。" },
     tabs: {
+      picks: "精選",
       installed: "已安裝",
       arabic: "阿拉伯語",
       menus: "選單與修改器",
@@ -2122,6 +2124,22 @@ export default {
   online: {
     button: "和朋友一起玩",
     title: "和朋友一起玩",
+    doors: {
+      invite: { title: "邀請好友", text: "你會得到一份可傳送的邀請" },
+      join: { title: "我有邀請", text: "貼上後 DVR 會準備好其餘部分" },
+    },
+    track: { ready: "準備", open: "開啟遊戲", send: "傳送邀請" },
+    more: "更多選擇",
+    back: "返回",
+    upTo: "最多 {n} 名玩家",
+    gettingReady: "正在準備 {mod}",
+    makeInvite: "邀請好友",
+    pasteInvite: "貼上邀請",
+    friendWaits: "{host} 正在等你",
+    friendPlain: "邀請有效",
+    inGame: "在遊戲裡",
+    lineCopied: "已複製。請在遊戲中貼上。",
+    sendNow: "把這個傳給你的好友",
     tabs: {
       play: "開始工作階段",
       join: "加入朋友",
@@ -2183,7 +2201,7 @@ export default {
     copyInvite: "複製邀請",
     invite: "邀請",
     inviteWaiting: "工作階段啟動後邀請就會準備好。",
-    inviteHint: "傳給朋友。他們在 DVR 的「加入朋友」裡貼上。",
+    inviteHint: "他們在 DVR 中開啟「和朋友一起玩」，選擇「我有邀請」並貼上。",
     server: {
       off: "伺服器已關閉",
       fetching: "正在取得伺服器程式",

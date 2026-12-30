@@ -1,21 +1,22 @@
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { AnimatePresence, motion } from "motion/react"
-import { BookOpen, Check, ClipboardPaste, Copy, Globe, Loader2, LogIn, Play, Power, Radio, Server, ShieldAlert, TriangleAlert, Users, Zap } from "lucide-react"
+import { ArrowLeft, BookOpen, Check, ChevronDown, ClipboardPaste, Copy, Download, Globe, Loader2, Play, Power, Radio, Ticket, TriangleAlert, Users, Zap } from "lucide-react"
 import { toast } from "sonner"
 import { Dialog } from "@/components/ui/dialog"
 import { useT } from "@/i18n"
 import { act, copyText } from "@/lib/api"
 import { useStore } from "@/lib/store"
-import type { DvrHostCar, OnlineAdapter, OnlineInvite, OnlineItem, OnlineReady, OnlineSession, OnlineView, OnlineWant, Project } from "@/lib/types"
+import type { DvrModState, DvrModsView, OnlineAdapter, OnlineInvite, OnlineItem, OnlineReady, OnlineSession, OnlineView, OnlineWant, Project } from "@/lib/types"
 import { cn } from "@/lib/utils"
 import { startPlay } from "@/features/library/primary-action"
-import { canPlay, defaultPicked, errorKey, fixable, pickFor, WANTS } from "./online-logic"
+import { canPlay, defaultPicked, errorKey, hostStage, otherWays, waysFor, worthSaying } from "./online-logic"
 import { HostCars } from "./host-cars"
+import { ActButton, ActProgress, GoButton } from "./play-button"
 import { ServerList } from "./server-list"
 
 const WANT_ICONS: Record<OnlineWant, typeof Users> = { story: BookOpen, servers: Globe, lobby: Zap }
 const NAME_KEY = "dvr.online.name"
-type Tab = "play" | "join" | "servers"
+type Room = "doors" | "invite" | "join" | "servers"
 
 function useOnline(repo: string) {
   const [view, setView] = useState<OnlineView | null>(null)
@@ -30,26 +31,6 @@ function useOnline(repo: string) {
     return () => clearInterval(timer)
   }, [refresh])
   return { view, refresh }
-}
-
-function Chip({ children, tone = "plain" }: { children: React.ReactNode; tone?: "plain" | "good" | "warn" }) {
-  return (
-    <span className={cn("inline-flex h-6 items-center gap-1 rounded-md px-2 text-[11.5px] font-medium ring-1", tone === "good" ? "bg-emerald-400/10 text-emerald-200 ring-emerald-300/20" : tone === "warn" ? "bg-amber-400/10 text-amber-200 ring-amber-300/20" : "bg-white/[0.05] text-fg-2 ring-white/10")}>
-      {children}
-    </span>
-  )
-}
-
-function AdapterChips({ a, family }: { a: OnlineAdapter; family?: string | null }) {
-  const t = useT()
-  return (
-    <span className="flex flex-wrap gap-1.5">
-      <Chip tone={a.automatic ? "good" : "plain"}>{a.automatic ? t("dvr.online.chips.auto") : t("dvr.online.chips.oneStep")}</Chip>
-      <Chip tone={a.reach === "no_router_change" ? "good" : "warn"}>{a.reach === "no_router_change" ? t("dvr.online.chips.noRouter") : t("dvr.online.chips.forward")}</Chip>
-      {a.story && <Chip>{t("dvr.online.chips.story")}</Chip>}
-      {family && !a.verified.includes(family) && <Chip tone="warn">{t("dvr.online.chips.unverified")}</Chip>}
-    </span>
-  )
 }
 
 function CopyLine({ text, label }: { text: string; label?: string }) {
@@ -91,10 +72,77 @@ export function PlayWithFriendsButton({ p, className }: { p: Project; className?
   )
 }
 
+const DOORS = { invite: "/gta6/art/jason-lucia-02.webp", join: "/gta6/art/leonida-keys.webp" } as const
+
+function Door({ to, icon: Icon, onClick }: { to: keyof typeof DOORS; icon: typeof Users; onClick(): void }) {
+  const t = useT()
+  return (
+    <button type="button" onClick={onClick} data-quiet style={{ "--dvr-corner": "22px" } as React.CSSProperties} className="dvr-cut group h-[216px] text-start">
+      <span aria-hidden className="dvr-cut-shape" style={{ zIndex: -1 }}>
+        <img src={DOORS[to]} alt="" draggable={false} className="size-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]" />
+        <span className="absolute inset-0 bg-[#0b0710]/60 transition-colors duration-300 group-hover:bg-[#0b0710]/45" />
+      </span>
+      <span className="flex size-full flex-col justify-end gap-1.5 p-6">
+        <Icon className="mb-auto size-7 text-white" />
+        <span className="font-display text-[24px] font-extrabold leading-tight text-white">{t(`dvr.online.doors.${to}.title`)}</span>
+        <span className="text-[13px] leading-snug text-white/80">{t(`dvr.online.doors.${to}.text`)}</span>
+      </span>
+      <span aria-hidden className="dvr-cut-frame" />
+    </button>
+  )
+}
+
+function Track({ steps, at }: { steps: string[]; at: number }) {
+  return (
+    <ol className="flex items-center gap-3">
+      {steps.map((text, i) => {
+        const done = i < at
+        const now = i === at
+        return (
+          <li key={text} aria-current={now ? "step" : undefined} className={cn("flex min-w-0 items-center gap-3", i > 0 && "flex-1")}>
+            {i > 0 && <span className={cn("h-px min-w-4 flex-1 transition-colors duration-300", i <= at ? "bg-[var(--dvr-accent)]" : "bg-white/12")} />}
+            <span className={cn("grid size-7 shrink-0 place-items-center rounded-full text-[12.5px] font-bold tabular-nums ring-1 transition-colors duration-300", done ? "bg-[var(--dvr-accent)] text-[var(--dvr-on-accent)] ring-transparent" : now ? "bg-[var(--dvr-accent-soft)] text-fg ring-[var(--dvr-accent)]" : "text-fg-4 ring-white/15")}>{done ? <Check className="size-3.5" strokeWidth={3} /> : i + 1}</span>
+            <span className={cn("truncate text-[13px]", now ? "font-semibold text-fg" : done ? "text-fg-2" : "text-fg-4")}>{text}</span>
+          </li>
+        )
+      })}
+    </ol>
+  )
+}
+
+function Keys({ text }: { text: string }) {
+  return (
+    <>
+      {text.split(/\b(F\d{1,2})\b/).map((part, i) => (i % 2 ? <kbd key={i} dir="ltr" className="mx-0.5 inline-grid h-6 min-w-8 place-items-center rounded-md border-b-2 border-white/25 bg-white/[0.12] px-1.5 font-display text-[12px] font-bold text-fg">{part}</kbd> : part))}
+    </>
+  )
+}
+
+function Back({ onClick }: { onClick(): void }) {
+  const t = useT()
+  return <button type="button" onClick={onClick} className="flex h-8 w-fit items-center gap-1.5 rounded-lg pe-3 text-[13px] text-fg-3 transition-colors hover:text-fg"><ArrowLeft className="size-4 rtl:-scale-x-100" />{t("dvr.online.back")}</button>
+}
+
+function More({ children, open = false }: { children: React.ReactNode; open?: boolean }) {
+  const t = useT()
+  return (
+    <details open={open} className="group/more border-t border-white/[0.07] pt-3">
+      <summary className="flex cursor-pointer list-none items-center gap-1.5 text-[12.5px] text-fg-3 transition-colors select-none hover:text-fg"><ChevronDown className="size-4 transition-transform group-open/more:rotate-180" />{t("dvr.online.more")}</summary>
+      <div className="mt-3 grid gap-3">{children}</div>
+    </details>
+  )
+}
+
+const FIELD = "h-10 min-w-0 flex-1 rounded-xl bg-black/25 px-3.5 text-[13px] text-fg ring-1 ring-white/10 outline-none focus:ring-[var(--dvr-accent)]"
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return <label className="grid gap-1.5 text-[12px] text-fg-3">{label}<span className="flex gap-2">{children}</span></label>
+}
+
 function OnlineDialog({ p, onClose }: { p: Project; onClose(): void }) {
   const t = useT()
   const { view, refresh } = useOnline(p.repo)
-  const [tab, setTab] = useState<Tab>("play")
+  const [room, setRoom] = useState<Room>("doors")
   const [pasted, setPasted] = useState("")
   const session = view?.session && view.session.repo === p.repo ? view.session : null
   useEffect(() => {
@@ -102,54 +150,67 @@ function OnlineDialog({ p, onClose }: { p: Project; onClose(): void }) {
     void act<{ secret: string | null }>({ type: "online_discord_take" }).then((r) => {
       if (r?.secret) {
         setPasted(r.secret)
-        setTab("join")
+        setRoom("join")
       }
     })
   }, [view?.discord_join])
   useEffect(() => {
     if (view?.newest?.repo === p.repo) void act({ type: "online_newest", repo: p.repo }).then(() => toast(t("dvr.online.newest"))).catch(() => {})
   }, [view?.newest?.repo, p.repo, t])
+  const back = () => {
+    setPasted("")
+    setRoom("doors")
+  }
+  const stopped = view && !view.port?.moddable
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()} title={t("dvr.online.title")} eyebrow={<bdi>{p.name}</bdi>} className="max-w-[760px] w-[min(760px,calc(100vw-48px))]">
-      {view?.requests.map((r) => (
-        <div key={r.id} className="mb-3 flex items-center gap-3 rounded-xl bg-white/[0.05] p-3 ring-1 ring-white/10">
-          <Radio className="size-4 text-fg-2" />
-          <span className="min-w-0 flex-1 truncate text-[13px] text-fg">{t("dvr.online.discord.ask", { name: r.name || r.id })}</span>
-          <button type="button" onClick={() => void act({ type: "online_discord_answer", user: r.id, accept: true }).then(refresh)} className="dvr-primary h-8 rounded-lg px-3 text-[12.5px] font-semibold">{t("dvr.online.discord.accept")}</button>
-          <button type="button" onClick={() => void act({ type: "online_discord_answer", user: r.id, accept: false }).then(refresh)} className="h-8 rounded-lg bg-white/[0.06] px-3 text-[12.5px] text-fg-2 hover:bg-white/[0.12]">{t("dvr.online.discord.decline")}</button>
-        </div>
-      ))}
-      {view?.last && view.last.repo === p.repo && <LastCard p={p} view={view} onDone={refresh} onStart={onClose} />}
-      {!view ? (
-        <div className="grid h-40 place-items-center text-fg-3"><Loader2 className="size-5 animate-spin" /></div>
-      ) : session ? (
-        <SessionPanel p={p} view={view} s={session} onChange={refresh} onStart={onClose} />
-      ) : (
-        <>
-          <div role="tablist" aria-label={t("dvr.online.title")} className="mb-5 grid grid-cols-3 gap-1 rounded-2xl bg-white/[0.05] p-1">
-            {(["play", "join", "servers"] as Tab[]).map((id) => (
-              <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={cn("relative flex h-10 items-center justify-center gap-2 rounded-xl text-[13px] transition", tab === id ? "font-semibold text-fg" : "text-fg-3 hover:text-fg")}>
-                {tab === id && <motion.span layoutId="online-tab" transition={{ type: "spring", stiffness: 520, damping: 40 }} className="absolute inset-0 rounded-xl bg-white/[0.09]" />}
-                {id === "play" ? <Server className="relative size-4" /> : id === "join" ? <LogIn className="relative size-4" /> : <Globe className="relative size-4" />}
-                <span className="relative">{t(`dvr.online.tabs.${id}`)}</span>
-              </button>
-            ))}
+    <Dialog open onOpenChange={(open) => !open && onClose()} title={t("dvr.online.title")} eyebrow={<bdi>{p.name}</bdi>} className="w-[min(720px,calc(100vw-48px))] max-w-[720px]">
+      <div className="pb-6">
+        {view?.requests.map((r) => (
+          <div key={r.id} className="mb-3 flex items-center gap-3 rounded-xl bg-white/[0.05] p-3 ring-1 ring-white/10">
+            <Radio className="size-4 text-fg-2" />
+            <span className="min-w-0 flex-1 truncate text-[13px] text-fg">{t("dvr.online.discord.ask", { name: r.name || r.id })}</span>
+            <ActButton strong className="shrink-0" text={t("dvr.online.discord.accept")} onClick={() => void act({ type: "online_discord_answer", user: r.id, accept: true }).then(refresh)} />
+            <button type="button" onClick={() => void act({ type: "online_discord_answer", user: r.id, accept: false }).then(refresh)} className="h-10 px-3 text-[12.5px] text-fg-3 hover:text-fg">{t("dvr.online.discord.decline")}</button>
           </div>
-          <AnimatePresence mode="wait">
-            <motion.div key={tab} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.16 }}>
-              {tab === "play" ? <PlayPanel p={p} view={view} onChange={refresh} /> : tab === "join" ? <JoinPanel p={p} adapters={view.adapters} initial={pasted} onChange={refresh} /> : <ServerList view={view} onPick={(text) => { setPasted(text); setTab("join") }} />}
+        ))}
+        {view?.last && view.last.repo === p.repo && <LastCard p={p} view={view} onDone={refresh} onStart={onClose} />}
+        {!view ? (
+          <div className="grid h-[216px] place-items-center text-fg-3"><Loader2 className="size-5 animate-spin" /></div>
+        ) : stopped ? (
+          <p className="rounded-xl bg-white/[0.04] p-4 text-[13px] text-fg-2">{t("dvr.online.errors.no_mods")}</p>
+        ) : session ? (
+          session.hosting ? <HostRoom p={p} view={view} s={session} onChange={refresh} onStart={onClose} /> : <GuestRoom p={p} view={view} s={session} onChange={refresh} onStart={onClose} />
+        ) : (
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div key={room} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}>
+              {room === "doors" ? (
+                <div className="grid gap-4">
+                  <div className="grid grid-cols-2 gap-3">
+                    <Door to="invite" icon={Users} onClick={() => setRoom("invite")} />
+                    <Door to="join" icon={Ticket} onClick={() => setRoom("join")} />
+                  </div>
+                  <More>
+                    <button type="button" onClick={() => setRoom("servers")} className="flex h-11 items-center gap-2.5 rounded-xl bg-white/[0.04] px-4 text-start text-[13px] text-fg-2 ring-1 ring-white/10 transition hover:bg-white/[0.08] hover:text-fg"><Globe className="size-4" />{t("dvr.online.tabs.servers")}</button>
+                    {view.listed_only.length > 0 && (
+                      <div className="text-[12px] text-fg-3">
+                        <p>{t("dvr.online.listed.title")}</p>
+                        <ul className="mt-1.5 grid gap-1 ps-4">
+                          {view.listed_only.map((l) => <li key={l.name}><bdi>{l.name}</bdi>: {t(`dvr.online.listed.${l.why}` as "dvr.online.listed.closed")}</li>)}
+                        </ul>
+                      </div>
+                    )}
+                  </More>
+                </div>
+              ) : (
+                <div className="grid gap-4">
+                  <Back onClick={back} />
+                  {room === "invite" ? <InviteRoom p={p} view={view} onChange={refresh} /> : room === "join" ? <JoinRoom p={p} adapters={view.adapters} initial={pasted} onChange={refresh} /> : <ServerList view={view} onPick={(text) => { setPasted(text); setRoom("join") }} />}
+                </div>
+              )}
             </motion.div>
           </AnimatePresence>
-          {view.listed_only.length > 0 && (
-            <details className="mt-5 text-[12px] text-fg-3">
-              <summary className="cursor-pointer select-none">{t("dvr.online.listed.title")}</summary>
-              <ul className="mt-2 grid gap-1 ps-4">
-                {view.listed_only.map((l) => <li key={l.name}><bdi>{l.name}</bdi>: {t(`dvr.online.listed.${l.why}` as "dvr.online.listed.closed")}</li>)}
-              </ul>
-            </details>
-          )}
-        </>
-      )}
+        )}
+      </div>
     </Dialog>
   )
 }
@@ -186,150 +247,174 @@ async function play(repo: string): Promise<boolean> {
   return startPlay(repo)
 }
 
-function PlayPanel({ p, view, onChange }: { p: Project; view: OnlineView; onChange(): void }) {
+function useModState(repo: string, id: string | null) {
+  const [state, setState] = useState<DvrModState | null>(null)
+  useEffect(() => {
+    setState(null)
+    if (!id) return
+    let live = true
+    const load = () => void act<DvrModsView>({ type: "dvr_mods", repo, nvidia: true }).then((v) => live && setState(v?.mods.find((m) => m.id === id) ?? null)).catch(() => {})
+    load()
+    const timer = setInterval(load, 900)
+    return () => {
+      live = false
+      clearInterval(timer)
+    }
+  }, [repo, id])
+  return state
+}
+
+function InviteRoom({ p, view, onChange }: { p: Project; view: OnlineView; onChange(): void }) {
   const t = useT()
-  const [want, setWant] = useState<OnlineWant>("servers")
-  const options = pickFor(view, want)
+  const ways = useMemo(() => waysFor(view), [view])
   const [chosen, setChosen] = useState<string | null>(null)
   const [name, setName] = useState(() => localStorage.getItem(NAME_KEY) ?? "")
   const [password, setPassword] = useState("")
-  const [busy, setBusy] = useState(false)
-  const pick = options.find((o) => o.id === chosen) ?? options[0]
-  const adapter = view.adapters.find((a) => a.id === pick?.id)
-  useEffect(() => setChosen(null), [want])
-  if (!view.port?.moddable) return <p className="rounded-xl bg-white/[0.04] p-4 text-[13px] text-fg-2">{t("dvr.online.errors.no_mods")}</p>
-  const host = async () => {
-    if (!adapter) return
-    setBusy(true)
+  const [getting, setGetting] = useState<string | null>(null)
+  const [problem, setProblem] = useState<string | null>(null)
+  const way = ways.find((w) => w.id === chosen) ?? ways[0]
+  const adapter = view.adapters.find((a) => a.id === way?.id)
+  const others = useMemo(() => otherWays(view), [view])
+  const state = useModState(p.repo, getting)
+  const host = useCallback(async (id: string) => {
     localStorage.setItem(NAME_KEY, name)
     try {
-      await act({ type: "online_host", repo: p.repo, adapter: adapter.id, name, password })
+      await act({ type: "online_host", repo: p.repo, adapter: id, name, password })
       onChange()
     } catch (error) {
-      toast.error(t(errorKey(error) as "dvr.online.errors.generic"))
-    } finally {
-      setBusy(false)
+      setProblem(t(errorKey(error) as "dvr.online.errors.generic"))
     }
-  }
-  const install = async () => {
-    if (!adapter) return
-    setBusy(true)
-    try {
-      await act({ type: "dvr_mod_run", id: adapter.id, repo: p.repo })
-      toast(t("dvr.online.installing", { mod: adapter.name }))
-    } catch (error) {
-      toast.error(String(error))
-    } finally {
-      setBusy(false)
+  }, [name, password, onChange, p.repo, t])
+  const failed = state?.job?.state === "failed" ? state.job.error : null
+  const here = !!getting && ways.some((w) => w.id === getting && w.installed)
+  useEffect(() => {
+    if (!getting) return
+    if (failed) {
+      setProblem(failed)
+      setGetting(null)
+    } else if (here) {
+      setGetting(null)
+      void host(getting)
     }
+  }, [getting, failed, here, host])
+  if (!way || !adapter) return <p className="rounded-xl bg-white/[0.04] p-4 text-[13px] text-fg-2">{t("dvr.online.none")}</p>
+  const start = () => {
+    setProblem(null)
+    if (way.installed) return void host(way.id)
+    void act({ type: "dvr_mod_run", id: way.id, repo: p.repo }).then(() => setGetting(way.id)).catch((error) => setProblem(String(error)))
   }
+  const progress = state?.progress
   return (
-    <div className="grid gap-4">
-      <div className="grid grid-cols-3 gap-2">
-        {WANTS.map((w) => {
-          const Icon = WANT_ICONS[w]
-          const has = pickFor(view, w).length > 0
-          return (
-            <button key={w} type="button" onClick={() => setWant(w)} aria-pressed={want === w} className={cn("flex flex-col items-start gap-1.5 rounded-2xl p-3.5 text-start ring-1 transition", want === w ? "bg-white/[0.09] ring-white/25" : "bg-white/[0.03] ring-white/10 hover:bg-white/[0.06]", !has && "opacity-50")}>
-              <Icon className="size-5 text-fg-2" />
-              <span className="text-[13.5px] font-semibold text-fg">{t(`dvr.online.wants.${w}.title`)}</span>
-              <span className="text-[12px] leading-snug text-fg-3">{t(`dvr.online.wants.${w}.text`)}</span>
-            </button>
-          )
-        })}
-      </div>
-      {!adapter ? (
-        <p className="rounded-xl bg-white/[0.04] p-4 text-[13px] text-fg-2">{t("dvr.online.none")}</p>
-      ) : (
-        <div className="grid gap-3 rounded-2xl bg-white/[0.04] p-4 ring-1 ring-white/10">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[15px] font-semibold text-fg"><bdi>{adapter.name}</bdi></span>
-            <AdapterChips a={adapter} family={view.port?.family} />
-          </div>
-          {options.length > 1 && (
-            <div className="flex flex-wrap items-center gap-1.5 text-[12px] text-fg-3">
-              <span>{t("dvr.online.alsoWorks")}</span>
-              {options.filter((o) => o.id !== adapter.id).map((o) => (
-                <button key={o.id} type="button" onClick={() => setChosen(o.id)} className="rounded-md bg-white/[0.05] px-2 py-1 text-fg-2 ring-1 ring-white/10 hover:bg-white/[0.1]"><bdi>{view.adapters.find((a) => a.id === o.id)?.name ?? o.id}</bdi></button>
-              ))}
-            </div>
-          )}
-          {adapter.warning === "removes_others" && <p className="flex items-start gap-2 text-[12.5px] text-amber-200/90"><ShieldAlert className="mt-0.5 size-4 shrink-0" />{t("dvr.online.what.removes_others", { mod: adapter.name })}</p>}
-          <label className="grid gap-1 text-[12px] text-fg-3">
-            {t("dvr.online.name")}
-            <input value={name} onChange={(e) => setName(e.target.value.slice(0, 24))} placeholder={t("dvr.online.namePlaceholder")} className="h-9 rounded-lg bg-black/25 px-3 text-[13px] text-fg ring-1 ring-white/10 outline-none focus:ring-white/30" />
-          </label>
-          {adapter.id === "viceLink" && (
-            <label className="grid gap-1 text-[12px] text-fg-3">
-              {t("dvr.online.password")}
-              <input value={password} onChange={(e) => setPassword(e.target.value.slice(0, 64))} placeholder={t("dvr.online.passwordHint")} className="h-9 rounded-lg bg-black/25 px-3 text-[13px] text-fg ring-1 ring-white/10 outline-none focus:ring-white/30" />
-            </label>
-          )}
-          <div className="flex gap-2">
-            {pick?.installed ? (
-              <button type="button" disabled={busy} onClick={() => void host()} className="dvr-primary flex h-10 items-center gap-2 rounded-xl px-4 text-[13.5px] font-semibold disabled:opacity-60"><Server className="size-4" />{t("dvr.online.host")}</button>
-            ) : pick?.in_catalog ? (
-              <button type="button" disabled={busy} onClick={() => void install()} className="dvr-primary flex h-10 items-center gap-2 rounded-xl px-4 text-[13.5px] font-semibold disabled:opacity-60">{t("dvr.online.install", { mod: adapter.name })}</button>
-            ) : (
-              <p className="text-[12.5px] text-fg-2">{t("dvr.online.what.not_in_catalog", { mod: adapter.name })}</p>
-            )}
-          </div>
+    <div className="grid gap-5">
+      <Track steps={[t("dvr.online.track.ready"), t("dvr.online.track.open"), t("dvr.online.track.send")]} at={0} />
+      {ways.length > 1 && (
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-2">
+          {ways.map((w) => {
+            const Icon = WANT_ICONS[w.want]
+            const on = w.id === way.id
+            return (
+              <button key={w.id} type="button" disabled={!!getting} aria-pressed={on} onClick={() => setChosen(w.id)} className={cn("flex items-start gap-3 rounded-2xl p-4 text-start ring-1 transition disabled:opacity-60", on ? "bg-[var(--dvr-accent-soft)] ring-[var(--dvr-accent)]" : "bg-white/[0.03] ring-white/10 hover:bg-white/[0.07]")}>
+                <Icon className={cn("mt-0.5 size-5 shrink-0", on ? "text-[var(--dvr-accent-text)]" : "text-fg-3")} />
+                <span className="min-w-0">
+                  <span className="block text-[14px] font-semibold text-fg">{t(`dvr.online.wants.${w.want}.title`)}</span>
+                  <span className="mt-0.5 block text-[12px] leading-snug text-fg-3">{t(`dvr.online.wants.${w.want}.text`)}</span>
+                </span>
+              </button>
+            )
+          })}
         </div>
       )}
+      {getting ? (
+        state?.job?.state === "ready" ? (
+          <ActButton strong className="h-12 w-full" icon={Check} text={t("dvr.online.ready.confirm")} onClick={() => void act({ type: "online_confirm", repo: p.repo, id: getting }).catch((error) => setProblem(String(error)))} />
+        ) : (
+          <ActProgress className="h-14 w-full" text={t("dvr.online.gettingReady", { mod: adapter.name })} share={progress && progress.total > 0 ? progress.done / progress.total : null} />
+        )
+      ) : (
+        <div className="flex"><GoButton compact={false} icon={Users} text={t("dvr.online.makeInvite")} onClick={start} /></div>
+      )}
+      {problem && <p role="alert" className="text-[12.5px] text-[#ff9aa4]" dir="auto">{problem}</p>}
+      <p className="-mt-2 text-center text-[12.5px] text-fg-3">{[adapter.name, t("dvr.online.upTo", { n: adapter.max_players }), ...(adapter.reach === "no_router_change" ? [t("dvr.online.chips.noRouter")] : []), ...(view.port?.family && !adapter.verified.includes(view.port.family) ? [t("dvr.online.chips.unverified")] : [])].map((x, i) => <span key={x}>{i > 0 && " · "}<bdi>{x}</bdi></span>)}</p>
+      <More>
+        <Field label={t("dvr.online.name")}><input value={name} onChange={(e) => setName(e.target.value.slice(0, 24))} placeholder={t("dvr.online.namePlaceholder")} className={FIELD} /></Field>
+        {adapter.id === "viceLink" && <Field label={t("dvr.online.password")}><input value={password} onChange={(e) => setPassword(e.target.value.slice(0, 64))} placeholder={t("dvr.online.passwordHint")} className={FIELD} /></Field>}
+        {others.length > 0 && (
+          <div className="grid gap-1.5 text-[12px] text-fg-3">
+            {t("dvr.online.alsoWorks")}
+            {others.map((a) => (
+              <div key={a.id} className="flex items-center gap-3 rounded-xl bg-white/[0.03] py-2 ps-3.5 pe-2 text-[13px] text-fg-2 ring-1 ring-white/10">
+                <bdi className="min-w-0 flex-1 truncate">{a.name}</bdi>
+                <button type="button" onClick={() => void host(a.id)} className="h-8 rounded-lg bg-white/[0.07] px-3 text-[12.5px] text-fg hover:bg-white/[0.13]">{t("dvr.online.host")}</button>
+              </div>
+            ))}
+          </div>
+        )}
+      </More>
     </div>
   )
 }
 
-function JoinPanel({ p, adapters, initial, onChange }: { p: Project; adapters: OnlineAdapter[]; initial: string; onChange(): void }) {
+function JoinRoom({ p, adapters, initial, onChange }: { p: Project; adapters: OnlineAdapter[]; initial: string; onChange(): void }) {
   const t = useT()
   const [text, setText] = useState(initial)
-  const [checked, setChecked] = useState<{ invite: OnlineInvite; ready: OnlineReady; cars?: DvrHostCar[] } | null>(null)
+  const [checked, setChecked] = useState<{ invite: OnlineInvite; ready: OnlineReady } | null>(null)
+  const [problem, setProblem] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  useEffect(() => setText(initial), [initial])
+  const box = useRef<HTMLInputElement>(null)
   const check = useCallback(async (value: string) => {
-    if (!value.trim()) return
+    const said = value.trim()
+    setProblem(null)
+    setChecked(null)
+    if (!said) return
     setBusy(true)
     try {
-      setChecked(await act<{ invite: OnlineInvite; ready: OnlineReady; cars?: DvrHostCar[] }>({ type: "online_check", repo: p.repo, text: value }))
+      setChecked(await act<{ invite: OnlineInvite; ready: OnlineReady }>({ type: "online_check", repo: p.repo, text: said }))
     } catch (error) {
-      setChecked(null)
-      toast.error(t(errorKey(error) as "dvr.online.errors.generic"))
+      setProblem(t(errorKey(error) as "dvr.online.errors.generic"))
     } finally {
       setBusy(false)
     }
   }, [p.repo, t])
   useEffect(() => {
+    setText(initial)
     if (initial) void check(initial)
   }, [initial, check])
+  const give = (value: string) => {
+    const short = value.slice(0, 4096)
+    setText(short)
+    void check(short)
+  }
+  const paste = async () => {
+    const got = await navigator.clipboard.readText().catch(() => "")
+    if (got.trim()) give(got)
+    else box.current?.focus()
+  }
   const join = async () => {
     try {
       await act({ type: "online_join", repo: p.repo, text })
       onChange()
     } catch (error) {
-      toast.error(t(errorKey(error) as "dvr.online.errors.generic"))
+      setProblem(t(errorKey(error) as "dvr.online.errors.generic"))
     }
   }
+  const invite = checked?.invite
   return (
-    <div className="grid gap-3">
-      <label className="grid gap-1.5 text-[12.5px] text-fg-3">
-        {t("dvr.online.paste")}
-        <textarea dir="ltr" value={text} onChange={(e) => { setText(e.target.value.slice(0, 4096)); setChecked(null) }} rows={3} placeholder={t("dvr.online.pastePlaceholder")} className="resize-none rounded-xl bg-black/25 p-3 font-mono text-[12.5px] text-fg ring-1 ring-white/10 outline-none focus:ring-white/30" />
-      </label>
+    <div className="grid gap-5">
+      <Track steps={[t("dvr.online.pasteInvite"), t("dvr.online.track.ready"), t("dvr.online.join")]} at={checked ? 1 : 0} />
       <div className="flex gap-2">
-        <button type="button" disabled={busy || !text.trim()} onClick={() => void check(text)} className="flex h-10 items-center gap-2 rounded-xl bg-white/[0.08] px-4 text-[13px] font-semibold text-fg hover:bg-white/[0.14] disabled:opacity-50"><ClipboardPaste className="size-4" />{t("dvr.online.check")}</button>
-        {checked && <button type="button" onClick={() => void join()} className="dvr-primary flex h-10 items-center gap-2 rounded-xl px-4 text-[13px] font-semibold"><LogIn className="size-4" />{t("dvr.online.join")}</button>}
+        <input ref={box} dir={text ? "ltr" : undefined} value={text} aria-label={t("dvr.online.paste")} onPaste={(e) => { e.preventDefault(); give(e.clipboardData.getData("text")) }} onChange={(e) => { setText(e.target.value.slice(0, 4096)); setChecked(null); setProblem(null) }} onKeyDown={(e) => e.key === "Enter" && void check(text)} placeholder={t("dvr.online.pastePlaceholder")} className={cn(FIELD, "h-12", text && "font-mono")} />
+        {!checked && <ActButton strong={!text} disabled={busy} className="h-12 shrink-0" icon={text ? Check : ClipboardPaste} text={text ? t("dvr.online.check") : t("dvr.online.pasteInvite")} onClick={() => void (text ? check(text) : paste())} />}
       </div>
-      {checked && (
-        <div className="grid gap-2 rounded-2xl bg-white/[0.04] p-4 ring-1 ring-white/10">
-          <div className="flex flex-wrap items-center gap-2 text-[13px] text-fg">
-            <span className="font-semibold"><bdi>{checked.invite.name ?? checked.invite.adapter}</bdi></span>
-            {checked.invite.version && <Chip><bdi>{checked.invite.version}</bdi></Chip>}
-            {checked.invite.host && <span className="text-fg-2">{t("dvr.online.from", { host: checked.invite.host })}</span>}
-            {checked.invite.game && <span className="text-fg-3">{t("dvr.online.gameBuild", { build: checked.invite.game })}</span>}
+      {problem && <p role="alert" className="text-[12.5px] text-[#ff9aa4]" dir="auto">{problem}</p>}
+      {checked && invite && (
+        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }} className="grid gap-4">
+          <div className="rounded-2xl bg-white/[0.04] p-5 ring-1 ring-white/10">
+            <p className="font-display text-[19px] font-extrabold text-fg">{invite.host ? t("dvr.online.friendWaits", { host: invite.host }) : t("dvr.online.friendPlain")}</p>
+            <p className="mt-1 text-[12.5px] text-fg-3"><bdi>{invite.name ?? invite.adapter}</bdi>{invite.version && <> · <bdi>{invite.version}</bdi></>}{invite.game && <> · {t("dvr.online.gameBuild", { build: invite.game })}</>}</p>
+            <div className="mt-3"><ReadyList items={checked.ready.items} adapters={adapters} /></div>
           </div>
-          <ReadyList items={checked.ready.items} adapters={adapters} readOnly />
-          <HostCars repo={p.repo} cars={checked.cars} className="mt-2 border-t border-white/[0.07] pt-3" />
-        </div>
+          <div className="flex"><GoButton compact={false} text={t("dvr.online.join")} onClick={() => void join()} /></div>
+        </motion.div>
       )}
     </div>
   )
@@ -339,28 +424,22 @@ function itemName(id: string, adapters: OnlineAdapter[]) {
   return adapters.find((a) => a.id === id)?.name ?? id
 }
 
-function ReadyList({ items, adapters, picked, onPick, readOnly }: { items: OnlineItem[]; adapters: OnlineAdapter[]; picked?: string[]; onPick?(id: string, on: boolean): void; readOnly?: boolean }) {
+function ReadyList({ items, adapters }: { items: OnlineItem[]; adapters: OnlineAdapter[] }) {
   const t = useT()
-  if (items.length === 0) return <p className="flex items-center gap-2 text-[13px] text-emerald-200"><Check className="size-4" />{t("dvr.online.ready.all")}</p>
+  const shown = worthSaying(items)
+  if (shown.length === 0) return <p className="flex items-center gap-2 text-[13px] text-[#7ee6bf]"><Check className="size-4" />{t("dvr.online.ready.all")}</p>
   return (
-    <ul className="grid gap-1.5">
-      {items.map((item, i) => {
+    <ul className="grid gap-2">
+      {shown.map((item, i) => {
         const job = item.job
-        const tick = !readOnly && !!item.fix && !!onPick
         return (
-          <li key={`${item.id}-${item.what}-${i}`} className="flex items-start gap-2.5 rounded-lg px-2 py-1.5 text-[12.5px]">
-            {tick ? (
-              <input type="checkbox" checked={picked?.includes(item.id) ?? false} onChange={(e) => onPick?.(item.id, e.target.checked)} className="mt-0.5 size-4 accent-white" aria-label={t(`dvr.online.fix.${item.fix!}`)} />
-            ) : item.blocks ? <TriangleAlert className="mt-0.5 size-4 shrink-0 text-amber-300" /> : <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-white/30" />}
-            <span className={cn("min-w-0 flex-1", item.blocks ? "text-amber-100" : item.required ? "text-fg" : "text-fg-2")}>
-              {!item.required && item.what === "missing" && <span className="text-fg-3">{t("dvr.online.optional")} </span>}
+          <li key={`${item.id}-${item.what}-${i}`} className="flex items-start gap-2.5 text-[13px]">
+            {job?.state === "running" ? <Loader2 className="mt-0.5 size-4 shrink-0 animate-spin text-[var(--dvr-accent-text)]" /> : item.blocks ? <TriangleAlert className="mt-0.5 size-4 shrink-0 text-[#f6cf7f]" /> : item.fix ? <Download className="mt-0.5 size-4 shrink-0 text-[var(--dvr-accent-text)]" /> : <span className="mx-1 mt-2 size-1.5 shrink-0 rounded-full bg-white/30" />}
+            <span className={cn("min-w-0 flex-1 leading-relaxed", item.blocks ? "text-[#f6cf7f]" : item.required ? "text-fg" : "text-fg-3")}>
+              {!item.required && item.what === "missing" && <span>{t("dvr.online.optional")} </span>}
               {t(`dvr.online.what.${item.what}`, { mod: itemName(item.id, adapters), mine: item.mine || "-", theirs: item.theirs || "-" })}
+              {job?.state === "failed" && <span className="block text-[12px] text-[#ff9aa4]" dir="auto">{t("dvr.online.ready.failed", { error: job.error ?? "" })}</span>}
             </span>
-            {job && job.state !== "none" && (
-              <span className="shrink-0 text-[11.5px] text-fg-3">
-                {job.state === "running" ? (job.total ? `${Math.round(((job.done ?? 0) / job.total) * 100)}%` : <Loader2 className="size-3.5 animate-spin" />) : job.state === "failed" ? t("dvr.online.ready.failed", { error: job.error ?? "" }) : job.state === "confirm" ? t("dvr.online.ready.confirm") : t("dvr.online.ready.done")}
-              </span>
-            )}
           </li>
         )
       })}
@@ -387,121 +466,163 @@ function stepKey(s: OnlineSession): StepKey | "" {
   return keys[s.adapter.paste]
 }
 
-function SessionPanel({ p, view, s, onChange, onStart }: { p: Project; view: OnlineView; s: OnlineSession; onChange(): void; onStart(): void }) {
+function useRunning(repo: string) {
+  return useStore((st) => !!st.snap?.job?.running && st.snap.job.repo === repo)
+}
+
+function useFail() {
   const t = useT()
-  const [ready, setReady] = useState<OnlineReady | null>(null)
-  const [picked, setPicked] = useState<string[] | null>(null)
+  return useCallback((error: unknown) => void toast.error(t(errorKey(error) as "dvr.online.errors.generic")), [t])
+}
+
+function Foot({ view, s, onChange }: { view: OnlineView; s: OnlineSession; onChange(): void }) {
+  const t = useT()
+  const fail = useFail()
+  const count = s.players.length || s.count
+  return (
+    <>
+      {s.switched.length > 0 && <p className="text-[12px] text-fg-3">{t("dvr.online.switched", { mods: s.switched.map((id) => itemName(id, view.adapters)).join(", ") })}</p>}
+      <div className="flex items-center gap-3 border-t border-white/[0.07] pt-3 text-[12.5px] text-fg-3">
+        <span className={cn("size-2 shrink-0 rounded-full", s.connected ? "bg-[#35d49a]" : "bg-white/25")} />
+        <span className="min-w-0 flex-1 truncate"><bdi>{s.adapter.name}</bdi> · {s.connected ? t("dvr.online.connected") : t("dvr.online.notConnected")}{count > 0 && <> · {t("dvr.online.players", { count })}{s.players.length > 0 && <>: <bdi>{s.players.join(", ")}</bdi></>}</>}</span>
+        <button type="button" onClick={() => void act({ type: "online_end" }).then(onChange).catch(fail)} className="flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-fg-3 transition-colors hover:bg-white/[0.06] hover:text-[#ff9aa4]"><Power className="size-3.5" />{t("dvr.online.end")}</button>
+      </div>
+    </>
+  )
+}
+
+function InGame({ text }: { text: string }) {
+  const t = useT()
+  return (
+    <div className="rounded-2xl bg-[var(--dvr-accent-soft)] p-5 ring-1 ring-[var(--dvr-accent-line)]">
+      <p className="text-[12px] font-semibold text-[var(--dvr-accent-text)]">{t("dvr.online.inGame")}</p>
+      <p className="mt-1.5 text-[15px] leading-[1.9] text-fg"><Keys text={text} /></p>
+    </div>
+  )
+}
+
+function InviteTicket({ s }: { s: OnlineSession }) {
+  const t = useT()
+  const [done, setDone] = useState(false)
+  const copy = () => void copyText(s.invite!).then(() => { setDone(true); setTimeout(() => setDone(false), 2200) })
+  return (
+    <div className="grid gap-3">
+      <div data-compact data-quiet style={{ "--dvr-corner": "18px" } as React.CSSProperties} className="dvr-cut">
+        <span aria-hidden className="dvr-cut-core" />
+        <div className="px-6 py-5">
+          <p className="font-display text-[19px] font-extrabold text-fg">{t("dvr.online.sendNow")}</p>
+          <p className="mt-1 text-[12.5px] leading-relaxed text-fg-3">{t("dvr.online.inviteHint")}{s.discord.listening && s.discord.fits && <> {t("dvr.online.discordOn")}</>}{s.base.cars > 0 && <> {t("dvr.modsHub.cars.host.inInvite")}</>}</p>
+          <code dir="ltr" className="mt-3 block truncate font-mono text-[12.5px] text-fg-2" data-selectable>{s.invite}</code>
+        </div>
+        <span aria-hidden className="dvr-cut-frame" />
+      </div>
+      <ActButton strong tone={done ? "good" : undefined} className="h-14 w-full" icon={done ? Check : Copy} text={done ? t("dvr.online.copied") : t("dvr.online.copyInvite")} onClick={copy} />
+    </div>
+  )
+}
+
+function HostRoom({ p, view, s, onChange, onStart }: { p: Project; view: OnlineView; s: OnlineSession; onChange(): void; onStart(): void }) {
+  const t = useT()
+  const fail = useFail()
+  const running = useRunning(p.repo)
   const [address, setAddress] = useState("")
   const [password, setPassword] = useState(s.password ?? "")
-  const job = useStore((st) => st.snap?.job)
-  const gameRunning = !!job?.running && job.repo === p.repo
+  const server = s.server
+  const manual = s.adapter.host === "own_server"
+  const step = stepKey(s)
+  const serving = s.adapter.host === "sixm_server"
+  const at = hostStage(s, running)
+  const serverText = server ? t(`dvr.online.server.${server.phase}`, { build: server.build, error: server.error }) : ""
+  const open = () => void play(p.repo).then((started) => started && !s.invite && onStart()).catch(fail)
+  return (
+    <div className="grid gap-5">
+      <Track steps={[t("dvr.online.track.ready"), t("dvr.online.track.open"), t("dvr.online.track.send")]} at={at} />
+      {server && server.phase !== "running" && (
+        server.phase === "failed" || server.phase === "stopped"
+          ? <p role="alert" className="text-[13px] text-[#ff9aa4]" dir="auto">{serverText}</p>
+          : <ActProgress className="h-14 w-full" text={serverText} share={server.phase === "fetching" && server.total > 0 ? server.done / server.total : null} />
+      )}
+      {s.invite ? <InviteTicket s={s} /> : (running || manual) && step ? <InGame text={t(step, { mod: s.adapter.name, port: s.adapter.host_port })} /> : null}
+      {!running && (!serving || server?.phase === "running") && (s.invite
+        ? <ActButton className="h-12 w-full" icon={Play} text={t("dvr.online.track.open")} onClick={open} />
+        : <div className="flex"><GoButton compact={false} text={t("dvr.online.track.open")} onClick={open} /></div>)}
+      {!running && !s.invite && !manual && step && <p className="-mt-2 text-center text-[12.5px] leading-relaxed text-fg-3"><Keys text={t(step, { mod: s.adapter.name, port: s.adapter.host_port })} /></p>}
+      {s.host_line && <div className="grid gap-1.5 text-[12px] text-fg-3">{t("dvr.online.ownGame")}<CopyLine text={s.host_line} /></div>}
+      {(manual || s.adapter.host === "in_game_log") && (
+        <More open={manual && !s.invite}>
+          {(manual || !s.invite) && (
+            <Field label={manual ? t("dvr.online.address") : t("dvr.online.link")}>
+              <input dir="ltr" value={address} onChange={(e) => setAddress(e.target.value.slice(0, 260))} placeholder={t("dvr.online.addressPlaceholder")} className={cn(FIELD, "font-mono")} />
+              <ActButton className="shrink-0" disabled={!address.trim()} text={t("dvr.online.setAddress")} onClick={() => void act({ type: "online_link", text: address }).then(onChange).catch(fail)} />
+            </Field>
+          )}
+          {!manual && (
+            <Field label={t("dvr.online.password")}>
+              <input value={password} onChange={(e) => setPassword(e.target.value.slice(0, 64))} placeholder={t("dvr.online.passwordHint")} className={FIELD} />
+              <ActButton className="shrink-0" text={t("dvr.online.setAddress")} onClick={() => void act({ type: "online_password", password }).then(onChange).catch(fail)} />
+            </Field>
+          )}
+        </More>
+      )}
+      <Foot view={view} s={s} onChange={onChange} />
+    </div>
+  )
+}
+
+function GuestRoom({ p, view, s, onChange, onStart }: { p: Project; view: OnlineView; s: OnlineSession; onChange(): void; onStart(): void }) {
+  const t = useT()
+  const fail = useFail()
+  const running = useRunning(p.repo)
+  const [ready, setReady] = useState<OnlineReady | null>(null)
+  const asked = useRef(false)
   useEffect(() => {
-    if (s.hosting) return
     let live = true
     const load = () => void act<OnlineReady>({ type: "online_ready", repo: p.repo }).then((r) => live && setReady(r)).catch(() => {})
     load()
-    const timer = setInterval(load, 2000)
+    const timer = setInterval(load, 1500)
     return () => {
       live = false
       clearInterval(timer)
     }
-  }, [s.hosting, p.repo])
-  const chosen = useMemo(() => picked ?? (ready ? defaultPicked(ready.items) : []), [picked, ready])
-  const working = !!ready?.items.some((i) => i.job?.state === "running")
-  const confirmIds = ready?.items.filter((i) => i.job?.state === "confirm").map((i) => i.id) ?? []
-  const server = s.server
+  }, [p.repo])
+  const wanted = useMemo(() => (ready ? defaultPicked(ready.items) : []), [ready])
+  const fix = useCallback(() => void act({ type: "online_fix", repo: p.repo, ids: wanted }).catch(fail), [p.repo, wanted, fail])
+  useEffect(() => {
+    if (asked.current || !ready || ready.blocked || wanted.length === 0) return
+    asked.current = true
+    fix()
+  }, [ready, wanted, fix])
+  const job = ready?.items.find((i) => i.job?.state === "running")?.job
+  const failed = ready?.items.some((i) => i.job?.state === "failed") ?? false
+  const confirm = ready?.items.find((i) => i.job?.state === "confirm")
+  const able = canPlay(ready)
   const step = stepKey(s)
-  const fail = (error: unknown) => toast.error(t(errorKey(error) as "dvr.online.errors.generic"))
+  const go = async () => {
+    if (!s.auto && s.line) await copyText(s.line).then(() => toast(t("dvr.online.lineCopied"))).catch(() => {})
+    if (await play(p.repo)) onStart()
+  }
   return (
-    <div className="grid gap-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <Chip tone="good">{s.hosting ? t("dvr.online.hosting") : t("dvr.online.joining")}</Chip>
-        <span className="text-[15px] font-semibold text-fg"><bdi>{s.adapter.name}</bdi></span>
-        <AdapterChips a={s.adapter} family={view.port?.family} />
-        <span className="ms-auto flex items-center gap-1.5 text-[12px] text-fg-3">
-          <span className={cn("size-2 rounded-full", s.connected ? "bg-emerald-300" : "bg-white/25")} />
-          {s.connected ? t("dvr.online.connected") : t("dvr.online.notConnected")}
-        </span>
-      </div>
-      {server && (
-        <div className="flex items-center gap-2 text-[12.5px] text-fg-2">
-          {(server.phase === "fetching" || server.phase === "starting") && <Loader2 className="size-3.5 animate-spin" />}
-          {t(`dvr.online.server.${server.phase}`, { build: server.build, error: server.error })}
-          {server.phase === "fetching" && server.total > 0 && <span className="tabular-nums text-fg-3">{Math.round((server.done / server.total) * 100)}%</span>}
-        </div>
-      )}
-      {step && <p className="rounded-xl bg-white/[0.04] p-3 text-[13px] leading-relaxed text-fg-2">{t(step, { mod: s.adapter.name, port: s.adapter.host_port })}</p>}
-      {s.hosting && s.adapter.host === "in_game_log" && (
-        <label className="grid gap-1 text-[12px] text-fg-3">
-          {t("dvr.online.password")}
-          <span className="flex gap-2">
-            <input value={password} onChange={(e) => setPassword(e.target.value.slice(0, 64))} placeholder={t("dvr.online.passwordHint")} className="h-9 min-w-0 flex-1 rounded-lg bg-black/25 px-3 text-[13px] text-fg ring-1 ring-white/10 outline-none focus:ring-white/30" />
-            <button type="button" onClick={() => void act({ type: "online_password", password }).then(onChange).catch(fail)} className="h-9 rounded-lg bg-white/[0.08] px-3 text-[12.5px] text-fg hover:bg-white/[0.14]">{t("dvr.online.setAddress")}</button>
-          </span>
-        </label>
-      )}
-      {s.hosting && (s.adapter.host === "own_server" || (s.adapter.host === "in_game_log" && !s.invite)) && (
-        <label className="grid gap-1 text-[12px] text-fg-3">
-          {s.adapter.host === "own_server" ? t("dvr.online.address") : t("dvr.online.link")}
-          <span className="flex gap-2">
-            <input dir="ltr" value={address} onChange={(e) => setAddress(e.target.value.slice(0, 260))} placeholder={t("dvr.online.addressPlaceholder")} className="h-9 min-w-0 flex-1 rounded-lg bg-black/25 px-3 font-mono text-[12.5px] text-fg ring-1 ring-white/10 outline-none focus:ring-white/30" />
-            <button type="button" disabled={!address.trim()} onClick={() => void act({ type: "online_link", text: address }).then(onChange).catch(fail)} className="h-9 rounded-lg bg-white/[0.08] px-3 text-[12.5px] text-fg hover:bg-white/[0.14] disabled:opacity-50">{t("dvr.online.setAddress")}</button>
-          </span>
-        </label>
-      )}
-      {s.hosting && (
-        <div className="grid gap-2">
-          <span className="text-[12px] font-medium text-fg-3">{t("dvr.online.invite")}</span>
-          {s.invite ? <CopyLine text={s.invite} label={t("dvr.online.copyInvite")} /> : <p className="flex items-center gap-2 text-[12.5px] text-fg-3"><Loader2 className="size-3.5 animate-spin" />{t("dvr.online.inviteWaiting")}</p>}
-          {s.invite && <p className="text-[12px] text-fg-3">{t("dvr.online.inviteHint")}</p>}
-          {s.invite && s.base.cars > 0 && <p className="text-[12px] text-fg-3">{t("dvr.modsHub.cars.host.inInvite")}</p>}
-          {s.invite && <p className="text-[12px] text-fg-3">{s.discord.listening && s.discord.fits ? t("dvr.online.discordOn") : !s.discord.fits ? t("dvr.online.discordLong") : null}</p>}
-          {s.host_line && (
-            <div className="grid gap-1.5">
-              <span className="text-[12px] text-fg-3">{t("dvr.online.ownGame")}</span>
-              <CopyLine text={s.host_line} />
-            </div>
-          )}
-        </div>
-      )}
-      {!s.hosting && s.line && !s.auto && (
-        <div className="grid gap-2">
-          <CopyLine text={s.line} />
-          {s.password && <CopyLine text={s.password} label={t("dvr.online.password")} />}
-          {s.adapter.paste === "mod_launcher" && s.adapter.link && <button type="button" onClick={() => void act({ type: "online_open_link" }).catch(fail)} className="flex h-9 w-fit items-center gap-2 rounded-lg bg-white/[0.08] px-3 text-[12.5px] font-semibold text-fg hover:bg-white/[0.14]">{t("dvr.online.openLink", { mod: s.adapter.name })}</button>}
-        </div>
-      )}
-      {!s.hosting && ready && (
-        <div className="grid gap-2 rounded-2xl bg-white/[0.04] p-4 ring-1 ring-white/10">
-          <span className="text-[12px] font-medium text-fg-3">{t("dvr.online.ready.title")}</span>
-          <ReadyList items={ready.items} adapters={view.adapters} picked={chosen} onPick={(id, on) => setPicked(on ? [...chosen, id] : chosen.filter((x) => x !== id))} />
-          {fixable(ready.items).length > 0 && (
-            <div className="flex gap-2">
-              <button type="button" disabled={working || chosen.length === 0} onClick={() => void act({ type: "online_fix", repo: p.repo, ids: chosen }).catch(fail)} className="flex h-9 items-center gap-2 rounded-lg bg-white/[0.08] px-3 text-[12.5px] font-semibold text-fg hover:bg-white/[0.14] disabled:opacity-50">
-                {working && <Loader2 className="size-3.5 animate-spin" />}
-                {working ? t("dvr.online.ready.working") : t("dvr.online.ready.getReady")}
-              </button>
-              {confirmIds.map((id) => <button key={id} type="button" onClick={() => void act({ type: "online_confirm", repo: p.repo, id }).catch(fail)} className="h-9 rounded-lg bg-white/[0.08] px-3 text-[12.5px] text-fg hover:bg-white/[0.14]">{t("dvr.online.ready.confirm")} <bdi>{itemName(id, view.adapters)}</bdi></button>)}
-            </div>
-          )}
-        </div>
-      )}
-      {!s.hosting && <HostCars repo={p.repo} cars={ready?.cars} className="rounded-2xl bg-white/[0.04] p-4 ring-1 ring-white/10" />}
-      {s.switched.length > 0 && <p className="text-[12px] text-fg-3">{t("dvr.online.switched", { mods: s.switched.map((id) => itemName(id, view.adapters)).join(", ") })}</p>}
-      {s.players.length > 0 && <p className="text-[12.5px] text-fg-2">{t("dvr.online.players", { count: s.players.length })}: <bdi>{s.players.join(", ")}</bdi></p>}
-      {s.players.length === 0 && s.count > 0 && <p className="text-[12.5px] text-fg-2">{t("dvr.online.players", { count: s.count })}</p>}
-      <div className="flex flex-wrap gap-2">
-        {s.adapter.auto_join !== "mod_link" && <button
-          type="button"
-          disabled={gameRunning || (!s.hosting && !canPlay(ready)) || (s.hosting && s.adapter.host === "sixm_server" && server?.phase !== "running")}
-          onClick={() => void play(p.repo).then((started) => started && onStart()).catch(fail)}
-          className="dvr-primary flex h-10 items-center gap-2 rounded-xl px-4 text-[13.5px] font-semibold disabled:opacity-50"
-        >
-          <Play className="size-4" />
-          {s.hosting ? t("dvr.online.play") : t("dvr.online.playJoin")}
-        </button>}
-        <button type="button" onClick={() => void act({ type: "online_end" }).then(onChange).catch(fail)} className="flex h-10 items-center gap-2 rounded-xl bg-white/[0.06] px-4 text-[13px] text-fg-2 hover:bg-white/[0.12]"><Power className="size-4" />{t("dvr.online.end")}</button>
-      </div>
+    <div className="grid gap-5">
+      <Track steps={[t("dvr.online.pasteInvite"), t("dvr.online.track.ready"), t("dvr.online.join")]} at={able ? 2 : 1} />
+      {ready && !able && <div className="rounded-2xl bg-white/[0.04] p-5 ring-1 ring-white/10"><ReadyList items={ready.items} adapters={view.adapters} /></div>}
+      {!ready || job ? (
+        <ActProgress className="h-14 w-full" text={t("dvr.online.ready.working")} share={job?.total ? (job.done ?? 0) / job.total : null} />
+      ) : confirm ? (
+        <ActButton strong className="h-12 w-full" icon={Check} text={t("dvr.online.ready.confirm")} onClick={() => void act({ type: "online_confirm", repo: p.repo, id: confirm.id }).catch(fail)} />
+      ) : able ? (
+        <>
+          {step && !s.auto && <InGame text={t(step, { mod: s.adapter.name, port: s.adapter.host_port })} />}
+          {s.adapter.auto_join !== "mod_link" && !running && <div className="flex"><GoButton compact={false} text={t("dvr.online.playJoin")} onClick={() => void go().catch(fail)} /></div>}
+          {step && s.auto && <p className="-mt-2 text-center text-[12.5px] text-fg-3">{t(step, { mod: s.adapter.name, port: s.adapter.host_port })}</p>}
+          {!s.auto && s.line && <CopyLine text={s.line} />}
+          {!s.auto && s.password && <div className="grid gap-1.5 text-[12px] text-fg-3">{t("dvr.online.password")}<CopyLine text={s.password} /></div>}
+          {s.adapter.paste === "mod_launcher" && s.adapter.link && !s.auto && <ActButton strong className="h-12 w-full" text={t("dvr.online.openLink", { mod: s.adapter.name })} onClick={() => void act({ type: "online_open_link" }).catch(fail)} />}
+        </>
+      ) : wanted.length > 0 ? (
+        <ActButton strong={failed} className="h-12 w-full" icon={Download} text={t("dvr.online.ready.getReady")} onClick={fix} />
+      ) : null}
+      <HostCars repo={p.repo} cars={ready?.cars} className="rounded-2xl bg-white/[0.04] p-5 ring-1 ring-white/10" />
+      <Foot view={view} s={s} onChange={onChange} />
     </div>
   )
 }

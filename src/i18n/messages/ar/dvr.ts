@@ -507,6 +507,7 @@ export default {
     empty: "القائمة تتحمّل",
   },
   progress: {
+    rooms: { mine: "حفظاتي", bring: "جيب قصة", stories: "قصص منفصلة", achievements: "الإنجازات" },
     sharedOn: "تقدّم واحد لكل البورتات: شغّال",
     sharedOnHint: "كل البورتات تلعب نفس القصة.",
     sharedOff: "خلّ قصتك معك لما تغيّر البورت",
@@ -917,7 +918,7 @@ export default {
       },
     },
     installed: { lead: "كل المودات المركّبة على هالبورت في مكان واحد: شغّلها أو طفّها، حدّثها، رجّعها للنسخة اللي قبل أو شيلها. اضغط على أي مود تفتح صفحته.", empty: "ما فيه مودات مركّبة على هالبورت للحين. ركّب أي مود من مكتبة المودات أو التبويبات الثانية ويطلع هنا." },
-    tabs: { installed: "المركّبة", arabic: "التعريب", menus: "المنيو والترينرات", graphics: "الرسوميات", story: "متعة القصة", cars: "السيارات", tools: "أدوات", online: "الأونلاين", manager: "Vice Mods VI", library: "مكتبة المودات" },
+    tabs: { picks: "مختارة لك", installed: "المركّبة", arabic: "التعريب", menus: "المنيو والترينرات", graphics: "الرسوميات", story: "متعة القصة", cars: "السيارات", tools: "أدوات", online: "الأونلاين", manager: "Vice Mods VI", library: "مكتبة المودات" },
     open: "افتح صفحته",
     latest: "آخر إصدار {tag}",
     noRelease: "ما له إصدار للحين: نزّله من صفحته",
@@ -1788,6 +1789,22 @@ export default {
   online: {
     button: "العب مع أصحابك",
     title: "العب مع أصحابك",
+    doors: {
+      invite: { title: "اعزم أصحابك", text: "تطلع لك دعوة وحدة ترسلها لهم" },
+      join: { title: "عندي دعوة", text: "الصقها وDVR يجهّز الباقي" },
+    },
+    track: { ready: "نجهّز", open: "افتح اللعبة", send: "أرسل الدعوة" },
+    more: "خيارات ثانية",
+    back: "رجوع",
+    upTo: "لين {n} لاعبين",
+    gettingReady: "نجهّز {mod}",
+    makeInvite: "اعزم أصحابك",
+    pasteInvite: "الصق الدعوة",
+    friendWaits: "{host} ينتظرك",
+    friendPlain: "الدعوة سليمة",
+    inGame: "داخل اللعبة",
+    lineCopied: "انتسخ. الصقه داخل اللعبة.",
+    sendNow: "أرسل هذي لأصحابك",
     tabs: {
       play: "ابدأ جلسة",
       join: "ادخل عند خويك",
@@ -1849,7 +1866,7 @@ export default {
     copyInvite: "انسخ الدعوة",
     invite: "الدعوة",
     inviteWaiting: "الدعوة تجهز أول ما تشتغل الجلسة.",
-    inviteHint: "أرسلها لأصحابك. يلصقونها في DVR تحت «ادخل عند خويك».",
+    inviteHint: "يفتحون «العب مع أصحابك» في DVR ويختارون «عندي دعوة» ويلصقونها.",
     server: {
       off: "السيرفر طافي",
       fetching: "جاري جلب برنامج السيرفر",

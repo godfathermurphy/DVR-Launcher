@@ -365,6 +365,18 @@
 .dvr-cut[data-compact="true"] {
   --dvr-corner: 12px;
 }
+.dvr-cut[data-size="small"] {
+  --dvr-corner: 10px;
+}
+.dvr-cut[data-tone="good"] {
+  --dvr-deep: #17674a;
+  --dvr-mid: #238c66;
+  --dvr-lit: #35b485;
+  --dvr-ink: #fff;
+}
+.dvr-cut:disabled {
+  opacity: 0.4;
+}
 .dvr-cut[data-tone="danger"] {
   --dvr-deep: #86172b;
   --dvr-mid: #b4263b;
@@ -378,7 +390,7 @@
   --dvr-none: inset(0 0 0 100%);
   --dvr-angle: 260deg;
 }
-button.dvr-cut:active {
+button.dvr-cut:not(:disabled):active {
   transform: scale(0.975);
 }
 .dvr-cut-core,
@@ -412,7 +424,7 @@ button.dvr-cut:active {
   clip-path: var(--dvr-none);
   transition: clip-path 0.46s cubic-bezier(0.23, 1, 0.32, 1);
 }
-.dvr-cut[data-fill="hover"]:hover .dvr-cut-fill,
+.dvr-cut[data-fill="hover"]:not(:disabled):hover .dvr-cut-fill,
 .dvr-cut[data-fill="hover"]:focus-visible .dvr-cut-fill,
 .dvr-cut[data-fill="full"] .dvr-cut-fill {
   clip-path: inset(0);

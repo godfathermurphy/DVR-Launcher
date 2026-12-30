@@ -523,6 +523,7 @@ export default {
     empty: "A lista está carregando",
   },
   progress: {
+    rooms: { mine: "Meus saves", bring: "Trazer uma história", stories: "Histórias separadas", achievements: "Conquistas" },
     sharedOn: "Um progresso para todos os ports: ligado",
     sharedOnHint: "Todos os ports jogam a mesma história.",
     sharedOff: "Mantenha sua história ao trocar de port",
@@ -999,6 +1000,7 @@ export default {
     },
     installed: { lead: "Todos os mods instalados neste port, num só lugar: ligue ou desligue, atualize, volte à versão anterior ou remova. Clique em um mod para ver a página dele.", empty: "Ainda não há mods instalados neste port. Instale um pela biblioteca de mods ou pelas outras abas e ele aparece aqui." },
     tabs: {
+      picks: "Escolhidos para você",
       installed: "Instalados",
       arabic: "Árabe",
       menus: "Menus e trainers",
@@ -2122,6 +2124,22 @@ export default {
   online: {
     button: "Jogar com amigos",
     title: "Jogar com amigos",
+    doors: {
+      invite: { title: "Convidar amigos", text: "Você recebe um convite para enviar a eles" },
+      join: { title: "Tenho um convite", text: "Cole e o DVR prepara o resto" },
+    },
+    track: { ready: "Preparar", open: "Abrir o jogo", send: "Enviar o convite" },
+    more: "Mais opções",
+    back: "Voltar",
+    upTo: "até {n} jogadores",
+    gettingReady: "Preparando {mod}",
+    makeInvite: "Convidar amigos",
+    pasteInvite: "Colar o convite",
+    friendWaits: "{host} está esperando você",
+    friendPlain: "O convite é válido",
+    inGame: "No jogo",
+    lineCopied: "Copiado. Cole no jogo.",
+    sendNow: "Envie isto aos seus amigos",
     tabs: {
       play: "Começar uma sessão",
       join: "Entrar com um amigo",
@@ -2183,7 +2201,7 @@ export default {
     copyInvite: "Copiar convite",
     invite: "Convite",
     inviteWaiting: "O convite fica pronto quando a sessão começar.",
-    inviteHint: "Mande para seus amigos. Eles colam no DVR em Entrar com um amigo.",
+    inviteHint: "No DVR eles abrem Jogar com amigos, escolhem \"Tenho um convite\" e colam.",
     server: {
       off: "Servidor desligado",
       fetching: "Baixando o programa do servidor",

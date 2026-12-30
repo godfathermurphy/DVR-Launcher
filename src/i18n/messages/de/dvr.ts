@@ -523,6 +523,7 @@ export default {
     empty: "Die Liste wird geladen",
   },
   progress: {
+    rooms: { mine: "Meine Spielstände", bring: "Story holen", stories: "Eigene Storys", achievements: "Erfolge" },
     sharedOn: "Ein Fortschritt für jeden Port: an",
     sharedOnHint: "Jeder Port spielt dieselbe Geschichte.",
     sharedOff: "Behalte deine Geschichte beim Portwechsel",
@@ -999,6 +1000,7 @@ export default {
     },
     installed: { lead: "Alle Mods, die auf diesem Port installiert sind, an einem Ort: ein- oder ausschalten, aktualisieren, zur vorherigen Version zurück oder entfernen. Klicke auf einen Mod für seine Seite.", empty: "Auf diesem Port ist noch kein Mod installiert. Installiere einen aus der Mod-Bibliothek oder den anderen Tabs, dann erscheint er hier." },
     tabs: {
+      picks: "Für dich ausgewählt",
       installed: "Installiert",
       arabic: "Arabisch",
       menus: "Menüs und Trainer",
@@ -2122,6 +2124,22 @@ export default {
   online: {
     button: "Mit Freunden spielen",
     title: "Mit Freunden spielen",
+    doors: {
+      invite: { title: "Freunde einladen", text: "Du bekommst eine Einladung zum Verschicken" },
+      join: { title: "Ich habe eine Einladung", text: "Einfügen, DVR bereitet den Rest vor" },
+    },
+    track: { ready: "Vorbereiten", open: "Spiel öffnen", send: "Einladung senden" },
+    more: "Weitere Möglichkeiten",
+    back: "Zurück",
+    upTo: "bis zu {n} Spieler",
+    gettingReady: "{mod} wird vorbereitet",
+    makeInvite: "Freunde einladen",
+    pasteInvite: "Einladung einfügen",
+    friendWaits: "{host} wartet auf dich",
+    friendPlain: "Die Einladung ist gültig",
+    inGame: "Im Spiel",
+    lineCopied: "Kopiert. Füge es im Spiel ein.",
+    sendNow: "Schick das deinen Freunden",
     tabs: {
       play: "Sitzung starten",
       join: "Bei Freunden beitreten",
@@ -2183,7 +2201,7 @@ export default {
     copyInvite: "Einladung kopieren",
     invite: "Einladung",
     inviteWaiting: "Die Einladung ist bereit, sobald die Sitzung läuft.",
-    inviteHint: "Schick sie deinen Freunden. Sie fügen sie in DVR unter Bei Freunden beitreten ein.",
+    inviteHint: "In DVR öffnen sie Mit Freunden spielen, wählen „Ich habe eine Einladung“ und fügen sie ein.",
     server: {
       off: "Server aus",
       fetching: "Serverprogramm wird geholt",

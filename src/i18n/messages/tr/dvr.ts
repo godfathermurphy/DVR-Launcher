@@ -523,6 +523,7 @@ export default {
     empty: "Liste yükleniyor",
   },
   progress: {
+    rooms: { mine: "Kayıtlarım", bring: "Hikâye getir", stories: "Ayrı hikâyeler", achievements: "Başarımlar" },
     sharedOn: "Tüm portlar için tek ilerleme: açık",
     sharedOnHint: "Her port aynı hikâyeyi oynar.",
     sharedOff: "Port değiştirirken hikâyeni koru",
@@ -999,6 +1000,7 @@ export default {
     },
     installed: { lead: "Bu porta yüklü tüm modlar tek yerde: aç veya kapat, güncelle, önceki sürüme dön ya da kaldır. Sayfası için bir moda tıkla.", empty: "Bu porta henüz mod yüklenmedi. Mod kütüphanesinden ya da diğer sekmelerden birini yükle, burada görünür." },
     tabs: {
+      picks: "Senin için seçilenler",
       installed: "Yüklü",
       arabic: "Arapça",
       menus: "Menüler ve trainer'lar",
@@ -2122,6 +2124,22 @@ export default {
   online: {
     button: "Arkadaşlarla oyna",
     title: "Arkadaşlarla oyna",
+    doors: {
+      invite: { title: "Arkadaşlarını davet et", text: "Onlara göndereceğin tek bir davet alırsın" },
+      join: { title: "Davetim var", text: "Yapıştır, gerisini DVR hazırlar" },
+    },
+    track: { ready: "Hazırla", open: "Oyunu aç", send: "Daveti gönder" },
+    more: "Diğer seçenekler",
+    back: "Geri",
+    upTo: "en fazla {n} oyuncu",
+    gettingReady: "{mod} hazırlanıyor",
+    makeInvite: "Arkadaşlarını davet et",
+    pasteInvite: "Daveti yapıştır",
+    friendWaits: "{host} seni bekliyor",
+    friendPlain: "Davet geçerli",
+    inGame: "Oyunda",
+    lineCopied: "Kopyalandı. Oyunda yapıştır.",
+    sendNow: "Bunu arkadaşlarına gönder",
     tabs: {
       play: "Oturum başlat",
       join: "Arkadaşına katıl",
@@ -2183,7 +2201,7 @@ export default {
     copyInvite: "Daveti kopyala",
     invite: "Davet",
     inviteWaiting: "Davet, oturum başlayınca hazır olur.",
-    inviteHint: "Arkadaşlarına gönder. DVR'de Arkadaşına katıl bölümüne yapıştırırlar.",
+    inviteHint: "DVR'da Arkadaşlarla oyna'yı açar, \"Davetim var\"ı seçip yapıştırırlar.",
     server: {
       off: "Sunucu kapalı",
       fetching: "Sunucu programı alınıyor",

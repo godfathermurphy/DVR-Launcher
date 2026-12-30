@@ -523,6 +523,7 @@ export default {
     empty: "La liste se charge",
   },
   progress: {
+    rooms: { mine: "Mes sauvegardes", bring: "Importer une histoire", stories: "Histoires séparées", achievements: "Succès" },
     sharedOn: "Une progression pour tous les ports : activée",
     sharedOnHint: "Chaque port joue la même histoire.",
     sharedOff: "Garde ton histoire quand tu changes de port",
@@ -999,6 +1000,7 @@ export default {
     },
     installed: { lead: "Tous les mods installés sur ce port, au même endroit : activez-les ou désactivez-les, mettez-les à jour, revenez à la version précédente ou retirez-les. Cliquez sur un mod pour sa page.", empty: "Aucun mod n'est encore installé sur ce port. Installez-en un depuis la bibliothèque de mods ou les autres onglets et il apparaîtra ici." },
     tabs: {
+      picks: "Sélection",
       installed: "Installés",
       arabic: "Arabe",
       menus: "Menus et trainers",
@@ -2122,6 +2124,22 @@ export default {
   online: {
     button: "Jouer avec des amis",
     title: "Jouer avec des amis",
+    doors: {
+      invite: { title: "Inviter des amis", text: "Vous obtenez une invitation à leur envoyer" },
+      join: { title: "J'ai une invitation", text: "Collez-la et DVR prépare le reste" },
+    },
+    track: { ready: "Préparer", open: "Ouvrir le jeu", send: "Envoyer l'invitation" },
+    more: "Plus de choix",
+    back: "Retour",
+    upTo: "jusqu'à {n} joueurs",
+    gettingReady: "Préparation de {mod}",
+    makeInvite: "Inviter des amis",
+    pasteInvite: "Coller l'invitation",
+    friendWaits: "{host} vous attend",
+    friendPlain: "L'invitation est valide",
+    inGame: "Dans le jeu",
+    lineCopied: "Copié. Collez-le dans le jeu.",
+    sendNow: "Envoyez ceci à vos amis",
     tabs: {
       play: "Lancer une session",
       join: "Rejoindre un ami",
@@ -2183,7 +2201,7 @@ export default {
     copyInvite: "Copier l'invitation",
     invite: "Invitation",
     inviteWaiting: "L'invitation est prête dès que la session tourne.",
-    inviteHint: "Envoie-la à tes amis. Ils la collent dans DVR sous Rejoindre un ami.",
+    inviteHint: "Dans DVR, ils ouvrent Jouer avec des amis, choisissent « J'ai une invitation » et la collent.",
     server: {
       off: "Serveur éteint",
       fetching: "Récupération du programme serveur",

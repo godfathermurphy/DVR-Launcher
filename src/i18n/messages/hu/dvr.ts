@@ -523,6 +523,7 @@ export default {
     empty: "A lista betöltődik",
   },
   progress: {
+    rooms: { mine: "Mentéseim", bring: "Történet áthozása", stories: "Külön történetek", achievements: "Eredmények" },
     sharedOn: "Egy előrehaladás minden porthoz: be",
     sharedOnHint: "Minden port ugyanazt a történetet játssza.",
     sharedOff: "Tartsd meg a történetedet portváltáskor",
@@ -999,6 +1000,7 @@ export default {
     },
     installed: { lead: "Az ezen a porton telepített összes mod egy helyen: be- vagy kikapcsolás, frissítés, visszaállás az előző verzióra vagy eltávolítás. Kattints egy modra az oldaláért.", empty: "Ezen a porton még nincs telepített mod. Telepíts egyet a modkönyvtárból vagy a többi fülről, és itt megjelenik." },
     tabs: {
+      picks: "Neked válogatva",
       installed: "Telepítve",
       arabic: "Arab",
       menus: "Menük és trainerek",
@@ -2122,6 +2124,22 @@ export default {
   online: {
     button: "Játék barátokkal",
     title: "Játék barátokkal",
+    doors: {
+      invite: { title: "Barátok meghívása", text: "Kapsz egy meghívót, amit elküldhetsz nekik" },
+      join: { title: "Van meghívóm", text: "Illeszd be, a többit a DVR előkészíti" },
+    },
+    track: { ready: "Előkészítés", open: "Játék megnyitása", send: "Meghívó küldése" },
+    more: "További lehetőségek",
+    back: "Vissza",
+    upTo: "legfeljebb {n} játékos",
+    gettingReady: "{mod} előkészítése",
+    makeInvite: "Barátok meghívása",
+    pasteInvite: "Meghívó beillesztése",
+    friendWaits: "{host} vár rád",
+    friendPlain: "A meghívó érvényes",
+    inGame: "A játékban",
+    lineCopied: "Másolva. Illeszd be a játékban.",
+    sendNow: "Küldd el ezt a barátaidnak",
     tabs: {
       play: "Munkamenet indítása",
       join: "Csatlakozás egy barátodhoz",
@@ -2183,7 +2201,7 @@ export default {
     copyInvite: "Meghívó másolása",
     invite: "Meghívó",
     inviteWaiting: "A meghívó akkor lesz kész, amikor a munkamenet elindul.",
-    inviteHint: "Küldd el a barátaidnak. A DVR-ben a Csatlakozás egy barátodhoz résznél illesztik be.",
+    inviteHint: "A DVR-ben megnyitják a Játék barátokkal részt, a „Van meghívóm” lehetőséget választják, és beillesztik.",
     server: {
       off: "A szerver ki van kapcsolva",
       fetching: "A szerverprogram letöltése",

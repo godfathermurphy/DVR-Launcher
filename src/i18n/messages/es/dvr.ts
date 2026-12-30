@@ -523,6 +523,7 @@ export default {
     empty: "Cargando la lista",
   },
   progress: {
+    rooms: { mine: "Mis partidas", bring: "Traer una historia", stories: "Historias aparte", achievements: "Logros" },
     sharedOn: "Un solo progreso para todos los ports: activado",
     sharedOnHint: "Todos los ports juegan la misma historia.",
     sharedOff: "Conserva tu historia al cambiar de port",
@@ -999,6 +1000,7 @@ export default {
     },
     installed: { lead: "Todos los mods instalados en este port, en un solo lugar: actívalos o desactívalos, actualízalos, vuelve a la versión anterior o quítalos. Haz clic en un mod para ver su página.", empty: "Todavía no hay mods instalados en este port. Instala uno desde la biblioteca de mods o las otras pestañas y aparecerá aquí." },
     tabs: {
+      picks: "Elegidos para ti",
       installed: "Instalados",
       arabic: "Árabe",
       menus: "Menús y trainers",
@@ -2122,6 +2124,22 @@ export default {
   online: {
     button: "Jugar con amigos",
     title: "Jugar con amigos",
+    doors: {
+      invite: { title: "Invitar amigos", text: "Recibes una invitación para enviarles" },
+      join: { title: "Tengo una invitación", text: "Pégala y DVR prepara lo demás" },
+    },
+    track: { ready: "Preparar", open: "Abrir el juego", send: "Enviar la invitación" },
+    more: "Más opciones",
+    back: "Atrás",
+    upTo: "hasta {n} jugadores",
+    gettingReady: "Preparando {mod}",
+    makeInvite: "Invitar amigos",
+    pasteInvite: "Pegar la invitación",
+    friendWaits: "{host} te está esperando",
+    friendPlain: "La invitación es válida",
+    inGame: "En el juego",
+    lineCopied: "Copiado. Pégalo en el juego.",
+    sendNow: "Envía esto a tus amigos",
     tabs: {
       play: "Empezar una sesión",
       join: "Unirse a un amigo",
@@ -2183,7 +2201,7 @@ export default {
     copyInvite: "Copiar invitación",
     invite: "Invitación",
     inviteWaiting: "La invitación estará lista cuando la sesión arranque.",
-    inviteHint: "Envíala a tus amigos. La pegan en DVR, en Unirse a un amigo.",
+    inviteHint: "En DVR abren Jugar con amigos, eligen «Tengo una invitación» y la pegan.",
     server: {
       off: "Servidor apagado",
       fetching: "Descargando el programa del servidor",

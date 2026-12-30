@@ -507,6 +507,7 @@ export default {
     empty: "The list is loading",
   },
   progress: {
+    rooms: { mine: "My saves", bring: "Bring a story", stories: "Separate stories", achievements: "Achievements" },
     sharedOn: "One progress for every port: on",
     sharedOnHint: "Every port plays the same story.",
     sharedOff: "Keep your story when you switch ports",
@@ -917,7 +918,7 @@ export default {
       },
     },
     installed: { lead: "Every mod installed on this port, in one place: turn it on or off, update it, go back to the previous version or remove it. Click a mod for its page.", empty: "No mods are installed on this port yet. Install one from the Mods library or the other tabs and it shows here." },
-    tabs: { installed: "Installed", arabic: "Arabic", menus: "Menus and trainers", graphics: "Graphics", story: "Story fun", cars: "Cars", tools: "Tools", online: "Online", manager: "Vice Mods VI", library: "Mod library" },
+    tabs: { picks: "Picked for you", installed: "Installed", arabic: "Arabic", menus: "Menus and trainers", graphics: "Graphics", story: "Story fun", cars: "Cars", tools: "Tools", online: "Online", manager: "Vice Mods VI", library: "Mod library" },
     open: "Open its page",
     latest: "Latest {tag}",
     noRelease: "No release yet: get it from its page",
@@ -1788,6 +1789,22 @@ export default {
   online: {
     button: "Play with friends",
     title: "Play with friends",
+    doors: {
+      invite: { title: "Invite friends", text: "You get one invite to send them" },
+      join: { title: "I have an invite", text: "Paste it and DVR gets the rest ready" },
+    },
+    track: { ready: "Get ready", open: "Open the game", send: "Send the invite" },
+    more: "More choices",
+    back: "Back",
+    upTo: "up to {n} players",
+    gettingReady: "Getting {mod} ready",
+    makeInvite: "Invite friends",
+    pasteInvite: "Paste the invite",
+    friendWaits: "{host} is waiting for you",
+    friendPlain: "The invite works",
+    inGame: "In the game",
+    lineCopied: "Copied. Paste it in the game.",
+    sendNow: "Send this to your friends",
     tabs: {
       play: "Start a session",
       join: "Join a friend",
@@ -1849,7 +1866,7 @@ export default {
     copyInvite: "Copy invite",
     invite: "Invite",
     inviteWaiting: "The invite is ready once the session is up.",
-    inviteHint: "Send it to your friends. They paste it in DVR under Join a friend.",
+    inviteHint: "In DVR they open Play with friends, choose I have an invite and paste it.",
     server: {
       off: "Server off",
       fetching: "Getting the server program",

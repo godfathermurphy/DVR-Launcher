@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import en from "@/i18n/messages/en/dvr"
 import type { OnlineItem, OnlineView, OnlineWhat } from "@/lib/types"
-import { canPlay, defaultPicked, errorKey, fixable, pickFor, WANTS } from "./online-logic"
+import { canPlay, defaultPicked, errorKey, fixable, hostStage, otherWays, pickFor, WANTS, waysFor, worthSaying } from "./online-logic"
 import { mockOnline } from "@/dev/mock-online"
 
 const item = (id: string, what: OnlineWhat, fix: OnlineItem["fix"], required = true): OnlineItem => ({ id, what, mine: "", theirs: "", required, blocks: false, fix })
@@ -42,6 +42,32 @@ describe("online", () => {
     expect(reach.indexOf("port_forward")).toBeGreaterThan(reach.lastIndexOf("no_router_change"))
     expect(pickFor(view, "story").map((a) => a.id)).toEqual(["viceLink"])
     expect(pickFor(null, "lobby")).toEqual([])
+  })
+
+  it("never leads to a mod that cannot be had, and offers each mod once", () => {
+    const view = structuredClone(mockOnline({ type: "online_view", repo: "larpcity/larp" }) as OnlineView)
+    const servers = view.port!.wants.find((w) => w.want === "servers")!
+    for (const a of servers.adapters) if (a.id === "sixm") Object.assign(a, { installed: false, in_catalog: false })
+    expect(waysFor(view).map((w) => `${w.want}:${w.id}`)).toEqual(["story:viceLink", "lobby:keroseneMulti"])
+    servers.adapters.find((a) => a.id === "viMp")!.installed = true
+    expect(waysFor(view).map((w) => w.id)).toContain("viMp")
+    servers.adapters.find((a) => a.id === "americasM")!.installed = true
+    expect(otherWays(view).map((a) => a.id)).toEqual(["viMp"])
+    expect(waysFor(null)).toEqual([])
+  })
+
+  it("shows the step the host is really on", () => {
+    const server = (phase: "fetching" | "running") => ({ phase }) as never
+    expect(hostStage({ invite: null, server: null }, false)).toBe(1)
+    expect(hostStage({ invite: null, server: server("fetching") }, false)).toBe(0)
+    expect(hostStage({ invite: null, server: server("running") }, false)).toBe(1)
+    expect(hostStage({ invite: "DVRJ1.x", server: null }, false)).toBe(2)
+    expect(hostStage({ invite: "DVRJ1.x", server: null }, true)).toBe(3)
+  })
+
+  it("keeps what blocks or can be fixed and drops the small talk", () => {
+    const items = [item("a", "missing", "install"), item("b", "other_online", null, false), item("c", "builds_follow", null, false), { ...item("d", "game_build", null, false), blocks: true }]
+    expect(worthSaying(items).map((i) => i.id)).toEqual(["a", "d"])
   })
 
   it("walks the mock through host, join and end", () => {

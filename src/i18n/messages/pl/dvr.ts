@@ -523,6 +523,7 @@ export default {
     empty: "Lista się wczytuje",
   },
   progress: {
+    rooms: { mine: "Moje zapisy", bring: "Przenieś historię", stories: "Osobne historie", achievements: "Osiągnięcia" },
     sharedOn: "Jeden postęp dla wszystkich portów: wł.",
     sharedOnHint: "Każdy port gra tę samą historię.",
     sharedOff: "Zachowaj historię przy zmianie portu",
@@ -999,6 +1000,7 @@ export default {
     },
     installed: { lead: "Wszystkie mody zainstalowane w tym porcie w jednym miejscu: włącz lub wyłącz, zaktualizuj, wróć do poprzedniej wersji albo usuń. Kliknij mod, aby otworzyć jego stronę.", empty: "W tym porcie nie ma jeszcze zainstalowanych modów. Zainstaluj jakiś z biblioteki modów lub innych kart, a pojawi się tutaj." },
     tabs: {
+      picks: "Wybrane dla ciebie",
       installed: "Zainstalowane",
       arabic: "Arabski",
       menus: "Menu i trainery",
@@ -2122,6 +2124,22 @@ export default {
   online: {
     button: "Graj ze znajomymi",
     title: "Graj ze znajomymi",
+    doors: {
+      invite: { title: "Zaproś znajomych", text: "Dostajesz jedno zaproszenie do wysłania" },
+      join: { title: "Mam zaproszenie", text: "Wklej je, a DVR przygotuje resztę" },
+    },
+    track: { ready: "Przygotuj", open: "Otwórz grę", send: "Wyślij zaproszenie" },
+    more: "Więcej możliwości",
+    back: "Wstecz",
+    upTo: "do {n} graczy",
+    gettingReady: "Przygotowywanie {mod}",
+    makeInvite: "Zaproś znajomych",
+    pasteInvite: "Wklej zaproszenie",
+    friendWaits: "{host} czeka na ciebie",
+    friendPlain: "Zaproszenie działa",
+    inGame: "W grze",
+    lineCopied: "Skopiowano. Wklej to w grze.",
+    sendNow: "Wyślij to znajomym",
     tabs: {
       play: "Zacznij sesję",
       join: "Dołącz do znajomego",
@@ -2183,7 +2201,7 @@ export default {
     copyInvite: "Kopiuj zaproszenie",
     invite: "Zaproszenie",
     inviteWaiting: "Zaproszenie będzie gotowe, gdy sesja ruszy.",
-    inviteHint: "Wyślij je znajomym. Wkleją je w DVR w Dołącz do znajomego.",
+    inviteHint: "W DVR otwierają Graj ze znajomymi, wybierają „Mam zaproszenie” i wklejają je.",
     server: {
       off: "Serwer wyłączony",
       fetching: "Pobieranie programu serwera",

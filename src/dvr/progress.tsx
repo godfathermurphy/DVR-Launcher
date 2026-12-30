@@ -1,27 +1,33 @@
-import { useEffect, useState } from "react"
+import { useEffect, useState, type ReactNode } from "react"
 import { useShallow } from "zustand/react/shallow"
 import { motion } from "motion/react"
-import { ArchiveRestore, ArrowDownToLine, BookMarked, FolderOpen, Link2, Loader2, Save, ShieldCheck, Unlink, X } from "lucide-react"
+import { ArchiveRestore, ArrowDownToLine, BookCopy, BookMarked, FolderOpen, Gamepad2, Link2, Loader2, Save, ShieldCheck, Trophy, Unlink, X } from "lucide-react"
 import { toast } from "sonner"
 import { restoreBackup } from "@/features/dialogs/save-import"
-import { useT } from "@/i18n"
+import { intlLocale, useT } from "@/i18n"
 import { inTauri, pickFolder } from "@/lib/api"
 import { allProjects, run, useStore } from "@/lib/store"
 import type { SaveBackup, SaveSlot, SaveSource } from "@/lib/types"
 import { cn } from "@/lib/utils"
 import { AchievementsCard } from "./achievements"
 import { Card } from "./parts"
+import { ActButton } from "./play-button"
 import { backUpStory, StoriesCard } from "./stories"
 
 const seconds = () => Math.floor(Date.now() / 1000)
-const when = (unix: number | null) => (unix ? new Date(unix * 1000).toLocaleString() : "—")
+const when = (unix: number | null) => (unix ? new Intl.DateTimeFormat(intlLocale(), { dateStyle: "medium", timeStyle: "short" }).format(new Date(unix * 1000)) : "—")
 const size = (bytes: number) => (bytes >= 1 << 30 ? `${(bytes / (1 << 30)).toFixed(1)} GB` : `${Math.max(1, Math.round(bytes / (1 << 20)))} MB`)
 
-function StoryHero({ repo, name }: { repo: string; name: string }) {
+type Room = "mine" | "bring" | "stories" | "achievements"
+const ROOMS: Room[] = ["mine", "bring", "stories", "achievements"]
+const ROOM_ICONS = { mine: Save, bring: ArrowDownToLine, stories: BookCopy, achievements: Trophy } as const
+
+function StoryHero({ repo, ports, onPort, onBring }: { repo: string; ports: { repo: string; name: string }[]; onPort(repo: string): void; onBring(): void }) {
   const t = useT()
   const [slots, setSlots] = useState<SaveSlot[] | null>(null)
   const [copies, setCopies] = useState<number | null>(null)
   const story = useStore((s) => (s.snap ? allProjects(s.snap).find((p) => p.repo === repo)?.story ?? null : null))
+  const running = useStore((s) => s.snap?.job.running ?? false)
   useEffect(() => {
     setSlots(null)
     void run<SaveSlot[]>({ type: "save_slots", repo }).then((l) => setSlots(l ?? []))
@@ -29,32 +35,45 @@ function StoryHero({ repo, name }: { repo: string; name: string }) {
   }, [repo, story?.last_copy])
   const latest = slots?.slice().sort((a, b) => (b.modified ?? 0) - (a.modified ?? 0))[0] ?? null
   return (
-    <motion.section initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }} className="relative overflow-hidden rounded-2xl">
-      <img src="/gta6/art/jason-lucia-02.webp" alt="" draggable={false} className="absolute inset-0 size-full object-cover" />
-      <div className="absolute inset-0 bg-[#0b0b10]/65" />
-      <div className="relative flex flex-wrap items-end justify-between gap-4 p-6">
+    <motion.section initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }} className="relative flex min-h-[232px] flex-col justify-between gap-6 overflow-hidden rounded-[20px] p-6">
+      <img src="/gta6/art/jason-lucia-02.webp" alt="" draggable={false} className="absolute inset-0 size-full object-cover object-[50%_28%]" />
+      <div className="absolute inset-0 bg-[#0b0b10]/60" />
+      <div className="relative flex flex-wrap gap-1.5">
+        {ports.map((p) => (
+          <button key={p.repo} type="button" aria-pressed={p.repo === repo} onClick={() => onPort(p.repo)} dir="ltr" className={cn("h-8 rounded-full px-3.5 text-[12.5px] font-semibold transition-colors", p.repo === repo ? "bg-white text-black" : "bg-black/45 text-white/85 hover:bg-black/70 hover:text-white")}>{p.name}</button>
+        ))}
+      </div>
+      <div className="relative flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          <div className="text-[12px] uppercase tracking-[0.14em] text-white/60 rtl:text-right" dir="ltr">{name}</div>
-          <h2 className="mt-1 font-display text-[28px] font-extrabold leading-tight text-white">{t("dvr.progress.hero.title")}</h2>
-          {latest ? (
-            <p className="mt-1 text-[14px] text-white/85"><bdi>{t("dvr.progress.hero.lastSave", { name: latest.display })}</bdi> · {t("dvr.progress.hero.savedAt", { when: when(latest.modified) })}</p>
-          ) : slots ? (
-            <p className="mt-1 text-[14px] text-white/75">{t("dvr.progress.hero.noSave")}</p>
-          ) : null}
+          <h2 className="font-display text-[32px] font-extrabold leading-tight text-white">{latest ? <bdi>{latest.display}</bdi> : t("dvr.progress.hero.title")}</h2>
+          <p className="mt-1 min-h-5 text-[13.5px] text-white/80">
+            {latest ? t("dvr.progress.hero.savedAt", { when: when(latest.modified) }) : slots ? t("dvr.progress.hero.noSave") : null}
+          </p>
+          <p className="mt-2 flex flex-wrap items-center gap-x-2 text-[12.5px] text-white/75">
+            {story?.failed ? (
+              <button type="button" onClick={() => void run({ type: "copy_story", repo })} className="font-semibold text-[#f5c46b] hover:underline">{t("dvr.progress.copyFailed")} · {t("dvr.progress.copyNow")}</button>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 font-semibold text-[#9ef0cf]"><ShieldCheck className="size-3.5" />{story?.copying ? t("dvr.progress.copying") : t("dvr.progress.protectedAuto")}</span>
+            )}
+            {(story?.last_copy || copies) ? <span>{[story?.last_copy ? t("dvr.progress.lastCopy", { when: when(story.last_copy) }) : null, copies ? t("dvr.progress.hero.copies", { n: copies }) : null].filter(Boolean).join(" · ")}</span> : null}
+          </p>
         </div>
-        <div className="flex flex-col items-start gap-1.5 text-[12.5px] rtl:items-end">
-          {story?.failed ? (
-            <button type="button" onClick={() => void run({ type: "copy_story", repo })} className="rounded-full bg-[#f5b544]/20 px-3 py-1 font-semibold text-[#f5c46b] hover:bg-[#f5b544]/30">{t("dvr.progress.copyFailed")} · {t("dvr.progress.copyNow")}</button>
-          ) : (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#35d49a]/20 px-3 py-1 font-semibold text-[#9ef0cf]"><ShieldCheck className="size-3.5" />{story?.copying ? t("dvr.progress.copying") : t("dvr.progress.protectedAuto")}</span>
-          )}
-          {(story?.last_copy || copies) ? (
-            <span className="text-white/70">{[story?.last_copy ? t("dvr.progress.lastCopy", { when: when(story.last_copy) }) : null, copies ? t("dvr.progress.hero.copies", { n: copies }) : null].filter(Boolean).join(" · ")}</span>
-          ) : null}
-        </div>
+        {latest ? (
+          <ActButton className="shrink-0" disabled={running} icon={ShieldCheck} text={t("dvr.stories.backUp")} onClick={() => void backUpStory(repo)} />
+        ) : slots ? (
+          <ActButton strong className="shrink-0" icon={ArrowDownToLine} text={t("dvr.progress.bring")} onClick={onBring} />
+        ) : null}
       </div>
     </motion.section>
   )
+}
+
+function Tile({ icon: Icon }: { icon: typeof Save }) {
+  return <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-xl bg-[var(--dvr-accent-soft)]"><Icon className="size-[17px] text-[var(--dvr-accent-text)]" /></span>
+}
+
+function Rows({ children }: { children: ReactNode }) {
+  return <div className="divide-y divide-white/[0.06] overflow-hidden rounded-2xl bg-black/20">{children}</div>
 }
 
 function Shared() {
@@ -83,7 +102,7 @@ function Shared() {
               <button type="button" onClick={() => void run({ type: "use_default_saves_dir" })} className="h-10 rounded-xl border border-white/10 px-3 text-[13px] hover:bg-white/[0.07]">{t("dvr.progress.turnOff")}</button>
             </>
           ) : (
-            <button type="button" onClick={() => void turnOn()} className="h-10 rounded-xl dvr-primary px-4 text-[13px] font-bold text-[var(--dvr-on-accent)] hover:brightness-110">{t("dvr.progress.turnOn")}</button>
+            <ActButton className="shrink-0" text={t("dvr.progress.turnOn")} onClick={() => void turnOn()} />
           )}
         </div>
       </div>
@@ -101,16 +120,18 @@ function Slots({ repo }: { repo: string }) {
   return (
     <Card title={t("dvr.progress.slots")} icon={Save}>
       {slots === null ? <Loader2 className="size-4 animate-spin text-fg-3" /> : slots.length === 0 ? <p className="text-[13px] text-fg-3">{t("dvr.progress.noSlots")}</p> : (
-        <div className="space-y-1.5">
+        <Rows>
           {slots.map((s) => (
-            <div key={s.id} className="flex items-center gap-3 rounded-xl border border-white/[0.06] bg-white/[0.02] px-3 py-2 text-[13px]">
-              <Save className="size-4 text-[var(--dvr-accent-text)]" />
-              <span className="min-w-0 flex-1 truncate" dir="auto">{s.display}</span>
-              <span className="text-[12px] text-fg-3" dir="ltr">{when(s.modified)}</span>
-              <span className="text-[12px] text-fg-3" dir="ltr">{size(s.bytes)}</span>
+            <div key={s.id} className="flex items-center gap-3 px-4 py-3">
+              <Tile icon={Gamepad2} />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[13.5px] font-semibold"><bdi>{s.display}</bdi></p>
+                <p className="mt-0.5 text-[12px] text-fg-3"><bdi>{when(s.modified)}</bdi></p>
+              </div>
+              <span className="shrink-0 text-[12px] tabular-nums text-fg-4" dir="ltr">{size(s.bytes)}</span>
             </div>
           ))}
-        </div>
+        </Rows>
       )}
     </Card>
   )
@@ -145,30 +166,31 @@ function Bring({ repo }: { repo: string }) {
     <Card title={t("dvr.progress.bring")} icon={ArrowDownToLine} aside={<button type="button" onClick={() => void pick()} className="text-[12px] text-[var(--dvr-accent-text)] hover:underline">{t("dvr.progress.otherFolder")}</button>}>
       <p className="mb-3 text-[12px] text-fg-3">{t("dvr.progress.bringHint")}</p>
       {sources === null ? <Loader2 className="size-4 animate-spin text-fg-3" /> : sources.length === 0 ? <p className="text-[13px] text-fg-3">{t("dvr.progress.noSources")}</p> : (
-        <div className="space-y-1.5">
+        <Rows>
           {sources.map((s) => (
-            <div key={s.path} className="rounded-xl border border-white/[0.06] bg-white/[0.02] px-3 py-2.5 text-[13px]">
+            <div key={s.path} className="px-4 py-3 text-[13.5px]">
               <div className="flex items-center gap-3">
+                <Tile icon={s.kind === "folder" ? FolderOpen : Gamepad2} />
                 <div className="min-w-0 flex-1">
-                  <div className="truncate font-semibold" dir="auto">{name(s)}</div>
-                  <div className="text-[12px] text-fg-3">{t("dvr.progress.sourceLine", { n: s.saves, size: size(s.bytes) })} · <span dir="ltr">{when(s.newest)}</span></div>
+                  <div className="truncate font-semibold"><bdi>{name(s)}</bdi></div>
+                  <div className="mt-0.5 text-[12px] text-fg-3">{t("dvr.progress.sourceLine", { n: s.saves, size: size(s.bytes) })} · <bdi>{when(s.newest)}</bdi></div>
                 </div>
                 {confirm?.path === s.path ? null : (
-                  <button type="button" onClick={() => setConfirm(s)} className="h-9 rounded-xl border border-[rgb(var(--dvr-accent-rgb)/0.50)] bg-[rgb(var(--dvr-accent-rgb)/0.15)] px-3 text-[13px] hover:bg-[rgb(var(--dvr-accent-rgb)/0.25)]">{t("dvr.progress.bringThis")}</button>
+                  <ActButton className="shrink-0" icon={ArrowDownToLine} text={t("dvr.progress.bringThis")} onClick={() => setConfirm(s)} />
                 )}
               </div>
               {confirm?.path === s.path && (
                 <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} className="mt-2.5 rounded-lg bg-[#f2b33d]/[0.08] p-2.5 text-[12px] text-[#f6cf7f]">
                   <p>{s.replaces > 0 ? t("dvr.progress.replaces", { n: s.replaces }) : t("dvr.progress.adds")} {t("dvr.progress.backupFirst")}</p>
                   <div className="mt-2 flex gap-2">
-                    <button type="button" disabled={busy} onClick={() => void bring(s)} className="flex h-8 items-center gap-1.5 rounded-lg bg-[var(--dvr-accent)] px-3 font-bold text-[var(--dvr-on-accent)] disabled:opacity-60">{busy && <Loader2 className="size-3.5 animate-spin" />}{t("dvr.progress.confirm")}</button>
-                    <button type="button" disabled={busy} onClick={() => setConfirm(null)} className="h-8 rounded-lg border border-white/10 px-3 text-fg-2">{t("dvr.progress.cancel")}</button>
+                    <ActButton strong disabled={busy} className="shrink-0" text={t("dvr.progress.confirm")} onClick={() => void bring(s)} />
+                    <button type="button" disabled={busy} onClick={() => setConfirm(null)} className="h-10 px-3 text-[13px] text-fg-2 hover:text-fg">{t("dvr.progress.cancel")}</button>
                   </div>
                 </motion.div>
               )}
             </div>
           ))}
-        </div>
+        </Rows>
       )}
     </Card>
   )
@@ -182,23 +204,16 @@ function copyLabel(b: SaveBackup, t: ReturnType<typeof useT>): string {
 function Backups({ repo }: { repo: string }) {
   const t = useT()
   const [list, setList] = useState<SaveBackup[] | null>(null)
+  const [most, setMost] = useState(5)
   const story = useStore((s) => (s.snap ? allProjects(s.snap).find((p) => p.repo === repo)?.story ?? null : null))
   const notices = useStore(useShallow((s) => s.snap?.story_notices ?? []))
-  const running = useStore((s) => s.snap?.job.running ?? false)
   const load = () => void run<SaveBackup[]>({ type: "save_backups", repo }).then((l) => setList(l ?? []))
   useEffect(load, [repo, story?.last_copy])
   return (
     <Card
       title={t("dvr.progress.backups")}
       icon={ShieldCheck}
-      aside={story?.failed ? (
-        <button type="button" onClick={() => void run({ type: "copy_story", repo })} className="rounded-full bg-[#f5b544]/15 px-2.5 py-0.5 text-[11px] text-[#f5c46b] hover:bg-[#f5b544]/25">{t("dvr.progress.copyNow")}</button>
-      ) : (
-        <span className="flex items-center gap-1.5">
-          <span className="rounded-full bg-[#35d49a]/15 px-2.5 py-0.5 text-[11px] text-[#7ee6bf]">{story?.copying ? t("dvr.progress.copying") : t("dvr.progress.protectedAuto")}</span>
-          <button type="button" disabled={running} onClick={() => void backUpStory(repo).then(load)} className="rounded-full bg-white/[0.07] px-2.5 py-0.5 text-[11px] normal-case tracking-normal text-fg hover:bg-white/[0.12] disabled:opacity-50">{t("dvr.stories.backUp")}</button>
-        </span>
-      )}
+      aside={story?.failed ? <ActButton className="shrink-0" text={t("dvr.progress.copyNow")} onClick={() => void run({ type: "copy_story", repo })} /> : undefined}
     >
       {story?.failed && <p className="mb-2 text-[12.5px] text-[#f5c46b]" dir="auto">{t("dvr.progress.copyFailed")}: {story.failed.text}</p>}
       {notices.map((n) => (
@@ -207,17 +222,20 @@ function Backups({ repo }: { repo: string }) {
           <button type="button" onClick={() => void run({ type: "dismiss_story_notice", id: n.id })} aria-label={t("common.close")} className="text-fg-3 hover:text-fg"><X className="size-3.5" /></button>
         </div>
       ))}
-      {story?.last_copy ? <p className="mb-2 text-[12px] text-fg-3">{t("dvr.progress.lastCopy", { when: when(story.last_copy) })}</p> : null}
       {list === null ? <Loader2 className="size-4 animate-spin text-fg-3" /> : list.length === 0 ? <p className="text-[13px] text-fg-3">{t("dvr.progress.noBackups")}</p> : (
-        <div className="space-y-1.5">
-          {list.slice(0, 6).map((b) => (
-            <div key={b.id} className="flex items-center gap-3 rounded-xl border border-white/[0.06] bg-white/[0.02] px-3 py-2 text-[13px]">
-              <span className="min-w-0 flex-1 truncate" dir="ltr">{when(b.at)}</span>
-              <span className="text-[12px] text-fg-3">{copyLabel(b, t)}</span>
-              <button type="button" onClick={() => void restoreBackup(repo, b.id).then((ok) => ok && load())} aria-label={t("dvr.progress.restore")} className="grid size-8 place-items-center rounded-lg border border-white/10 hover:bg-white/[0.07]"><ArchiveRestore className="size-4" /></button>
+        <Rows>
+          {list.slice(0, most).map((b) => (
+            <div key={b.id} className="group flex items-center gap-3 px-4 py-3">
+              <Tile icon={ShieldCheck} />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[13.5px] font-semibold"><bdi>{when(b.at)}</bdi></p>
+                <p className="mt-0.5 truncate text-[12px] text-fg-3">{copyLabel(b, t)}</p>
+              </div>
+              <button type="button" onClick={() => void restoreBackup(repo, b.id).then((ok) => ok && load())} className="flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-[12.5px] text-fg-3 transition-colors hover:bg-white/[0.08] hover:text-fg"><ArchiveRestore className="size-4" />{t("dvr.progress.restore")}</button>
             </div>
           ))}
-        </div>
+          {list.length > most && <button type="button" onClick={() => setMost((n) => n + 12)} className="h-10 w-full text-[12.5px] text-fg-3 transition-colors hover:bg-white/[0.04] hover:text-fg">{t("dvr.online.servers.more", { count: list.length - most })}</button>}
+        </Rows>
       )}
     </Card>
   )
@@ -239,14 +257,15 @@ function Library({ repo }: { repo: string }) {
     useStore.getState().open({ kind: "saves", repo })
   }
   return (
-    <Card title={t("dvr.library.title")} icon={BookMarked} className="col-span-2">
+    <Card title={t("dvr.library.title")} icon={BookMarked}>
       <p className="mb-3 text-[12.5px] leading-relaxed text-fg-3">{t("dvr.library.lead", { source: list?.source || "Americas Launcher" })}</p>
       {list === null ? <Loader2 className="size-4 animate-spin text-fg-3" /> : list.saves.length === 0 ? <p className="text-[13px] text-fg-3">{t("dvr.library.empty")}</p> : (
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-2 gap-x-6">
           {list.saves.map((sv) => (
-            <div key={sv.file} className="flex items-center gap-3 rounded-xl border border-white/[0.06] bg-white/[0.02] px-3 py-2">
-              <span className="min-w-0 flex-1 truncate text-[13px]" dir="ltr">{sv.name}</span>
-              <button type="button" disabled={busy !== null} onClick={() => void add(sv.file)} className="flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-white/[0.08] px-3 text-[12.5px] hover:bg-white/[0.14] disabled:opacity-50">
+            <div key={sv.file} className="flex items-center gap-3 border-b border-white/[0.06] py-2">
+              <BookMarked aria-hidden className="size-4 shrink-0 text-[var(--dvr-accent-text)]" />
+              <span className="min-w-0 flex-1 truncate text-[13px] rtl:text-right" dir="ltr">{sv.name}</span>
+              <button type="button" disabled={busy !== null} onClick={() => void add(sv.file)} className="flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-[12.5px] text-[var(--dvr-accent-text)] transition-colors hover:bg-white/[0.08] disabled:opacity-50">
                 {busy === sv.file ? <Loader2 className="size-3.5 animate-spin" /> : <ArrowDownToLine className="size-3.5" />}{t("dvr.library.add")}
               </button>
             </div>
@@ -262,30 +281,42 @@ export function DvrProgress() {
   const installed = useStore(useShallow((s) => (s.snap ? allProjects(s.snap).filter((p) => p.installed) : [])))
   const selected = useStore((s) => s.snap?.selected ?? null)
   const [repo, setRepo] = useState<string | null>(null)
+  const [room, setRoom] = useState<Room>("mine")
   const target = installed.find((p) => p.repo === repo) ?? installed.find((p) => p.repo === selected) ?? installed[0] ?? null
   return (
-    <div className="space-y-5 p-8 pt-4">
-      <h1 className="font-display text-[40px] tracking-[-0.02em] font-extrabold leading-none">{t("dvr.nav.progress")}</h1>
-      {target && <StoryHero repo={target.repo} name={target.name} />}
-      <Shared />
+    <div className="p-8">
+      <h1 className="mb-6 font-display text-[40px] tracking-[-0.02em] font-extrabold leading-none">{t("dvr.nav.progress")}</h1>
       {!target ? (
         <p className="py-12 text-center text-fg-3">{t("dvr.progress.noPorts")}</p>
       ) : (
         <>
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[13px] text-fg-3">{t("dvr.progress.port")}</span>
-            {installed.map((p) => (
-              <button key={p.repo} type="button" onClick={() => setRepo(p.repo)} dir="ltr" className={cn("h-9 rounded-full border px-3.5 text-[13px]", p.repo === target.repo ? "border-[rgb(var(--dvr-accent-rgb)/0.60)] bg-[rgb(var(--dvr-accent-rgb)/0.20)]" : "border-white/10 text-fg-2 hover:bg-white/[0.06]")}>{p.name}</button>
-            ))}
+          <StoryHero repo={target.repo} ports={installed} onPort={setRepo} onBring={() => setRoom("bring")} />
+          <div role="tablist" className="mt-4 mb-5 flex flex-wrap gap-1 border-b border-white/[0.07]">
+            {ROOMS.map((id) => {
+              const Icon = ROOM_ICONS[id]
+              return (
+              <button key={id} type="button" role="tab" aria-selected={room === id} onClick={() => setRoom(id)} className={cn("relative flex h-11 items-center gap-2 px-3 text-[14px] font-medium transition-colors", room === id ? "text-fg" : "text-fg-3 hover:text-fg-2")}>
+                {room === id && <motion.span layoutId="dvr-story-room" transition={{ type: "spring", stiffness: 420, damping: 34 }} className="absolute inset-x-2 -bottom-px h-[2px] rounded-full bg-[var(--dvr-accent)]" />}
+                <Icon className={cn("size-[17px] transition-colors", room === id && "text-[var(--dvr-accent-text)]")} />
+                {t(`dvr.progress.rooms.${id}`)}
+              </button>
+              )
+            })}
           </div>
-          <div className="grid grid-cols-2 gap-4">
-            <Slots repo={target.repo} />
-            <Bring repo={target.repo} />
-            <Backups repo={target.repo} />
-            <Library repo={target.repo} />
-            <StoriesCard repo={target.repo} />
-            <AchievementsCard p={target} />
-          </div>
+          <motion.div key={`${room}:${target.repo}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.16 }}>
+            {room === "mine" ? (
+              <div className="grid grid-cols-2 items-start gap-4">
+                <Slots repo={target.repo} />
+                <Backups repo={target.repo} />
+              </div>
+            ) : room === "bring" ? (
+              <div className="grid gap-4">
+                <Bring repo={target.repo} />
+                <Shared />
+                <Library repo={target.repo} />
+              </div>
+            ) : room === "stories" ? <StoriesCard repo={target.repo} /> : <AchievementsCard p={target} />}
+          </motion.div>
         </>
       )}
     </div>
