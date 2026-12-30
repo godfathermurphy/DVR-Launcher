@@ -23,6 +23,7 @@
 - Graphics, Controls, Launch options and Activity are real buttons under Play.
 - The update notice shows the port, both versions, and lets you update or read what is new right there. It no longer covers the side menu in Arabic and Persian.
 - The update button on a port shows the new version, and the tool strip beside Play has the same shape as the rest.
+- NVIDIA, AMD and Intel badges wear their own colour, with a warning sign when the port is not made for your card.
 - Warm the shaders has a heat bar that fills with the real progress.
 - The console picker shows how heavy each console is on the card, and everything on the page lines up.
 - The port family shows each port's picture, how many players tried it and its frame rate.

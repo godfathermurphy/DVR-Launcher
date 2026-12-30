@@ -9,7 +9,7 @@ import { openLink } from "@/lib/api"
 import { matchesCard } from "@/lib/compat"
 import { allProjects, run, useStore } from "@/lib/store"
 import type { Project } from "@/lib/types"
-import { BrandChip, BrandMark, brandOf, GitHubMark, isGitHub } from "./brands"
+import { BrandBadge, BrandMark, brandOf, GitHubMark, isGitHub } from "./brands"
 import { cn } from "@/lib/utils"
 import { Select } from "./parts"
 import { PortArt } from "./art"
@@ -55,7 +55,7 @@ function PortCard({ p, current, onOpen }: { p: Project; current: boolean; onOpen
         {p.update && <span className="rounded-md bg-[var(--dvr-accent)] px-1.5 py-0.5 text-[10.5px] font-semibold text-[var(--dvr-on-accent)]">{t("dvr.ports.updateReady")}</span>}
         {p.listing.nuked && <span className="rounded-md bg-[#ff5f6d]/80 px-1.5 py-0.5 text-[10.5px] font-semibold text-white">{t("dvr.ports.removed")}</span>}
         <span className="ms-auto flex gap-1">
-          {p.gpu.map((g) => <BrandChip key={g} text={g} className={cn("h-7 rounded-lg px-2.5 text-[13px] font-semibold backdrop-blur", fit === false ? "bg-[#f2b33d]/25 text-[#ffe2a8] ring-1 ring-[#f2b33d]/40" : "bg-black/45 text-white/90")} />)}
+          {p.gpu.map((g) => <BrandBadge key={g} text={g} fits={fit} small />)}
         </span>
       </div>
       <div className="absolute inset-x-0 bottom-0 p-3.5">

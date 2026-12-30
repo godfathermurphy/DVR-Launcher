@@ -17,7 +17,7 @@ import { matchesCard } from "@/lib/compat"
 import { shortCommit } from "@/lib/format"
 import { allProjects, run, useStore } from "@/lib/store"
 import { act } from "@/lib/api"
-import { BrandChip } from "./brands"
+import { BrandBadge } from "./brands"
 import { cn } from "@/lib/utils"
 import type { DvrScreen } from "./shell"
 import type { Project } from "@/lib/types"
@@ -195,11 +195,9 @@ export function Hero({ onScreen, port, top, onOpen }: { onScreen: (s: DvrScreen)
       </div>
       <motion.div key={`text-${p.repo}`} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }} className={cn("relative w-full px-12 pb-12", top ? "pt-28" : "pt-20")}>
         <div className="flex min-h-[min(58vh,520px)] max-w-[760px] flex-col justify-end">
-          <div className="flex flex-wrap items-center gap-2 text-[12px]">
-            <span className="relative size-11 shrink-0 overflow-hidden rounded-[13px] ring-1 ring-white/15">
-              <PortArt p={p} className="absolute inset-0" avatar={false} fill />
-            </span>
-            {p.gpu.map((g) => <BrandChip key={g} text={g} className={cn("h-8 rounded-[10px] px-3 text-[13px] font-semibold", fits === false ? "bg-[#f2b33d]/15 text-[#f6cf7f] ring-1 ring-[#f2b33d]/35" : "bg-black/35 text-fg ring-1 ring-white/10")} />)}
+          <div className="flex flex-wrap items-center gap-2.5 text-[12px]">
+            <PortFace p={p} on className="size-12 shrink-0" />
+            {p.gpu.map((g) => <BrandBadge key={g} text={g} fits={fits} />)}
             {spot && foundPort(p) && <span className="inline-flex h-8 items-center rounded-[10px] bg-black/35 px-3 text-[12.5px] font-semibold text-fg ring-1 ring-white/10" dir="auto">{spot.launcher ? t("dvr.home.from", { launcher: spot.launcher }) : t("dvr.home.fromPc")}</span>}
             <UpdateButton p={p} />
           </div>

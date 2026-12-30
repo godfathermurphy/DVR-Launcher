@@ -1,3 +1,5 @@
+import type { CSSProperties } from "react"
+import { TriangleAlert } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 export type Brand = "nvidia" | "amd" | "intel" | "ryzen"
@@ -35,6 +37,25 @@ export function BrandChip({ text, className, cpu = false }: { text: string; clas
     <span className={cn("inline-flex items-center gap-1.5", className)} title={text}>
       <BrandMark brand={brand} />
       {brand === "nvidia" && <span className="font-bold tracking-wide" dir="ltr">NVIDIA</span>}
+    </span>
+  )
+}
+
+const TINT: Partial<Record<Brand, string>> = { nvidia: "#76b900", amd: "#ed1c24", intel: "#1a8cff" }
+
+export function BrandBadge({ text, fits, small = false }: { text: string; fits?: boolean | null; small?: boolean }) {
+  const brand = brandOf(text)
+  const tint = (brand && TINT[brand]) ?? "#8d86a0"
+  const style = { "--dvr-corner": small ? "8px" : "10px", "--dvr-deep": tint, "--dvr-mid": tint, "--dvr-lit": `color-mix(in oklab, ${tint}, #fff 35%)` } as CSSProperties
+  return (
+    <span data-compact style={style} title={text} className={cn("dvr-cut inline-flex shrink-0 items-center text-white", small ? "h-8" : "h-10")}>
+      <span aria-hidden className="dvr-cut-core" style={{ background: `linear-gradient(90deg, color-mix(in oklab, #0b0710, ${tint} 34%), color-mix(in oklab, #0b0710, ${tint} 14%))` }} />
+      <span dir="ltr" className={cn("flex items-center font-display font-extrabold tracking-[0.02em]", small ? "gap-2 px-3 text-[12.5px]" : "gap-2.5 px-4 text-[14.5px]")}>
+        {brand ? <BrandMark brand={brand} className={brand === "nvidia" ? (small ? "h-[14px]" : "h-[18px]") : small ? "h-[13px]" : "h-[16px]"} /> : text}
+        {brand === "nvidia" && "NVIDIA"}
+        {fits === false && <TriangleAlert aria-hidden className={cn("text-[#ffc554]", small ? "size-3.5" : "size-4")} strokeWidth={2.4} />}
+      </span>
+      <span aria-hidden className="dvr-cut-frame" />
     </span>
   )
 }
