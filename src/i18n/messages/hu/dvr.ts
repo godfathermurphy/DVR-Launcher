@@ -2320,6 +2320,7 @@ export default {
   },
   share: {
     button: "Beállítások megosztása",
+    tile: "Rövid kód vagy kép, amit a barátod beilleszt",
     title: "Beállítások megosztása",
     tabs: {
       mine: "Saját megosztása",

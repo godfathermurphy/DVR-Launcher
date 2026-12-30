@@ -12,6 +12,7 @@ import { startPlay } from "@/features/library/primary-action"
 import { canPlay, defaultPicked, errorKey, hostStage, otherWays, waysFor, worthSaying } from "./online-logic"
 import { HostCars } from "./host-cars"
 import { errorText } from "./mods"
+import { ActionTile, CodeCells, Crowd, Pair, PickTile, Seats } from "./pictos"
 import { ActButton, ActProgress, GoButton } from "./play-button"
 import { ServerList } from "./server-list"
 
@@ -52,7 +53,7 @@ function CopyLine({ text, label }: { text: string; label?: string }) {
   )
 }
 
-export function PlayWithFriendsButton({ p, className }: { p: Project; className?: string }) {
+export function PlayWithFriendsButton({ p }: { p: Project }) {
   const t = useT()
   const badge = useStore((s) => s.snap?.online)
   const [open, setOpen] = useState(false)
@@ -63,33 +64,9 @@ export function PlayWithFriendsButton({ p, className }: { p: Project; className?
   }, [badge?.discord_join])
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className={cn("relative flex h-11 items-center justify-center gap-2.5 rounded-xl bg-white/[0.06] px-5 text-[14px] font-semibold text-fg ring-1 ring-white/10 backdrop-blur transition hover:bg-white/[0.12]", className)}>
-        <Users className="size-[17px]" />
-        {t("dvr.online.button")}
-        {(live || waiting) && <span className="absolute top-2 end-2 size-2 rounded-full bg-emerald-300" />}
-      </button>
+      <ActionTile icon={Users} title={t("dvr.online.button")} text={t("dvr.online.doors.invite.text")} picture={<Seats />} dot={live || waiting} onClick={() => setOpen(true)} />
       {open && <OnlineDialog p={p} onClose={() => setOpen(false)} />}
     </>
-  )
-}
-
-const DOORS = { invite: "/gta6/art/jason-lucia-02.webp", join: "/gta6/art/leonida-keys.webp" } as const
-
-function Door({ to, icon: Icon, onClick }: { to: keyof typeof DOORS; icon: typeof Users; onClick(): void }) {
-  const t = useT()
-  return (
-    <button type="button" onClick={onClick} data-quiet style={{ "--dvr-corner": "22px" } as React.CSSProperties} className="dvr-cut group h-[216px] text-start">
-      <span aria-hidden className="dvr-cut-shape" style={{ zIndex: -1 }}>
-        <img src={DOORS[to]} alt="" draggable={false} className="size-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]" />
-        <span className="absolute inset-0 bg-[#0b0710]/60 transition-colors duration-300 group-hover:bg-[#0b0710]/45" />
-      </span>
-      <span className="flex size-full flex-col justify-end gap-1.5 p-6">
-        <Icon className="mb-auto size-7 text-white" />
-        <span className="font-display text-[24px] font-extrabold leading-tight text-white">{t(`dvr.online.doors.${to}.title`)}</span>
-        <span className="text-[13px] leading-snug text-white/80">{t(`dvr.online.doors.${to}.text`)}</span>
-      </span>
-      <span aria-hidden className="dvr-cut-frame" />
-    </button>
   )
 }
 
@@ -187,8 +164,8 @@ function OnlineDialog({ p, onClose }: { p: Project; onClose(): void }) {
               {room === "doors" ? (
                 <div className="grid gap-4">
                   <div className="grid grid-cols-2 gap-3">
-                    <Door to="invite" icon={Users} onClick={() => setRoom("invite")} />
-                    <Door to="join" icon={Ticket} onClick={() => setRoom("join")} />
+                    <ActionTile className="!h-[196px]" icon={Users} title={t("dvr.online.doors.invite.title")} text={t("dvr.online.doors.invite.text")} picture={<Seats />} onClick={() => setRoom("invite")} />
+                    <ActionTile className="!h-[196px]" icon={Ticket} title={t("dvr.online.doors.join.title")} text={t("dvr.online.doors.join.text")} picture={<CodeCells />} onClick={() => setRoom("join")} />
                   </div>
                   <More>
                     <button type="button" onClick={() => setRoom("servers")} className="flex h-11 items-center gap-2.5 rounded-xl bg-white/[0.04] px-4 text-start text-[13px] text-fg-2 ring-1 ring-white/10 transition hover:bg-white/[0.08] hover:text-fg"><Globe className="size-4" />{t("dvr.online.tabs.servers")}</button>
@@ -248,34 +225,12 @@ async function play(repo: string): Promise<boolean> {
   return startPlay(repo)
 }
 
-const SCENES: Record<OnlineWant, [string, string]> = {
-  story: ["/gta6/art/jason-lucia-01.webp", "object-[52%_30%]"],
-  servers: ["/gta6/art/beach.webp", "object-[50%_40%]"],
-  lobby: ["/gta6/art/lock-and-load.webp", "object-[60%_30%]"],
-}
+const PICTURES: Record<OnlineWant, () => React.JSX.Element> = { story: Pair, servers: Crowd, lobby: CodeCells }
 
 function WayCard({ want, on, disabled, onPick }: { want: OnlineWant; on: boolean; disabled: boolean; onPick(): void }) {
   const t = useT()
-  const Icon = WANT_ICONS[want]
-  const [src, place] = SCENES[want]
-  return (
-    <button type="button" role="radio" aria-checked={on} disabled={disabled} onClick={onPick} data-quiet={!on || undefined} style={{ "--dvr-corner": "17px" } as React.CSSProperties} className="dvr-cut group h-[164px] text-start">
-      <span aria-hidden className="dvr-cut-shape" style={{ zIndex: -1 }}>
-        <img src={src} alt="" draggable={false} className={cn("size-full object-cover transition-[transform,filter] duration-500 ease-out group-hover:scale-[1.05]", place, on ? "scale-[1.03]" : "brightness-[0.55] saturate-[0.45] group-hover:brightness-75 group-hover:saturate-100")} />
-        <span className={cn("absolute inset-0 bg-linear-to-t from-15% transition-colors duration-300", on ? "from-[#1d0a30] via-[#1d0a30]/60 to-[#1d0a30]/5" : "from-[#0b0710] via-[#0b0710]/60 to-transparent")} />
-        <span className={cn("absolute inset-x-0 bottom-0 h-[3px] origin-center bg-[var(--dvr-accent)] transition-transform duration-300 ease-out", on ? "scale-x-100" : "scale-x-0")} />
-      </span>
-      <span className="flex size-full flex-col justify-end gap-1 p-4">
-        <span className="mb-auto flex items-start justify-between">
-          <Icon className={cn("size-6 transition-colors", on ? "text-white" : "text-white/70")} />
-          <span aria-hidden className={cn("me-3 grid size-6 place-items-center rounded-full transition-[transform,opacity] duration-200 ease-out", on ? "scale-100 bg-white text-[var(--dvr-accent)]" : "scale-50 opacity-0")}><Check className="size-3.5" strokeWidth={3.6} /></span>
-        </span>
-        <span className="font-display text-[16.5px] font-extrabold leading-tight text-white">{t(`dvr.online.wants.${want}.title`)}</span>
-        <span className="line-clamp-2 min-h-[34px] text-[12px] leading-snug text-white/75">{t(`dvr.online.wants.${want}.text`)}</span>
-      </span>
-      <span aria-hidden className="dvr-cut-frame" />
-    </button>
-  )
+  const Picture = PICTURES[want]
+  return <PickTile icon={WANT_ICONS[want]} title={t(`dvr.online.wants.${want}.title`)} text={t(`dvr.online.wants.${want}.text`)} picture={<Picture />} on={on} disabled={disabled} onPick={onPick} />
 }
 
 function useModState(repo: string, id: string | null) {

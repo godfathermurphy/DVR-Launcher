@@ -1985,6 +1985,7 @@ export default {
   },
   share: {
     button: "Share settings",
+    tile: "A short code or a picture your friend pastes",
     title: "Share settings",
     tabs: {
       mine: "Share mine",

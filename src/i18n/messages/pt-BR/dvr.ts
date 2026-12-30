@@ -2320,6 +2320,7 @@ export default {
   },
   share: {
     button: "Compartilhar configurações",
+    tile: "Um código curto ou uma imagem que seu amigo cola",
     title: "Compartilhar configurações",
     tabs: {
       mine: "Compartilhar as minhas",

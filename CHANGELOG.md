@@ -17,6 +17,9 @@
 - Install buttons have the Play button's shape and fill up while the mod downloads.
 - Install what is missing, on the Runtime page, shows an empty slot for each missing part and fills it when the part is in.
 
+### Home
+- Best settings, Play with friends and Share settings are drawn tiles now: a dial, seats waiting for your friends, and a code being read.
+
 ### Switches and sliders
 - Every switch and check box has a new shape. A slider's blade sits exactly on its value, a small line marks the usual value, and a range with a minus side fills from zero.
 

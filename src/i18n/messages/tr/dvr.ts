@@ -2320,6 +2320,7 @@ export default {
   },
   share: {
     button: "Ayarları paylaş",
+    tile: "Arkadaşının yapıştıracağı kısa kod ya da resim",
     title: "Ayarları paylaş",
     tabs: {
       mine: "Benimkini paylaş",

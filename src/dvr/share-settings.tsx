@@ -25,6 +25,8 @@ import { HostCars } from "./host-cars"
 import { drawCard, pngOf, type CardWords } from "./share-card"
 import { useShareCatch } from "./share-catch"
 import { codeInFile, FILE_TYPES, PICTURE_TYPES, withNote, type Found } from "./share-picture"
+import { ActionTile, Scan } from "./pictos"
+import { ActButton } from "./play-button"
 
 type Tab = "mine" | "friend" | "setups"
 type PartId = "game" | "dvr" | "look" | "mods"
@@ -321,7 +323,7 @@ function useSetupList(repo: string) {
   return list
 }
 
-export function ShareSettingsButton({ p, onOpenMods, className }: { p: Project; onOpenMods?(): void; className?: string }) {
+export function ShareSettingsButton({ p, onOpenMods }: { p: Project; onOpenMods?(): void }) {
   const t = useT()
   const [open, setOpen] = useState(false)
   const [caught, setCaught] = useState<Found | null>(null)
@@ -335,10 +337,7 @@ export function ShareSettingsButton({ p, onOpenMods, className }: { p: Project; 
   })
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className={cn("flex h-11 items-center justify-center gap-2.5 rounded-xl bg-white/[0.06] px-5 text-[14px] font-semibold text-fg ring-1 ring-white/10 backdrop-blur transition hover:bg-white/[0.12]", className)}>
-        <Share2 className="size-[17px]" />
-        {t("dvr.share.button")}
-      </button>
+      <ActionTile icon={Share2} title={t("dvr.share.button")} text={t("dvr.share.tile")} picture={<Scan />} onClick={() => setOpen(true)} />
       {open && <ShareDialog p={p} caught={caught} onClose={() => { setOpen(false); setCaught(null) }} onOpenMods={onOpenMods} />}
     </>
   )
@@ -408,10 +407,7 @@ export function QuickSets({ p, onOpenMods, className }: { p: Project; onOpenMods
       </div>
       <div className="mt-2.5 flex flex-wrap items-center gap-2">
         {named.map((s) => (
-          <button key={s.id} type="button" aria-pressed={s.on} disabled={busy !== null || playing || s.on} onClick={() => void pick(s)} className={cn("flex h-9 max-w-full items-center gap-2 rounded-xl px-3.5 text-[13px] font-semibold ring-1 transition", s.on ? "bg-white/[0.09] text-fg ring-[rgb(var(--dvr-accent-rgb)/0.6)]" : "bg-white/[0.05] text-fg-2 ring-white/10 hover:bg-white/[0.11] hover:text-fg disabled:opacity-50")}>
-            {busy === s.id ? <Loader2 className="size-4 shrink-0 animate-spin" /> : s.on ? <Check className="size-4 shrink-0 text-[var(--dvr-accent-text)]" /> : null}
-            <bdi className="truncate">{s.name}</bdi>
-          </button>
+          <ActButton key={s.id} strong={s.on} className="max-w-full shrink-0" disabled={busy !== null || playing} icon={s.on ? Check : Layers} text={s.name} onClick={() => !s.on && void pick(s)} />
         ))}
         {naming ? (
           <NameForm busy={busy === "save"} onSave={(name) => void save(name)} onCancel={() => setNaming(false)} />

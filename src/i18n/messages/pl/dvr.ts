@@ -2320,6 +2320,7 @@ export default {
   },
   share: {
     button: "Udostępnij ustawienia",
+    tile: "Krótki kod lub obraz, który znajomy wklei",
     title: "Udostępnij ustawienia",
     tabs: {
       mine: "Udostępnij moje",

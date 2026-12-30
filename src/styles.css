@@ -614,6 +614,21 @@ button.dvr-cut:not(:disabled):active {
   width: 12px;
   height: 12px;
 }
+.dvr-needle {
+  transform-origin: 80px 84px;
+  transition: transform 0.4s cubic-bezier(0.23, 1, 0.32, 1);
+}
+.group:hover .dvr-needle {
+  animation: dvr-needle 1.5s cubic-bezier(0.45, 0, 0.25, 1);
+}
+@keyframes dvr-needle {
+  28% {
+    transform: rotate(-62deg);
+  }
+  70% {
+    transform: rotate(58deg);
+  }
+}
 .dvr-slider {
   --blade: 16px;
   --run: calc(100% - var(--blade));

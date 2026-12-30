@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils"
 import { refreshPortSettings } from "@/features/library/port-settings"
 import { GoalCards, GoalCheckPanel, GoalLines, GoalResultPanel, useGoalResult } from "./goal-parts"
 import { defaultPick } from "./goal-words"
+import { ActionTile, Dial } from "./pictos"
 
 type AlsoKey = keyof typeof dvrMessages.tune.also
 const isAlso = (key: string): key is AlsoKey => key in dvrMessages.tune.also
@@ -32,6 +33,17 @@ export function BestSettingsButton({ p, onChanged, quiet = false, className }: {
         {t("dvr.tune.button")}
       </button>
       {open && <BestSettingsDialog p={p} onClose={() => setOpen(false)} onChanged={onChanged} />}
+    </>
+  )
+}
+
+export function BestSettingsTile({ p }: { p: Project }) {
+  const t = useT()
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <ActionTile wide className="col-span-2" icon={Wand2} title={t("dvr.tune.button")} text={[t("dvr.share.goals.picture"), t("dvr.share.goals.balanced"), t("dvr.share.goals.performance")].join(" · ")} picture={<Dial />} onClick={() => setOpen(true)} />
+      {open && <BestSettingsDialog p={p} onClose={() => setOpen(false)} />}
     </>
   )
 }

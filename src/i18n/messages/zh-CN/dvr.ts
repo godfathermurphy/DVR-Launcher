@@ -2320,6 +2320,7 @@ export default {
   },
   share: {
     button: "分享设置",
+    tile: "一段短代码或一张图片，好友粘贴即可",
     title: "分享设置",
     tabs: {
       mine: "分享我的",

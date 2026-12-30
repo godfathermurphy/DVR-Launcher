@@ -2320,6 +2320,7 @@ export default {
   },
   share: {
     button: "Einstellungen teilen",
+    tile: "Ein kurzer Code oder ein Bild zum Einfügen",
     title: "Einstellungen teilen",
     tabs: {
       mine: "Meine teilen",

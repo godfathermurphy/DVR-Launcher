@@ -33,7 +33,7 @@ import { Kebab } from "@/features/library/library-view"
 import { playWithoutMods } from "@/features/library/primary-action"
 import { ProjectTabs, SHORTCUT_TABS, jumpToTab, tabLabelKey } from "@/features/library/project-tabs"
 import { PortSettingsGroups, usePortSettings } from "@/features/library/port-settings"
-import { BestSettingsButton, GoalResultCard } from "./best-settings"
+import { BestSettingsTile, GoalResultCard } from "./best-settings"
 import { PerfCard } from "./perf-check"
 import { QuickSets, ShareSettingsButton } from "./share-settings"
 import { PlayWithFriendsButton } from "./online"
@@ -244,15 +244,17 @@ export function Hero({ onScreen, port, top, onOpen }: { onScreen: (s: DvrScreen)
                 <>
                   {p.cache_from?.length ? <CacheCard p={p} className="w-full" /> : p.shaders_ready === false && <WarmButton p={p} />}
                   {(!!p.launch_profile || !p.standalone) && (
-                    <div className="dvr-card overflow-hidden">
-                      <div className="dvr-rows">
-                        <BestSettingsButton p={p} quiet />
-                        <ShareSettingsButton p={p} onOpenMods={() => onScreen("mods")} />
+                    <>
+                      <div className="grid grid-cols-2 gap-3">
+                        <BestSettingsTile p={p} />
                         <PlayWithFriendsButton p={p} />
-                        {!!p.launch_profile && <PortOptions p={p} />}
+                        <ShareSettingsButton p={p} onOpenMods={() => onScreen("mods")} />
                       </div>
-                      <QuickSets key={`sets-${p.repo}`} p={p} onOpenMods={() => onScreen("mods")} />
-                    </div>
+                      <div className="dvr-card overflow-hidden">
+                        {!!p.launch_profile && <div className="dvr-rows"><PortOptions p={p} /></div>}
+                        <QuickSets key={`sets-${p.repo}`} p={p} onOpenMods={() => onScreen("mods")} className={p.launch_profile ? undefined : "border-t-0"} />
+                      </div>
+                    </>
                   )}
                 </>
               ),
