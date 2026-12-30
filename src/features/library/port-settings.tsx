@@ -98,7 +98,7 @@ const NAMES: Record<string, string> = {
   sdl: "SDL",
 }
 
-const NOT_IN_TEQUILAS_NATIVE_ENGINE = new Set(["lazy_pipelines", "kept_mips_mb"])
+const NOT_IN_TEQUILAS_NATIVE_ENGINE = new Set(["lazy_pipelines", "kept_mips_mb", "quad_prewarm"])
 
 const OFF_AT_ZERO = new Set(["perf_overlay", "vehicle_auto_center", "force_af", "inflate_cache_mb", "haptics_gain", "panel_opacity"])
 const AUTO_AT_ZERO = new Set(["subrender_workers"])
