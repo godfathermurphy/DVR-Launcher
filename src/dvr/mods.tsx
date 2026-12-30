@@ -6,6 +6,7 @@ import { Ban, BookOpen, Car, Check, ChevronDown, CircleAlert, CirclePause, Clock
 import { ModsView } from "@/features/library/mods-view"
 import { ReshadeTuning } from "@/features/library/reshade-tuning"
 import { useShallow } from "zustand/react/shallow"
+import { Switch } from "@/components/ui/switch"
 import { useLocale, useT } from "@/i18n"
 import { act, inTauri, openLink, pickFile, pickFiles, pickFolder } from "@/lib/api"
 import { allProjects, run, useStore } from "@/lib/store"
@@ -221,15 +222,8 @@ function UpdateNotes({ update }: { update: DvrUpdate }) {
 
 function OnOff({ on, onChange }: { on: boolean; onChange: (on: boolean) => void }) {
   const t = useT()
-  return (
-    <div className="flex items-center gap-0.5 rounded-xl border border-white/10 p-0.5">
-      {[true, false].map((value) => (
-        <button key={String(value)} type="button" aria-pressed={on === value} onClick={() => on !== value && onChange(value)} className={cn("h-8 rounded-lg px-2.5 text-[12px] transition", on === value ? "bg-[var(--dvr-accent-soft)] text-fg" : "text-fg-3 hover:text-fg")}>
-          {value ? t("dvr.modsHub.lib.on") : t("dvr.modsHub.lib.off")}
-        </button>
-      ))}
-    </div>
-  )
+  const text = on ? t("dvr.modsHub.lib.on") : t("dvr.modsHub.lib.off")
+  return <span className="grid h-10 place-items-center px-1" title={text}><Switch checked={on} onCheckedChange={onChange} aria-label={text} /></span>
 }
 
 function ModControls({ state, go, sure, setSure }: { state: { installed: DvrModState["installed"]; update?: DvrUpdate | null; previous?: string | null; switchable?: boolean }; go: (step: DvrLibStep) => void; sure: boolean; setSure: (sure: boolean) => void }) {

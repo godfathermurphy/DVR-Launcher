@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react"
+import { Slider } from "@/components/ui/slider"
 import { Switch } from "@/components/ui/switch"
 import { useT } from "@/i18n"
 import { run } from "@/lib/store"
@@ -31,8 +32,7 @@ function TuneSlider({ repo, item, label, disabled }: { repo: string; item: Resha
   return (
     <label className="flex items-center gap-3 py-1.5">
       <span className="w-28 shrink-0 text-[12.5px] text-fg-2">{label}</span>
-      <input
-        type="range"
+      <Slider
         min={item.min}
         max={item.max}
         step={item.step}
@@ -48,7 +48,7 @@ function TuneSlider({ repo, item, label, disabled }: { repo: string; item: Resha
         onPointerUp={commit}
         onKeyUp={commit}
         onBlur={commit}
-        className="min-w-0 flex-1 cursor-pointer accent-[var(--dvr-accent,#9d06fb)] disabled:cursor-default disabled:opacity-45"
+        className="min-w-0 flex-1" origin={signed ? 0 : item.min}
       />
       <span className="w-10 shrink-0 text-end text-[12px] tabular-nums text-fg-3" dir="ltr">
         {shown(value, signed)}

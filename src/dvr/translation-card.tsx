@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import { AnimatePresence, motion } from "motion/react"
 import { Check, ChevronDown, CircleAlert, Download, FolderOpen, FolderSearch, Loader2, Lock, RefreshCw, Trash2 } from "lucide-react"
 import { toast } from "sonner"
+import { Slider } from "@/components/ui/slider"
 import { Switch } from "@/components/ui/switch"
 import { sizeText } from "@/components/shell/job-progress"
 import { intlLocale, useT } from "@/i18n"
@@ -107,8 +108,7 @@ function LineRow({ view, disabled, busy, onChange }: { view: DvrTranslationView;
       </div>
       <div className="mt-2 flex items-center gap-2.5">
         <span className="text-[11px] tabular-nums text-fg-4" dir="ltr">{view.line_min}</span>
-        <input
-          type="range"
+        <Slider
           min={view.line_min}
           max={view.line_max}
           step={1}
@@ -120,7 +120,7 @@ function LineRow({ view, disabled, busy, onChange }: { view: DvrTranslationView;
           onPointerUp={() => commit()}
           onKeyUp={() => commit()}
           onBlur={() => commit()}
-          className="min-w-0 flex-1 cursor-pointer accent-[var(--dvr-accent,#9d06fb)] disabled:cursor-not-allowed disabled:opacity-45"
+          className="min-w-0 flex-1" mark={view.line_default}
         />
         <span className="text-[11px] tabular-nums text-fg-4" dir="ltr">{view.line_max}</span>
         <button type="button" disabled={disabled || value === view.line_default} onClick={() => { setValue(view.line_default); commit(view.line_default) }} className="text-[11.5px] font-semibold text-[var(--dvr-accent-text)] transition hover:underline disabled:cursor-default disabled:text-fg-4 disabled:no-underline">
