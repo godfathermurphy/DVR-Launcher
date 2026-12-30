@@ -9286,7 +9286,7 @@ fn profile_play_command(
     let _ = std::fs::create_dir_all(data);
     let whiskey = crate::port_settings::own(exe).map(|own| {
         own.seed(l.series_s, l.graphics.runtime.skip_intro);
-        own.launch(&l.game_dir)
+        own.launch(&l.game_dir, l.vram_gb)
     });
     let mut options = l.graphics.runtime;
     let mut series_s = l.series_s;

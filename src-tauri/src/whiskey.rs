@@ -12,6 +12,8 @@ pub(crate) struct Config {
     pub first_person: bool,
     pub skip_intro: bool,
     pub trainer: bool,
+    pub weather_fix: bool,
+    pub rain_fix: bool,
     pub language: String,
     pub resolution: String,
     pub display_mode: String,
@@ -37,6 +39,7 @@ pub(crate) struct Config {
     pub frame_gen: String,
     pub frame_generator: String,
     pub fg_backend: String,
+    pub fg_camera: String,
     pub reflex: String,
     pub mfg_unlocker: bool,
     pub frame_warp: bool,
@@ -51,6 +54,7 @@ pub(crate) struct Config {
     pub invert_y: bool,
     pub wheel_invert: bool,
     pub vehicle_auto_center: String,
+    pub keyboard_driving: String,
     pub hide_pad_cursor: bool,
     pub dualsense: bool,
     pub ds_trigger_strength: String,
@@ -66,6 +70,7 @@ pub(crate) struct Config {
     pub inflate_cache_mb: String,
     pub kept_mips_mb: String,
     pub stream_budget: String,
+    pub card_budget: String,
     pub dstorage_cache_gb: String,
     pub pipeline_workers: String,
     pub keep_drawn_pipelines: bool,
@@ -86,6 +91,8 @@ impl Default for Config {
             first_person: false,
             skip_intro: true,
             trainer: true,
+            weather_fix: false,
+            rain_fix: false,
             language: s("default"),
             resolution: s("1920x1080"),
             display_mode: s("borderless"),
@@ -111,6 +118,7 @@ impl Default for Config {
             frame_gen: s("2x"),
             frame_generator: s("dlss"),
             fg_backend: s("ngx"),
+            fg_camera: s("default"),
             reflex: s("on"),
             mfg_unlocker: false,
             frame_warp: false,
@@ -125,6 +133,7 @@ impl Default for Config {
             invert_y: false,
             wheel_invert: false,
             vehicle_auto_center: s("1"),
+            keyboard_driving: s("default"),
             hide_pad_cursor: true,
             dualsense: false,
             ds_trigger_strength: s("medium"),
@@ -140,6 +149,7 @@ impl Default for Config {
             inflate_cache_mb: s("0"),
             kept_mips_mb: s("Auto"),
             stream_budget: s("Auto"),
+            card_budget: s("Auto"),
             dstorage_cache_gb: s("Auto"),
             pipeline_workers: s("Auto"),
             keep_drawn_pipelines: false,
@@ -311,7 +321,18 @@ pub(crate) const FIELDS: &[FieldDef] = &[
             "Auto", "2000", "2150", "2560", "2800", "3000", "3200", "3500", "4000",
         ],
     ),
-    field("dstorage_cache_gb", "tuning", &["Auto", "2", "4", "6"]),
+    field(
+        "card_budget",
+        "tuning",
+        &["Auto", "4096", "6144", "8192", "10240", "12288"],
+    ),
+    field("weather_fix", "tuning", SWITCH),
+    field("rain_fix", "tuning", SWITCH),
+    field(
+        "dstorage_cache_gb",
+        "tuning",
+        &["Auto", "2", "4", "6", "8", "12"],
+    ),
     field("pipeline_workers", "tuning", &["Auto", "2", "4", "6"]),
     field("controls_mode", "controls", &["auto", "mnk", "pad"]),
     field(
@@ -758,10 +779,11 @@ fn beside_or_in_bin(root: &Path, name: &str) -> PathBuf {
     root.join("bin").join(name)
 }
 
-fn mfg_installed(root: &Path) -> bool {
+fn mfg_file(root: &Path) -> Option<PathBuf> {
     [root.join("mfg"), root.join("bin").join("mfg")]
         .iter()
-        .any(|dir| dir.join("MFGUnlocker.dll").is_file() || dir.join("winmm.dll").is_file())
+        .flat_map(|dir| [dir.join("winmm.dll"), dir.join("MFGUnlocker.dll")])
+        .find(|file| file.is_file())
 }
 
 fn latewarp_installed(root: &Path) -> bool {
@@ -801,11 +823,94 @@ fn number(text: &str) -> Option<u32> {
     text.trim().parse().ok()
 }
 
-pub(crate) fn launch(cfg: &Config, root: &Path, game_dir: &Path) -> Launch {
-    launch_for(cfg, root, game_dir, crate::release::amd_card())
+#[derive(Clone, Copy)]
+struct Host {
+    amd: bool,
+    threads: usize,
+    version: (u64, u64, u64),
 }
 
-fn launch_for(cfg: &Config, root: &Path, game_dir: &Path, amd: bool) -> Launch {
+const NEWEST: (u64, u64, u64) = (u64::MAX, 0, 0);
+
+fn program(root: &Path) -> PathBuf {
+    let beside = root.join("larp.exe");
+    if beside.is_file() {
+        return beside;
+    }
+    root.join("bin").join("larp.exe")
+}
+
+fn version_at(root: &Path) -> (u64, u64, u64) {
+    let recorded = root
+        .parent()
+        .and_then(Path::parent)
+        .and_then(crate::release::read)
+        .and_then(|record| crate::found_update::semver(&record.tag));
+    recorded
+        .or_else(|| {
+            crate::found_update::version_of(&program(root))
+                .and_then(|version| crate::found_update::semver(&version))
+        })
+        .unwrap_or(NEWEST)
+}
+
+pub(crate) fn known_fields(root: &Path, fields: Vec<FieldView>) -> Vec<FieldView> {
+    const NEEDS: &[(&str, &str)] = &[
+        ("card_budget", "card-budget"),
+        ("weather_fix", "LARP_WEATHER_FIX"),
+        ("rain_fix", "LARP_RAIN_FIX"),
+    ];
+    let words: Vec<&str> = NEEDS.iter().map(|(_, word)| *word).collect();
+    let said = crate::launch_profile::program_says(&program(root), &words);
+    fields
+        .into_iter()
+        .filter(|field| {
+            NEEDS
+                .iter()
+                .position(|(key, _)| *key == field.key)
+                .is_none_or(|at| said.as_ref().is_some_and(|said| said[at]))
+        })
+        .collect()
+}
+
+pub(crate) fn launch(cfg: &Config, root: &Path, game_dir: &Path) -> Launch {
+    let host = Host {
+        amd: crate::release::amd_card(),
+        threads: std::thread::available_parallelism().map_or(4, usize::from),
+        version: version_at(root),
+    };
+    launch_for(cfg, root, game_dir, host)
+}
+
+fn dlss_model(cfg: &Config, version: (u64, u64, u64)) -> Option<&str> {
+    let chosen = cfg.dlss_preset.trim();
+    if !chosen.is_empty() && !chosen.eq_ignore_ascii_case("default") {
+        return Some(chosen);
+    }
+    if version < (0, 7, 6) {
+        return None;
+    }
+    let scale: f64 = cfg.upscaler_scale.trim().parse().unwrap_or(0.58);
+    Some(match scale {
+        s if s <= 0.38 => "L",
+        s if s <= 0.55 => "M",
+        _ => "K",
+    })
+}
+
+fn chosen_number(text: &str) -> Option<u32> {
+    let text = text.trim();
+    (!text.eq_ignore_ascii_case("auto") && !text.eq_ignore_ascii_case("default"))
+        .then(|| number(text))
+        .flatten()
+}
+
+fn launch_for(cfg: &Config, root: &Path, game_dir: &Path, host: Host) -> Launch {
+    let Host {
+        amd,
+        threads,
+        version,
+    } = host;
     let mut env = Vec::new();
     let e = &mut env;
     set(e, "LARP_GAME_DIR", &game_dir.to_string_lossy());
@@ -819,7 +924,10 @@ fn launch_for(cfg: &Config, root: &Path, game_dir: &Path, amd: bool) -> Launch {
     if cfg.first_person {
         set(e, "LARP_FIRST_PERSON", "on");
     }
-    set(e, "LARP_RESOLUTION", &cfg.resolution);
+    let resolution = cfg.resolution.trim();
+    if !["", "auto", "default"].contains(&resolution.to_ascii_lowercase().as_str()) {
+        set(e, "LARP_RESOLUTION", resolution);
+    }
     set(e, "LARP_DISPLAY_MODE", &cfg.display_mode);
     if cfg.display_mode == "borderless" {
         set(e, "LARP_BORDERLESS_EXACT", "1");
@@ -859,8 +967,8 @@ fn launch_for(cfg: &Config, root: &Path, game_dir: &Path, amd: bool) -> Launch {
     if cfg.upscaler != "off" {
         set(e, "LARP_UPSCALER_SCALE", &cfg.upscaler_scale);
     }
-    if cfg.upscaler == "dlss" && cfg.dlss_preset != "Default" {
-        set(e, "LARP_DLSS_PRESET", &cfg.dlss_preset);
+    if let Some(model) = dlss_model(cfg, version).filter(|_| cfg.upscaler == "dlss") {
+        set(e, "LARP_DLSS_PRESET", model);
     }
     let sharpening = if cfg.sharpening == "off" {
         "0"
@@ -870,10 +978,17 @@ fn launch_for(cfg: &Config, root: &Path, game_dir: &Path, amd: bool) -> Launch {
     set(e, "LARP_SHARPENING", sharpening);
     set(e, "LARP_REFLEX", &cfg.reflex);
     set(e, "LARP_TEXTURE_DETAIL", &cfg.texture_detail);
-    let mfg_ready = !amd && cfg.mfg_unlocker && mfg_installed(root);
+    let mfg = mfg_file(root).filter(|_| !amd && cfg.mfg_unlocker);
+    let xess = cfg.frame_generator == "xess";
+    let own_steps = xess || (cfg.frame_generator == "mvfg" && version >= (0, 7, 6));
     let frame_gen = match cfg.frame_gen.as_str() {
-        "3x" | "4x" | "5x" if !mfg_ready => "2x",
+        "3x" | "4x" | "5x" | "6x" if mfg.is_none() && !own_steps => "2x",
         other => other,
+    };
+    let backend = if amd || matches!(cfg.fg_backend.as_str(), "ngx" | "native") {
+        "ngx"
+    } else {
+        "streamline"
     };
     set(e, "LARP_FRAME_GENERATION", frame_gen);
     if frame_gen != "off" {
@@ -883,14 +998,35 @@ fn launch_for(cfg: &Config, root: &Path, game_dir: &Path, amd: bool) -> Launch {
             cfg.frame_generator.as_str()
         };
         set(e, "LARP_FRAME_GENERATOR", generator);
-        set(
-            e,
-            "LARP_FG_BACKEND",
-            if amd { "ngx" } else { cfg.fg_backend.as_str() },
-        );
-        set(e, "LARP_PRESENT_QUEUE", "1");
     }
-    set(e, "LARP_MFG_UNLOCKER", on(mfg_ready));
+    let xess_steps = match frame_gen {
+        "2x" => Some("2"),
+        "3x" => Some("3"),
+        "4x" | "5x" | "6x" => Some("4"),
+        _ => None,
+    };
+    if let Some(steps) = xess_steps.filter(|_| xess) {
+        set(e, "LARP_XESS_FG", steps);
+        set(e, "LARP_MFG_UNLOCKER", "0");
+    } else {
+        set(e, "LARP_FG_BACKEND", backend);
+        if frame_gen != "off" {
+            set(e, "LARP_PRESENT_QUEUE", "1");
+        }
+        if backend == "streamline" && matches!(cfg.fg_camera.trim(), "projection" | "real") {
+            set(e, "LARP_FG_CAMERA", cfg.fg_camera.trim());
+        }
+        match &mfg {
+            _ if backend == "ngx" && !amd && cfg.mfg_unlocker => {
+                set(e, "LARP_MFG_UNLOCKER", "1");
+            }
+            Some(file) => {
+                set(e, "LARP_MFG_UNLOCKER", "1");
+                set(e, "LARP_MFG_UNLOCKER_DLL", &file.to_string_lossy());
+            }
+            None => set(e, "LARP_MFG_UNLOCKER", "0"),
+        }
+    }
     if !amd && cfg.frame_warp && latewarp_installed(root) {
         set(e, "LARP_FRAME_WARP", "1");
         if !cfg.frame_warp_reach.trim().is_empty() {
@@ -915,14 +1051,19 @@ fn launch_for(cfg: &Config, root: &Path, game_dir: &Path, amd: bool) -> Launch {
     set(e, "LARP_KEEP_WORLD_LOAD", "1");
     if cfg.keep_drawn_pipelines {
         set(e, "LARP_KEEP_DRAWN_PIPELINES", "1");
-        set(e, "LARP_QUAD_PREWARM", "1");
+        if !cfg.whiskey_low_ram_12gb {
+            set(e, "LARP_QUAD_PREWARM", "1");
+        }
     } else {
         set(e, "LARP_KEEP_DRAWN_PIPELINES", "0");
+    }
+    if cfg.whiskey_low_ram_12gb {
+        set(e, "LARP_PRELOAD_NO_DEPTH", "drawn");
     }
     if cfg.anti_freeze_wait {
         set(e, "LARP_PIPELINE_WAIT_MS", "16");
     }
-    if cfg.streamline_vram_guard {
+    if cfg.streamline_vram_guard || cfg.optimize_6gb_vram {
         set(e, "LARP_STREAMLINE_VRAM_GUARD", "1");
     }
     if cfg.async_heap_reap {
@@ -943,7 +1084,9 @@ fn launch_for(cfg: &Config, root: &Path, game_dir: &Path, amd: bool) -> Launch {
     }
     set(e, "LARP_XMA_PRIORITY", "1");
     set(e, "LARP_TITLE_WATCHDOG", "0");
-    set(e, "LARP_SEND_AS_PREPARED", "0");
+    if version < (0, 7, 6) || cfg.whiskey_low_ram_12gb || cfg.optimize_6gb_vram {
+        set(e, "LARP_SEND_AS_PREPARED", "0");
+    }
     set(e, "LARP_HOST_FLOAT", "1");
     set(e, "LARP_ASYNC_RESIDENT", "1");
     set(e, "LARP_SHED_DXIL", "1");
@@ -973,10 +1116,13 @@ fn launch_for(cfg: &Config, root: &Path, game_dir: &Path, amd: bool) -> Launch {
     if cfg.whiskey_low_ram_12gb {
         set(e, "LARP_WHISKEY_LOW_RAM", "1");
         set(e, "LARP_DRIVER_CACHE_QUIET", "1");
-        set(e, "LARP_DSTORAGE_STAGING_MB", "64");
-        set(e, "LARP_DSTORAGE_WORKERS", "4");
+        let staging = if version < (0, 7, 1) { "64" } else { "48" };
+        set(e, "LARP_DSTORAGE_STAGING_MB", staging);
+        let six = threads >= 12 && version >= (0, 7, 6);
+        set(e, "LARP_DSTORAGE_WORKERS", if six { "6" } else { "4" });
         if cfg.dstorage_cache_gb == "Auto" {
-            set(e, "LARP_DSTORAGE_CACHE_GB", "2");
+            let cache = if version < (0, 7, 9) { "2" } else { "8" };
+            set(e, "LARP_DSTORAGE_CACHE_GB", cache);
         }
     }
     set(e, "LARP_CONTROLS", &cfg.controls_mode);
@@ -985,12 +1131,18 @@ fn launch_for(cfg: &Config, root: &Path, game_dir: &Path, amd: bool) -> Launch {
     set(e, "LARP_MOUSE_INVERT_Y", on(cfg.invert_y));
     set(e, "LARP_WHEEL_SCROLL_INVERT", on(cfg.wheel_invert));
     set(e, "LARP_VEHICLE_AUTO_CENTER", &cfg.vehicle_auto_center);
+    match cfg.keyboard_driving.to_ascii_lowercase().as_str() {
+        "on" => set(e, "LARP_KEYBOARD_DRIVING", "1"),
+        "off" => set(e, "LARP_KEYBOARD_DRIVING", "0"),
+        _ => {}
+    }
     if cfg.hide_pad_cursor {
         set(e, "LARP_MAP_MOUSE", "0");
     }
     if cfg.dualsense {
         set(e, "LARP_DS_TRIGGERS", "1");
-        set(e, "LARP_DS_HAPTICS", "1");
+        let haptics = if version < (0, 7, 6) { "1" } else { "auto" };
+        set(e, "LARP_DS_HAPTICS", haptics);
         set(e, "LARP_DS_TRIGGER_STRENGTH", &cfg.ds_trigger_strength);
         set(e, "LARP_DS_LIGHTBAR", &cfg.ds_lightbar);
         set(e, "LARP_HAPTICS_GAIN_DB", &cfg.haptics_gain);
@@ -1004,6 +1156,12 @@ fn launch_for(cfg: &Config, root: &Path, game_dir: &Path, amd: bool) -> Launch {
     }
     if cfg.trainer {
         set(e, "LARP_TRAINER", "1");
+    }
+    if cfg.weather_fix {
+        set(e, "LARP_WEATHER_FIX", "1");
+    }
+    if cfg.rain_fix {
+        set(e, "LARP_RAIN_FIX", "1");
     }
     if let Some(af) = number(&cfg.force_af).filter(|af| *af > 0) {
         set(e, "LARP_FORCE_AF", &af.to_string());
@@ -1031,15 +1189,20 @@ fn launch_for(cfg: &Config, root: &Path, game_dir: &Path, amd: bool) -> Launch {
             env.push((name, value.to_owned()));
         }
     }
-    let stream_budget = (cfg.stream_budget != "Auto" && cfg.stream_budget != "default")
-        .then(|| number(&cfg.stream_budget))
-        .flatten()
-        .filter(|mb| *mb >= 1024);
+    let stream_budget = chosen_number(&cfg.stream_budget).filter(|mb| *mb >= 1024);
+    let card_budget = chosen_number(&cfg.card_budget)
+        .filter(|mb| *mb >= 2048)
+        .filter(|_| {
+            crate::launch_profile::program_says(&program(root), &["card-budget"])
+                .is_some_and(|said| said[0])
+        });
     Launch {
         series_s: cfg.console == "series-s",
         skip_intro: cfg.skip_intro,
         stream_budget,
-        args: Vec::new(),
+        args: card_budget
+            .map(|mb| vec!["--card-budget".to_owned(), mb.to_string()])
+            .unwrap_or_default(),
         managed: MANAGED,
         env,
     }
@@ -1062,6 +1225,168 @@ mod tests {
             .rev()
             .find(|(k, _)| k == name)
             .map(|(_, v)| v.as_str())
+    }
+
+    fn host(amd: bool, version: (u64, u64, u64)) -> Host {
+        Host {
+            amd,
+            threads: 20,
+            version,
+        }
+    }
+
+    #[test]
+    fn every_whiskey_version_starts_with_its_own_launchers_values() {
+        let root = scratch("versions");
+        let game = Path::new("E:/Game");
+        let plain = Config::default();
+        let low = Config {
+            whiskey_low_ram_12gb: true,
+            keep_drawn_pipelines: true,
+            dualsense: true,
+            ..Config::default()
+        };
+        for (version, split, staging, workers, cache, haptics) in [
+            ((0, 7, 0), false, "64", "4", "2", "1"),
+            ((0, 7, 2), false, "48", "4", "2", "1"),
+            ((0, 7, 5), false, "48", "4", "2", "1"),
+            ((0, 7, 6), true, "48", "6", "2", "auto"),
+            ((0, 7, 9), true, "48", "6", "8", "auto"),
+            (NEWEST, true, "48", "6", "8", "auto"),
+        ] {
+            let l = launch_for(&plain, &root, game, host(false, version));
+            let off = (!split).then_some("0");
+            assert_eq!(value(&l, "LARP_SEND_AS_PREPARED"), off, "{version:?}");
+            assert_eq!(value(&l, "LARP_PRELOAD_NO_DEPTH"), None);
+            assert_eq!(value(&l, "LARP_STREAMLINE_VRAM_GUARD"), None);
+            let l = launch_for(&low, &root, game, host(false, version));
+            assert_eq!(value(&l, "LARP_SEND_AS_PREPARED"), Some("0"));
+            assert_eq!(value(&l, "LARP_PRELOAD_NO_DEPTH"), Some("drawn"));
+            assert_eq!(value(&l, "LARP_KEEP_DRAWN_PIPELINES"), Some("1"));
+            assert_eq!(value(&l, "LARP_QUAD_PREWARM"), None);
+            assert_eq!(value(&l, "LARP_DSTORAGE_STAGING_MB"), Some(staging));
+            assert_eq!(value(&l, "LARP_DSTORAGE_WORKERS"), Some(workers));
+            assert_eq!(value(&l, "LARP_DSTORAGE_CACHE_GB"), Some(cache));
+            assert_eq!(value(&l, "LARP_DS_HAPTICS"), Some(haptics));
+        }
+        let few = Host {
+            threads: 8,
+            ..host(false, (0, 7, 9))
+        };
+        let l = launch_for(&low, &root, game, few);
+        assert_eq!(value(&l, "LARP_DSTORAGE_WORKERS"), Some("4"));
+        let model = |scale: &str, preset: &str, version| {
+            let cfg = Config {
+                upscaler_scale: scale.into(),
+                dlss_preset: preset.into(),
+                ..Config::default()
+            };
+            value(
+                &launch_for(&cfg, &root, game, host(false, version)),
+                "LARP_DLSS_PRESET",
+            )
+            .map(str::to_owned)
+        };
+        for (scale, want) in [
+            ("0.3333", "L"),
+            ("0.5", "M"),
+            ("0.5333", "M"),
+            ("0.58", "K"),
+            ("1.0", "K"),
+        ] {
+            assert_eq!(
+                model(scale, "Default", (0, 7, 9)).as_deref(),
+                Some(want),
+                "{scale}"
+            );
+            assert_eq!(model(scale, "Default", (0, 7, 5)), None, "{scale}");
+            assert_eq!(model(scale, "J", (0, 7, 9)).as_deref(), Some("J"));
+        }
+        let small = Config {
+            optimize_6gb_vram: true,
+            ..Config::default()
+        };
+        let l = launch_for(&small, &root, game, host(false, (0, 7, 9)));
+        assert_eq!(value(&l, "LARP_STREAMLINE_VRAM_GUARD"), Some("1"));
+        assert_eq!(value(&l, "LARP_SEND_AS_PREPARED"), Some("0"));
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn what_the_player_set_in_whiskey_itself_is_not_left_out() {
+        let root = scratch("own-choices");
+        let game = Path::new("E:/Game");
+        let cfg = Config {
+            resolution: "Auto".into(),
+            card_budget: "6144".into(),
+            weather_fix: true,
+            rain_fix: true,
+            keyboard_driving: "off".into(),
+            fg_backend: "streamline".into(),
+            fg_camera: "projection".into(),
+            frame_gen: "3x".into(),
+            frame_generator: "xess".into(),
+            ..Config::default()
+        };
+        let l = launch_for(&cfg, &root, game, host(false, (0, 7, 9)));
+        assert_eq!(value(&l, "LARP_RESOLUTION"), None);
+        assert_eq!(value(&l, "LARP_WEATHER_FIX"), Some("1"));
+        assert_eq!(value(&l, "LARP_RAIN_FIX"), Some("1"));
+        assert_eq!(value(&l, "LARP_KEYBOARD_DRIVING"), Some("0"));
+        assert_eq!(value(&l, "LARP_XESS_FG"), Some("3"));
+        assert_eq!(value(&l, "LARP_MFG_UNLOCKER"), Some("0"));
+        assert_eq!(value(&l, "LARP_FG_BACKEND"), None);
+        assert!(
+            l.args.is_empty(),
+            "a program that does not know the option would not start"
+        );
+        std::fs::write(root.join("larp.exe"), b"MZ --card-budget").unwrap();
+        let l = launch_for(&cfg, &root, game, host(false, (0, 7, 9)));
+        assert_eq!(l.args, ["--card-budget", "6144"]);
+        let shown = known_fields(&root, view(&root.join("none.json")));
+        assert!(shown.iter().any(|f| f.key == "card_budget"));
+        assert!(shown.iter().all(|f| f.key != "rain_fix"));
+        assert_eq!(shown.len(), FIELDS.len() - 2);
+        std::fs::create_dir_all(root.join("mfg")).unwrap();
+        let file = root.join("mfg").join("MFGUnlocker.dll");
+        std::fs::write(&file, b"MZ").unwrap();
+        let unlocked = Config {
+            frame_generator: "dlss".into(),
+            mfg_unlocker: true,
+            ..cfg
+        };
+        let l = launch_for(&unlocked, &root, game, host(false, (0, 7, 9)));
+        assert_eq!(value(&l, "LARP_FRAME_GENERATION"), Some("3x"));
+        assert_eq!(value(&l, "LARP_FG_CAMERA"), Some("projection"));
+        assert_eq!(value(&l, "LARP_MFG_UNLOCKER"), Some("1"));
+        assert_eq!(
+            value(&l, "LARP_MFG_UNLOCKER_DLL"),
+            Some(file.to_string_lossy().as_ref())
+        );
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn whiskeys_version_comes_from_the_install_record() {
+        let target = scratch("record");
+        let app = target.join("from-release").join("app");
+        std::fs::create_dir_all(&app).unwrap();
+        assert_eq!(version_at(&app), NEWEST);
+        std::fs::write(app.join("CHANGELOG.md"), "# Changes\n\n## [0.7.3]\n").unwrap();
+        std::fs::write(app.join("larp.exe"), b"MZ").unwrap();
+        assert_eq!(version_at(&app), (0, 7, 3));
+        crate::release::write(
+            &target,
+            &crate::release::Record {
+                tag: "v0.7.2".into(),
+                asset: "Whiskey-v0.7.2-NVIDIA-windows.zip".into(),
+                kind: crate::release::Kind::Zip,
+                source: None,
+            },
+        )
+        .unwrap();
+        assert_eq!(version_at(&app), (0, 7, 2));
+        let _ = std::fs::remove_dir_all(&target);
     }
 
     #[test]
@@ -1170,7 +1495,12 @@ mod tests {
     fn dvr_starts_whiskey_the_way_its_launcher_does() {
         let root = scratch("launch");
         std::fs::create_dir_all(root.join("shader-replace")).unwrap();
-        let l = launch_for(&Config::default(), &root, Path::new("E:/Game"), false);
+        let l = launch_for(
+            &Config::default(),
+            &root,
+            Path::new("E:/Game"),
+            host(false, (0, 7, 2)),
+        );
         assert!(l.series_s);
         assert!(l.skip_intro);
         assert_eq!(l.stream_budget, None);
@@ -1232,16 +1562,17 @@ mod tests {
             amd_rt_min_preset: true,
             ..Config::default()
         };
-        let l = launch_for(&many, &root, Path::new("E:/Game"), false);
+        let l = launch_for(&many, &root, Path::new("E:/Game"), host(false, (0, 7, 2)));
         assert_eq!(value(&l, "LARP_FRAME_GENERATION"), Some("2x"));
-        assert_eq!(value(&l, "LARP_MFG_UNLOCKER"), Some("0"));
+        assert_eq!(value(&l, "LARP_MFG_UNLOCKER"), Some("1"));
+        assert_eq!(value(&l, "LARP_MFG_UNLOCKER_DLL"), None);
         assert_eq!(value(&l, "LARP_FRAME_WARP"), None);
         assert_eq!(value(&l, "LARP_TIER_A_TUNE"), None);
         std::fs::create_dir_all(root.join("mfg")).unwrap();
         std::fs::write(root.join("mfg").join("MFGUnlocker.dll"), b"MZ").unwrap();
         std::fs::create_dir_all(root.join("dlss")).unwrap();
         std::fs::write(root.join("dlss").join("nvngx_latewarp.dll"), b"MZ").unwrap();
-        let l = launch_for(&many, &root, Path::new("E:/Game"), false);
+        let l = launch_for(&many, &root, Path::new("E:/Game"), host(false, (0, 7, 2)));
         assert_eq!(value(&l, "LARP_FRAME_GENERATION"), Some("4x"));
         assert_eq!(value(&l, "LARP_MFG_UNLOCKER"), Some("1"));
         assert_eq!(value(&l, "LARP_FRAME_WARP"), Some("1"));
@@ -1249,7 +1580,7 @@ mod tests {
         assert_eq!(value(&l, "LARP_FRAME_WARP_EDGE_PAD"), Some("0.1"));
         assert_eq!(value(&l, "LARP_DLSS_NR"), Some("1"));
         assert_eq!(value(&l, "LARP_DLSS_NR_SCALE"), Some("50%"));
-        let amd = launch_for(&many, &root, Path::new("E:/Game"), true);
+        let amd = launch_for(&many, &root, Path::new("E:/Game"), host(true, (0, 7, 2)));
         assert_eq!(
             value(&amd, "LARP_DLSS_NR"),
             None,
@@ -1405,7 +1736,7 @@ mod tests {
             pipeline_workers: "6".into(),
             ..Config::default()
         };
-        let l = launch_for(&fixed, &root, Path::new("E:/Game"), false);
+        let l = launch_for(&fixed, &root, Path::new("E:/Game"), host(false, (0, 7, 2)));
         assert_eq!(value(&l, "LARP_PRELOAD_THREADS"), Some("6"));
         assert_eq!(value(&l, "LARP_PIPELINE_WORKERS"), None);
         assert!(l.managed.contains(&"LARP_PIPELINE_WORKERS"));

@@ -30,6 +30,12 @@ pub(crate) struct Setting {
 const SWITCH: &[&str] = &["off", "on"];
 const QUALITY: &[&str] = &["low", "medium", "high", "ultra"];
 const DISTANCE: &[&str] = &["0.25", "0.5", "0.75", "1", "1.5", "2", "4"];
+const CROWD: &[&str] = &[
+    "0%", "10%", "25%", "40%", "50%", "65%", "75%", "85%", "100%", "125%", "150%",
+];
+const DRAW: &[&str] = &[
+    "20%", "30%", "40%", "50%", "60%", "70%", "80%", "90%", "100%", "125%", "150%",
+];
 
 const fn picture(key: &'static str, choices: &'static [&'static str]) -> Setting {
     Setting {
@@ -60,6 +66,14 @@ pub(crate) const SETTINGS: &[Setting] = &[
             "1280x720",
         ],
     ),
+    picture("frame_rate", &["30", "40", "60"]),
+    picture("draw_scale", DRAW),
+    picture("crowd_density", CROWD),
+    picture("traffic_density", CROWD),
+    picture("full_reflections", SWITCH),
+    picture("texture_sharpness", &["sharp", "soft", "off"]),
+    picture("depth_of_field", SWITCH),
+    picture("antilag2", SWITCH),
     picture("upscaler", &["off", "dlss", "fsr", "dittosr"]),
     picture(
         "upscaler_mode",
@@ -803,10 +817,29 @@ keep_graphics_pipelines = default\r\n";
     }
 
     #[test]
+    fn a_port_installed_without_its_source_also_loses_the_30_cap() {
+        let dir = std::env::temp_dir().join(format!("dvr-no-source-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let exe = dir.join("larp.exe");
+        std::fs::write(&exe, b"MZ..frame_rate..crowd_density..upscaler..").unwrap();
+        let defs = read_by(&exe, static_defs());
+        let keys: Vec<&str> = defs.iter().map(|d| d.key.as_str()).collect();
+        assert_eq!(keys, ["frame_rate", "crowd_density", "upscaler"]);
+        let text = sixty_when_unset("", &defs).unwrap();
+        assert_eq!(current(&text, "frame_rate"), "60");
+        assert!(sixty_when_unset("[picture]\nframe_rate = 30\n", &defs).is_none());
+        let fewer = change("", "crowd_density", "75%").unwrap();
+        assert_eq!(current(&fewer, "crowd_density"), "75%");
+        assert!(change("", "crowd_density", "74%").is_err());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
     fn only_larps_options_and_values_are_written() {
         assert_eq!(
-            change(FILE_TEXT, "frame_rate", "60"),
-            Err(Refused::UnknownKey)
+            change(FILE_TEXT, "frame_rate", "61"),
+            Err(Refused::UnknownValue)
         );
         assert_eq!(
             change(FILE_TEXT, "keep_graphics_pipelines", "on"),
