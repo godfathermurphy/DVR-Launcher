@@ -8,6 +8,7 @@ import { act } from "@/lib/api"
 import { run } from "@/lib/store"
 import type { FrameToolsView, PortSettingField, PortSettingsView, Project } from "@/lib/types"
 import dvrMessages from "@/i18n/messages/en/dvr"
+import { EngineChoice } from "@/dvr/engine-choice"
 import { PRODUCTS, WORDS } from "./larp-game-settings"
 
 type FieldKey = keyof typeof dvrMessages.portSettings.fields
@@ -176,6 +177,7 @@ export function PortSettingsGroups({ project: p, heading = true }: { project: Pr
         {heading && <h3 className="text-[16px] font-semibold text-fg">{t("dvr.portSettings.title", { launcher: view.launcher })}</h3>}
         <p className={heading ? "mt-1 text-[13px] leading-relaxed text-fg-3" : "text-[13px] leading-relaxed text-fg-3"}>{t(p.launch_profile === "mandy" ? "dvr.portSettings.leadOwn" : "dvr.portSettings.lead", { launcher: view.launcher })}</p>
       </div>
+      <EngineChoice project={p} />
       {GROUPS.map((group: GroupId) => {
         const fields = view.fields.filter((f) => f.group === group)
         if (fields.length === 0) return null

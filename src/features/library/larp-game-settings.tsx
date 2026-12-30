@@ -51,12 +51,12 @@ const RENAMED: Record<string, string> = {
 export const currentKey = (key: string): string => RENAMED[key] ?? key
 
 const GROUPS: { id: string; keys: string[] }[] = [
-  { id: "upscaling", keys: ["resolution", "upscaler", "upscaler_mode", "upscaler_sharpening", "upscaler_sharpener", "frame_generation", "frame_generator", "ray_reconstruction", "dlss_rr", "neural_rendering", "neural_rendering_scale", "reflex", "frame_warp", "frame_warp_reach", "antilag2", "frame_rate", "frame_pacer", "sync_interval"] },
-  { id: "neural", keys: ["neural_intensity", "neural_tone", "neural_structure", "neural_skin", "neural_style", "neural_level", "neural_scale", "neural_local_tone", "neural_auto_mask"] },
-  { id: "picture", keys: ["picture_preset", "hdr", "hdr_paper_white", "hdr_peak_nits", "hdr_peak_brightness", "hdr_brightness", "hdr_black_level", "exposure", "gamma", "taa", "scaling_mode", "motion_blur", "motion_blur_limit", "motion_blur_scale", "depth_of_field", "vignette", "aim_vignette", "no_vignette", "dark_edges", "no_letterbox", "heat_haze", "film_grain", "lens_flares"] },
+  { id: "upscaling", keys: ["resolution", "upscaler", "upscaler_mode", "upscaler_sharpening", "upscaler_sharpener", "frame_generation", "frame_generator", "ray_reconstruction", "dlss_rr", "raw_reflections", "fsr_rr", "neural_rendering", "neural_rendering_scale", "reflex", "frame_warp", "frame_warp_reach", "antilag2", "frame_rate", "frame_pacer", "sync_interval"] },
+  { id: "neural", keys: ["neural_intensity", "neural_tone", "neural_structure", "neural_skin", "neural_style", "neural_level", "neural_scale", "neural_local_tone", "neural_auto_mask", "neural_keep_lights", "neural_force"] },
+  { id: "picture", keys: ["picture_preset", "hdr", "hdr_paper_white", "hdr_peak_nits", "hdr_peak_brightness", "hdr_brightness", "hdr_black_level", "exposure", "gamma", "taa", "scaling_mode", "motion_blur", "motion_blur_limit", "motion_blur_scale", "depth_of_field", "vignette", "aim_vignette", "no_vignette", "effect_vignettes", "dark_edges", "no_letterbox", "heat_haze", "film_grain", "lens_flares"] },
   { id: "colour", keys: ["color_cine", "color_saturation", "color_contrast", "color_warmth", "color_tint_strength", "color_tint", "color_split", "color_shadow_tint", "color_light_tint", "color_two_strip", "color_neutral_greys", "color_clarity", "color_sharpness", "color_grain", "color_vignette"] },
-  { id: "world", keys: ["draw_scale", "crowd_density", "traffic_density", "full_reflections", "texture_sharpness", "sharp_at_speed", "anisotropic_16", "weather_fix", "rain_fix"] },
-  { id: "display", keys: ["display_mode", "texture_detail", "nvapi_cvv", "hud_placement", "hud_scale", "first_person", "first_person_fov", "trainer", "panel_scale", "perf_alerts", "language"] },
+  { id: "world", keys: ["draw_scale", "crowd_density", "traffic_density", "full_reflections", "reflection_sparkles", "texture_sharpness", "sharp_at_speed", "anisotropic_16", "weather_fix", "rain_fix"] },
+  { id: "display", keys: ["display_mode", "texture_detail", "nvapi_cvv", "hud_placement", "hud_scale", "first_person", "first_person_fov", "trainer", "panel_scale", "perf_alerts", "memory_warning", "quiet_behind", "language"] },
 ]
 
 const DEFAULTS: Partial<Record<PictureKey, string>> = {

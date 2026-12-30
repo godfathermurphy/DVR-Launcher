@@ -68,6 +68,7 @@ mod menu_keys;
 mod mod_config;
 mod mod_details;
 mod mods;
+mod native_engine;
 mod net;
 mod notify;
 mod nv_cache;

@@ -590,5 +590,8 @@
   "NVIDIA's shader cache is already there.": "NVIDIA 着色器缓存已经在那里。",
   "NVIDIA's driver has not saved shaders for this port yet. Play it once, then try again.": "NVIDIA 驱动还没有为此移植版保存着色器。请先玩一次，然后重试。",
   "This PC has no NVIDIA shader cache to move.": "这台电脑没有可移动的 NVIDIA 着色器缓存。",
-  "Windows could not link NVIDIA's files to {drive} ({error}), so nothing was moved.": "Windows 无法把 NVIDIA 的文件链接到 {drive}（{error}），因此没有移动任何内容。"
+  "Windows could not link NVIDIA's files to {drive} ({error}), so nothing was moved.": "Windows 无法把 NVIDIA 的文件链接到 {drive}（{error}），因此没有移动任何内容。",
+  "Preparing the game's shaders for the native engine (the first time takes 20 minutes or more)": "正在为原生引擎准备游戏着色器（首次需要 20 分钟或更久）",
+  "Files of the native engine are missing from this port: {files}": "此移植版缺少原生引擎的文件：{files}",
+  "The native engine first makes its files on drive {drive}: that takes {needed} GB of free space, and {free} GB are free. Free some space there, or go back to the stable engine.": "原生引擎会先在驱动器 {drive} 上生成文件：需要 {needed} GB 可用空间，目前有 {free} GB。请在那里腾出空间，或切回稳定引擎。"
 }

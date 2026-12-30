@@ -71,12 +71,13 @@
     "key": "upscaler",
     "untested": false,
     "label": "Upscaler",
-    "about": "What upscales the picture: NVIDIA DLSS, AMD FSR (FSR 4 on the AMD cards that have it, else FSR 3.1) or DittoSR (its folder dittosr beside leonida.exe, or LEONIDA_DITTOSR_PATH), in place of the title's own, which renders at two thirds of the output size (off).",
+    "about": "What upscales the picture: NVIDIA DLSS, AMD FSR (FSR 4 on the AMD cards that have it, else FSR 3.1), DittoSR (its folder dittosr beside leonida.exe, or LEONIDA_DITTOSR_PATH) or Intel XeSS (made for Intel Arc, runs on every card; its libxess.dll in a xess folder beside leonida.exe, or LEONIDA_XESS_PATH), in place of the title's own, which renders at two thirds of the output size (off).",
     "choices": [
       "off",
       "dlss",
       "fsr",
-      "dittosr"
+      "dittosr",
+      "xess"
     ],
     "env": "LEONIDA_UPSCALER",
     "launch_only": false
@@ -85,7 +86,7 @@
     "key": "upscaler_mode",
     "untested": false,
     "label": "Upscaler mode",
-    "about": "Render size while DLSS, FSR or DittoSR upscales, each side as a part of the output's: native 1 (anti-aliasing alone), ultra quality 0.77, quality 0.667, balanced 0.58, performance 0.5, ultra performance 0.333, to the nearest multiple of 16 pixels.",
+    "about": "Render size while DLSS, FSR, DittoSR or XeSS upscales, each side as a part of the output's: native 1 (anti-aliasing alone), ultra quality 0.77, quality 0.667, balanced 0.58, performance 0.5, ultra performance 0.333, to the nearest multiple of 16 pixels.",
     "choices": [
       "native",
       "ultra quality",
@@ -101,9 +102,10 @@
     "key": "upscaler_sharpening",
     "untested": false,
     "label": "Upscaler sharpening",
-    "about": "Sharpening of the upscaled picture: FSR's own under FSR, NVIDIA Image Scaling's under DLSS, none with the title's own upscaler. DittoSR sharpens by its own dittosr.ini (sharpness). The title's own sharpening never runs with an upscaler.",
+    "about": "Sharpening of the upscaled picture: FSR's own under FSR, NVIDIA Image Scaling's under DLSS and XeSS, none with the title's own upscaler. DittoSR sharpens by its own dittosr.ini (sharpness). The title's own sharpening never runs with an upscaler.",
     "choices": [
       "off",
+      "0.05",
       "0.1",
       "0.2",
       "0.3",
@@ -128,6 +130,30 @@
       "on"
     ],
     "env": "LEONIDA_DLSS_RR",
+    "launch_only": false
+  },
+  {
+    "key": "fsr_rr",
+    "untested": false,
+    "label": "FSR Ray Regeneration",
+    "about": "AMD FSR Ray Regeneration ahead of FSR's upscaling: AMD's network takes grain out of the ray-traced light. Experimental, and not yet seen on such a card by who wrote it: look for blur or trails in shadows and reflections. AMD Radeon RX 9000 cards only, with FSR as the upscaler, ray tracing on, Windows 11 and AMD's amd_fidelityfx_denoiser_dx12.dll beside its FSR files, which the game does not include; without one of these FSR upscales as usual. Costs frame rate and some hundred MB of the card's memory.",
+    "choices": [
+      "off",
+      "on"
+    ],
+    "env": "LEONIDA_FSR_RR",
+    "launch_only": false
+  },
+  {
+    "key": "raw_reflections",
+    "untested": false,
+    "label": "Raw reflections",
+    "about": "While DLSS Ray Reconstruction runs, the game sends a ray for every pixel that shows a reflection, leaves its own filters out, and Ray Reconstruction alone cleans the reflections: sharper ones on water, glass, wet ground and paint. Experimental. Does nothing without Ray Reconstruction. Costs frames a second and some of the card's memory. The game makes its reflections again when it changes: the picture stops for about a second. Game build 1.0.2.1 only.",
+    "choices": [
+      "off",
+      "on"
+    ],
+    "env": "LEONIDA_RR_RAW_REFLECTIONS",
     "launch_only": false
   },
   {
@@ -300,6 +326,30 @@
     "launch_only": false
   },
   {
+    "key": "neural_keep_lights",
+    "untested": false,
+    "label": "Neural rendering: keep lights",
+    "about": "What is bright, as lamps, signs and highlights, keeps at least 95% of its brightness and its color.",
+    "choices": [
+      "off",
+      "on"
+    ],
+    "env": "LEONIDA_DLSS_NR_KEEP_LIGHTS",
+    "launch_only": false
+  },
+  {
+    "key": "neural_force",
+    "untested": false,
+    "label": "Neural rendering: force on",
+    "about": "Neural rendering stays on when the card's memory is short, instead of making way by itself. The game can then stutter or slow down a lot.",
+    "choices": [
+      "off",
+      "on"
+    ],
+    "env": "LEONIDA_DLSS_NR_FORCE",
+    "launch_only": false
+  },
+  {
     "key": "hdr",
     "untested": false,
     "label": "HDR",
@@ -346,7 +396,7 @@
     "key": "hdr_peak_brightness",
     "untested": false,
     "label": "HDR: peak brightness",
-    "about": "Brightest highlights in HDR, in nits: the display's peak brightness. The title's default is 1000.",
+    "about": "Brightest highlights in HDR, in nits: the display's peak brightness. At default the title's 1000, or the peak Windows gives for the display where that is less.",
     "choices": [
       "400",
       "500",
@@ -427,7 +477,7 @@
     "key": "hud_placement",
     "untested": false,
     "label": "HUD placement",
-    "about": "On an ultrawide screen: the interface over the whole width, or 16:9 in the middle (3440x1440 and 5120x1440).",
+    "about": "On an ultrawide screen: the HUD, the menus and the HUD of the mini-games in its 16:9 middle or at its edges. The map, backgrounds and fades fill the screen either way.",
     "choices": [
       "centered",
       "screen edges"
@@ -439,7 +489,7 @@
     "key": "hud_scale",
     "untested": false,
     "label": "HUD scale",
-    "about": "On an ultrawide screen: the size of the interface (80% at least); of the minimap alone with the interface in the middle.",
+    "about": "On an ultrawide screen: the size of the interface (80% at least).",
     "choices": [
       "50%",
       "75%",
@@ -780,7 +830,7 @@
     "key": "no_vignette",
     "untested": false,
     "label": "No vignette",
-    "about": "Takes away the faint vignette always around the picture, and the dark edges the game adds while you aim and when you go fast (the brightness no longer shifts then either; that part needs game build 1.0.2.1). Takes effect at the next start.",
+    "about": "Takes away the dark edges of the picture: the faint vignette always there, the darker top, bottom and sides of some hours, and what the game adds while you aim and when you go fast (the brightness no longer shifts then either; all but the first need game build 1.0.2.1).",
     "choices": [
       "off",
       "on"
@@ -789,10 +839,22 @@
     "launch_only": false
   },
   {
+    "key": "effect_vignettes",
+    "untested": false,
+    "label": "Keep the vignettes of effects",
+    "about": "With No vignette on, leaves the dark edges the game's own passing screen effects ask for. Off, the default: they go with the others. Game build 1.0.2.1 only.",
+    "choices": [
+      "off",
+      "on"
+    ],
+    "env": "LEONIDA_EFFECT_VIGNETTES",
+    "launch_only": false
+  },
+  {
     "key": "no_letterbox",
     "untested": false,
     "label": "Cutscenes without black bars",
-    "about": "Leaves out the black bars the game draws above and below its cutscenes. They were framed with the bars: things meant to stay unseen can show at the edges. Off by default. Takes effect at the next start. Game build 1.0.2.1 only.",
+    "about": "Leaves out the black bars the game draws above and below its cutscenes. They were framed with the bars: things meant to stay unseen can show at the edges. Off by default. Game build 1.0.2.1 only.",
     "choices": [
       "off",
       "on"
@@ -804,12 +866,24 @@
     "key": "full_reflections",
     "untested": false,
     "label": "Reflections in full detail",
-    "about": "Ray-traced reflections on water, glass, wet ground and paint are traced on the full grid at every quality level of the global illumination, as the game does at Ultra alone. Costs frames a second. Off by default. Takes effect at the next start. Game build 1.0.2.1 only.",
+    "about": "Ray-traced reflections on water, glass, wet ground and paint are traced on the full grid at every quality level of the global illumination, as the game does at Ultra alone. Costs frames a second. Off by default. Game build 1.0.2.1 only.",
     "choices": [
       "off",
       "on"
     ],
     "env": "LEONIDA_FULL_REFLECTIONS",
+    "launch_only": false
+  },
+  {
+    "key": "reflection_sparkles",
+    "untested": false,
+    "label": "Calmer reflections",
+    "about": "Takes away most of the white points that flash in reflections on shiny floors with DLSS, which keeps them where the game's own upscaler does not. Costs a little frame rate and 15 to 50 MB of the card's memory. Live.",
+    "choices": [
+      "off",
+      "on"
+    ],
+    "env": "LEONIDA_UPSCALER_SPIKE_CLAMP",
     "launch_only": false
   },
   {
@@ -892,10 +966,34 @@
     "launch_only": false
   },
   {
+    "key": "memory_warning",
+    "untested": false,
+    "label": "Low memory warning",
+    "about": "A word on the screen when Windows has almost no memory left to give (the PC's own and the page file together): the game may then close. Off hides it, and frees no memory. On by default. At once.",
+    "choices": [
+      "off",
+      "on"
+    ],
+    "env": "LEONIDA_LOW_COMMIT_MB",
+    "launch_only": false
+  },
+  {
+    "key": "quiet_behind",
+    "untested": false,
+    "label": "Mute in background",
+    "about": "The game is silent while another window is in front. It goes on all the same. Off by default. At once.",
+    "choices": [
+      "off",
+      "on"
+    ],
+    "env": "LEONIDA_QUIET_BEHIND",
+    "launch_only": false
+  },
+  {
     "key": "sharp_at_speed",
     "untested": false,
     "label": "Sharp textures at high speed",
-    "about": "While you drive fast the game loads its textures coarser than it wants them. Auto: that is let go while the card's memory and the reads have room. Always: at all times. Off, the default: the game's own. Takes memory of the card: offered on a card of more than 8 GB alone, and left aside on another. Takes effect at the next start. Game build 1.0.2.1 only.",
+    "about": "While you drive fast the game loads its textures coarser than it wants them. Auto: that is let go while the card's memory and the reads have room. Always: at all times. Off, the default: the game's own. Takes memory of the card: offered on a card of more than 8 GB alone, and left aside on another. Game build 1.0.2.1 only.",
     "choices": [
       "off",
       "auto",
@@ -908,7 +1006,7 @@
     "key": "texture_sharpness",
     "untested": false,
     "label": "Texture sharpness",
-    "about": "How fine the game's textures are drawn while DLSS or FSR scales the picture up. Soft, the default: as fine as the output calls for. Full: one level finer still, as the game asks its own upscaler, which can make lit roads sparkle at night. Off: as fine as the smaller picture. Taken into account at the next start.",
+    "about": "How fine the game's textures are drawn while DLSS or FSR scales the picture up. Soft, the default: as fine as the output calls for. Full: one level finer still, as the game asks its own upscaler, which can make lit roads sparkle at night. Off: as fine as the smaller picture.",
     "choices": [
       "off",
       "soft",
@@ -921,7 +1019,7 @@
     "key": "anisotropic_16",
     "untested": false,
     "label": "16x anisotropic filtering",
-    "about": "Keeps roads, floors and walls sharp far away and at a low angle, for a little of the card's time. On by default. Taken into account at the next start.",
+    "about": "Keeps roads, floors and walls sharp far away and at a low angle, for a little of the card's time. On by default. Takes full effect at the next start.",
     "choices": [
       "off",
       "on"
@@ -933,7 +1031,7 @@
     "key": "frame_generation",
     "untested": false,
     "label": "Frame generation",
-    "about": "Pictures generated between the title's frames: one to five to each (2x to 6x; FSR and DittoSR make one). Needs DLSS, FSR or DittoSR upscaling.",
+    "about": "Pictures generated between the title's frames: one to five to each (2x to 6x; FSR and DittoSR make one). Needs DLSS, FSR, DittoSR or XeSS upscaling.",
     "choices": [
       "off",
       "2x",

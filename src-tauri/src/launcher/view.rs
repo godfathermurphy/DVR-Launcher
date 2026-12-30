@@ -211,6 +211,7 @@ pub(crate) struct ProjectView {
     launch_profile: Option<&'static str>,
     port_switches: Option<Vec<&'static str>>,
     fast_start_auto: Option<bool>,
+    engine: Option<super::native_play::Choice>,
     shaders_ready: Option<bool>,
     reshade: Option<ReshadeView>,
     vicemods: Option<crate::vicemods_bridge::BuildView>,
@@ -473,6 +474,7 @@ struct JobView {
     import_error: Option<String>,
     story_blocked: Option<StoryBlocked>,
     problem: Option<super::Problem>,
+    native: Option<super::native_play::RunView>,
 }
 
 #[derive(Serialize)]
@@ -545,6 +547,7 @@ impl From<&Job> for JobView {
                     detail: problem.detail.as_deref().map(localize),
                     ..problem
                 }),
+            native: super::native_play::run_view(job),
         }
     }
 }
@@ -1052,6 +1055,25 @@ impl App {
             probe_rays: script_preset::enabled(&effective, script_preset::PROBE_RAYS),
             hooks: script_preset::enabled(&effective, script_preset::HOOKS),
         };
+        let game_dir = std::path::Path::new(self.saved.game_dir.trim());
+        let engine = installed
+            .then(|| {
+                super::native_play::choice(
+                    p,
+                    game_dir,
+                    launch.is_some_and(|l| l.native_engine),
+                    &effective,
+                    self.card_driver().as_deref(),
+                )
+            })
+            .flatten();
+        let native = engine.as_ref().filter(|e| e.native && e.there);
+        let shaders_ready = match native {
+            Some(engine) => Some(engine.ready),
+            None => installed
+                .then(|| shaders_ready(p, game_dir, &self.ctx))
+                .flatten(),
+        };
         let binary = p
             .archive_program()
             .or_else(|| p.local_exe.as_deref().map(PathBuf::from))
@@ -1144,15 +1166,8 @@ impl App {
                     &p.repo,
                 )))
             }),
-            shaders_ready: installed
-                .then(|| {
-                    shaders_ready(
-                        p,
-                        std::path::Path::new(self.saved.game_dir.trim()),
-                        &self.ctx,
-                    )
-                })
-                .flatten(),
+            engine,
+            shaders_ready,
             reshade: self.reshade_view(p, installed),
             vicemods: installed
                 .then(|| self.vicemods_build_view(p, crate::vicemods_status::cached().as_deref()))

@@ -1049,6 +1049,18 @@ pub(crate) fn stop_program(pid: u32) {
     }
 }
 
+pub(crate) fn member_called(root: u32, name: &str) -> Option<u32> {
+    #[cfg(windows)]
+    {
+        closing::member_called(root, name)
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = (root, name);
+        None
+    }
+}
+
 pub(crate) fn end_program(pid: u32) {
     #[cfg(windows)]
     {

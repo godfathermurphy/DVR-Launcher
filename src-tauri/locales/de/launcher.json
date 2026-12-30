@@ -590,5 +590,8 @@
   "NVIDIA's shader cache is already there.": "Der NVIDIA-Shader-Cache ist schon dort.",
   "NVIDIA's driver has not saved shaders for this port yet. Play it once, then try again.": "Der NVIDIA-Treiber hat für diesen Port noch keine Shader gespeichert. Spiele ihn einmal und versuche es dann erneut.",
   "This PC has no NVIDIA shader cache to move.": "Dieser PC hat keinen NVIDIA-Shader-Cache zum Verschieben.",
-  "Windows could not link NVIDIA's files to {drive} ({error}), so nothing was moved.": "Windows konnte die NVIDIA-Dateien nicht mit {drive} verknüpfen ({error}), daher wurde nichts verschoben."
+  "Windows could not link NVIDIA's files to {drive} ({error}), so nothing was moved.": "Windows konnte die NVIDIA-Dateien nicht mit {drive} verknüpfen ({error}), daher wurde nichts verschoben.",
+  "Preparing the game's shaders for the native engine (the first time takes 20 minutes or more)": "Die Shader des Spiels werden für die native Engine vorbereitet (beim ersten Mal 20 Minuten oder länger)",
+  "Files of the native engine are missing from this port: {files}": "In diesem Port fehlen Dateien der nativen Engine: {files}",
+  "The native engine first makes its files on drive {drive}: that takes {needed} GB of free space, and {free} GB are free. Free some space there, or go back to the stable engine.": "Die native Engine legt zuerst ihre Dateien auf Laufwerk {drive} an: Das braucht {needed} GB freien Platz, und {free} GB sind frei. Schaffe dort Platz oder wechsle zurück zur stabilen Engine."
 }

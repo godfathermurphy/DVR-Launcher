@@ -483,6 +483,10 @@ pub(crate) enum Action {
         repo: String,
         value: Option<String>,
     },
+    SetProjectEngine {
+        repo: String,
+        native: bool,
+    },
     ApplyAdvice {
         repo: String,
         id: String,
@@ -2433,6 +2437,11 @@ impl App {
                 self.tidy_launch(&repo);
                 Value::Null
             }
+            Action::SetProjectEngine { repo, native } => {
+                self.project(&repo)?;
+                self.choose_engine(&repo, native);
+                Value::Null
+            }
             Action::LarpSettings { repo } => json!(self.larp_settings(&repo)?),
             Action::NeuralRuntime { repo } => json!(self.neural_view(&repo)?),
             Action::GetNeuralRuntime { repo } => {
@@ -3396,7 +3405,7 @@ impl App {
         if let Some(exe) = exe.as_deref().filter(|exe| {
             crate::launch_profile::for_program(exe).is_some_and(|profile| profile.id == "mandy")
         }) {
-            let defs = source.unwrap_or_else(|| crate::larp_schema::mandy().to_vec());
+            let defs = source.unwrap_or_else(|| crate::larp_schema::mandy_for(exe));
             return Some(crate::larp_settings::read_by(exe, defs));
         }
         let defs = source?;
@@ -4357,6 +4366,16 @@ impl App {
             .or_default()
     }
 
+    fn choose_engine(&mut self, repo: &str, native: bool) {
+        let typed = crate::native_engine::without_typed(&self.effective_switches(repo));
+        let launch = self.launch_mut(repo);
+        launch.native_engine = native;
+        if let Some(rest) = typed {
+            launch.switches = Some(rest);
+        }
+        self.tidy_launch(repo);
+    }
+
     pub(super) fn tidy_launch(&mut self, repo: &str) {
         let key = project_key(repo);
         if self.saved.project_launch.get(&key).is_some_and(|launch| {
@@ -4367,6 +4386,7 @@ impl App {
                 && launch.addons.is_empty()
                 && !launch.keep_game_settings
                 && !launch.controls_preset
+                && !launch.native_engine
                 && !launch.has_confirmed_preset()
         }) {
             self.saved.project_launch.remove(&key);

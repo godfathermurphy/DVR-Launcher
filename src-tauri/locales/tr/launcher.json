@@ -590,5 +590,8 @@
   "NVIDIA's shader cache is already there.": "NVIDIA gölgelendirici önbelleği zaten orada.",
   "NVIDIA's driver has not saved shaders for this port yet. Play it once, then try again.": "NVIDIA sürücüsü bu port için henüz gölgelendirici kaydetmedi. Bir kez oyna, sonra yeniden dene.",
   "This PC has no NVIDIA shader cache to move.": "Bu bilgisayarda taşınacak NVIDIA gölgelendirici önbelleği yok.",
-  "Windows could not link NVIDIA's files to {drive} ({error}), so nothing was moved.": "Windows, NVIDIA dosyalarını {drive} sürücüsüne bağlayamadı ({error}), bu yüzden hiçbir şey taşınmadı."
+  "Windows could not link NVIDIA's files to {drive} ({error}), so nothing was moved.": "Windows, NVIDIA dosyalarını {drive} sürücüsüne bağlayamadı ({error}), bu yüzden hiçbir şey taşınmadı.",
+  "Preparing the game's shaders for the native engine (the first time takes 20 minutes or more)": "Oyunun shader'ları yerel motor için hazırlanıyor (ilk sefer 20 dakika veya daha uzun sürer)",
+  "Files of the native engine are missing from this port: {files}": "Bu portta yerel motorun dosyaları eksik: {files}",
+  "The native engine first makes its files on drive {drive}: that takes {needed} GB of free space, and {free} GB are free. Free some space there, or go back to the stable engine.": "Yerel motor önce dosyalarını {drive} sürücüsünde oluşturur: {needed} GB boş yer gerekir, {free} GB boş. Orada yer aç veya kararlı motora dön."
 }

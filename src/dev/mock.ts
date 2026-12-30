@@ -228,6 +228,10 @@ function mockTakeCache(repo: string, how: CacheWay) {
   }, 100)
 }
 
+let engineChosen = ["native", "missing", "unused"].includes(params.get("engine") ?? "")
+
+const mockEngine = (kind: string | null) => ({ native: engineChosen, there: kind !== "missing", missing: kind === "missing" ? ["make-pack.exe"] : [], ready: kind === "ready", needs_gb: kind === "ready" ? 0 : 11, free_gb: kind === "full" ? 5 : 220, drive: "F:" })
+
 const opened = Math.floor(Date.now() / 1000)
 
 if (params.get("playing")) state.job = { repo: params.get("playing")!, stage: "Playing" }
@@ -358,6 +362,7 @@ function project(s: (typeof SAMPLE)[number], index: number): Project {
     runnable: true,
     launch_profile: installed && index === 1 ? params.get("profile") : null,
     port_switches: null,
+    engine: installed && index === 1 && params.get("engine") ? mockEngine(params.get("engine")) : null,
     reshade: installed && index === 1 && params.get("profile") ? reshadeView(s.repo) : null,
     vicemods: installed ? mockViceModsBuild(s.repo, s.name, params.get("vicemods"), platform) : null,
     activity: installed ? { updated_ago: "Updated 2 days ago", updated_when: "2 days ago", pending: null, new_install: false, last_run: "Yesterday, 21:14", warm_up: index === 0 } : null,
@@ -518,6 +523,7 @@ function snapshot(): Snapshot {
       prep: !state.job ? null : stageKind(state.job.stage, state.job.failed) === "warming" ? "launcher" : params.get("prep") === "game" ? "game" : null,
       log_lines: state.log.length,
       import_error: null,
+      native: params.get("engine") === "unused" ? { plays: false, unused: "this card lacks mesh shaders" } : null,
     },
     updater: {
       state: update.state,
@@ -1082,6 +1088,13 @@ async function act(a: Action): Promise<unknown> {
       if (a.value) state.keepGame.add(a.repo)
       else state.keepGame.delete(a.repo)
       break
+    case "set_project_engine":
+      engineChosen = a.native
+      break
+    case "port_settings":
+      return params.get("engine")
+        ? { launcher: "Mandy", fields: [{ key: "console", group: "play", kind: "choice", choices: ["series-s", "series-x"], value: "series-s" }, { key: "skip_intro", group: "play", kind: "switch", choices: [], value: "on" }, { key: "vsync", group: "picture", kind: "switch", choices: [], value: "off" }] }
+        : null
     case "larp_settings":
       return larpSettingsView(a.repo)
     case "neural_runtime":
