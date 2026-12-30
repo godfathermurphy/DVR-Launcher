@@ -13,6 +13,7 @@ import { BrandMark, brandOf } from "./brands"
 import { cn } from "@/lib/utils"
 import { PortArt } from "./art"
 import { Card } from "./parts"
+import { ActButton } from "./play-button"
 
 const useRt = create<{ data: DvrRuntimes | null; loading: boolean }>(() => ({ data: null, loading: false }))
 let timer: ReturnType<typeof setTimeout> | undefined
@@ -225,9 +226,7 @@ export function PartState({ x, compact = false }: { x: Part; compact?: boolean }
   if (x.manual) return <span className="inline-flex items-center gap-1.5 text-[12px] text-[#f6cf7f]"><AlertTriangle className="size-3.5" />{t("dvr.runtime.manual")}</span>
   if (compact) return <span className="inline-flex items-center gap-1.5 text-[12px] text-[#ff9aa4]"><XCircle className="size-3.5" />{t("dvr.runtime.notFound")}</span>
   return (
-    <button type="button" onClick={x.install} className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[rgb(var(--dvr-accent-rgb)/0.25)] px-3 text-[12px] font-semibold text-fg transition hover:bg-[rgb(var(--dvr-accent-rgb)/0.40)]">
-      <Download className="size-3.5" />{t("dvr.runtime.install")}
-    </button>
+    <ActButton className="shrink-0" icon={Download} text={t("dvr.runtime.install")} onClick={x.install} />
   )
 }
 

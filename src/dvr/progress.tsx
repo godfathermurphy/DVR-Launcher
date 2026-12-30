@@ -22,7 +22,7 @@ type Room = "mine" | "bring" | "stories" | "achievements"
 const ROOMS: Room[] = ["mine", "bring", "stories", "achievements"]
 const ROOM_ICONS = { mine: Save, bring: ArrowDownToLine, stories: BookCopy, achievements: Trophy } as const
 
-function StoryHero({ repo, ports, onPort, onBring }: { repo: string; ports: { repo: string; name: string }[]; onPort(repo: string): void; onBring(): void }) {
+function StoryHero({ repo, onBring }: { repo: string; onBring(): void }) {
   const t = useT()
   const [slots, setSlots] = useState<SaveSlot[] | null>(null)
   const [copies, setCopies] = useState<number | null>(null)
@@ -35,14 +35,9 @@ function StoryHero({ repo, ports, onPort, onBring }: { repo: string; ports: { re
   }, [repo, story?.last_copy])
   const latest = slots?.slice().sort((a, b) => (b.modified ?? 0) - (a.modified ?? 0))[0] ?? null
   return (
-    <motion.section initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }} className="relative flex min-h-[232px] flex-col justify-between gap-6 overflow-hidden rounded-[20px] p-6">
+    <motion.section initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }} className="relative flex min-h-[232px] flex-col justify-end overflow-hidden rounded-[20px] p-6">
       <img src="/gta6/art/jason-lucia-02.webp" alt="" draggable={false} className="absolute inset-0 size-full object-cover object-[50%_28%]" />
       <div className="absolute inset-0 bg-[#0b0b10]/60" />
-      <div className="relative flex flex-wrap gap-1.5">
-        {ports.map((p) => (
-          <button key={p.repo} type="button" aria-pressed={p.repo === repo} onClick={() => onPort(p.repo)} dir="ltr" className={cn("h-8 rounded-full px-3.5 text-[12.5px] font-semibold transition-colors", p.repo === repo ? "bg-white text-black" : "bg-black/45 text-white/85 hover:bg-black/70 hover:text-white")}>{p.name}</button>
-        ))}
-      </div>
       <div className="relative flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
           <h2 className="font-display text-[32px] font-extrabold leading-tight text-white">{latest ? <bdi>{latest.display}</bdi> : t("dvr.progress.hero.title")}</h2>
@@ -285,12 +280,21 @@ export function DvrProgress() {
   const target = installed.find((p) => p.repo === repo) ?? installed.find((p) => p.repo === selected) ?? installed[0] ?? null
   return (
     <div className="p-8">
-      <h1 className="mb-6 font-display text-[40px] tracking-[-0.02em] font-extrabold leading-none">{t("dvr.nav.progress")}</h1>
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+        <h1 className="font-display text-[40px] tracking-[-0.02em] font-extrabold leading-none">{t("dvr.nav.progress")}</h1>
+        {installed.length > 1 && (
+          <div role="group" aria-label={t("dvr.progress.port")} className="flex flex-wrap gap-1.5">
+            {installed.map((p) => (
+              <button key={p.repo} type="button" aria-pressed={p.repo === target?.repo} onClick={() => setRepo(p.repo)} dir="ltr" className={cn("h-9 rounded-full px-4 text-[13px] transition-colors", p.repo === target?.repo ? "bg-[var(--dvr-accent)] font-semibold text-[var(--dvr-on-accent)]" : "bg-white/[0.05] text-fg-2 hover:bg-white/[0.1] hover:text-fg")}>{p.name}</button>
+            ))}
+          </div>
+        )}
+      </div>
       {!target ? (
         <p className="py-12 text-center text-fg-3">{t("dvr.progress.noPorts")}</p>
       ) : (
         <>
-          <StoryHero repo={target.repo} ports={installed} onPort={setRepo} onBring={() => setRoom("bring")} />
+          <StoryHero repo={target.repo} onBring={() => setRoom("bring")} />
           <div role="tablist" className="mt-4 mb-5 flex flex-wrap gap-1 border-b border-white/[0.07]">
             {ROOMS.map((id) => {
               const Icon = ROOM_ICONS[id]

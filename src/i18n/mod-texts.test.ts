@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import ar from "./mods/ar.json"
 import snapshot from "./mod-texts.snapshot.json"
-import { fold, loadModTexts, localText, matchesTerms, modBlurb, modHaystack, modKeys, modText, modTextLocales, searchTerms, urlKey } from "./mod-texts"
+import { fold, loadModTexts, localText, matchesTerms, modBlurb, modHaystack, modKeys, modText, modTextLocales, searchTerms, urlKey, plainMarks } from "./mod-texts"
 
 const ARABIC = /[؀-ۿ]/
 const withSummary = (mod: (typeof snapshot)[number], summary = "") => ({ ...mod, summary })
@@ -63,4 +63,9 @@ describe("mod texts", () => {
     expect(matchesTerms(hay, searchTerms("طيارة"))).toBe(false)
     expect(matchesTerms(hay, searchTerms("  "))).toBe(true)
   })
+})
+
+it("shows an author's summary without raw entities", () => {
+  expect(plainMarks("drivetrain &amp; transmission, it&#39;s &quot;new&quot; &lt;3")).toBe("drivetrain & transmission, it's \"new\" <3")
+  expect(plainMarks("R&D stays")).toBe("R&D stays")
 })

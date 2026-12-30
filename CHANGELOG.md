@@ -8,7 +8,7 @@
 - An online mod that can no longer be downloaded is not offered. FasterMP (SixM) was taken off GitHub on December 22.
 
 ### Story and mods pages
-- Progress has four parts: my saves, bring a story, separate stories and achievements. The port is picked on the picture at the top.
+- Progress has four parts: my saves, bring a story, separate stories and achievements.
 - Mods has four places: picked for you, installed, the library and Vice Mods VI. The library starts with the search and the mods.
 - Mod pictures sit in a cut frame, and the Arabic translation has its own emblem.
 - Install buttons have the Play button's shape and fill up while the mod downloads.

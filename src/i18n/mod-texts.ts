@@ -79,9 +79,15 @@ export function modText(mod: ModLike, texts: ModTexts | null | undefined): strin
   return localText(mod, texts) ?? mod.summary
 }
 
+const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " }
+
+export function plainMarks(text: string): string {
+  return text.replace(/&(amp|lt|gt|quot|apos|nbsp|#39|#x27);/gi, (_, name: string) => ENTITIES[name.toLowerCase()] ?? "'")
+}
+
 export function modBlurb(mod: ModLike, texts: ModTexts | null | undefined, locale: Locale): { text: string; dir: "rtl" | "ltr" | "auto" } {
   const local = localText(mod, texts)
-  if (!local) return { text: mod.summary, dir: "auto" }
+  if (!local) return { text: plainMarks(mod.summary), dir: "auto" }
   return isRtl(locale) ? { text: isolateLtrRuns(local), dir: "rtl" } : { text: local, dir: "ltr" }
 }
 
