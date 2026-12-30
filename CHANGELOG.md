@@ -21,6 +21,8 @@
 - Best settings, Play with friends and Share settings are drawn tiles now: a dial, seats waiting for your friends, and a code being read.
 - The DLSS 5 card is half as tall: its steps, one download button, and a drawing of how fine each resolution is.
 - Graphics, Controls, Launch options and Activity are real buttons under Play.
+- Warm the shaders has a heat bar that fills with the real progress.
+- The console picker shows how heavy each console is on the card, and everything on the page lines up.
 - The port family shows each port's picture, how many players tried it and its frame rate.
 - The side menu marks where you are clearly and shows which port has an update.
 

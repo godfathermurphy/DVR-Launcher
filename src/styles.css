@@ -666,6 +666,18 @@ button.dvr-cut:not(:disabled):active {
 .dvr-step[data-state="now"] .dvr-step-fill {
   transform: none;
 }
+.dvr-heat {
+  clip-path: polygon(3px 0, 100% 0, calc(100% - 3px) 100%, 0 100%);
+}
+[dir="rtl"] .dvr-heat {
+  clip-path: polygon(0 0, calc(100% - 3px) 0, 100% 100%, 3px 100%);
+}
+.dvr-cut[data-tone="warm"] {
+  --dvr-deep: #b3591c;
+  --dvr-mid: #f0a23c;
+  --dvr-lit: #ffcf70;
+  --dvr-ink: #1b0d02;
+}
 .dvr-tally {
   background: linear-gradient(100deg, color-mix(in oklab, var(--dvr-accent, #9d06fb), #000 25%), var(--dvr-accent, #9d06fb));
   clip-path: polygon(0 0, 100% 0, calc(100% - 4px) 100%, 0 100%);

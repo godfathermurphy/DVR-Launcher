@@ -312,6 +312,7 @@ function project(s: (typeof SAMPLE)[number], index: number): Project {
     ...s,
     favorite: state.favorites.has(s.repo),
     watched: state.watched.has(s.repo),
+    shaders_ready: params.get("cold") !== null && installed ? false : undefined,
     personal_fps: installed && !state.resetPersonalFps.has(s.repo) ? (state.includeExact60Fps ? 38.7 : 37.2) : null,
     playtime: installed ? "1h 18m" : null,
     build_job: null,

@@ -95,7 +95,7 @@ export function ActionTile({ icon: Icon, title, text, picture, wide = false, dot
     </span>
   )
   return (
-    <button type="button" onClick={onClick} data-compact data-quiet style={{ "--dvr-corner": "18px" } as CSSProperties} className={cn("dvr-cut group text-start", wide ? "h-[136px] w-full" : "h-[168px]", className)}>
+    <button type="button" onClick={onClick} data-compact data-quiet style={{ "--dvr-corner": "18px" } as CSSProperties} className={cn("dvr-cut group text-start", wide ? "h-[120px] w-full" : "h-[168px]", className)}>
       <span aria-hidden className="dvr-cut-core transition-colors duration-300 group-hover:!bg-[color-mix(in_oklab,var(--dvr-ground,#0b0710),var(--dvr-accent,#9d06fb)_20%)]" />
       {wide ? (
         <span className="flex size-full items-center gap-5 px-6">{words}<span className="shrink-0">{picture}</span></span>
@@ -157,6 +157,32 @@ export function Grain({ cells, on }: { cells: number; on: boolean }) {
       {Array.from({ length: cells * cells }, (_, i) => {
         const [x, y] = [(i % cells) + 0.5 - cells / 2, Math.floor(i / cells) + 0.5 - cells / 2]
         return <span key={i} className={cn("transition-colors duration-300", Math.hypot(x, y) <= cells / 2 ? (on ? "bg-[#8fdc00]" : "bg-white/40 group-hover:bg-white/60") : "bg-white/[0.06]")} />
+      })}
+    </span>
+  )
+}
+
+export function Weight({ level, on }: { level: number; on: boolean }) {
+  return (
+    <span aria-hidden className="flex shrink-0 items-end gap-[3px]">
+      {[14, 22, 30].map((height, i) => <span key={height} style={{ height }} className={cn("dvr-heat w-[8px] transition-colors duration-300", i < level ? (on ? "bg-white" : "bg-white/45 group-hover:bg-white/75") : "bg-white/12")} />)}
+    </span>
+  )
+}
+
+const HEAT = 16
+
+export function HeatBar({ share }: { share: number | null }) {
+  const lit = share === null ? 3 : Math.max(1, Math.round(share * HEAT))
+  return (
+    <span aria-hidden className="flex h-9 items-stretch gap-[3px]">
+      {Array.from({ length: HEAT }, (_, i) => {
+        const hot = `color-mix(in oklab, #ffcf70, #ff4d3d ${Math.round((i / (HEAT - 1)) * 100)}%)`
+        return (
+          <span key={i} className="dvr-heat relative w-[9px] bg-white/[0.09]">
+            <span style={{ background: hot, transitionDelay: share === null ? `${i * 26}ms` : undefined }} className={cn("absolute inset-0 transition-opacity duration-300", i < lit ? "opacity-100" : "opacity-0", share === null && "group-hover:opacity-100")} />
+          </span>
+        )
       })}
     </span>
   )

@@ -67,7 +67,9 @@ function Rail({ screen, onScreen }: { screen: DvrScreen; onScreen: (s: DvrScreen
   const spots = useStore((s) => s.snap?.found_elsewhere ?? NO_SPOTS)
   const [small, setSmall] = useState(() => localStorage.getItem(RAIL_KEY) === "1")
   const chosen = useRef<HTMLButtonElement>(null)
-  useEffect(() => chosen.current?.scrollIntoView({ block: "center" }), [selected, ports.length, small])
+  useEffect(() => {
+    chosen.current?.scrollIntoView({ block: "nearest" })
+  }, [selected, ports.length, small])
   const toggle = () => {
     setSmall(!small)
     localStorage.setItem(RAIL_KEY, small ? "0" : "1")

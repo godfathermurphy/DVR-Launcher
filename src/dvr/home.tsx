@@ -11,6 +11,7 @@ import { Drawer } from "@/components/ui/drawer"
 import { Dialog } from "@/components/ui/dialog"
 import { VersionsList, foundPort, hasVersions } from "@/features/library/versions-list"
 import { Switch } from "@/components/ui/switch"
+import { progressText } from "@/components/shell/job-progress"
 import { useT } from "@/i18n"
 import { matchesCard } from "@/lib/compat"
 import { shortCommit } from "@/lib/format"
@@ -39,7 +40,7 @@ import { QuickSets, ShareSettingsButton } from "./share-settings"
 import { PlayWithFriendsButton } from "./online"
 import { offered, portSwitchesValue, switchOn as portSwitchOn, switchesOf } from "./port-options"
 import { Toggle } from "./settings"
-import { PortFace } from "./pictos"
+import { HeatBar, PortFace, Weight } from "./pictos"
 
 function Stat({ value, label }: { value: string; label: string }) {
   return (
@@ -142,12 +143,12 @@ function Board({ cells }: { cells: BoardCell[] }) {
   return (
     <div>
       <div ref={probe} />
-      <div ref={box} data-count={plan.count} style={plan.count > 1 ? { columnCount: plan.count, columnGap: 20 } : undefined} className={cn(plan.count === 1 && "max-w-[720px]")}>
+      <div ref={box} data-count={plan.count} style={plan.count > 1 ? { columnCount: plan.count, columnGap: 14 } : undefined} className={cn(plan.count === 1 && "max-w-[720px]")}>
         {plan.order.map((id) => {
           const cell = byId.get(id)
           if (!cell) return null
           return (
-            <div key={id} data-cell={id} style={plan.breaks.includes(id) ? { breakBefore: "column" } : undefined} className={cn("mb-4 break-inside-avoid empty:hidden", cell.className)}>
+            <div key={id} data-cell={id} style={plan.breaks.includes(id) ? { breakBefore: "column" } : undefined} className={cn("mb-3.5 break-inside-avoid empty:hidden", cell.className)}>
               {cell.node}
             </div>
           )
@@ -220,7 +221,8 @@ export function Hero({ onScreen, port, top, onOpen }: { onScreen: (s: DvrScreen)
             {p.fps != null && <Stat value={String(Math.round(p.fps))} label={t("dvr.home.fps")} />}
             {p.listing.stars != null && <Stat value={String(p.listing.stars)} label={t("dvr.home.stars")} />}
           </div>
-          <div ref={playRow} className="mt-9 flex flex-wrap items-center gap-3">
+          <div className="mt-9 mb-7 w-fit max-w-full">
+          <div ref={playRow} className="flex flex-wrap items-center gap-3.5">
             <div className="flex w-[300px]"><MainButton p={p} /></div>
             <div className="dvr-tools">
               {!port && <button type="button" onClick={() => onScreen("ports")} aria-label={t("dvr.ready.change")} title={t("dvr.ready.change")}><Layers className="size-5" /></button>}
@@ -230,23 +232,24 @@ export function Hero({ onScreen, port, top, onOpen }: { onScreen: (s: DvrScreen)
             </div>
           </div>
           <TabShortcuts />
+          </div>
           <ProblemCard p={p} />
           <EngineNote p={p} />
         </div>
         {p.installed && !!p.launch_profile && <ConsolePicker p={p} />}
         <Board
           cells={[
-            { id: "perf", className: "space-y-3", node: p.installed && <><GoalResultCard key={`goal-${p.repo}`} p={p} /><PerfCard p={p} /></> },
+            { id: "perf", className: "space-y-3.5", node: p.installed && <><GoalResultCard key={`goal-${p.repo}`} p={p} /><PerfCard p={p} /></> },
             { id: "dlss5", node: p.installed && <Dlss5Card p={p} /> },
             {
               id: "actions",
-              className: "space-y-3",
+              className: "space-y-3.5",
               node: p.installed && (
                 <>
                   {p.cache_from?.length ? <CacheCard p={p} className="w-full" /> : p.shaders_ready === false && <WarmButton p={p} />}
                   {(!!p.launch_profile || !p.standalone) && (
                     <>
-                      <div className="grid grid-cols-2 gap-3">
+                      <div className="grid grid-cols-2 gap-3.5">
                         <BestSettingsTile p={p} />
                         <PlayWithFriendsButton p={p} />
                         <ShareSettingsButton p={p} onOpenMods={() => onScreen("mods")} />
@@ -395,13 +398,13 @@ const SHORTCUT_ICONS: Record<string, LucideIcon> = { graphics: MonitorCog, contr
 function TabShortcuts() {
   const t = useT()
   return (
-    <div className="mt-4 mb-5 flex w-full max-w-[640px] flex-wrap gap-2">
+    <div className="mt-3.5 grid w-full grid-cols-[repeat(4,auto)] gap-2">
       {SHORTCUT_TABS.map((id) => {
         const Icon = SHORTCUT_ICONS[id] ?? SlidersHorizontal
         return (
-          <button key={id} type="button" onClick={() => jumpToTab(id)} data-quiet style={{ "--dvr-corner": "11px" } as CSSProperties} className="dvr-cut group h-[52px] flex-1 basis-[130px]">
+          <button key={id} type="button" onClick={() => jumpToTab(id)} data-quiet style={{ "--dvr-corner": "11px" } as CSSProperties} className="dvr-cut group h-[52px] min-w-0">
             <span aria-hidden className="dvr-cut-core transition-colors duration-200 group-hover:!bg-[color-mix(in_oklab,var(--dvr-ground,#0b0710),var(--dvr-accent,#9d06fb)_34%)]" />
-            <span className="flex size-full items-center justify-center gap-2.5 px-3 text-[14px] font-bold whitespace-nowrap text-white"><Icon aria-hidden className="size-[18px] shrink-0 text-[var(--dvr-accent-text)] transition-colors group-hover:text-white" />{t(tabLabelKey(id))}</span>
+            <span className="flex size-full min-w-0 items-center justify-center gap-2 px-3 text-[13.5px] font-bold text-white"><Icon aria-hidden className="size-[17px] shrink-0 text-[var(--dvr-accent-text)] transition-colors group-hover:text-white" /><span className="truncate">{t(tabLabelKey(id))}</span></span>
             <span aria-hidden className="dvr-cut-frame" />
           </button>
         )
@@ -458,30 +461,23 @@ function ConsolePicker({ p }: { p: Project }) {
     await setConsole(id === "series-s")
   }
   return (
-    <div className="mt-10 mb-4 w-full">
-      <div role="radiogroup" aria-label={t("dvr.console.title")} className="dvr-card grid grid-cols-3 gap-1.5 p-2">
-        {CONSOLES.map(({ id, name, hintKey, Glyph }) => {
+    <div className="mb-3.5 w-full">
+      <div role="radiogroup" aria-label={t("dvr.console.title")} className="grid grid-cols-3 gap-3.5">
+        {CONSOLES.map(({ id, name, hintKey, Glyph }, i) => {
           const on = current === id
           return (
-            <button
-              key={id}
-              type="button"
-              role="radio"
-              aria-checked={on}
-              onClick={() => void pick(id)}
-              className="group relative flex min-w-0 items-center gap-4 rounded-[14px] px-3.5 py-3 text-start outline-none focus-visible:shadow-[0_0_0_2px_var(--color-focus)]"
-            >
-              {on && <motion.span layoutId={`console-${p.repo}`} transition={{ type: "spring", stiffness: 520, damping: 40 }} className="dvr-rail-on absolute inset-0" />}
-              <span className={cn("relative grid size-14 shrink-0 place-items-center transition-opacity", on ? "" : "opacity-70 group-hover:opacity-100")}>
-                <Glyph className="size-14" />
-              </span>
-              <span className="relative min-w-0 flex-1">
-                <span className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
-                  <span className={cn("font-display text-[18px] leading-6 font-bold whitespace-nowrap transition-colors", on ? "text-white" : "text-fg-2")} dir="ltr">{name}</span>
-                  {suggest === id && <span className={cn("text-[12px] font-semibold", on ? "text-white/85" : "text-[var(--dvr-accent-text)]")}>{t("dvr.console.yours")}</span>}
+            <button key={id} type="button" role="radio" aria-checked={on} onClick={() => void pick(id)} data-compact data-quiet={!on || undefined} style={{ "--dvr-corner": "18px" } as CSSProperties} className="dvr-cut group h-[112px] min-w-0 text-start">
+              <span aria-hidden className={cn("dvr-cut-core transition-colors duration-300", on ? "!bg-[color-mix(in_oklab,var(--dvr-ground,#0b0710),var(--dvr-accent,#9d06fb)_34%)]" : "group-hover:!bg-[color-mix(in_oklab,var(--dvr-ground,#0b0710),var(--dvr-accent,#9d06fb)_14%)]")} />
+              <span className="flex size-full min-w-0 items-center gap-4 ps-4 pe-6">
+                <span className={cn("grid size-[72px] shrink-0 place-items-center transition-[opacity,transform] duration-300 group-hover:scale-105", on ? "scale-105" : "opacity-60 group-hover:opacity-100")}><Glyph className="size-[72px]" /></span>
+                <span className="min-w-0 flex-1">
+                  <span className={cn("block truncate font-display text-[20px] leading-6 font-extrabold", on ? "text-white" : "text-fg-2")}><bdi>{name}</bdi></span>
+                  <span className={cn("mt-1 line-clamp-2 block text-[12px] leading-[16px]", on ? "text-white/75" : "text-fg-3")}>{t(hintKey)}</span>
+                  {suggest === id && <span className={cn("mt-1.5 flex items-center gap-1.5 text-[12px] font-bold", on ? "text-white" : "text-[var(--dvr-accent-text)]")}><Check aria-hidden className="size-3.5" strokeWidth={3.2} />{t("dvr.console.yours")}</span>}
                 </span>
-                <span className={cn("mt-0.5 line-clamp-2 block text-[12.5px] leading-[17px]", on ? "text-white/75" : "text-fg-3")}>{t(hintKey)}</span>
+                <Weight level={i + 1} on={on} />
               </span>
+              <span aria-hidden className="dvr-cut-frame" />
             </button>
           )
         })}
@@ -606,13 +602,21 @@ function WarmButton({ p }: { p: Project }) {
   const t = useT()
   const busy = useStore((s) => !!s.snap?.job.running)
   const filesOk = useStore((s) => !!s.snap?.files.ok)
+  const heat = useStore((s) => {
+    const job = s.snap?.job
+    return job?.running && job.repo === p.repo && job.stage_kind !== "playing" ? (progressText(job.progress).share ?? 0) : null
+  })
   return (
-    <button type="button" disabled={busy || !filesOk} onClick={() => void run({ type: "warm", repo: p.repo })} className="flex w-full items-center gap-3 rounded-[20px] border border-[#f6cf7f]/30 bg-[#f6cf7f]/[0.07] px-4 py-3 text-start transition hover:bg-[#f6cf7f]/[0.12] disabled:opacity-50">
-      <Flame className="size-5 shrink-0 text-[#f6cf7f]" />
-      <span className="min-w-0">
-        <span className="block text-[14px] font-semibold">{t("library.menu.warm")}</span>
-        <span className="block text-[12px] leading-snug text-fg-3">{t("dvr.home.warmHint")}</span>
+    <button type="button" disabled={busy || !filesOk} onClick={() => void run({ type: "warm", repo: p.repo })} data-compact data-quiet data-tone="warm" style={{ "--dvr-corner": "18px", opacity: heat !== null ? 1 : undefined } as CSSProperties} className="dvr-cut group h-[120px] w-full text-start">
+      <span aria-hidden className="dvr-cut-core transition-colors duration-300 group-hover:!bg-[color-mix(in_oklab,var(--dvr-ground,#0b0710),#f0a23c_16%)]" />
+      <span className="flex size-full items-center gap-5 px-6">
+        <span className="min-w-0 flex-1">
+          <span className="flex items-center gap-2 font-display text-[16.5px] font-extrabold leading-tight text-fg"><Flame className="size-[18px] shrink-0 text-[#ffb347]" /><span className="truncate">{t("library.menu.warm")}</span></span>
+          <span className="mt-1.5 line-clamp-2 block text-[12.5px] leading-snug text-fg-3">{t("dvr.home.warmHint")}</span>
+        </span>
+        <HeatBar share={heat} />
       </span>
+      <span aria-hidden className="dvr-cut-frame" />
     </button>
   )
 }
